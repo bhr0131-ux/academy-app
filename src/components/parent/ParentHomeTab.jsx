@@ -22,12 +22,13 @@
      onOpenSupplyCheck() / onOpenMissionCheck()  : 오늘 챙길 일 칩
      onGoReward()          : 보상 탭으로 (PIN 확인 포함)
      onSms(ac)             : 학원에 문자 보내기
-     onEditDaily(ac, date) : 미션·준비물 편집 팝업 열기
+     onEditDaily(ac, date) : 준비물 편집 팝업 열기
+     onEditMission(ac, date): 미션 편집 팝업 열기 (ac.id === EXTRA_QUEST_ID 면 생활 미션)
      onHolidayRest(name)   : 공휴일에만 나오는 '공휴일엔 쉬어요' 시트 열기
    ════════════════════════════════════════════════════════════════════════ */
 
 import { Fragment, useRef, useState } from "react";
-import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, DEFAULT_HOMEWORK_SCORE, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
@@ -70,6 +71,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
+  onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 비밀번호 확인 뒤 미션 창을 연다
   onHolidayRest,
   /* [사용자 확정 2026-11-21] 학원비 칩 — 그달 납부했는지(App 의 paidStatus)와 누르면 학원비 탭으로 */
   isFeePaid = () => false, onGoFee, feePanel = null,
@@ -176,10 +178,14 @@ export default function ParentHomeTab({
             go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
-          if(homePendingQuest>0||homeQuestItems.some(it=>it.done)) alerts.push({icon:"mission",name:"미션",
-            items:homeQuestItems.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:homePendingQuest===0,
-            label:`미션 ${homeQuestItems.length}개`,color:th.main,
-            go:onOpenMissionCheck});
+          /* [사용자 확정 2026-11-28] 미션을 '학원 미션'과 '생활 미션' 두 줄로 나눈다 */
+          const isLife=(it)=>String(it.academyId)===String(EXTRA_QUEST_ID);
+          [{name:"학원 미션",list:homeQuestItems.filter(it=>!isLife(it))},{name:"생활 미션",list:homeQuestItems.filter(isLife)}].forEach(({name,list})=>{
+            const pend=list.filter(it=>!it.done&&!it.failed).length;
+            if(pend>0||list.some(it=>it.done)) alerts.push({icon:"mission",name,
+              items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,
+              label:`${name} ${list.length}개`,color:th.main,go:onOpenMissionCheck});
+          });
           if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
             go:()=>goFeeSection(feeMonth)});
           if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.purple||"#8B5CF6",
@@ -488,8 +494,9 @@ export default function ParentHomeTab({
                   · touchAction:manipulation — 두 번 눌러 확대 판정을 기다리다 클릭이 삼켜짐
                   · userSelect:none — 글자 위에서 선택 제스처로 빠지며 클릭이 취소됨
                 [주의] 오른쪽 여백을 다시 줄이면 같은 증상이 돌아올 수 있다. */}
-            <button onClick={()=>setHomeAcOpen(p=>({...p,[acKey]:!p[acKey]}))} className="jelly-tap"
-              aria-expanded={!!homeAcOpen[acKey]} aria-label={`${ac.name} 자세히`}
+            {/* [사용자 확정 2026-11-28] 학원 카드는 처음부터 펼쳐 둔다 — 접은 것만 기억한다(false) */}
+            <button onClick={()=>setHomeAcOpen(p=>({...p,[acKey]:!(p[acKey]!==false)}))} className="jelly-tap"
+              aria-expanded={homeAcOpen[acKey]!==false} aria-label={`${ac.name} 자세히`}
               style={{width:"100%",border:"none",background:"transparent",padding:"10px 16px 10px 12px",
                 display:"flex",alignItems:"center",gap:9,cursor:"pointer",textAlign:"left",fontFamily:"inherit",
                 touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none"}}>
@@ -511,9 +518,9 @@ export default function ParentHomeTab({
               )}
               <span aria-hidden style={{flexShrink:0,width:24,height:24,display:"flex",
                 alignItems:"center",justifyContent:"center",fontSize:12,color:"#B9B3AD",fontWeight:FW.bold,
-                transition:"transform .2s",transform:homeAcOpen[acKey]?"rotate(180deg)":"none"}}>⌄</span>
+                transition:"transform .2s",transform:homeAcOpen[acKey]!==false?"rotate(180deg)":"none"}}>⌄</span>
             </button>
-            {homeAcOpen[acKey]&&(
+            {homeAcOpen[acKey]!==false&&(
             /* [사용자 확정 2026-08-10] 줄마다 한 항목씩 세로로 늘어놔 카드가 너무 길었다.
                펼쳐도 아래 학원(수학·태권도)이 같이 보이게 3단으로 압축한다.
                  ① 🎹 학원 이름 · 40분 수업            ☎ 💬
@@ -601,11 +608,19 @@ export default function ParentHomeTab({
                   {ac.phone&&<RowAct label="문자" color={ac.color} big icon={<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5.5 19v-3H4Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
                     onPress={()=>onSms(ac)} title={`${ac.name} 문자`}/>}
                 </div>
-                {/* [사용자 확정 2026-11-22] 오늘 학원 카드에는 '준비물 수정'만 남긴다 — 미션은 여기서 고치지 않는다(미션 탭) */}
-                <button onClick={()=>onEditDaily(ac,homeDate)}
-                  style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
-                  <CareIcon name="pencil" size={13}/>준비물 수정
-                </button>
+                {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
+                <div style={{display:"flex",alignItems:"center",gap:2,flexShrink:0}}>
+                  {onEditMission&&(
+                    <button onClick={()=>onEditMission(ac,homeDate)}
+                      style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 6px 6px 8px",display:"inline-flex",alignItems:"center",gap:5}}>
+                      <CareIcon name="mission" size={13}/>미션 수정
+                    </button>
+                  )}
+                  <button onClick={()=>onEditDaily(ac,homeDate)}
+                    style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 8px",display:"inline-flex",alignItems:"center",gap:5}}>
+                    <CareIcon name="pencil" size={13}/>준비물 수정
+                  </button>
+                </div>
               </div>
             </div>
             )}
@@ -613,6 +628,57 @@ export default function ParentHomeTab({
           </div>
         );
       })}
+
+      {/* ── 생활 미션 (사용자 확정 2026-11-28) — 학원 카드 아래, 학원과 상관없는 할 일(세수하기·장난감 정리 …).
+             머리는 위 '가는 학원' 토글과 같은 결의 띠, 카드는 학원 카드와 같은 흰 카드 + 왼쪽 세로선.
+             미션이 없는 날은 카드 없이 '＋ 생활 미션 추가'만 남긴다. 체크는 학원 카드처럼 바로 된다. */}
+      {acView==="today"&&(()=>{
+        const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
+        const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
+        const done=life.filter(it=>it.done).length;
+        const editBtn=(label,icon)=>onEditMission&&(
+          <button onClick={()=>onEditMission(lifeAc,homeDate)}
+            style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
+            <CareIcon name={icon} size={13}/>{label}
+          </button>
+        );
+        if(life.length===0) return onEditMission?(
+          <div style={{display:"flex",justifyContent:"flex-end",margin:"-4px 0 14px"}}>{editBtn("＋ 생활 미션 추가","mission")}</div>
+        ):null;
+        return (
+          <div style={{marginTop:6,marginBottom:14}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"8px 10px",borderRadius:RAD.md+2,marginBottom:12,
+              background:`linear-gradient(135deg, ${mixWhite(th.main,0.10)}, ${mixWhite(th.main,0.30)})`,color:"#fff",boxShadow:`0 3px 10px ${th.main}3A`,
+              fontSize:FS.body,fontWeight:FW.bold}}>
+              생활 미션<span style={{fontSize:FS.sub,fontWeight:FW.normal,color:"#ffffffcc"}}>{life.length}개</span>
+            </div>
+            <div style={{background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
+              <div style={{width:4,background:th.main,flexShrink:0}}/>
+              <div style={{flex:1,minWidth:0,padding:"12px 14px 6px 12px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+                  <span style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>오늘의 미션</span>
+                  <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
+                    background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?C.green:C.orange}}>
+                    {done===life.length?"완료 ✓":`미션 ${done}/${life.length}`}
+                  </span>
+                </div>
+                <div style={{...rowLabel,minHeight:22,marginBottom:6,fontSize:FS.sub}}><CareIcon name="mission" size={13}/>생활 습관</div>
+                <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,paddingLeft:2}}>
+                  {life.map(it=>(
+                    <div key={`${it.kind}:${it.id}`} style={{display:"flex",alignItems:"center",gap:6,maxWidth:"100%",minWidth:0}}>
+                      <CheckChip label={it.label} on={!!it.done} failed={!!it.failed}
+                        onPress={onToggleQuest&&!it.failed?()=>onToggleQuest({...it,academyId:EXTRA_QUEST_ID,date:homeDate}):null}/>
+                      <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"2px 7px",borderRadius:RAD.pill,background:"#2E8FD614",color:"#2E8FD6"}}>+{questCoinOf(it)}{TM?.coin||"코인"}</span>
+                      {it.byKid&&<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 7px",borderRadius:RAD.pill,background:`${C.orange}18`,color:C.orange}}>아이가+</span>}
+                    </div>
+                  ))}
+                </div>
+                <div style={{display:"flex",justifyContent:"flex-end"}}>{editBtn("미션 수정","mission")}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* [사용자 확정 2026-08-10] 빨간날에 학원을 앱이 알아서 다 빼면, 그날 여는 학원이
           있을 때 준비물·미션이 통째로 안 보인다. 그래서 자동으로 빼지 않고
