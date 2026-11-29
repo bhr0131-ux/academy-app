@@ -6361,12 +6361,9 @@ export default function App() {
 
         <div style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           {/* [사용자 확정 2026-11-26] 가방 대신 보호자 얼굴(👩/👨) — 오른쪽 '🧭 아이용 보기'와 같은 앱 그림 */}
-          <h1 style={{fontSize:17,fontWeight:900,margin:0,color:mixBlack(th.main,0.45),display:"flex",alignItems:"center",gap:6}}>
-            {/* [사용자 확정 2026-11-28] 제목은 늘 '부모 관리', 얼굴도 엄마·아빠 둘을 겹쳐 나란히 */}
-            <span aria-hidden="true" style={{display:"inline-flex",alignItems:"center",flexShrink:0}}>
-              <img src="assets/parent-face-mom.webp" alt="" draggable={false} style={{width:26,height:26,objectFit:"contain"}}/>
-              <img src="assets/parent-face-dad.webp" alt="" draggable={false} style={{width:26,height:26,objectFit:"contain",marginLeft:-9}}/>
-            </span>부모 관리</h1>
+          <h1 style={{fontSize:17,fontWeight:900,margin:0,color:mixBlack(th.main,0.45),display:"flex",alignItems:"center",gap:6}}><img src={parentGender==="dad"?"assets/parent-face-dad.webp":"assets/parent-face-mom.webp"} alt="" aria-hidden="true" draggable={false}
+            style={{width:26,height:26,objectFit:"contain",flexShrink:0}}/>{/* 아이 화면 '엄마모드/아빠모드' 동그란 버튼 속 인물만 떼어 쓴다 (사용자 확정 2026-11-26)
+            [사용자 확정 2026-11-29] '부모 관리'로 바꿨다가 되돌림 — 호칭은 엄마/아빠 선택을 그대로 따른다 */}{PT.role} 관리</h1>
           {/* [사용자 확정 2026-11-26] 제목 가방과 겹치지 않게 — 나침반 + '아이용 보기 ›'로 '화면 전환 버튼'임이 바로 보이게 */}
           <button onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
             style={{border:"none",background:"#fff",color:mixBlack(th.main,0.35),borderRadius:12,padding:"7px 10px 7px 11px",fontSize:12,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",boxShadow:`0 6px 16px ${th.main}22`,display:"inline-flex",alignItems:"center",gap:5}}>
