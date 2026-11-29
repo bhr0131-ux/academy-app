@@ -69,7 +69,7 @@ function StorageCard({ CT }) {
 }
 
 export default function DevToolsPanel({ D }) {
-  const { children, childId, childDate, kidSkin, th, CT, GP, TM, fmt, getChildLevel, getChildXP, getChildCoin, loadSampleData, generateTestData, generateLegendTestData, addDevQuests, addDevHomeworks, giveDevBox, getQuestStreak, getBestStreak, setDevStreak, setDevBestStreak, diagnoseStreak, stepDevLevel, setDevLevel, addDevXP, addDevCoin, unlockAllTitlesForDev, showDevEvent, devDiscoverNow, devClearTodayDiscovery, devDiscoverAs, devFillDiscoveryDays, devFillDiscoveryAll, devResetDiscovery, resetGameData, resetAllAppData, setShowDevTools, setShowExpPreview, discoveryData } = D;
+  const { children, childId, childDate, kidSkin, th, CT, GP, TM, fmt, getChildLevel, getChildXP, getChildCoin, loadSampleData, generateTestData, generateLegendTestData, addDevQuests, addDevHomeworks, giveDevBox, getQuestStreak, getBestStreak, setDevStreak, setDevBestStreak, diagnoseStreak, stepDevLevel, setDevLevel, addDevXP, addDevCoin, unlockAllTitlesForDev, showDevEvent, devPetTo, getPetStage, PET_STAGES, devDiscoverNow, devClearTodayDiscovery, devDiscoverAs, devFillDiscoveryDays, devFillDiscoveryAll, devResetDiscovery, resetGameData, resetAllAppData, setShowDevTools, setShowExpPreview, discoveryData } = D;
   /* 패널 전용 스타일 헬퍼 (분리 전 App에 있던 것 그대로) */
   const devBtn=(bg)=>({width:"100%",border:"none",borderRadius:12,padding:"13px",background:bg,color:"#fff",fontSize:14,fontWeight:900,cursor:"pointer"});
   const devMiniBtn=(bg)=>({border:"none",borderRadius:10,padding:"10px 8px",background:bg,color:"#fff",fontSize:13,fontWeight:900,cursor:"pointer"});
@@ -226,6 +226,22 @@ export default function DevToolsPanel({ D }) {
                 </div>
 
 
+                {/* 펫 진화 — 저장된 펫 단계를 바꾼다 (2026-11-29). 팝업은 아이 화면에서 차례로 뜬다 */}
+                {devPetTo&&getPetStage&&(()=>{
+                  const st=getPetStage(childId), max=(PET_STAGES?.length||5)-1;
+                  return (
+                    <div style={devGroup}>
+                      <p style={devGroupTitle}>🐾 펫 진화 (지금 {st}단계 · {PET_STAGES?.[st]?.name||""})</p>
+                      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
+                        <button onClick={()=>devPetTo(st+1)} disabled={st>=max} style={devMiniBtn("#8B7CF6")}>⬆ 한 단계</button>
+                        <button onClick={()=>devPetTo(max)} disabled={st>=max} style={devMiniBtn("#6D28D9")}>🐉 최종까지</button>
+                        <button onClick={()=>devPetTo(0)} disabled={st===0} style={devMiniBtn(C.sub)}>🥚 알로</button>
+                      </div>
+                      <p style={{fontSize:11,color:C.sub,margin:"8px 0 0",lineHeight:1.5}}>알로 돌리면 최고 연속 기록도 0이 돼요. 지금 연속이 3일 이상이면 규칙대로 곧바로 다시 진화해요.</p>
+                    </div>
+                  );
+                })()}
+
                 <div style={devGroup}>
                   <p style={devGroupTitle}>이벤트 팝업 테스트</p>
                   <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:8}}>
@@ -234,6 +250,7 @@ export default function DevToolsPanel({ D }) {
                     <button onClick={()=>showDevEvent("box")} style={devMiniBtn("#FBBF24")}>📦 상자획득</button>
                     <button onClick={()=>showDevEvent("treasure")} style={devMiniBtn(C.orange)}>🎁 상자열기</button>
                     <button onClick={()=>showDevEvent("gear")} style={devMiniBtn("#7FB069")}>🎒 성장장비</button>
+                    <button onClick={()=>showDevEvent("pet")} style={devMiniBtn("#8B7CF6")}>🐣 펫 진화</button>
                   </div>
                 </div>
 
