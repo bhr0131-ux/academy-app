@@ -1827,6 +1827,7 @@ export default function App() {
     if(type==="title"){ showGameEvent({type:"title",cert:true,emoji:"👑",title:"상장을 받았어요!",name:"황금 테스트러",desc:"임무를 50개나 끝까지 해낸 멋진 탐험가에게 이 상장을 드립니다",rarity:"epic",reward:"⭐ +100점 · 💎 +100 코인"}); return; }
     if(type==="gear"){ const g=(children.find(c=>c.id===childId)?.gender)==="girl"?"girl":"boy"; const ids=g==="girl"?["back_crossbag_girl"]:["back_xpack_boy","neck_camera"];
       showGameEvent({type:"gear",emoji:"🎉",cid:childId,gender:g,ids,held:[ids[0]],title:"4단계 진화 달성!",name:`${ids.map(id=>itemLabel(getAvatarItem(id),g)).join(" · ")}${g==="girl"?"을":"를"} 받았어요!`,desc:"지금 입은 꾸미기는 그대로 두고 옷장에 넣었어요.\n바로 갈아입어 볼까요?"}); return; }
+    if(type==="pet"){ const cur=getPetStage(childId); const f=Math.min(cur,PET_STAGES.length-2); showPetEvolveEvents(children.find(x=>x.id===childId),f,f+1); return; }   // 데이터는 안 바꾸고 팝업만
     if(type==="box"){ showGameEvent({type:"box",emoji:"📦",title:"보물상자 획득!",name:"일반상자",desc:`미션 ${TREASURE_MILESTONE.normal}개 달성 보상이에요!`,reward:"🎁 보물창고에서 열어보세요"}); return; }
     if(type==="treasure"){ setTreasureModal({emoji:"👑",boxName:"전설상자",rewardCoin:777,titleReward:{id:"dev_title",name:"황금 테스트러",emoji:"👑",rarity:"legendary"},headerGrad:"linear-gradient(135deg,#F59E0B,#FDE68A)"}); return; }
   };
@@ -3919,11 +3920,50 @@ export default function App() {
     });
   },[loaded,childId,dailyData,shieldData,dayStamp]);
 
+  /* 펫 진화 축하 팝업 — cur 단계에서 target 단계까지, 단계마다 하나씩 큐에 넣는다.
+     [사용자 확정 2026-11-27] 여러 단계를 한꺼번에 넘었어도 팝업은 단계마다 하나씩 차례로
+     (알→아기 부화 → 아기→다음 → …). 연속 달성 effect 와 개발자 도구가 같이 쓴다. */
+  const showPetEvolveEvents=(c,cur,target)=>{
+    const who=children.length>1&&c?`${c.name} · `:"";
+    for(let st=cur+1; st<=target; st++){
+      const from=petView(PET_STAGES[st-1],st-1,kidSkin), to=petView(PET_STAGES[st],st,kidSkin);
+      const need=PET_STREAK_STAGES[st-1];
+      const nextGoal=nextPetStreakGoal(st);
+      const hatch=st===1&&kidSkin!=="cute";   // 알 → 1단계만 '부화'
+      showGameEvent({
+        type:"title",
+        emoji:to.emoji,
+        charImg:kidSkin!=="cute"?PET_STAGE_IMG[st]:undefined,
+        charImgPrev:kidSkin!=="cute"?PET_STAGE_IMG[st-1]:undefined,
+        title:hatch?"부화 성공! 🎉":(kidSkin==="cute"?"펫이 자랐어요!":"펫 진화!"),
+        name:to.name,
+        desc:`${who}🔥 연속 ${need}일 달성!\n${hatch?"알을 깨고 새로운 동료가 깨어났다! 🐣":to.desc}`,
+        reward:`${from.emoji} → ${to.emoji} ${hatch?"펫이 깨어났어요!":(kidSkin==="cute"?"펫이 한 단계 자랐어요!":"펫이 진화했어요!")}`
+          +(nextGoal?`\n다음 진화: 연속 ${nextGoal}일`:"\n🏆 최종 진화 완료!"),
+      });
+    }
+  };
+
+  /* ── 개발자: 펫 진화 (DEV_MODE 전용, 2026-11-29) ──
+     · 한 단계 / 최종까지 — 저장된 펫 단계를 올리고 그 단계들의 축하 팝업을 띄운다(팝업은 아이 화면에서)
+     · 알로 — 펫 단계를 0으로. 연속 기록이 3일 이상이면 연속 달성 규칙에 따라 곧바로 다시 진화한다
+       (최고 기록까지 0으로 돌려야 알로 남는다 → 함께 0으로) */
+  const devPetTo=(target)=>{
+    if(!DEV_MODE) return;
+    const cid=childId, c=children.find(x=>x.id===cid);
+    const cur=getPetStage(cid);
+    const t=Math.max(0,Math.min(PET_STAGES.length-1,target));
+    if(t===cur){ showToast(t===PET_STAGES.length-1?"이미 최종 진화예요":"이미 그 단계예요"); return; }
+    setPetData(prev=>({...prev,[cid]:t}));
+    if(t>cur){ showPetEvolveEvents(c,cur,t); showToast(`🐾 펫 ${t}단계 · 진화 팝업은 아이 화면에서 떠요`,2400); }
+    else{ setBestStreakData(prev=>({...prev,[cid]:0})); showToast(`🥚 펫을 알로 · 최고 연속 기록도 0 (지금 연속 ${getQuestStreak(cid)}일)`,2600); }
+  };
+
   /* ── 펫 진화 = 최고 연속 달성 (사용자 확정 2026-11-27) ─────────────────────
      최고 연속 기록(저장된 최고 vs 지금 연속 중 큰 값)으로 펫 단계를 정한다: 3·7·14·30일.
      · 단계는 올라가기만 한다 — 저장된 petData 보다 낮으면 그대로 둔다(상자로 이미 키운 펫도 보호).
      · 새 단계에 오르면 축하 팝업을 게임 이벤트 큐에 넣는다(다른 팝업과 차례로 1개씩).
-       여러 단계를 한꺼번에 건너뛰면(예: 업데이트 직후 이미 14일 기록) 팝업은 하나로, 최종 도달 단계 기준.
+       여러 단계를 한꺼번에 건너뛰면(예: 업데이트 직후 이미 14일 기록) 단계마다 하나씩 차례로 (showPetEvolveEvents).
      · 판단은 동기 거울(petRef)로 — setPetData 직후 다시 돌아도 같은 진화를 두 번 띄우지 않는다. */
   useEffect(()=>{
     if(!loaded) return;
@@ -3938,26 +3978,7 @@ export default function App() {
         const base=Number.isFinite(r)?Math.max(0,Math.floor(r)):0;
         return base>=target?prev:{...prev,[cid]:target};
       });
-      /* [사용자 확정 2026-11-27] 여러 단계를 한꺼번에 넘었어도 팝업은 단계마다 하나씩 차례로
-         (알→아기 부화 → 아기→다음 → …). 큐가 1개씩 보여 준다. */
-      const who=children.length>1?`${c.name} · `:"";
-      for(let st=cur+1; st<=target; st++){
-        const from=petView(PET_STAGES[st-1],st-1,kidSkin), to=petView(PET_STAGES[st],st,kidSkin);
-        const need=PET_STREAK_STAGES[st-1];
-        const nextGoal=nextPetStreakGoal(st);
-        const hatch=st===1&&kidSkin!=="cute";   // 알 → 1단계만 '부화'
-        showGameEvent({
-          type:"title",
-          emoji:to.emoji,
-          charImg:kidSkin!=="cute"?PET_STAGE_IMG[st]:undefined,
-          charImgPrev:kidSkin!=="cute"?PET_STAGE_IMG[st-1]:undefined,
-          title:hatch?"부화 성공! 🎉":(kidSkin==="cute"?"펫이 자랐어요!":"펫 진화!"),
-          name:to.name,
-          desc:`${who}🔥 연속 ${need}일 달성!\n${hatch?"알을 깨고 새로운 동료가 깨어났다! 🐣":to.desc}`,
-          reward:`${from.emoji} → ${to.emoji} ${hatch?"펫이 깨어났어요!":(kidSkin==="cute"?"펫이 한 단계 자랐어요!":"펫이 진화했어요!")}`
-            +(nextGoal?`\n다음 진화: 연속 ${nextGoal}일`:"\n🏆 최종 진화 완료!"),
-        });
-      }
+      showPetEvolveEvents(c,cur,target);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[loaded,children,bestStreakData,dailyData,petData,kidSkin,shieldData]);
@@ -6231,7 +6252,7 @@ export default function App() {
 
         {DEV_MODE && showDevTools && (
           /* 개발자 도구 — src/components/DevToolsPanel.jsx 로 분리 (CLAUDE.md 3) */
-          <DevToolsPanel D={{ children, childId, childDate, kidSkin, th, CT, GP, TM, fmt, getChildLevel, getChildXP, getChildCoin, loadSampleData, generateTestData, generateLegendTestData, addDevQuests, addDevHomeworks, giveDevBox, getQuestStreak, getBestStreak, setDevStreak, setDevBestStreak, diagnoseStreak, stepDevLevel, setDevLevel, addDevXP, addDevCoin, unlockAllTitlesForDev, showDevEvent, devDiscoverNow, devClearTodayDiscovery, devDiscoverAs, devFillDiscoveryDays, devFillDiscoveryAll, devResetDiscovery, resetGameData, resetAllAppData, setShowDevTools, setShowExpPreview, discoveryData }} />
+          <DevToolsPanel D={{ children, childId, childDate, kidSkin, th, CT, GP, TM, fmt, getChildLevel, getChildXP, getChildCoin, loadSampleData, generateTestData, generateLegendTestData, addDevQuests, addDevHomeworks, giveDevBox, getQuestStreak, getBestStreak, setDevStreak, setDevBestStreak, diagnoseStreak, stepDevLevel, setDevLevel, addDevXP, addDevCoin, unlockAllTitlesForDev, showDevEvent, devPetTo, getPetStage, PET_STAGES, devDiscoverNow, devClearTodayDiscovery, devDiscoverAs, devFillDiscoveryDays, devFillDiscoveryAll, devResetDiscovery, resetGameData, resetAllAppData, setShowDevTools, setShowExpPreview, discoveryData }} />
         )}
         {DEV_MODE && showExpPreview && (
           /* 미션 배경·동선 점검 — src/components/DevExpeditionPreview.jsx (CLAUDE.md 2) */
