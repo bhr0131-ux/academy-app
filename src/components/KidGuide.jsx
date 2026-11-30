@@ -9,7 +9,7 @@ import { GROWTH_GEAR, getAvatarItem, itemLabel, itemEmoji } from "../data/avatar
    ────────────────────────────────────────────────────────────────────────
    · 다른 탐험 팝업처럼 위쪽 파스텔 헤더 안에 그림·제목
    · 설명 위에 '실제 화면 미니 미리보기' (2026-11-28 설명 아래 → 위로)
-       1 탐험 탭 / 2 미션 탭 / 3 캐릭터 탭 — 실제 탭 줄(HomeSheet)과 같은 색으로 그 탭만 강조
+       1 탐험 탭 / 2 미션 탭 / 3 보상 탭(2026-11-30 캐릭터→보상) — 실제 탭 줄(HomeSheet)과 같은 색으로 그 탭만 강조
        4 맨 위 상태바(💎 코인 | ⭐ 점수 | 🔥 연속)
        5 레벨별 성장 장비 그림 (아이 성별에 맞춰, 진화 단계 1~5)
    · 점 5개·버튼은 오렌지·골드(#F97316 → #F59E0B)
@@ -26,7 +26,7 @@ const STEPS = [
     head: "linear-gradient(160deg,#F6EAD8 0%,#D9B88A 100%)", ink: "#5A3E22", preview: { tab: "area" } },
   { icon: "🎯", title: "미션을 해내요", desc: "미션 탭에서 할 일을 눌러 완료하면\n코인(💎)과 점수(⭐)를 받아요.",
     head: "linear-gradient(160deg,#E4F0FC 0%,#A6C8EC 100%)", ink: "#1F3D63", preview: { tab: "today" } },
-  { icon: "💎", title: "코인을 모아요!", desc: "간식 같은 보상을 받고\n내 캐릭터도 꾸밀 수 있어요.",
+  { icon: "💎", title: "코인을 모아요!", desc: "보상 탭에서 간식 같은 보상을 받고\n내 캐릭터도 꾸밀 수 있어요.",
     head: "linear-gradient(160deg,#EEF4D8 0%,#BFD08A 100%)", ink: "#3E5526", preview: { tab: "growth" } },
   { icon: "⭐", title: "점수를 모아요!", desc: "레벨이 오르고 보물상자도 받아요.\n연속으로 해내면 펫이 진화해요!",
     head: "linear-gradient(160deg,#FFEBB8 0%,#F2BD66 100%)", ink: "#5A3A12", preview: { status: true } },
@@ -38,9 +38,9 @@ const STEPS = [
 const withIcons = (txt) => txt.split(/(💎|⭐)/).map((s, k) => (s === "💎" || s === "⭐")
   ? <EmojiIcon key={k} emoji={s} size={16} style={{ verticalAlign: "-2px", margin: "0 1px" }} /> : s);
 
-/* ── 미리보기: 탐험 | 미션 | 캐릭터 탭 줄 (실제 HomeSheet 탭과 같은 색) ── */
+/* ── 미리보기: 탐험 | 미션 | 보상 탭 줄 (실제 HomeSheet 탭과 같은 색) ── */
 function TabBarPreview({ active }) {
-  const tabs = [{ k: "area", t: "탐험" }, { k: "today", t: "미션" }, { k: "growth", t: "캐릭터" }];
+  const tabs = [{ k: "area", t: "탐험" }, { k: "today", t: "미션" }, { k: "growth", t: "보상" }];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, padding: 8, borderRadius: 14, background: KID_PAPER.sheet, border: "1px solid #EFE3CF" }}>
       {tabs.map(({ k, t }) => {

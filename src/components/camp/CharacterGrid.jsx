@@ -45,7 +45,7 @@ export default function CharacterGrid({
   stations = [],
   level = { emoji: "🌱", level: 1, name: "새싹 탐험가" }, nextLevel = null,
   progress = { percent: 0, currentXp: 0, needXp: 0, remainXp: 0 },
-  coin = 0, xp = 0,
+  coin = 0, xp = 0, sections = null,
   labels = { coin: "코인", xp: "점수", xpUnit: "점", coinEmoji: "💎", xpEmoji: "⭐" },
   onOpenLevel, event = null,
 }) {
@@ -169,8 +169,47 @@ export default function CharacterGrid({
         </div>
       </button>
 
-      {/* ── 아이콘 격자 (2열) ── 정사각 칸에 contain 이라 원화 비율이 달라도 무게가 맞는다 */}
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(2, ${S.cellW}px)`,
+      {/* ── [사용자 확정 2026-11-30] 보상 탭 — 3섹션 × 3열 격자 ──
+          sections 가 오면 섹션 제목 아래 3열 카드로, 없으면 예전 2열 격자(stations)로 그린다.
+          좁은 폰(360~390px)에서도 제목·부제가 두 줄로 꺾이지 않게 글자를 12.5/10.5px 로 두고
+          칸 안쪽 여백을 없앴다(keep-all · 넘치면 말줄임). */}
+      {sections ? (() => {
+        const gap = Math.max(8, Math.round(S.cw * 0.03));
+        const cell = Math.floor((S.cw - gap * 2) / 3);
+        const icon = Math.round(cell * 0.86);
+        const tF = S.cw >= 400 ? 13 : 12.5, sF = S.cw >= 400 ? 11 : 10.5;
+        return (
+          <div style={{ paddingBottom: 8 }}>
+            {sections.map((sec, si) => (
+              <div key={sec.title} style={{ marginTop: si ? 20 : 0 }}>
+                <p style={{ margin: "0 0 9px 2px", fontSize: 15, fontWeight: 900, color: INK, letterSpacing: -0.3, wordBreak: "keep-all" }}>{sec.title}</p>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(3, ${cell}px)`, justifyContent: "space-between", columnGap: gap }}>
+                  {sec.items.map(st => (
+                    <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
+                      style={{ width: cell, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
+                        display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "inherit" }}>
+                      <span style={{ width: cell, height: cell, borderRadius: 14, background: "rgba(255,255,255,0.62)",
+                        boxShadow: "0 1px 0 rgba(120,90,50,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {st.img ? (
+                          <img src={`assets/camp/${st.img}`} alt="" draggable={false}
+                            style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center" }} />
+                        ) : <EmojiIcon emoji={st.emoji} size={Math.round(icon * 0.6)} />}
+                      </span>
+                      <span style={{ marginTop: 6, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,
+                        whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.name}</span>
+                      {st.badge && (
+                        <span style={{ marginTop: 2, fontSize: sF, fontWeight: st.alert ? 900 : 800, color: st.alert ? "#D0662B" : INK_SUB,
+                          letterSpacing: -0.3, lineHeight: 1.25, whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.badge}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })() : (
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(2, ${S.cellW}px)`,
         justifyContent: "space-between", rowGap: S.rowGap, columnGap: S.colGap, paddingBottom: 6 }}>
         {stations.map(st => (
           <button key={st.key} type="button" onClick={st.onPress} className="icon-tap"
@@ -199,6 +238,7 @@ export default function CharacterGrid({
           </button>
         ))}
       </div>
+      )}
     </div>
   );
 }

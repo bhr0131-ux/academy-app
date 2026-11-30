@@ -4273,7 +4273,7 @@ export default function App() {
   useEffect(()=>{
     if(!loaded||!childId||appMode!=="child") return;
     const show=(n)=>{
-      setBagEvent({emoji:TM.boxEmoji,title:`안 연 ${TM.box} ${n}개`,sub:`${TM.book}에서 열어 보세요`,nudge:true});
+      setBagEvent({emoji:TM.boxEmoji,title:`열지 않은 ${TM.box} ${n}개`,sub:`${TM.book}에서 열어 보세요`,nudge:true});
       clearTimeout(boxNudgeRef.current);
       boxNudgeRef.current=setTimeout(()=>setBagEvent(p=>(p&&p.nudge)?null:p),25000);
     };
@@ -5661,7 +5661,7 @@ export default function App() {
           const _tiles=[
             {k:"area",title:"탐험",sub:`${childTodayAc.length}곳`,icon:"🗺️"},
             {k:"today",title:"미션",sub:_qp.total>0?`${_qp.total-Math.round(_qp.total*_qp.percent/100)}개 남음`:"지금 주세요",icon:"🎯"},
-            {k:"growth",title:"캐릭터",sub:`레벨 ${_cur.level}`,icon:getGenderEmoji(curChild)},
+            {k:"growth",title:"보상",sub:`레벨 ${_cur.level}`,icon:getGenderEmoji(curChild)},
           ];
           return (
             /* [사용자 확정 2026-08-08] 캐릭터 탭에는 날짜바를 안 쓴다 —
@@ -6282,7 +6282,6 @@ export default function App() {
                    그리기는 CharacterGrid, 데이터·동작은 여기(App)에 남는다. */}
               {(()=>{
                 const level=getChildLevel(childId);
-                const pet=petView(PET_STAGES[getPetStage(childId)],getPetStage(childId),kidSkin);
                 const tre=getChildTreasure(childId);
                 const boxCnt=getTotalTreasureCount(childId);
                 const found=getCollectedCount(discoveryData,childId);
@@ -6293,42 +6292,44 @@ export default function App() {
                     progress={getLevelProgressInfo(childId)}
                     coin={getChildCoin(childId)} xp={getChildXP(childId)}
                     labels={{coin:TM.coin,xp:TM.xp,coinEmoji:TM.coinEmoji,xpEmoji:TM.xpEmoji}}
-                    onOpenLevel={()=>setOpenLevel(true)}
+                    /* [사용자 확정 2026-11-30] 상자 소식이 떠 있을 때 가방을 누르면 보물창고로 */
+                    onOpenLevel={()=>{ if(bagEvent&&(bagEvent.nudge||bagEvent.box)&&getTotalTreasureCount(childId)>0) setOpenTreasure(true); else setOpenLevel(true); }}
                     event={bagEvent}
-                    stations={[
-                      { key:"deco", img:"st-deco.webp", name:kidSkin==="cute"?"꾸미기 가게":"꾸미기 상점",
-                        badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`,
-                        onPress:()=>setShowDecorShop(true) },
-                      { key:"item", img:"st-item.webp", name:"아이템 상점",
-                        badge:`총 구매 ${getApprovedRewardCount(childId)}개`,
-                        onPress:()=>setOpenRewardShop(true) },
-                      /* [사용자 확정 2026-11-21] 열 상자가 없을 땐 '상자 없음' 대신 다음 상자 목표를 보여 준다
-                         ("미션 3개 더 하면 상자!"). 열지 않은 상자가 있으면 목표는 빼고 "열지 않은 상자 N개" (사용자 확정 — '상자 N개'보다 열어야 한다는 게 분명하다). */
-                      { key:"box", img:"st-box.webp", name:TM.book,
-                        badge:boxCnt>0?`열지 않은 상자 ${boxCnt}개`:`미션 ${nextTreasureGoal(tre).left}개 더 하면 ${getBoxInfo(nextTreasureGoal(tre).type,kidSkin).name}!`,
-                        onPress:()=>setOpenTreasure(true) },
-                      /* 은행 [사용자 확정 2026-11-20] — 보물창고 바로 옆 칸 (사용자 원화 st-bank.webp) */
-                      (()=>{ const b=getChildBank(bankData,childId); const m=bankClockBack(b,TODAY)?0:bankMaturedCount(b,TODAY); const tot=bankTotal(b);
-                        return { key:"bank", img:"st-bank.webp", emoji:"🏦", name:"은행",
-                          badge:m>0?`이자 받을 예금 ${m}개!`:tot>0?`맡긴 ${TM.coin} ${tot.toLocaleString()}`:`맡긴 ${TM.coin} 없음`,
-                          alert:m>0, onPress:()=>setOpenBank(true) }; })(),
-                      { key:"pet", img:"st-pet.webp", name:"나의 펫",
-                        badge:pet.name, onPress:()=>setOpenPet(true) },
-                      { key:"book", img:"st-book.webp", name:"발견 도감",
-                        badge:`${found} / ${DISCOVERIES.length}`,
-                        onPress:()=>setOpenDiscoveryBook(true) },
-                      { key:"title", img:"st-title.webp", name:"상장",
-                        badge:`${getUnlockedTitles(childId).length} / ${getAllTitles(childId).length}개`,
-                        onPress:()=>setOpenTitle(true) },
-                      { key:"streak", img:"st-streak.webp", name:"연속 달성",
-                        badge:`현재 ${getQuestStreak(childId)}일`,
-                        onPress:()=>setOpenStreak(true) },
-                      // 탐험 기록은 아래 뱃지를 비운다 (사용자 확정 2026-08-09) —
-                      // "최근 N건"이라고 써 있었지만 실제로는 저장된 기록 '전체 개수'라 뜻이 어긋났다.
-                      // 세어서 보여 줄 만한 값이 아니라 아예 뺐다.
-                      { key:"history", img:"st-history.webp", name:T.logName||"탐험 기록",
-                        onPress:()=>setOpenHistory(true) },
-                    ]}
+                    /* [사용자 확정 2026-11-30] [캐릭터] → [보상] 탭 — 3섹션 × 3열. 누르면 여는 시트는 예전 그대로 */
+                    sections={(()=>{
+                      const b=getChildBank(bankData,childId); const m=bankClockBack(b,TODAY)?0:bankMaturedCount(b,TODAY); const tot=bankTotal(b);
+                      const pst=getPetStage(childId), best=getBestStreak(childId), goal=nextPetStreakGoal(pst);
+                      const ng=nextTreasureGoal(tre);
+                      return [
+                        { title:"모아둔 코인을 써봐요", items:[
+                          { key:"deco", img:"st-deco.webp", name:"캐릭터 꾸미기",
+                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
+                          { key:"item", img:"st-item.webp", name:"아이템 사기",
+                            badge:`누적 ${getApprovedRewardCount(childId)}개 구매`, onPress:()=>setOpenRewardShop(true) },
+                          { key:"bank", img:"st-bank.webp", emoji:"🏦", name:"저금해서 불리기",
+                            badge:m>0?`이자 받기 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin} 저금 중`:`맡긴 ${TM.coin} 없음`,
+                            alert:m>0, onPress:()=>setOpenBank(true) },
+                        ]},
+                        { title:"미션 달성 추가 선물이에요", items:[
+                          { key:"box", img:"st-box.webp", name:TM.book,
+                            badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
+                            onPress:()=>setOpenTreasure(true) },
+                          { key:"pet", img:"st-pet.webp", name:"나의 펫",
+                            badge:goal==null?"최고 단계!":`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-best)}일`,
+                            onPress:()=>setOpenPet(true) },
+                          { key:"title", img:"st-title.webp", name:"상장",
+                            badge:`${getAllTitles(childId).length}개 중 ${getUnlockedTitles(childId).length}개 획득`, onPress:()=>setOpenTitle(true) },
+                        ]},
+                        { title:"이만큼이나 해냈어요", items:[
+                          { key:"streak", img:"st-streak.webp", name:"연속 달성",
+                            badge:`최고기록 ${best}일`, onPress:()=>setOpenStreak(true) },
+                          { key:"book", img:"st-book.webp", name:"발견 도감",
+                            badge:`${DISCOVERIES.length}개 중 ${found}개 발견`, onPress:()=>setOpenDiscoveryBook(true) },
+                          { key:"history", img:"st-history.webp", name:T.logName||"탐험 기록",
+                            badge:"발자취 살펴보기", onPress:()=>setOpenHistory(true) },
+                        ]},
+                      ];
+                    })()}
                   />
                 );
               })()}
