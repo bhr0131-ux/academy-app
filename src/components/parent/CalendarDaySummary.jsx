@@ -1,0 +1,217 @@
+import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID } from "../../data/tokens.js";
+import { TODAY, parseLocal } from "../../utils/dates.js";
+import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
+import { getHolidayName } from "../../data/characters.js";
+import CareIcon from "./CareIcons.jsx";
+import { memoRepeatLabel } from "./MemoSheet.jsx";
+
+/* ════════════════════════════════════════════════════════════════════════
+   CalendarDaySummary — 캘린더 탭 '선택한 날짜' 요약 카드 (사용자 확정 2026-11-30)
+   ────────────────────────────────────────────────────────────────────────
+   예전 '고른 날 상세'(학원 아코디언 카드 + 알림 줄 + 메모 줄)를 한 장의 요약으로 바꿨다.
+     머리 : 선택한 날짜 : M월 D일 요일 [오늘]           [↩ 오늘로]
+     ① 스케줄      학원 HH:MM~HH:MM / 학원(보충) … (M/D 결석분) / 학원 결석 / 학원 방학
+     ② 숙제·미션   준비물 · 학원 미션 · 생활 미션  (빈 줄은 생략)
+     ③ 메모·기타   메모 · 기타(공휴일 · 학원비 내는 날 …)  (둘 다 없으면 박스째 숨김)
+   그리기만 한다 — 값은 App 이 넘긴 함수로 읽어서, 메모·방학·결석을 고치면 바로 다시 그려진다.
+
+   props
+     date, dn, childId, curAc, curAbs, th
+     isVacationDay(cid,acId,date), getDailyEntry(cid,acId,date), getMemosForDate(date)
+     acKindLabel(ac), isFeePaidOn(acId,month,year), onToday(), onOpenMemos()
+
+   MemoManageSheet — [메모 관리 >] : 그날 메모 목록(누르면 수정) + [＋ 메모 추가]
+     props: open, date, dn, memos, onAdd(), onEdit(memo), onClose, th
+   ════════════════════════════════════════════════════════════════════════ */
+const SUBD = "#5F678C";
+const OFF = "#B4BAC6";
+const hm = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const md = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
+
+const Box = ({ children }) => (
+  <div style={{ border: `1px solid ${C.border}`, borderRadius: 14, padding: "10px 12px", background: "#fff",
+    display: "grid", gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: 12, rowGap: 7, alignItems: "baseline" }}>
+    {children}
+  </div>
+);
+const Lbl = ({ children, color }) => (
+  <span style={{ fontSize: FS.sub, fontWeight: FW.bold, color: color || SUBD, whiteSpace: "nowrap" }}>{children}</span>
+);
+const Val = ({ children, color }) => (
+  <span style={{ fontSize: FS.body, color: color || C.text, lineHeight: 1.45, overflowWrap: "anywhere", minWidth: 0 }}>{children}</span>
+);
+const Badge = ({ children, color }) => (
+  <span style={{ display: "inline-block", fontSize: FS.tag, fontWeight: FW.bold, color, background: `${color}16`, borderRadius: RAD.sm, padding: "1px 7px", whiteSpace: "nowrap" }}>{children}</span>
+);
+const Dot = " · ";
+
+export default function CalendarDaySummary({ date, dn, childId, curAc = [], curAbs = [], th,
+  isVacationDay, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos }) {
+  const main = th?.main || "#E8669A";
+  const isToday = date === TODAY;
+  const d = parseLocal(date), y = d.getFullYear(), m0 = d.getMonth(), day = d.getDate();
+  const kind = (a) => (acKindLabel ? acKindLabel(a) : a.name);
+  const isVac = (acId) => isVacationDay(childId, acId, date);
+
+  /* ① 스케줄 — 홈·달력 점과 같은 목록(getDayPlan) + 그날 방학인 학원 */
+  const plan = getDayPlan(curAc, curAbs, date, dn, isVac);
+  const sched = plan.map(a => {
+    if (a._makeup) {
+      const ab = curAbs.find(x => String(x.id) === String(a._abId)) || curAbs.find(x => x.makeupDate === date && String(x.academyId) === String(a.id));
+      const t = makeupTimeText(ab || {}).replace("–", "~");
+      const st = ab?.makeupStatus === "absent" ? "불참" : ab?.makeupDone ? "완료" : "";
+      return { key: a._key, ac: a, name: `${a.name}(보충)`, sort: hm(a._time),
+        val: <>{t || "시간 미정"}{ab?.date && <span style={{ color: C.sub, fontSize: FS.sub }}> ({md(ab.date)} 결석분)</span>}
+          {st && <> <Badge color={st === "완료" ? C.green : C.sub}>{st === "완료" ? "✓ 완료" : "✕ 불참"}</Badge></>}</> };
+    }
+    if (a._absent) return { key: a._key, ac: a, name: a.name, off: true, sort: hm(a._time), val: <Badge color={C.red}>결석</Badge> };
+    const s = hm(a._time);
+    return { key: a._key, ac: a, name: a.name, sort: s, val: `${fmt(s)}~${fmt(s + Number(a._duration || 0))}` };
+  });
+  curAc.filter(a => isVac(a.id) && (getScheduleForDay(a, dn))).forEach(a => {
+    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: <Badge color="#E65100">방학</Badge> });
+  });
+  sched.sort((p, q) => p.sort - q.sort);
+
+  /* ② 숙제·미션 — 준비물은 그날 실제로 가는 학원만, 미션은 그날 날짜에 들어 있는 것 전부 */
+  const goIds = new Set(plan.filter(a => !a._absent).map(a => String(a.id)));
+  const sup = [], removed = [], acadM = [], seen = new Set();
+  plan.filter(a => !a._absent).forEach(a => {
+    if (seen.has(String(a.id))) return; seen.add(String(a.id));
+    const e = getDailyEntry(childId, a.id, date);
+    const hidden = e.hiddenBase || [];
+    [...(a.baseSupplies || []).filter(s => !hidden.includes(s)), ...(e.supplies || [])].forEach(s => sup.push({ k: kind(a), s }));
+    hidden.forEach(s => removed.push(`${kind(a)} ${s}`));
+  });
+  curAc.forEach(a => {
+    const e = getDailyEntry(childId, a.id, date);
+    [...(e.homeworks || []), ...(e.todos || [])].forEach(h => acadM.push({ k: kind(a), t: h.text, done: h.done }));
+    if (!goIds.has(String(a.id)) && !isVac(a.id)) (e.supplies || []).forEach(s => { if (!sup.some(x => x.k === kind(a) && x.s === s)) sup.push({ k: kind(a), s }); });
+  });
+  const le = getDailyEntry(childId, EXTRA_QUEST_ID, date);
+  const lifeM = [...(le.homeworks || []), ...(le.todos || [])].map(h => ({ t: h.text, done: h.done }));
+  const mText = (it, i) => (
+    <span key={i}>{i ? Dot : ""}{it.k && <span style={{ fontSize: FS.sub, color: C.sub, marginRight: 3 }}>{it.k}</span>}
+      <span style={{ color: it.done ? C.sub : C.text, textDecoration: it.done ? "line-through" : "none" }}>{it.t}</span></span>
+  );
+
+  /* ③ 메모·기타 */
+  const memos = getMemosForDate ? getMemosForDate(date) : [];
+  const etc = [];
+  const hol = getHolidayName(date);
+  if (hol) etc.push(<span key="hol" style={{ color: C.red }}>{hol}</span>);
+  curAc.filter(a => Number(a.fee || 0) > 0 && feeDueDay(a, y, m0) === day).forEach(a => {
+    const paid = isFeePaidOn && isFeePaidOn(a.id, m0 + 1, y);
+    etc.push(<span key={`fee${a.id}`}>{kind(a)} 학원비 내는 날 <span style={{ fontSize: FS.sub, color: paid ? C.green : C.orange, fontWeight: FW.bold }}>{paid ? "납부 완료" : "미납"}</span></span>);
+  });
+  if (removed.length) etc.push(<span key="rm">이날은 안 챙겨요: {removed.join(", ")}</span>);
+
+  return (
+    <div style={{ marginTop: 14, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW.sm }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 11 }}>
+        <p style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span style={{ fontSize: FS.sub, color: C.sub, fontWeight: FW.semi }}>선택한 날짜 : </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, fontWeight: FW.normal, color: C.sub }}>{dn}요일</span>
+        </p>
+        {isToday && <span style={{ flexShrink: 0, fontSize: FS.tag, background: main, color: "#fff", borderRadius: RAD.sm, padding: "2px 8px", fontWeight: FW.semi }}>오늘</span>}
+        <span style={{ flex: 1 }} />
+        {/* 오늘이면 [오늘로] 대신 '오늘' 배지 — 360px 폰에서 요일까지 한 줄에 들어가게 */}
+        {!isToday && (
+          <button onClick={onToday} className="jelly-tap"
+            style={{ flexShrink: 0, background: `${main}14`, border: `1px solid ${main}40`, borderRadius: RAD.sm,
+              color: main, fontSize: FS.tag, fontWeight: FW.semi, padding: "3px 8px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+            ↩ 오늘로
+          </button>
+        )}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {/* ① 스케줄 */}
+        <Box>
+          {sched.length === 0 ? (
+            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, color: C.sub }}>예정된 학원이 없어요</span>
+          ) : sched.map(r => (
+            [<span key={r.key + "n"} style={{ display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: FS.body, fontWeight: FW.bold, color: r.off ? OFF : C.text, whiteSpace: "nowrap" }}>
+              <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.ac.color || main, opacity: r.off ? 0.45 : 1, flexShrink: 0, alignSelf: "center" }} />{r.name}
+            </span>,
+            <Val key={r.key + "v"} color={r.off ? OFF : C.text}>{r.val}</Val>]
+          ))}
+        </Box>
+
+        {/* ② 숙제·미션 */}
+        <Box>
+          {!sup.length && !acadM.length && !lifeM.length ? (
+            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, color: C.sub }}>등록된 준비물·미션이 없어요</span>
+          ) : (<>
+            {sup.length > 0 && [<Lbl key="sl">준비물</Lbl>, <Val key="sv">{sup.map((x, i) => mText({ k: x.k, t: x.s }, i))}</Val>]}
+            {acadM.length > 0 && [<Lbl key="al">학원 미션</Lbl>, <Val key="av">{acadM.map(mText)}</Val>]}
+            {lifeM.length > 0 && [<Lbl key="ll">생활 미션</Lbl>, <Val key="lv">{lifeM.map(mText)}</Val>]}
+          </>)}
+        </Box>
+
+        {/* ③ 메모·기타 — 둘 다 없으면 숨김 */}
+        {(memos.length > 0 || etc.length > 0) && (
+          <Box>
+            {memos.length > 0 && [<Lbl key="ml">메모</Lbl>,
+              <button key="mv" onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
+                <Val>{memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}</Val>
+              </button>]}
+            {etc.length > 0 && [<Lbl key="el">기타</Lbl>, <Val key="ev">{etc.map((x, i) => <span key={i}>{i ? Dot : ""}{x}</span>)}</Val>]}
+          </Box>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* 카드 아래 관리 버튼 — 메모 관리 > · 방학 기간 관리 > · 결석·보충 관리 ⌄ 가 같은 모양 */
+export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th }) {
+  const main = th?.main || "#E8669A";
+  return (
+    <button onClick={onClick} className="jelly-tap" aria-expanded={arrow === "v" ? !!open : undefined}
+      style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "13px 14px", borderRadius: RAD.md, border: `1px solid ${C.border}`,
+        background: "#fff", boxShadow: SHADOW.sm, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+      <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={15} /></span>
+      <span style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{label}</span>
+      <span aria-hidden="true" style={{ color: "#9CA3AF", fontSize: arrow === "v" ? 15 : 17, fontWeight: FW.bold, display: "inline-block",
+        transition: "transform .2s", transform: arrow === "v" && open ? "rotate(180deg)" : "none" }}>{arrow === "v" ? "⌄" : "›"}</span>
+    </button>
+  );
+}
+
+export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onClose, th }) {
+  if (!open) return null;
+  const main = th?.main || "#E8669A";
+  const [, mm, dd] = date.split("-").map(Number);
+  return (
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.5)", display: "flex", alignItems: "flex-end", zIndex: 990 }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: "22px 22px 0 0", padding: "22px 20px calc(26px + env(safe-area-inset-bottom))",
+        width: "100%", maxWidth: 430, margin: "0 auto", boxSizing: "border-box", maxHeight: "80vh", overflowY: "auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <span style={{ color: main, display: "flex" }}><CareIcon name="memo" size={17} /></span>
+          <p style={{ flex: 1, margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>메모 관리 <span style={{ fontSize: FS.body, color: C.sub, fontWeight: FW.normal }}>{mm}월 {dd}일 {dn}요일</span></p>
+          <button onClick={onClose} aria-label="닫기" style={CLOSE_BTN}>✕</button>
+        </div>
+        {memos.length === 0 && <p style={{ margin: "0 0 4px", padding: "12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.body, color: C.sub, textAlign: "center" }}>이 날 메모가 없어요</p>}
+        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+          {memos.map(m => {
+            const rl = memoRepeatLabel(m);
+            return (
+              <button key={m.id} onClick={() => onEdit(m)} className="jelly-tap" aria-label={`메모 수정: ${m.text}`}
+                style={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 8, textAlign: "left", background: "#F9FAFB", border: "1px solid #E5E7EB",
+                  borderRadius: RAD.md, padding: "10px 11px", cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, color: C.text, lineHeight: 1.45 }}>
+                  {rl && <span style={{ marginRight: 6, fontSize: FS.tag, fontWeight: FW.semi, color: main, background: `${main}14`, borderRadius: RAD.sm, padding: "1px 6px" }}>{rl}</span>}
+                  <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</span>
+                </span>
+                <span aria-hidden="true" style={{ flexShrink: 0, color: "#9CA3AF", marginTop: 2, display: "flex" }}><CareIcon name="pencil" size={13} /></span>
+              </button>
+            );
+          })}
+        </div>
+        <button onClick={onAdd} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff",
+          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ 메모 추가</button>
+      </div>
+    </div>
+  );
+}

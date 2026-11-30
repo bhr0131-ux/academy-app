@@ -26,30 +26,22 @@
      isFeePaidOn(acId, month)              그 달 학원비를 냈는지 (달력의 납부일 표시용)
    ════════════════════════════════════════════════════════════════════════ */
 
-import { C, FS, FW, RAD, CTRL_H, mixWhite, mixBlack, SHADOW, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixWhite, SHADOW } from "../../data/tokens.js";
 
 /* [사용자 확정 2026-08-11] 달력은 일요일부터 토요일 순으로 늘어놓는다.
    앱의 공용 DAYS 는 월요일부터라(학원 등록의 요일 고르기 등이 그 순서를 쓴다)
    달력에서만 쓰는 순서를 여기에 따로 둔다. */
 const CAL_DAYS = ["일","월","화","수","목","금","토"];
 import { TODAY, getDN, toStr, addDays, parseLocal } from "../../utils/dates.js";
-import { hasClassOnDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
+import { hasClassOnDay, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
-import { ADV_SIT_IMG } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
 import { useState } from "react";
-import MemoSheet, { memoRepeatLabel } from "./MemoSheet.jsx";
+import MemoSheet from "./MemoSheet.jsx";
+import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 
-/* [사용자 확정 2026-08-17] 달력 아래 하루 상세는 홈의 학원 카드와 같은 것을 보여 주는
-   자리인데 글자 크기·굵기·칩 규격이 제각각이었다 → 홈 카드 값에 맞춘다.
-   보조 글자색도 홈과 같은 한 단계 진한 청회색을 쓴다 (C.sub 는 카드 위에서 흐렸다). */
-const SUBD="#5F678C";
 
-/* (2026-11-27) 왼쪽 세로선 배너(Banner)는 걷고, 알림은 메모 줄과 같은 한 줄 둥근 줄로 바꿨다 — 고른 날 상세의 '알림 줄' 참고 */
-/* 배너 안 오른쪽 작은 버튼·배지 — 문자·완료로·미납이 값이 달라 들쭉날쭉했다 */
-const bnChip = {flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 9px",borderRadius:RAD.sm,
-  border:"none",cursor:"pointer",fontFamily:"inherit",lineHeight:1.3};
 
 export default function CalendarTab({
   th, CT, childId, childGender, curAc = [], curAbs = [],
@@ -68,9 +60,8 @@ export default function CalendarTab({
   const effSelDate=calSelDate||TODAY;
   /* [사용자 확정 2026-11-27] 고른 날 학원 카드는 홈 탭과 겹친다 → 접어 두고, 누르면 펼친다.
      열쇠는 '날짜:카드' — 날짜를 바꾸면 다시 모두 접힌 상태로 보인다. */
-  const [calAcOpen, setCalAcOpen] = useState({});
   const [memoSheet, setMemoSheet] = useState(null);   // 메모 창 {memo: 고칠 메모 | null(새로)}
-  const dnOf=(s)=>["일","월","화","수","목","금","토"][new Date(s.replace(/-/g,"/")).getDay()];
+  const [memoList, setMemoList] = useState(false);    // [메모 관리] 목록 창 (2026-11-30)
   const korDate=(s)=>{ const [,mm,dd]=s.split("-").map(Number); return `${mm}월 ${dd}일`; };
   const selInfo=(()=>{
     const d=parseLocal(effSelDate), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();   // 로컬 날짜로 (new Date("YYYY-MM-DD") 는 UTC 기준이라 시간대에 따라 하루 밀릴 수 있다)
@@ -82,15 +73,6 @@ export default function CalendarTab({
     const holiday=getHolidayName(effSelDate);
     return {y,m,day,dn,acList,mk,absOnDay,makeupOnDay,holiday};
   })();
-  /* [사용자 확정 2026-08-17] 아래 학원 카드와 준비물 개수는 홈·아이용 지도와 같은
-     목록(getDayPlan)을 본다. 그전에는 여기만 '그날 정규 수업'으로 목록을 따로 만들어서,
-     결석한 학원이 준비물을 든 채 남고 보충으로만 가는 학원은 아예 안 보였다.
-     결석·보충 요약 줄(위)은 그대로 둔다 — 사유·결석일은 거기서만 볼 수 있다. */
-  const dayPlan=getDayPlan(curAc,curAbs,effSelDate,selInfo.dn,
-    (acId)=>isVacationDay(childId,acId,effSelDate));
-  /* (2026-11-27) 고른 날 요약 줄('학원 N개 · 준비물 N개 …')은 뺐다 — 계산도 함께 걷었다 */
-  /* 학원비 납부일 — 매월 같은 날이라 '평소와 다른 일'은 아니지만 놓치면 곤란해서 예외로 둔다 */
-  const feeDueOnSel=curAc.filter(a=>Number(a.fee||0)>0&&feeDueDay(a,selInfo.y,selInfo.m)===selInfo.day);
 
   /* [사용자 확정 2026-08-10] 월 이동 화살표가 주간 보기에서는 아무 일도 하지 않았다 —
      주간은 effSelDate가 속한 주를 그리는데, 화살표는 calDate(달)만 바꿨기 때문이다.
@@ -352,232 +334,22 @@ export default function CalendarTab({
 
       </div>{/* ── 달력 카드 끝 ── */}
 
-      {/* ── 고른 날 상세 (월간 보기에서만 — 주간에서는 요일을 누르면 월간으로 돌아온다) ──
-          [사용자 확정 2026-11-27] '결석·보충'과 같은 흰 그룹 카드 하나로, 안쪽 겹 상자를 걷었다.
-            머리: 날짜 · 요일 · [오늘]  …  [＋ 메모]   /  아래 한 줄 요약
-            특이사항: 메모(여러 개·반복) → 학원비 · 휴원 · 결석 배너
-            목록: 학원·보충을 시간순으로 한 줄씩 (보충은 '보충 · 과목 · 결석분 · 완료 처리') */}
-      {calView==="month"&&(()=>{
-        const memos=getMemosForDate?getMemosForDate(effSelDate):[];
-        const isTodaySel=effSelDate===TODAY;
-        return (
-        <div style={{marginTop:14,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 10px 10px",boxShadow:SHADOW.sm}}>
-          {/* 머리 */}
-          <div style={{display:"flex",alignItems:"center",gap:6,minWidth:0}}>
-            <p style={{fontSize:FS.title,fontWeight:FW.bold,margin:0,color:C.text,whiteSpace:"nowrap"}}>
-              {selInfo.m+1}월 {selInfo.day}일 <span style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub}}>{selInfo.dn}요일</span>
-            </p>
-            {isTodaySel&&<span style={{flexShrink:0,fontSize:FS.tag,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"2px 8px",fontWeight:FW.semi}}>오늘</span>}
-            <span style={{flex:1}}/>
-            {!isTodaySel&&(
-              <button onClick={()=>setCalSelDate(null)} className="jelly-tap"
-                style={{flexShrink:0,background:`${th.main}14`,border:`1px solid ${th.main}40`,borderRadius:RAD.sm,color:th.main,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
-                ↩ 오늘로
-              </button>
-            )}
-            <button onClick={()=>setMemoSheet({memo:null})} className="jelly-tap" aria-label="메모 추가"
-              style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:999,border:`1px solid ${th.main}40`,
-                background:mixWhite(th.main,0.9),color:mixBlack(th.main,0.3),fontSize:FS.tag,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
-              ＋ 메모
-            </button>
-          </div>
-          {selInfo.holiday&&<span style={{display:"inline-block",marginTop:6,fontSize:FS.tag,background:`${C.red}14`,color:C.red,borderRadius:RAD.sm,padding:"2px 8px",fontWeight:FW.semi}}>{selInfo.holiday}</span>}
-          {/* (2026-11-27 사용자 확정) 요약 줄('학원 N개 · 준비물 N개 …')은 뺐다 — 아래 카드들이 그대로 보여 준다 */}
+      {/* ── 선택한 날짜 요약 (월간 보기에서만 — 주간에서는 요일을 누르면 월간으로 돌아온다) ──
+          [사용자 확정 2026-11-30] 학원 아코디언 카드·알림 줄·메모 줄을 요약 카드 한 장(스케줄 / 숙제·미션 / 메모·기타)으로 바꿨다.
+          [＋ 메모]는 아래 [메모 관리 >] 로 옮겼다. */}
+      {calView==="month"&&(
+        <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
+          isVacationDay={isVacationDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
+          acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
+          onToday={()=>setCalSelDate(null)} onOpenMemos={()=>setMemoList(true)}/>
+      )}
 
-          <div style={{marginTop:13}}>
-            {/* [사용자 확정 2026-11-27] 순서: ① 학원·보충 목록 → ② 이날만 준비물 → ③ 휴원·결석·학원비 → ④ 메모 */}
-            {/* 학원·보충 — 시간순 한 줄 (홈과 겹치는 내용이라 접어 두고, 누르면 펼친다) */}
-            {/* 결석한 학원은 위 '결석' 알림 줄에 이미 있어 목록에서는 뺀다 (2026-11-27) */}
-            {/* 정규 수업(시간순) 먼저, 그다음 보충(시간순) — 사용자 확정 2026-11-27 */}
-            {[...dayPlan.filter(ac=>!ac._absent&&!ac._makeup),...dayPlan.filter(ac=>ac._makeup)].map(ac=>{
-              const entry=getDailyEntry(childId,ac.id,effSelDate);
-              const hw=entry.homeworks||[], todos=entry.todos||[];
-              /* 결석한 날은 그 학원에 안 가므로 준비물도 없다 (사용자 확정 2026-08-17).
-                 미션은 집에서 할 수 있으니 그대로 둔다 — 홈 카드와 같은 규칙이다. */
-              const sup=ac._absent?[]:(entry.supplies||[]);
-              const baseSup=ac._absent?[]:(ac.baseSupplies||[]).filter(s=>!(entry.hiddenBase||[]).includes(s));
-              const supN=baseSup.length+sup.length;
-              const totalTodoCnt=hw.length+todos.length;
-              const doneCnt=hw.filter(h=>h.done).length+todos.filter(t=>t.done).length;
-              const allDone=totalTodoCnt>0&&doneCnt===totalTodoCnt;
-              const [h,m]=(ac._time||"00:00").split(":").map(Number);
-              const tm=h*60+m+Number(ac._duration||0);
-              const endT=`${String(Math.floor(tm/60)%24).padStart(2,"0")}:${String(tm%60).padStart(2,"0")}`;
-              const ab=ac._makeup?curAbs.find(x=>String(x.id)===String(ac._abId)):null;
-              const timeText=ac._absent?"결석":ac._makeup?"보충":`${ac._time}–${endT}`;
-              const shuttleText=getShuttleText(ac,selInfo.dn);
-              const openKey=`${effSelDate}:${ac._key||ac.id}`, isOpen=!!calAcOpen[openKey];
-              const toggle=()=>setCalAcOpen(p=>({...p,[openKey]:!p[openKey]}));
-              const badge=(txt,col)=>(<span style={{flexShrink:0,fontSize:11,fontWeight:FW.semi,whiteSpace:"nowrap",color:col,background:`${col}14`,borderRadius:RAD.sm,padding:"2px 4px"}}>{txt}</span>);
-              return (
-                <div key={ac._key||ac.id} style={{marginBottom:8,borderRadius:RAD.md,border:`1px solid ${isOpen?ac.color+"44":C.border}`,overflow:"hidden",display:"flex",background:"#fff"}}>
-                  <div style={{width:4,background:ac.color,flexShrink:0}}/>
-                  <div style={{flex:1,minWidth:0}}>
-                    {/* 한 줄 — 시간(또는 보충·결석) · 과목 · [준비물 N] · [미션 n/m] · ⌄ */}
-                    <div role="button" tabIndex={0} onClick={toggle} onKeyDown={e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } }}
-                      aria-expanded={isOpen} aria-label={`${acKindLabel?acKindLabel(ac):ac.name} 자세히`} className="jelly-tap"
-                      style={{display:"flex",alignItems:"center",gap:4,padding:"10px 4px 10px 8px",cursor:"pointer",background:isOpen?`${ac.color}0D`:"#fff",
-                        touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none",minWidth:0}}>
-                      <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:ac._absent||ac._makeup?FW.bold:FW.normal,
-                        color:ac._absent?C.red:ac._makeup?C.orange:SUBD,whiteSpace:"nowrap"}}>{timeText}</span>
-                      {/* 과목 — 학원 이름은 길 수 있어 접힌 줄에는 과목 (사용자 확정 2026-11-27) */}
-                      {/* 과목 이름이 다른 칸에 밀려 사라지지 않게 — 3글자까지는 꼭 보이고, 길면 말줄임 */}
-                      <span style={{flex:ac._makeup?"0 1 auto":"1 1 auto",minWidth:`${Math.min(String(acKindLabel?acKindLabel(ac):ac.name).length,3)*1.05}em`,fontSize:FS.cardTitle,fontWeight:FW.bold,color:ac.color,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                        {acKindLabel?acKindLabel(ac):ac.name}
-                      </span>
-                      {ac._makeup?(<>
-                        {ab&&<span style={{flexShrink:0,fontSize:11,...SUB_LABEL,whiteSpace:"nowrap"}}>({Number(ab.date.slice(5,7))}/{Number(ab.date.slice(8))} 결석분)</span>}
-                        <span style={{flex:1}}/>{/* '보충 피아노 (12/21 결석분)'은 왼쪽에 붙이고, 버튼·화살표는 오른쪽 끝 */}
-                        {ab&&(ab.makeupStatus==="absent"
-                          ? badge("✕ 불참",C.sub)
-                          : <button onClick={e=>{ e.stopPropagation(); toggleMakeup(ab.id); }} className="jelly-tap"
-                              aria-label={ab.makeupDone?"보충 완료 취소":"보충 완료 처리"}
-                              style={{flexShrink:0,fontSize:11,fontWeight:FW.semi,whiteSpace:"nowrap",cursor:"pointer",fontFamily:"inherit",borderRadius:999,padding:"3px 7px",
-                                border:ab.makeupDone?"none":`1px solid ${C.orange}66`,background:ab.makeupDone?`${C.green}18`:"#fff",color:ab.makeupDone?C.green:C.orange}}>
-                              {ab.makeupDone?"✓ 완료":"완료 처리"}
-                            </button>)}
-                      </>):(<>
-                        {supN>0&&badge(`준비물 ${supN}`,SUBD)}
-                        {totalTodoCnt>0&&badge(`미션 ${doneCnt}/${totalTodoCnt}`,allDone?C.green:C.orange)}
-                      </>)}
-                      <span aria-hidden style={{flexShrink:0,width:12,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:"#B9B3AD",fontWeight:FW.bold,
-                        transition:"transform .2s",transform:isOpen?"rotate(180deg)":"none"}}>⌄</span>
-                    </div>
-                    {isOpen&&(
-                    <div style={{padding:"4px 12px 11px"}}>
-                      {/* 펼치면 학원 이름부터 */}
-                      <p style={{margin:"0 0 4px",fontSize:FS.cardTitle,fontWeight:FW.bold,color:C.text,overflowWrap:"anywhere"}}>{ac.name}</p>
-                      <p style={{margin:0,fontSize:FS.body,fontWeight:FW.normal,color:ac._absent?C.red:C.text}}>
-                        {ac._absent?"결석":ac._makeup?(makeupTimeText(ab||{})||"보충 시간 미정"):`${ac._time}–${endT}`}
-                        {!ac._absent&&!ac._makeup&&<span style={{fontSize:FS.sub,color:SUBD,marginLeft:6}}>· {ac._duration}분</span>}
-                      </p>
-                      {ac._makeup&&ab&&<p style={{margin:"2px 0 0",fontSize:FS.tag,...SUB_LABEL}}>결석일 {korDate(ab.date)} {dnOf(ab.date)}요일</p>}
-                      {shuttleText&&!ac._absent&&(
-                        <p style={{margin:"4px 0 0",display:"flex",alignItems:"flex-start",gap:6,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,lineHeight:1.35}}>
-                          <span style={{marginTop:1}}><CareIcon name="shuttle" size={13}/></span>
-                          <span style={{minWidth:0,whiteSpace:"pre-wrap"}}>{shuttleText}</span>
-                        </p>
-                      )}
-                      <div style={{margin:"6px 0 0",display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-                        <span style={{color:C.sub,display:"flex"}}><CareIcon name="bag" size={13}/></span>
-                        {supN===0
-                          ? <span style={{fontSize:FS.sub,fontWeight:FW.normal,padding:"3px 9px",borderRadius:RAD.pill,background:CT.faint,color:SUBD}}>없음</span>
-                          : (<>
-                              {baseSup.map((s,i)=><span key={`b${i}`} style={{fontSize:FS.sub,padding:"3px 9px",borderRadius:RAD.pill,background:`${ac.color}16`,color:ac.color,fontWeight:FW.normal}}>{s}</span>)}
-                              {sup.map((s,i)=><span key={`d${i}`} style={{fontSize:FS.sub,padding:"3px 9px",borderRadius:RAD.pill,background:`${C.orange}14`,color:C.orange,fontWeight:FW.normal}}>{s}</span>)}
-                            </>)}
-                      </div>
-                    </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+      {/* 메모 관리 — 그날 메모 목록(누르면 수정) + ＋ 메모 추가 (여러 날·반복은 메모 창 안에서) */}
+      <MemoManageSheet open={memoList&&!memoSheet} date={effSelDate} dn={selInfo.dn} th={th}
+        memos={getMemosForDate?getMemosForDate(effSelDate):[]}
+        onAdd={()=>setMemoSheet({memo:null})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
 
-            {selInfo.acList.length===0&&selInfo.absOnDay.length===0&&selInfo.makeupOnDay.length===0&&(
-              /* 홈 화면과 같은 규칙 — 이모지 대신 앱 캐릭터 원화 (사용자 확정 2026-08-09) */
-              <div style={{textAlign:"center",padding:"6px 0 10px",color:C.sub}}>
-                <img src={ADV_SIT_IMG[childGender]||ADV_SIT_IMG.boy} alt="" draggable={false}
-                  style={{display:"block",height:78,width:"auto",maxWidth:"none",margin:"0 auto"}}/>
-                <p style={{fontSize:FS.body,fontWeight:FW.normal,margin:"6px 0 0"}}>학원이 없는 날이에요</p>
-              </div>
-            )}
-            {/* [사용자 확정 2026-11-27] 그날만 바뀐 준비물 — 달력 '준비물' 표시가 있는 날에만 한 줄.
-                자리는 알림 줄 아래·학원 목록 바로 위, 바탕은 메모 줄과 같은 차분한 회색(라벨·아이콘만 주황).
-                더한 것은 '과목 물건', 늘 챙기던 걸 그날 뺀 것은 '빼기'로. 그날 실제로 가는 학원(dayPlan)만 본다. */}
-            {(()=>{
-              const seen=new Set(), added=[], removed=[];
-              dayPlan.filter(a=>!a._absent).forEach(a=>{
-                if(seen.has(String(a.id))) return; seen.add(String(a.id));
-                const e=getDailyEntry(childId,a.id,effSelDate);
-                const kind=acKindLabel?acKindLabel(a):a.name;
-                (e.supplies||[]).forEach(x=>added.push({kind,x}));
-                (e.hiddenBase||[]).forEach(x=>removed.push({kind,x}));
-              });
-              if(!added.length&&!removed.length) return null;
-              return (
-                <div style={{marginBottom:6,display:"flex",alignItems:"flex-start",gap:8,background:"#F9FAFB",border:"1px solid #E5E7EB",
-                  borderRadius:RAD.md,padding:"9px 11px"}}>
-                  <span style={{color:C.orange,marginTop:2,flexShrink:0,display:"flex"}}><CareIcon name="bag" size={14}/></span>
-                  <span style={{flex:1,minWidth:0,fontSize:FS.body,color:C.text,lineHeight:1.5}}>
-                    <span style={{fontSize:FS.tag,fontWeight:FW.bold,color:C.orange,marginRight:6}}>{isTodaySel?"오늘만":"이날만"} 준비물</span>
-                    {added.map((it,i)=>(
-                      <span key={`a${i}`} style={{whiteSpace:"nowrap"}}>{i?<span style={{color:C.sub,margin:"0 4px"}}>·</span>:null}
-                        <span style={{fontSize:FS.tag,...SUB_LABEL,marginRight:3}}>{it.kind}</span><b style={{fontWeight:FW.semi}}>{it.x}</b></span>
-                    ))}
-                    {removed.length>0&&(
-                      <span style={{display:"block",marginTop:2,fontSize:FS.sub,...SUB_LABEL}}>
-                        빼기 · {removed.map(it=>`${it.kind} ${it.x}`).join(" · ")}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              );
-            })()}
-
-            {/* 알림 줄 — [사용자 확정 2026-11-27] 메모 줄과 같은 한 줄·둥근 테두리로 통일.
-                알림마다 은은한 색 배경은 그대로 두어 메모·학원과 구분한다.
-                한 줄 = [아이콘 라벨] 학원 이름 … (오른쪽 상태·버튼) */}
-            {(()=>{
-              const rows=[];
-              const Row=({k,color,bg,icon,mark,label,children,right})=>(
-                <div key={k} style={{display:"flex",alignItems:"center",gap:8,marginBottom:6,background:bg,border:`1px solid ${color}33`,
-                  borderRadius:RAD.md,padding:"8px 10px 8px 11px",minWidth:0}}>
-                  <span style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:5,fontSize:FS.tag,fontWeight:FW.bold,color,whiteSpace:"nowrap"}}>
-                    <CareIcon name={icon} size={13}/>{label}
-                  </span>
-                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{children}</span>
-                  {right}
-                </div>
-              );
-              /* 휴원(방학) — 한 줄에 학원 이름을 이어서 */
-              const vacOnDay=selInfo.acList.filter(a=>isVacationDay(childId,a.id,effSelDate));
-              if(vacOnDay.length) rows.push(Row({k:"vac",color:"#E65100",bg:"#FFF9EC",icon:"vacation",label:"휴원",
-                children:vacOnDay.map(ac=>ac.name).join(" · ")}));
-              /* 결석 — 기록마다 한 줄 (사유는 이름 옆에 흐리게, 오른쪽에 문자) */
-              selInfo.absOnDay.forEach(ab=>{
-                const ac=curAc.find(a=>String(a.id)===String(ab.academyId)); if(!ac) return;
-                rows.push(Row({k:`abs${ab.id}`,color:C.red,bg:`${C.red}08`,icon:"absent",label:"결석",
-                  children:<>{ac.name}{ab.reason&&<span style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub}}> · {ab.reason}</span>}</>}));   /* [문자] 버튼은 뺐다 (2026-11-27) — 문자는 결석·보충 카드 ⋮ 에서 */
-              });
-              /* 학원비 납부일 — 학원마다 한 줄 (낸 것·안 낸 것이 다르므로) */
-              feeDueOnSel.forEach(a=>{
-                const paid=isFeePaidOn&&isFeePaidOn(a.id,selInfo.m+1,selInfo.y);
-                rows.push(Row({k:`fee${a.id}`,color:th.main,bg:`${th.main}0A`,icon:"fee",label:"학원비",   /* ▲ 대신 지폐 선 아이콘 (2026-11-27) */
-                  children:<>{a.name}<span style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,marginLeft:6}}>{Number(a.fee).toLocaleString()}원</span></>,
-                  right:<span style={{...bnChip,cursor:"default",background:paid?`${C.green}12`:`${C.orange}12`,color:paid?C.green:C.orange}}>{paid?"납부 완료":"미납"}</span>}));
-              });
-              return rows.length?<div style={{marginBottom:4}}>{rows}</div>:null;
-            })()}
-
-            {/* 메모 — 있는 날만. 한 줄씩, 누르면 고치기·지우기 */}
-            {memos.length>0&&(
-              <div style={{marginTop:2,display:"flex",flexDirection:"column",gap:6}}>
-                {memos.map(mm=>{
-                  const rl=memoRepeatLabel(mm);
-                  return (
-                    <button key={mm.id} onClick={()=>setMemoSheet({memo:mm})} className="jelly-tap" aria-label={`메모 고치기: ${mm.text}`}
-                      style={{width:"100%",display:"flex",alignItems:"flex-start",gap:8,textAlign:"left",background:"#F9FAFB",border:"1px solid #E5E7EB",
-                        borderRadius:RAD.md,padding:"9px 10px 9px 11px",cursor:"pointer",fontFamily:"inherit"}}>
-                      <span style={{color:C.sub,marginTop:2,flexShrink:0,display:"flex"}}><CareIcon name="memo" size={14}/></span>
-                      <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:FW.normal,color:C.text,lineHeight:1.45}}>
-                        {rl&&<span style={{display:"inline-flex",alignItems:"center",gap:3,marginRight:6,verticalAlign:"1px",fontSize:FS.tag,fontWeight:FW.semi,color:th.main,background:`${th.main}14`,borderRadius:RAD.sm,padding:"1px 6px"}}>
-                          <CareIcon name="repeat" size={10}/>{({weekly:"매주",monthly:"매월",yearly:"매년",dates:"여러 날"})[mm.repeat]||"반복"}</span>}
-                        <span style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{mm.text}</span>
-                      </span>
-                      <span aria-hidden="true" style={{flexShrink:0,color:"#9CA3AF",marginTop:2,display:"flex"}}><CareIcon name="pencil" size={13}/></span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-          </div>
-        </div>
-        );
-      })()}
-
-      {/* 메모 추가·수정 창 (2026-11-27) */}
+      {/* 메모 추가·수정 창 (2026-11-27) — 닫거나 저장하면 메모 관리 목록으로 돌아간다 */}
       {memoSheet&&(
         <MemoSheet dateStr={effSelDate} dn={selInfo.dn} memo={memoSheet.memo} th={th} CT={CT}
           onClose={()=>setMemoSheet(null)}
@@ -585,12 +357,11 @@ export default function CalendarTab({
           onDelete={(scope)=>{ onDeleteMemo&&onDeleteMemo(effSelDate,memoSheet.memo,scope); setMemoSheet(null); }}/>
       )}
 
-      {/* 방학 전체 관리 버튼 */}
-      <button onClick={onVacation}
-        className="jelly-tap"
-        style={{display:"flex",alignItems:"center",justifyContent:"center",gap:7,width:"100%",marginTop:12,minHeight:CTRL_H,padding:"10px",borderRadius:RAD.md,border:"1px dashed #F0A50088",background:"#FFFBF0",color:"#E65100",fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
-        <CareIcon name="vacation" size={14}/> 방학 기간 관리
-      </button>
+      {/* [사용자 확정 2026-11-30] 카드 아래 관리 메뉴 — 메모 관리 > · 방학 기간 관리 > (결석·보충 관리 ⌄ 는 App 이 이어서 그린다) */}
+      <div style={{display:"flex",flexDirection:"column",gap:8,marginTop:12}}>
+        <ManageMenuButton label="메모 관리" icon="memo" th={th} onClick={()=>setMemoList(true)}/>
+        <ManageMenuButton label="방학 기간 관리" icon="vacation" th={th} onClick={onVacation}/>
+      </div>
     </div>
   );
 }

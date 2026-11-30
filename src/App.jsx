@@ -37,6 +37,7 @@ import { REWARD_EMOJI } from "./data/rewardEmoji.js";
 import SectionHead from "./components/parent/SectionHead.jsx";
 import XpAdjustCard from "./components/parent/XpAdjustCard.jsx";
 import MissionOverview from "./components/parent/MissionOverview.jsx";
+import { ManageMenuButton } from "./components/parent/CalendarDaySummary.jsx";
 import CalendarTab from "./components/parent/CalendarTab.jsx";
 import ParentHomeTab from "./components/parent/ParentHomeTab.jsx";
 import FeeTab from "./components/parent/FeeTab.jsx";
@@ -4304,7 +4305,8 @@ export default function App() {
   useEffect(()=>{ if(isMoreTab(tab)) setMoreTab(tab); },[tab]);
   /* 결석·보충은 달력 탭 아래에 있다 — 'absence' 로 들어오면 그 칸까지 내려 준다 (사용자 확정 2026-11-24) */
   const absSecRef=useRef(null);
-  useEffect(()=>{ if(tab!=="absence") return; const t=setTimeout(()=>{ try{ absSecRef.current&&absSecRef.current.scrollIntoView({behavior:"smooth",block:"start"}); }catch{ /* 무시 */ } },80); return ()=>clearTimeout(t); },[tab]);
+  const [absMgrOpen,setAbsMgrOpen]=useState(false);   // 캘린더 [결석·보충 관리 ⌄] 펼침 (2026-11-30, 저장 안 함)
+  useEffect(()=>{ if(tab!=="absence") return; setAbsMgrOpen(true); const t=setTimeout(()=>{ try{ absSecRef.current&&absSecRef.current.scrollIntoView({behavior:"smooth",block:"start"}); }catch{ /* 무시 */ } },80); return ()=>clearTimeout(t); },[tab]);
   /* [버그 점검 2026-11-23] 학원비가 홈 '전체 학원' 아래로 들어왔으니, 홈 날짜를 다른 달로 넘기면
      학원비 칸도 그 달을 보여 준다 (그 안에서 ‹ › 로 따로 넘기는 건 그대로 된다) */
   useEffect(()=>{ const y=Number(String(homeDate).slice(0,4)), m=Number(String(homeDate).slice(5,7)); if(m>=1&&m<=12){ setFeeMonth(m); if(y>2000) setFeeYear(y); } },[homeDate]);
@@ -6791,7 +6793,11 @@ export default function App() {
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {(tab==="calendar"||tab==="absence")&&(
           /* [사용자 확정 2026-11-26] 홈 '학원비'와 같은 그룹 카드로 감싼다 — 배경은 깔끔한 흰색, 얇은 테두리·그림자만 */
-          <div ref={absSecRef} style={{marginTop:34,scrollMarginTop:12,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 12px 4px",boxShadow:SHADOW.sm}}>
+          /* [사용자 확정 2026-11-30] 캘린더 아래 세 번째 관리 메뉴 [결석·보충 관리 ⌄] — 누르면 아래에 펼친다 */
+          <div ref={absSecRef} style={{marginTop:8,scrollMarginTop:12}}>
+          <ManageMenuButton label="결석·보충 관리" icon="absent" arrow="v" th={th} open={absMgrOpen} onClick={()=>setAbsMgrOpen(v=>!v)}/>
+          {absMgrOpen&&(
+          <div style={{marginTop:8,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 12px 4px",boxShadow:SHADOW.sm}}>
           <AbsenceTab embedded
             th={th} CT={CT} curAc={curAc}
             /* 지워진 학원의 '주인 없는 기록'은 여기서 미리 걸러서 넘긴다 */
@@ -6806,6 +6812,8 @@ export default function App() {
             onResult={(id,k)=>setMakeupResult(id,k)}
             onDelete={(id)=>deleteAbs(id)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }} />
+          </div>
+          )}
           </div>
         )}
 
