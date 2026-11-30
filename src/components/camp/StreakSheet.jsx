@@ -22,7 +22,7 @@ import { C, CAMP_SHEET } from "../../data/tokens.js";
      faint  : 베이커리 스킨에서 쓰는 옅은 배경색 (CT.faint)
      gold   : 베이커리 스킨 최고기록 숫자색 (GP.gold)
    ════════════════════════════════════════════════════════════════════════ */
-export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0, faint, gold }) {
+export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0, faint, gold, children }) {
   if (!open) return null;
 
   /* 아코디언에 있던 두 칸을 그대로 옮긴 것 — 값만 크게 보여 준다 */
@@ -83,6 +83,8 @@ export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0,
             color: dark ? CAMP_SHEET.textSub : C.sub }}>
             하루라도 미션을 다 못 하면 현재 기록은 0일로 돌아가요. 최고기록은 그대로 남아요.
           </p>
+          {/* [사용자 확정 2026-11-30] 도우미(연속 보호권) — 꾸미기 상점에서 옮겨 왔다 (App 이 그려 넘긴다) */}
+          {children}
         </div>
       </div>
     </div>

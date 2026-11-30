@@ -1,4 +1,4 @@
-import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT } from "./data/tokens.js";
+import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
@@ -52,7 +52,8 @@ import { isNativeApp, shareBackupFile, saveBackupToDevice, installBackButton } f
 import { playSfx, setSfxEnabled } from "./utils/sfx.js";
 import CharacterGrid from "./components/camp/CharacterGrid.jsx";
 import LevelSheet from "./components/camp/LevelSheet.jsx";
-import DecorShopSheet from "./components/camp/DecorShopSheet.jsx";
+import DecorShopSheet, { DecorGroup } from "./components/camp/DecorShopSheet.jsx";
+import StreakShieldCard from "./components/camp/StreakShieldCard.jsx";
 import StreakSheet from "./components/camp/StreakSheet.jsx";
 import TitleSheet from "./components/camp/TitleSheet.jsx";
 import HistorySheet from "./components/camp/HistorySheet.jsx";
@@ -406,6 +407,8 @@ export default function App() {
   const [growthGranted,    setGrowthGranted, growthGrantedRef] = useSyncState(null);
   /* 샘플 아이 안내('샘플은 ＋에서 삭제가 가능해요')를 봤는지 — 새 키 v6_sample_hint_seen, 1회 (2026-11-27) */
   const [sampleHintSeen,   setSampleHintSeen]  = useState(true);
+  /* [사용자 확정 2026-11-30] 펫 만렙 뒤 보상 탭 '나의 펫' 카드에 '펫 구매 가능!' — 한 번 열어 보면 끝 (새 키 v6_petshop_hint {cid:true}) */
+  const [petShopSeen,      setPetShopSeen]     = useState({});
   const [guideHold,        setGuideHold]       = useState(false);   // 아이 첫 안내를 띄울지 확인하는 중 — 게임 팝업 잠시 대기
   /* 성장 장비 1회 환불 표식 (새 키 v6_growth_gear_refund) — { [childId]: true }, null = 불러오기 전 */
   const [growthRefund,     setGrowthRefund, growthRefundRef]  = useSyncState(null);
@@ -996,6 +999,7 @@ export default function App() {
       const shieldD=await load(STREAK_SHIELD_KEY);
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
+      { const ps=await load("v6_petshop_hint"); setPetShopSeen(ps&&typeof ps==="object"?ps:{}); }
       const gGranted=await load(GROWTH_GEAR_KEY);
       setGrowthGranted(gGranted&&typeof gGranted==="object"?gGranted:{});
       const gRefund=await load(GROWTH_REFUND_KEY);
@@ -5346,7 +5350,6 @@ export default function App() {
           onBuy={buyDecor}
           onEquip={toggleEquipDecor}
           onOpenAvatarShop={()=>{ setShowDecorShop(false); setShowEquipShop(true); }}
-          shield={{count:getShield(childId).count,price:STREAK_SHIELD_PRICE,rescue:showDecorShop?getShieldRescue(childId):null,onBuy:buyStreakShield}}
         />
 
         {/* 연속 달성 시트 — 캐릭터 탭 '연속 달성' 카드에서 연다.
@@ -5355,7 +5358,14 @@ export default function App() {
              넣으면 아이 모드에서는 아예 렌더되지 않는다 (처음에 그 실수를 했다). */}
         <StreakSheet open={openStreak} onClose={()=>setOpenStreak(false)}
           dark={kidSkin!=="cute"} streak={getQuestStreak(childId)} best={getBestStreak(childId)}
-          faint={CT.faint} gold={GP.gold} />
+          faint={CT.faint} gold={GP.gold}>
+          {/* [사용자 확정 2026-11-30] 도우미(연속 보호권) — 꾸미기 상점 '배경 · 도우미 · 펫'에서 옮겨 왔다. 구매·복구 로직은 그대로 */}
+          <div style={{marginTop:20}}>
+            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🧭 도우미</p>
+            <StreakShieldCard count={getShield(childId).count} price={STREAK_SHIELD_PRICE} coin={getChildCoin(childId)}
+              rescue={openStreak?getShieldRescue(childId):null} onBuy={buyStreakShield} cute={kidSkin==="cute"} th={th} TM={TM}/>
+          </div>
+        </StreakSheet>
         {/* 상장 시트 — 캐릭터 탭 '상장' 카드에서 연다 */}
         <TitleSheet open={openTitle} onClose={()=>setOpenTitle(false)}
           dark={kidSkin!=="cute"} titles={getAllTitles(childId)}
@@ -5394,7 +5404,15 @@ export default function App() {
           dark={kidSkin!=="cute"} stage={getPetStage(childId)} skin={kidSkin}
           pet={getPet(childId)}
           themeMain={th.main} boxName={TM.box} boxEmoji={TM.boxEmoji}
-          streak={getQuestStreak(childId)} best={getBestStreak(childId)} />
+          streak={getQuestStreak(childId)} best={getBestStreak(childId)}>
+          {/* [사용자 확정 2026-11-30] 펫(최종 진화 시 해제) — 꾸미기 상점에서 옮겨 왔다. 잠금·구매·착용은 그대로 */}
+          {DECOR_GROUPS.filter(g=>g.key==="petskin").map(g=>(
+            <DecorGroup key={g.key} grp={g} kidSkin={kidSkin} th={th} TM={TM} marginTop={20}
+              coin={getChildCoin(childId)} equipped={equippedDecor[childId]||{}}
+              isOwned={(id)=>isDecorOwned(childId,id)} priceOf={getDecorPrice}
+              maxPet={isMaxPet(childId)} onBuy={buyDecor} onEquip={toggleEquipDecor}/>
+          ))}
+        </PetSheet>
         {/* 보물창고 시트 — 캐릭터 탭 '보물창고' 카드에서 연다 */}
         <TreasureSheet open={openTreasure} onClose={()=>setOpenTreasure(false)}
           dark={kidSkin!=="cute"} skin={kidSkin} treasure={getChildTreasure(childId)}
@@ -5454,7 +5472,7 @@ export default function App() {
           {/* [사용자 확정 2026-11-27] 맨 위 상태바 — 코인 · 점수 · 연속달성을 반투명 흰 알약 한 줄로.
               아래 인사말·원형 버튼들은 이 줄 높이만큼(약 48px) 자연스럽게 내려간다. 캐릭터 발밑 Lv·상장은 그대로. */}
           {/* [사용자 확정 2026-11-27] 화면 맨 위에 바짝(위 약 9px)·양옆 14px 만 남기고 가로로 넓게 */}
-          <div style={{display:"flex",margin:"-9px -4px 14px",position:"relative",pointerEvents:"none"}}>
+          <div style={{display:"flex",flexDirection:"column",gap:6,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none"}}>
             <div role="status" aria-label={`${TM.coin} ${getChildCoin(childId).toLocaleString()}, ${TM.xp} ${getChildXP(childId).toLocaleString()}${TM.xpUnit}, 연속 ${getQuestStreak(childId)}일`}
               /* [사용자 확정 2026-11-27] 맑은 유리 느낌 — 둥근 네모(14px)·흐림 10px·얇은 흰 테두리·아주 옅은 그림자, 위아래 슬림 */
               style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"5px 10px",borderRadius:11,background:"rgba(255,255,255,0.76)",
@@ -5476,6 +5494,32 @@ export default function App() {
                 </Fragment>
               ))}
             </div>
+            {/* [사용자 확정 2026-11-30] 목표 안내 바 — 레벨업까지 남은 점수 · 펫 진화까지 남은 연속 일수.
+                상태바와 같은 폭·가운데 정렬, 글자는 한 단계 작게. 펫은 '최고 연속 기록'으로 진화한다(펫 시트와 같은 계산) */}
+            {(()=>{
+              const nx=getNextLevel(childId), lp=getLevelProgressInfo(childId);
+              const pst=getPetStage(childId), goal=nextPetStreakGoal(pst), best=getBestStreak(childId);
+              const cuteK=kidSkin==="cute";
+              const B=({children})=><span style={{fontSize:12,fontWeight:700,color:"#2F2416"}}>{children}</span>;
+              return (
+                <div aria-label="다음 목표"
+                  style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,padding:"4px 10px",borderRadius:11,background:"rgba(255,255,255,0.88)",
+                    backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",boxShadow:"0 2px 8px rgba(0,0,0,0.05)",border:"1px solid rgba(255,255,255,0.9)",
+                    fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:11.5,color:"#6B5B45",whiteSpace:"nowrap",lineHeight:1.4,boxSizing:"border-box",overflow:"hidden"}}>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:3}}>
+                    {nx
+                      ? <>레벨업까지 <B>+</B><EmojiIcon emoji={TM.xpEmoji} size={12}/><B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
+                      : <>최고 레벨 달성! <EmojiIcon emoji={TM.xpEmoji} size={12}/></>}
+                  </span>
+                  <span aria-hidden="true" style={{width:1,height:10,background:"rgba(0,0,0,0.10)"}}/>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:3}}>
+                    {goal==null
+                      ? <>펫 {cuteK?"성장":"진화"} 완료! <EmojiIcon emoji="🐾" size={12}/></>
+                      : <>펫 {cuteK?"성장":"진화"}까지 <B>+</B><EmojiIcon emoji="🔥" size={12}/><B>{Math.max(1,goal-best)}일</B></>}
+                  </span>
+                </div>
+              );
+            })()}
           </div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:kidSkin==="cute"?"center":"flex-start",position:"relative",pointerEvents:"auto"}}>
             {kidSkin==="cute" ? (
@@ -6315,8 +6359,10 @@ export default function App() {
                             badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
-                            badge:goal==null?"최고 단계!":`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-best)}일`,
-                            onPress:()=>setOpenPet(true) },
+                            badge:goal==null?(petShopSeen[childId]?"최고 단계!":"펫 구매 가능!"):`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-best)}일`,
+                            alert:goal==null&&!petShopSeen[childId],
+                            onPress:()=>{ setOpenPet(true);
+                              if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
                           { key:"title", img:"st-title.webp", name:"상장",
                             badge:`${getAllTitles(childId).length}개 중 ${getUnlockedTitles(childId).length}개 획득`, onPress:()=>setOpenTitle(true) },
                         ]},
