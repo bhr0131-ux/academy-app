@@ -6842,10 +6842,11 @@ export default function App() {
         {(tab==="calendar"||tab==="absence")&&(
           /* [사용자 확정 2026-11-26] 홈 '학원비'와 같은 그룹 카드로 감싼다 — 배경은 깔끔한 흰색, 얇은 테두리·그림자만 */
           /* [사용자 확정 2026-11-30] 캘린더 아래 세 번째 관리 메뉴 [결석·보충 관리 ⌄] — 누르면 아래에 펼친다 */
-          <div ref={absSecRef} style={{marginTop:8,scrollMarginTop:12}}>
-          <ManageMenuButton label="결석·보충 관리" icon="absent" arrow="v" th={th} open={absMgrOpen} onClick={()=>setAbsMgrOpen(v=>!v)}/>
+          /* [사용자 확정 2026-11-30] 펼쳐도 카드를 따로 만들지 않는다 — 같은 흰 카드 안에서 아래로 펼친다 */
+          <div ref={absSecRef} style={{marginTop:8,scrollMarginTop:12,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:SHADOW.sm}}>
+          <ManageMenuButton bare label="결석·보충 관리" icon="absent" arrow="v" th={th} open={absMgrOpen} onClick={()=>setAbsMgrOpen(v=>!v)}/>
           {absMgrOpen&&(
-          <div style={{marginTop:8,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 12px 4px",boxShadow:SHADOW.sm}}>
+          <div style={{borderTop:`1px solid ${C.border}`,margin:"0 12px",padding:"12px 0 2px"}}>
           <AbsenceTab embedded
             th={th} CT={CT} curAc={curAc}
             /* 지워진 학원의 '주인 없는 기록'은 여기서 미리 걸러서 넘긴다 */

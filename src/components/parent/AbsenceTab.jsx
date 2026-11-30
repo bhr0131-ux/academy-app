@@ -150,6 +150,10 @@ export default function AbsenceTab({
   const actLink={ background:"#F3F4F6",border:"none",borderRadius:RAD.pill,cursor:"pointer",fontFamily:"inherit",
     fontSize:FS.tag,fontWeight:FW.semi,
     padding:"4px 12px",margin:"3px 0",flexShrink:0,whiteSpace:"nowrap",color:"#374151" };   /* 한 단계 작게 (2026-11-27) */
+  const DN7=["일","월","화","수","목","금","토"];
+  /* 카드의 주 행동 — 테마 소프트 버튼 (사용자 확정 2026-11-30) */
+  const softTheme={ background:mixWhite(th.main,0.88),border:`1px solid ${th.main}33`,borderRadius:12,cursor:"pointer",fontFamily:"inherit",
+    fontSize:FS.sub,fontWeight:FW.bold,padding:"6px 14px",marginTop:6,flexShrink:0,whiteSpace:"nowrap",color:mixBlack(th.main,0.3) };
   const headRow={ display:"flex",alignItems:"center",gap:8,margin:"0 0 10px" };
   const headTxt={ fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,flexShrink:0 };
 
@@ -199,13 +203,15 @@ export default function AbsenceTab({
               화살표로 이어 붙이면 '언제 빠져서 언제 메우나'가 한 번에 읽힌다.
               앞말은 연하게, 실제 값(날짜·시간)만 진하게 — 이 글꼴은 굵기가 하나뿐이라
               위계를 색으로 준다. */}
-          <p style={{margin:"3px 0 0",fontSize:12,fontWeight:FW.normal,color:C.sub,lineHeight:1.45}}>
-            <span style={{color:AB_MID}}>{shortD(ab.date)}</span> 결석
-            {ab.reason&&<span> · {ab.reason}</span>}
-            <span style={{margin:"0 5px",color:C.sub}}>→</span>
+          {/* [사용자 확정 2026-11-30] 결석과 보충을 두 줄로 — '보충' 글자만 떨어져 내려가지 않게 앞말은 칩으로 묶는다 */}
+          <p style={{margin:"4px 0 0",fontSize:12.5,fontWeight:FW.normal,color:C.sub,lineHeight:1.45}}>
+            <span style={{color:AB_MID}}>{shortD(ab.date)}</span> 결석{ab.reason&&<span> · {ab.reason}</span>}
+          </p>
+          <p style={{margin:"4px 0 0",display:"flex",alignItems:"center",flexWrap:"wrap",gap:6,fontSize:12.5,lineHeight:1.45}}>
+            <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,color:compact?C.sub:C.orange,background:compact?"#F3F4F6":`${C.orange}14`,borderRadius:RAD.sm,padding:"1px 7px",whiteSpace:"nowrap"}}>보충</span>
             {ab.makeupDate
-              ? <><span style={{color:compact?AB_MID:C.text}}>{shortD(ab.makeupDate)}{mt?` ${mt}`:""}</span> 보충</>
-              : <span>보충 없음</span>}
+              ? <span style={{whiteSpace:"nowrap",color:compact?AB_MID:C.text,fontWeight:FW.semi}}>{shortD(ab.makeupDate)} ({DN7[new Date(ab.makeupDate.replace(/-/g,"/")).getDay()]}){mt?` ${mt.replace("–","~")}`:""}</span>
+              : <span style={{color:C.sub}}>일정 없음</span>}
           </p>
 
           {/* 보충 일정 수정 — ⋮ 에서 열거나 '보충 추가·일정 변경'으로 연다 */}
@@ -243,7 +249,7 @@ export default function AbsenceTab({
           {!compact&&(
             <div style={{display:"flex",alignItems:"center",gap:8,marginTop:2}}>
               <div style={{position:"relative",marginLeft:"auto"}}>
-                <button onClick={openMain} style={actLink}
+                <button onClick={openMain} style={softTheme} className="jelly-tap"
                   aria-expanded={ma.act==="pick"?makeupPick===ab.id:absTimeEdit===ab.id}>
                   {ma.label}
                 </button>
@@ -324,23 +330,18 @@ export default function AbsenceTab({
     {embedded?(
       /* [사용자 확정 2026-11-26] 홈 '학원비' 그룹 카드와 같은 머리 한 줄 —
          왼쪽 '결석·보충' 제목, 오른쪽 '‹ 2026년 11월 ›' 알약 월 선택기 */
-      <div style={{margin:"0 0 12px"}}>
-      <div style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}>
-        <span style={{display:"flex",alignItems:"center",gap:6,flexShrink:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>
-          <span style={{color:th.main,display:"flex"}}><CareIcon name="absent" size={16}/></span>결석·보충
-        </span>
-        <div style={{flex:1}}/>
-        <div style={{display:"flex",alignItems:"center",flexShrink:0,background:"#fff",border:`1px solid ${th.main}22`,borderRadius:999,padding:"0 2px"}}>
-          <button onClick={()=>shiftMonth(-1)} className="jelly-tap" aria-label="이전 달"
-            style={{background:"none",border:"none",width:28,height:30,fontSize:16,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",padding:0}}>‹</button>
-          <span style={{fontWeight:FW.bold,fontSize:FS.sub,color:C.text,whiteSpace:"nowrap"}}>{ay}년 {am}월</span>
-          <button onClick={()=>shiftMonth(1)} className="jelly-tap" aria-label="다음 달"
-            style={{background:"none",border:"none",width:28,height:30,fontSize:16,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",padding:0}}>›</button>
-        </div>
+      /* [사용자 확정 2026-11-30] '결석·보충 관리 ⌄' 카드 안에서 펼쳐지므로 제목은 빼고 월 이동만 가운데에 */
+      <div style={{margin:"2px 0 12px"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:2,minWidth:0}}>
+        <button onClick={()=>shiftMonth(-1)} className="jelly-tap" aria-label="이전 달"
+          style={{background:"none",border:"none",width:32,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",padding:0}}>‹</button>
+        <span style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>{ay}년 {am}월</span>
+        <button onClick={()=>shiftMonth(1)} className="jelly-tap" aria-label="다음 달"
+          style={{background:"none",border:"none",width:32,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",padding:0}}>›</button>
       </div>
       {/* 다른 달을 보고 있을 때만 — 머리 줄 아래 오른쪽 작은 줄 (320px 화면에서 머리 줄이 넘치지 않게, 2026-11-26) */}
       {absMonth!==TODAY.slice(0,7)&&(
-        <div style={{display:"flex",justifyContent:"flex-end",marginTop:6}}>
+        <div style={{display:"flex",justifyContent:"center",marginTop:4}}>
           <button onClick={()=>setAbsMonth(TODAY.slice(0,7))} className="jelly-tap"
             style={{background:`${th.main}14`,border:`1px solid ${th.main}40`,borderRadius:RAD.sm,color:th.main,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
             ↩ 이번 달로
@@ -369,20 +370,17 @@ export default function AbsenceTab({
     {/* 요약 한 줄 — [사용자 확정 2026-08-18] 큰 상자 3개가 화면을 많이 차지했다.
         여기는 통계 화면이 아니라 결석 관리 화면이라 목록을 먼저 보여 주는 편이 낫다.
         누르면 그 갈래만 걸러 보는 것(예전 3칸이 하던 일)은 그대로 남긴다. */}
-    <div style={{display:"flex",alignItems:"center",gap:embedded?4:6,flexWrap:"wrap",marginBottom:12}}>
-      {[{k:"all",    l:"전체",     v:totalCnt,       c:th.main},   /* 전체는 아이 테마색 (사용자 확정 2026-11-26) */
-        {k:"pending",l:"보충 예정",v:pendingAll.length,c:C.orange},
-        {k:"done",   l:"보충 완료",v:doneAll.length,  c:C.sub}].map(s=>{
+    {/* [사용자 확정 2026-11-30] 상태 필터 — 가로 폭을 3등분한 세그먼트 탭, 점 없이 선택된 칸만 테마색 */}
+    <div style={{display:"flex",gap:4,padding:3,borderRadius:13,background:`${th.main}12`,marginBottom:12}}>
+      {[{k:"all",l:"전체",v:totalCnt},{k:"pending",l:"보충 예정",v:pendingAll.length},{k:"done",l:"보충 완료",v:doneAll.length}].map(s=>{
         const on=absFilter===s.k;
         return (
-          <button key={s.k} onClick={()=>setAbsFilter(on?"all":s.k)} className="jelly-tap"
+          <button key={s.k} onClick={()=>setAbsFilter(s.k)} className="jelly-tap"
             aria-pressed={on} aria-label={`${s.l} ${s.v}건 보기`}
-            style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",fontFamily:"inherit",
-              padding:embedded?"4px 8px":"4px 10px",borderRadius:RAD.pill,
-              border:`1px solid ${on?s.c+"66":C.border}`,background:on?`${s.c}12`:"#fff",
-              fontSize:FS.tag,fontWeight:FW.normal,color:on?s.c:AB_MID}}>
-            <span style={{width:6,height:6,borderRadius:"50%",background:s.c,flexShrink:0,opacity:on?1:0.55}}/>
-            {s.l} <span style={{fontWeight:FW.semi,color:s.c}}>{s.v}</span>
+            style={{flex:1,minWidth:0,padding:"8px 4px",borderRadius:10,border:"none",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",
+              fontSize:FS.sub,fontWeight:FW.bold,background:on?th.main:"transparent",color:on?"#fff":"#8A93A0",
+              boxShadow:on?`0 3px 10px ${th.main}3A`:"none"}}>
+            {s.l} <span style={{opacity:on?0.9:1}}>{s.v}</span>
           </button>
         );
       })}
@@ -432,11 +430,14 @@ export default function AbsenceTab({
     )}
 
     {/* [사용자 확정 2026-11-26] '＋ 결석 기록 추가'는 목록 맨 아래, 가로로 꽉 찬 둥근 버튼 */}
-    <button onClick={onAdd} className="jelly-tap"
-      style={{display:"block",width:"100%",boxSizing:"border-box",margin:"10px 0 10px",padding:"8px 12px",borderRadius:999,border:`1px solid ${th.main}40`,
-        background:mixWhite(th.main,0.9),color:mixBlack(th.main,0.3),fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
-      ＋ 결석 기록 추가
-    </button>
+    {/* [사용자 확정 2026-11-30] 학원 관리 탭 '＋ 학원 추가'와 같은 테마 채움 버튼·같은 높이 */}
+    <div style={{display:"flex",justifyContent:"flex-end",margin:"10px 0 10px"}}>
+      <button onClick={onAdd} className="jelly-tap"
+        style={{flexShrink:0,fontSize:FS.sub,padding:"7px 12px",borderRadius:RAD.sm,border:"none",
+          background:th.grad||th.main,color:"#fff",fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
+        ＋ 결석 기록 추가
+      </button>
+    </div>
   </div>
   );
 }
