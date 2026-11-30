@@ -407,6 +407,8 @@ export default function App() {
   const [growthGranted,    setGrowthGranted, growthGrantedRef] = useSyncState(null);
   /* 샘플 아이 안내('샘플은 ＋에서 삭제가 가능해요')를 봤는지 — 새 키 v6_sample_hint_seen, 1회 (2026-11-27) */
   const [sampleHintSeen,   setSampleHintSeen]  = useState(true);
+  /* [사용자 확정 2026-11-30] 펫 만렙 뒤 보상 탭 '나의 펫' 카드에 '펫 구매 가능!' — 한 번 열어 보면 끝 (새 키 v6_petshop_hint {cid:true}) */
+  const [petShopSeen,      setPetShopSeen]     = useState({});
   const [guideHold,        setGuideHold]       = useState(false);   // 아이 첫 안내를 띄울지 확인하는 중 — 게임 팝업 잠시 대기
   /* 성장 장비 1회 환불 표식 (새 키 v6_growth_gear_refund) — { [childId]: true }, null = 불러오기 전 */
   const [growthRefund,     setGrowthRefund, growthRefundRef]  = useSyncState(null);
@@ -997,6 +999,7 @@ export default function App() {
       const shieldD=await load(STREAK_SHIELD_KEY);
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
+      { const ps=await load("v6_petshop_hint"); setPetShopSeen(ps&&typeof ps==="object"?ps:{}); }
       const gGranted=await load(GROWTH_GEAR_KEY);
       setGrowthGranted(gGranted&&typeof gGranted==="object"?gGranted:{});
       const gRefund=await load(GROWTH_REFUND_KEY);
@@ -5409,7 +5412,6 @@ export default function App() {
               isOwned={(id)=>isDecorOwned(childId,id)} priceOf={getDecorPrice}
               maxPet={isMaxPet(childId)} onBuy={buyDecor} onEquip={toggleEquipDecor}/>
           ))}
-          <p style={{fontSize:11.5,color:kidSkin!=="cute"?CAMP_SHEET.textSub:C.sub,textAlign:"center",margin:"16px 0 0",lineHeight:1.5}}>꾸민 모습은 '내 캐릭터' 카드에 바로 나타나요 ✨</p>
         </PetSheet>
         {/* 보물창고 시트 — 캐릭터 탭 '보물창고' 카드에서 연다 */}
         <TreasureSheet open={openTreasure} onClose={()=>setOpenTreasure(false)}
@@ -6331,8 +6333,10 @@ export default function App() {
                             badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
-                            badge:goal==null?"최고 단계!":`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-best)}일`,
-                            onPress:()=>setOpenPet(true) },
+                            badge:goal==null?(petShopSeen[childId]?"최고 단계!":"펫 구매 가능!"):`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-best)}일`,
+                            alert:goal==null&&!petShopSeen[childId],
+                            onPress:()=>{ setOpenPet(true);
+                              if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
                           { key:"title", img:"st-title.webp", name:"상장",
                             badge:`${getAllTitles(childId).length}개 중 ${getUnlockedTitles(childId).length}개 획득`, onPress:()=>setOpenTitle(true) },
                         ]},
