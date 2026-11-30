@@ -167,12 +167,14 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 }
 
 /* 카드 아래 관리 버튼 — 메모 관리 > · 방학 기간 관리 > · 결석·보충 관리 ⌄ 가 같은 모양 */
-export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th }) {
+export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th, bare = false }) {
   const main = th?.main || "#E8669A";
   return (
     <button onClick={onClick} className="jelly-tap" aria-expanded={arrow === "v" ? !!open : undefined}
-      style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "13px 14px", borderRadius: RAD.md, border: `1px solid ${C.border}`,
-        background: "#fff", boxShadow: SHADOW.sm, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+      /* bare: 바깥 카드가 테두리·그림자를 가질 때 (결석·보충 관리 — 같은 카드 안에서 펼친다, 2026-11-30) */
+      style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "13px 14px", borderRadius: RAD.md,
+        border: bare ? "none" : `1px solid ${C.border}`, background: bare ? "transparent" : "#fff", boxShadow: bare ? "none" : SHADOW.sm,
+        cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
       <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={15} /></span>
       <span style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{label}</span>
       <span aria-hidden="true" style={{ color: "#9CA3AF", fontSize: arrow === "v" ? 15 : 17, fontWeight: FW.bold, display: "inline-block",
