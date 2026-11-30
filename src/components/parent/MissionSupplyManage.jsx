@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { C, FS, FW, RAD } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SUB_LABEL, SOFT_BTN } from "../../data/tokens.js";
+import SectionHead from "./SectionHead.jsx";
 import CareIcon from "./CareIcons.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -27,33 +28,31 @@ function Rows({ title, icon, rows, onEdit, th, more = false }) {
     <div style={{ marginTop: 16 }}>
       <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 6, fontSize: FS.cardTitle, fontWeight: FW.bold, color: C.text }}>
         <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={14} /></span>{title}
-        <span style={{ fontSize: FS.sub, fontWeight: FW.normal, color: C.sub }}>{rows.length}개</span>
+        <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>{rows.length}개</span>
       </p>
-      {rows.length === 0 && <p style={{ margin: 0, padding: "10px 12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.sub, color: C.sub }}>없어요</p>}
+      {rows.length === 0 && <p style={{ margin: 0, padding: "10px 12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.sub, ...SUB_LABEL }}>없어요</p>}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {/* [사용자 확정 2026-11-30] 2줄 카드 — 윗줄: 학원 점·이름 + 날짜/반복 배지 / 아랫줄: 본문. 오른쪽 [수정]은 SOFT_BTN */}
         {shown.map(r => (
-          <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 11,
-              background: "#fff", border: `1px solid ${C.border}`, fontSize: FS.sub }}>
-              <span style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4, fontWeight: FW.bold, color: "#5F678C", maxWidth: "32%", overflow: "hidden" }}>
+          <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 10px 9px 12px", borderRadius: 11,
+            background: "#fff", border: `1px solid ${C.border}` }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                 <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.acColor || main, flexShrink: 0 }} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.acName}</span>
-              </span>
-              <span style={{ color: "#D0D4DE" }}>|</span>
-              <span style={{ flex: 1, minWidth: 0, fontWeight: FW.semi, color: r.done ? C.sub : C.text, textDecoration: r.done ? "line-through" : "none",
-                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.text}</span>
-              <span style={{ color: "#D0D4DE" }}>|</span>
-              <span style={{ flexShrink: 0, maxWidth: "34%", color: C.sub, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.when}</span>
+                <span style={{ minWidth: 0, fontSize: FS.sub, ...SUB_LABEL, color: "#5F678C", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.acName}</span>
+                <span style={{ flexShrink: 0, maxWidth: "60%", fontSize: FS.tag, ...SUB_LABEL, background: "#F3F4F6", borderRadius: 999, padding: "1px 8px",
+                  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.when}</span>
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: FS.body, fontWeight: FW.semi, color: r.done ? "#9CA3AF" : C.text, textDecoration: r.done ? "line-through" : "none",
+                overflowWrap: "anywhere", lineHeight: 1.4 }}>{r.text}</p>
             </div>
-            <button onClick={() => onEdit && onEdit(r)} className="jelly-tap"
-              style={{ flexShrink: 0, height: 36, padding: "0 12px", borderRadius: 10, border: "none", background: main, color: "#fff",
-                fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>수정</button>
+            <button onClick={() => onEdit && onEdit(r)} className="jelly-tap" style={{ ...SOFT_BTN, height: 30 }}>수정</button>
           </div>
         ))}
       </div>
       {more && rows.length > SHOW && (
         <button onClick={() => setOpen(v => !v)} style={{ width: "100%", marginTop: 6, padding: "8px", borderRadius: 10, border: `1px solid ${C.border}`,
-          background: "#F7F8FB", color: C.sub, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>
+          background: "#F7F8FB", fontSize: FS.sub, ...SUB_LABEL, cursor: "pointer" }}>
           {open ? "△ 접기" : `▽ 더보기 (${rows.length - SHOW}개 더)`}
         </button>
       )}
@@ -69,7 +68,7 @@ export default function MissionSupplyManage({ missions = {}, supplies = {}, onEd
     background: on ? main : "transparent", color: on ? "#fff" : "#A8AEC0", boxShadow: on ? `0 3px 10px ${main}3A` : "none" });
   return (
     <div style={{ marginTop: 30 }}>
-      <p style={{ margin: "0 0 10px", fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>등록된 미션·준비물 관리</p>
+      <SectionHead icon="mission" label="등록된 미션·준비물 관리" th={th} />
       <div style={{ display: "flex", gap: 4, padding: 3, borderRadius: 13, background: `${main}12` }}>
         <button onClick={() => setView("mission")} aria-pressed={view === "mission"} style={seg(view === "mission")}>미션 전체 보기</button>
         <button onClick={() => setView("supply")} aria-pressed={view === "supply"} style={seg(view === "supply")}>준비물 전체 보기</button>

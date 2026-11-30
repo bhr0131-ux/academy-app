@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { C, FS, FW, RAD, SHADOW } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, SUB_LABEL } from "../../data/tokens.js";
 import RegisteredAcademyList from "./RegisteredAcademyList.jsx";
 import SectionHead from "./SectionHead.jsx";
 
@@ -35,7 +35,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
       <SectionHead icon="school" label="전체 학원" th={th} note={curAc.length > 0 ? `${curAc.length}곳` : null} />
       {curAc.length === 0 ? (
         <div style={{ textAlign: "center", padding: "22px 16px", background: "#fff", borderRadius: RAD.lg, border: `1.5px dashed ${th.main}40`,
-          color: C.sub, fontSize: FS.cardTitle }}>등록된 학원이 없어요</div>
+          fontSize: FS.cardTitle, ...SUB_LABEL }}>등록된 학원이 없어요</div>
       ) : (
         <RegisteredAcademyList
           th={th} CT={CT} curAc={curAc} acKindLabel={acKindLabel}
@@ -56,7 +56,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
         {canCopy && (
           <button onClick={() => onCopyAcademy && onCopyAcademy()} className="jelly-tap"
             style={{ flexShrink: 0, fontSize: FS.sub, padding: "7px 12px", borderRadius: RAD.sm,
-              border: `1px solid ${C.border}`, background: "#fff", color: C.sub, fontWeight: FW.semi,
+              border: `1px solid ${C.border}`, background: "#fff", color: "#5F678C", fontWeight: FW.semi,
               cursor: "pointer", fontFamily: "inherit" }}>
             학원 복사
           </button>

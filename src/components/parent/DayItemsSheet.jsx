@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLOSE_BTN, C, FS, FW, RAD } from "../../data/tokens.js";
+import { CLOSE_BTN, C, FS, FW, RAD, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -32,7 +32,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
   const isM = kind === "mission";
   const word = isM ? "미션" : "준비물";
   const main = th?.main || "#E8669A";
-  const lbl = { flexShrink: 0, width: 40, height: 30, borderRadius: 8, background: "#F1F2F6", color: C.sub, fontSize: FS.tag, fontWeight: FW.bold,
+  const lbl = { flexShrink: 0, width: 40, height: 30, borderRadius: 8, background: "#F1F2F6", fontSize: FS.tag, ...SUB_LABEL,
     display: "flex", alignItems: "center", justifyContent: "center" };
   const btn = (tone) => ({ flexShrink: 0, height: 30, padding: "0 10px", borderRadius: 9, cursor: "pointer", fontFamily: "inherit", fontSize: FS.sub, fontWeight: FW.bold,
     ...(tone === "main" ? { border: "none", background: main, color: "#fff" }
@@ -50,7 +50,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
           <div style={{ width: 14, height: 14, borderRadius: "50%", background: color || main, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</p>
-            <p style={{ margin: "3px 0 0", fontSize: FS.sub, color: C.sub, fontWeight: FW.semi }}>{dateText}</p>
+            <p style={{ margin: "3px 0 0", fontSize: FS.sub, ...SUB_LABEL }}>{dateText}</p>
           </div>
           <button onClick={onClose} aria-label="닫기" style={CLOSE_BTN}>✕</button>
         </div>
@@ -65,7 +65,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
           <span style={lbl}>기존</span>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
             {items.length === 0 && (
-              <p style={{ margin: 0, minHeight: 30, display: "flex", alignItems: "center", fontSize: FS.sub, color: C.sub }}>등록된 {word}이 없어요</p>
+              <p style={{ margin: 0, minHeight: 30, display: "flex", alignItems: "center", fontSize: FS.sub, ...SUB_LABEL }}>등록된 {word}이 없어요</p>
             )}
             {items.map(it => editKey === it.key ? (
               <div key={it.key} style={{ display: "flex", gap: 5, alignItems: "center" }}>
@@ -99,7 +99,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
           <button onClick={add} disabled={!text.trim()} style={{ ...btn("main"), height: 36, padding: "0 14px", opacity: text.trim() ? 1 : 0.45, cursor: text.trim() ? "pointer" : "default" }}>추가</button>
         </div>
 
-        <p style={{ margin: "12px 0 18px", fontSize: FS.tag, fontWeight: FW.semi, color: C.red, lineHeight: 1.5 }}>
+        <p style={{ margin: "12px 0 18px", fontSize: FS.tag, ...SUB_LABEL, color: C.red, lineHeight: 1.5 }}>{/* 글꼴만 SUB_LABEL — '그날만 적용' 경고라 빨강은 유지 */}
           * {dateLabel}만 적용돼요. 다른 날·반복 설정은 [미션 관리] 탭에서 관리해요
         </p>
         <button onClick={onClose} style={{ width: "100%", padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff",

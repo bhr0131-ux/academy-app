@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLOSE_BTN, C, FS, FW, RAD } from "../../data/tokens.js";
+import { CLOSE_BTN, C, FS, FW, RAD, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -27,9 +27,9 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
   const opts = f.schedOptions || [];
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const canSave = f.text.trim() && f.acId != null && f.acId !== "" && (f.sched !== "days" || f.days.length > 0) && (f.sched !== "date" || !!f.date);
-  const lbl = { fontSize: FS.sub, fontWeight: FW.bold, color: C.sub, margin: "14px 0 6px", display: "block" };
+  const lbl = { fontSize: FS.sub, ...SUB_LABEL, margin: "14px 0 6px", display: "block" };
   const pill = (on) => ({ padding: "7px 12px", borderRadius: 999, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit",
-    border: `1.5px solid ${on ? main : C.border}`, background: on ? `${main}16` : "#fff", color: on ? main : C.sub });
+    border: `1.5px solid ${on ? main : C.border}`, background: on ? `${main}16` : "#fff", color: on ? main : "#5F678C" });
 
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.5)", display: "flex", alignItems: "flex-end", zIndex: 320 }}>
@@ -77,14 +77,14 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
               style={{ ...inp, width: "100%", boxSizing: "border-box", fontSize: FS.title, marginBottom: 0 }} />
           )}
           {f.sched === "dates" && <p style={{ margin: 0, fontSize: FS.sub, color: C.text }}>{f.datesText || "-"}</p>}
-          {f.sched === "class" && <p style={{ margin: 0, fontSize: FS.tag, color: C.sub }}>고른 학원에 가는 날마다 보여요</p>}
+          {f.sched === "class" && <p style={{ margin: 0, fontSize: FS.tag, ...SUB_LABEL }}>고른 학원에 가는 날마다 보여요</p>}
         </>)}
 
         {isM && (<>
           <label style={lbl}>보상 ({coinLabel})</label>
           <input type="number" min="0" value={f.coin} disabled={!!f.done} onChange={e => set("coin", e.target.value)}
             style={{ ...inp, width: 110, fontSize: FS.title, marginBottom: 0, color: "#2E8FD6", opacity: f.done ? 0.5 : 1 }} />
-          {f.done && <p style={{ margin: "4px 0 0", fontSize: FS.tag, color: C.sub }}>완료한 미션은 {coinLabel}·학원·날짜를 바꿀 수 없어요</p>}
+          {f.done && <p style={{ margin: "4px 0 0", fontSize: FS.tag, ...SUB_LABEL }}>완료한 미션은 {coinLabel}·학원·날짜를 바꿀 수 없어요</p>}
         </>)}
 
         <div style={{ display: "flex", gap: 8, marginTop: 22 }}>
