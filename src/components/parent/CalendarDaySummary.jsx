@@ -1,4 +1,4 @@
-import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
@@ -29,8 +29,10 @@ const hm = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); re
 const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const md = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
 
-const Box = ({ children }) => (
-  <div style={{ border: `1px solid ${C.border}`, borderRadius: RAD.md, padding: "11px 13px", background: "#fff",
+/* [사용자 확정 2026-11-30] 요약 칸 3개는 학원 관리 탭 '총 학원비' 박스와 같은 테마 연한 틴트(아주 옅은 파스텔 + 은은한 테마 테두리) */
+const Box = ({ children, main = "#E8669A" }) => (
+  <div style={{ border: `1px solid ${main}2A`, borderRadius: RAD.md, padding: "11px 13px",
+    background: `linear-gradient(165deg, ${mixWhite(main, 0.96)} 0%, ${mixWhite(main, 0.88)} 100%)`,
     display: "grid", gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: 12, rowGap: 8, alignItems: "baseline" }}>
     {children}
   </div>
@@ -127,7 +129,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {/* ① 스케줄 */}
-        <Box>
+        <Box main={main}>
           {sched.length === 0 ? (
             <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>예정된 학원이 없어요</span>
           ) : sched.map(r => (
@@ -139,7 +141,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
         </Box>
 
         {/* ② 숙제·미션 */}
-        <Box>
+        <Box main={main}>
           {!sup.length && !acadM.length && !lifeM.length ? (
             <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>등록된 준비물·미션이 없어요</span>
           ) : (<>
@@ -151,7 +153,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 
         {/* ③ 메모·기타 — 둘 다 없으면 숨김 */}
         {(memos.length > 0 || etc.length > 0) && (
-          <Box>
+          <Box main={main}>
             {memos.length > 0 && [<Lbl key="ml">메모</Lbl>,
               <button key="mv" onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
                 <Val>{memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}</Val>
