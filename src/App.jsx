@@ -14,7 +14,7 @@ import RewardTab from "./components/parent/RewardTab.jsx";
 import EtcTab from "./components/parent/EtcTab.jsx";
 import TimeField from "./components/parent/TimeField.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
-import DaySupplySheet from "./components/parent/DaySupplySheet.jsx";
+import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
 import SmsTemplateList from "./components/parent/SmsTemplateList.jsx";
 import RepeatMissionSheet, { RepeatMissionChips } from "./components/parent/RepeatMissionSheet.jsx";
 import DiscoveryBook from "./components/DiscoveryBook.jsx";
@@ -257,6 +257,7 @@ export default function App() {
   const [acSupAlways, setAcSupAlways] = useState(false);
   const [acDaySup,    setAcDaySup]    = useState([]);
   const [daySupplyEdit, setDaySupplyEdit] = useState(null);
+  const [dayMissionEdit, setDayMissionEdit] = useState(null);   // 홈 [미션 수정] 시트 {acId,date} (2026-11-30)
   const [showTmplManager, setShowTmplManager] = useState(false);   // 문자 창의 '템플릿 관리' 팝업 (2026-11-22)   // 홈 오늘 학원 카드의 [준비물 수정] {acId,date} (2026-11-22)
   const [baseHwInput, setBaseHwInput] = useState(initAcademy.baseHwInput);
   const [showAcMore,  setShowAcMore]  = useState(initAcademy.showAcMore);
@@ -2394,7 +2395,7 @@ export default function App() {
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
-    holidayRest || daySupplyEdit || showTmplManager
+    holidayRest || daySupplyEdit || dayMissionEdit || showTmplManager
   );
   // 특정 프리미엄 기능을 막아야 하는지 여부 (true 면 잠금 표시)
   const isLocked = () => !isPremiumUser;
@@ -6525,14 +6526,10 @@ export default function App() {
             }}
             /* [사용자 확정 2026-11-28] 홈의 '미션 수정' — 미션 탭과 같은 미션 창을 연다.
                점수·삭제까지 되는 창이라 미션 탭과 같은 비밀번호 확인을 거친다(엄마 권한이 이미 열려 있으면 안 묻는다). */
+            /* [사용자 확정 2026-11-28 → 11-30] 홈의 '미션 수정' — 준비물 수정과 같은 모양의 시트(그날만 적용).
+               지우기·고치기가 되는 자리라 미션 탭과 같은 비밀번호 확인을 거친다(엄마 권한이 이미 열려 있으면 안 묻는다). */
             onEditMission={(ac,date)=>{
-              const isLife=String(ac.id)===String(EXTRA_QUEST_ID);
-              const open=()=>{
-                setShowDailyModal({academyId:ac.id,date,acName:isLife?"생활 습관 미션":ac.name,acColor:ac.color||th.main,baseSupplies:isLife?[]:(ac.baseSupplies||[]),fromMission:true,acPick:false});
-                setMissionRepeat({type:"once",days:[],dates:[]}); setMissionCoin(null);
-                setDailyHwInput(""); setDailySupInput(""); setDailyTodoInput("");
-                setDailyHwPoint(DEFAULT_HOMEWORK_SCORE); setDailyTodoPoint(DEFAULT_HOMEWORK_SCORE);
-              };
+              const open=()=>setDayMissionEdit({acId:ac.id,date});
               if(!parentLocked()) open(); else askPin(()=>{ setRewardUnlocked(true); open(); }, "미션 관리");
             }}
             onHolidayRest={(name)=>{
@@ -8145,25 +8142,44 @@ export default function App() {
         tone={{text:C.text,sub:C.sub,border:C.border,faint:C.faint,main:th.main,grad:th.grad,red:C.red}}/>
 
       {/* ── 날짜별 숙제/준비물 모달 ── */}
-      {daySupplyEdit&&(()=>{
-        const ac=curAc.find(a=>String(a.id)===String(daySupplyEdit.acId));
+      {/* ── 홈 [준비물 수정] · [미션 수정] — 같은 모양의 시트(DayItemsSheet, 사용자 확정 2026-11-30)
+             고친 내용은 그 날짜에만 적용된다. '항상'(학원의 항상 준비물·반복 미션) 원본은 건드리지 않고
+             그날 예외로 처리한다 — 준비물은 hiddenBase, 반복 미션은 skipRules (원래 쓰던 방식). */}
+      {(daySupplyEdit||dayMissionEdit)&&(()=>{
+        const ed=daySupplyEdit||dayMissionEdit, isM=!daySupplyEdit;
+        const isLife=String(ed.acId)===String(EXTRA_QUEST_ID);
+        const ac=isLife?{id:EXTRA_QUEST_ID,name:"생활 미션",color:th.main,baseSupplies:[]}:curAc.find(a=>String(a.id)===String(ed.acId));
         if(!ac) return null;
-        const d=daySupplyEdit.date;
+        const d=ed.date;
         const short=d===TODAY?"오늘":d===addDays(TODAY,1)?"내일":d===addDays(TODAY,-1)?"어제":`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`;
-        const dn=(x)=>["일","월","화","수","목","금","토"][new Date(x.replace(/-/g,"/")).getDay()];
-        const wd=dn(d);
+        const wd=["일","월","화","수","목","금","토"][new Date(d.replace(/-/g,"/")).getDay()];
         const dateText=`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}(${wd})${short.includes("/")?"":` ${short}`}`;
-        /* 그 학원 '가는 날'(정규·보충, 결석·휴원 제외)만 달력에서 고를 수 있다 */
-        const goes=(x)=>getDayPlan(curAc,curAbsLive,x,dn(x),(acId)=>isVacationDay(childId,acId,x)).some(a=>String(a.id)===String(ac.id)&&!a._absent);
-        const setBase=(fn)=>setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(a=>String(a.id)===String(ac.id)?{...a,baseSupplies:fn(a.baseSupplies||[])}:a)}));
+        const entry=getDailyEntry(childId,ac.id,d);
+        const close=()=>{ setDaySupplyEdit(null); setDayMissionEdit(null); };
+        let items, onAdd, onEdit, onDelete;
+        if(!isM){
+          const hidden=entry.hiddenBase||[], day=entry.supplies||[];
+          const shownBase=(ac.baseSupplies||[]).filter(x=>!hidden.includes(x));
+          items=[...shownBase.map(x=>({key:`b:${x}`,text:x,always:true})),...day.map((x,i)=>({key:`d:${i}:${x}`,text:x,always:false,idx:i}))];
+          const has=(v)=>day.includes(v)||shownBase.includes(v);
+          onAdd=(v)=>{ if(has(v)){ showToast("이미 있는 준비물이에요"); return; } setDailyEntry(childId,ac.id,d,{...entry,supplies:[...day,v]}); };
+          onDelete=(it)=>{ if(it.always) setDailyEntry(childId,ac.id,d,{...entry,hiddenBase:[...hidden,it.text]});
+                           else setDailyEntry(childId,ac.id,d,{...entry,supplies:day.filter((_,j)=>j!==it.idx)}); };
+          onEdit=(it,v)=>{ if(has(v)){ showToast("이미 있는 준비물이에요"); return; }
+            if(it.always) setDailyEntry(childId,ac.id,d,{...entry,hiddenBase:[...hidden,it.text],supplies:[...day,v]});   // 항상 원본은 두고 그날만 바꿔 보이게
+            else setDailyEntry(childId,ac.id,d,{...entry,supplies:day.map((x,j)=>j===it.idx?v:x)}); };
+        } else {
+          const list=[...(entry.homeworks||[]).map(x=>({...x,kind:"homework"})),...(entry.todos||[]).map(x=>({...x,kind:"todo"}))];
+          items=list.map(x=>({key:`${x.kind}:${x.id}`,text:x.text,always:!!x.ruleId,done:!!x.done,
+            ref:{kind:x.kind,academyId:ac.id,date:d,id:x.id,ruleId:x.ruleId,done:!!x.done,coin:x.coin,point:x.point}}));
+          onAdd=(v)=>{ const it={id:newId(),text:v,done:false,point:DEFAULT_HOMEWORK_SCORE};
+            setDailyEntry(childId,ac.id,d,isLife?{...entry,todos:[...(entry.todos||[]),it]}:{...entry,homeworks:[...(entry.homeworks||[]),it]}); };
+          onEdit=(it,v)=>saveQuestItem(childId,it.ref,{text:v,coin:itemCoin(it.ref)});   // 코인은 그대로 — 글자만 (완료·코인 규칙은 기존 함수 그대로)
+          onDelete=(it)=>deleteQuestItem(childId,it.ref);                                   // 완료한 미션은 체크를 풀어야 지워진다 · 반복은 그날만 skipRules
+        }
         return (
-          <DaySupplySheet ac={ac} dateLabel={short} dateText={dateText} entry={getDailyEntry(childId,ac.id,d)} th={th} inp={inp}
-            onSaveEntry={(ne)=>setDailyEntry(childId,ac.id,d,ne)}
-            date={d} isClassDay={goes} onPickDate={(x)=>setDaySupplyEdit(p=>({...p,date:x}))}
-            onRemoveBase={(v)=>setBase(list=>list.filter(x=>x!==v))}
-            onAddBase={(v)=>setBase(list=>[...list,v])}
-            onToast={showToast}
-            onClose={()=>setDaySupplyEdit(null)} />
+          <DayItemsSheet kind={isM?"mission":"supply"} name={ac.name} color={ac.color} dateText={dateText} dateLabel={short}
+            items={items} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete} onClose={close} th={th} inp={inp} />
         );
       })()}
       {showDailyModal&&(()=>{
