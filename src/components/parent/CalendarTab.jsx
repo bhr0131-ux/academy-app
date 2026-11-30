@@ -50,7 +50,7 @@ export default function CalendarTab({
   dayMemos = {}, setDayMemos, memoEdit, setMemoEdit, memoDraft, setMemoDraft,
   mKey, isVacationDay, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
-  getMemosForDate, onSaveMemo, onDeleteMemo,
+  getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
 }) {
   /* [사용자 확정 2026-08-09] 이 화면의 핵심 흐름은 '날짜를 고른다 → 그날 일정을 본다'.
      예전엔 달력과 상세 사이에 주간 시간표가 끼어 있어 흐름이 끊겼다.
@@ -346,15 +346,23 @@ export default function CalendarTab({
 
       {/* 메모 관리 — 그날 메모 목록(누르면 수정) + ＋ 메모 추가 (여러 날·반복은 메모 창 안에서) */}
       <MemoManageSheet open={memoList&&!memoSheet} date={effSelDate} dn={selInfo.dn} th={th}
-        memos={getMemosForDate?getMemosForDate(effSelDate):[]}
+        memos={getAllMemos?getAllMemos():(getMemosForDate?getMemosForDate(effSelDate):[])}
         onAdd={()=>setMemoSheet({memo:null})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
 
       {/* 메모 추가·수정 창 (2026-11-27) — 닫거나 저장하면 메모 관리 목록으로 돌아간다 */}
       {memoSheet&&(
-        <MemoSheet dateStr={effSelDate} dn={selInfo.dn} memo={memoSheet.memo} th={th} CT={CT}
-          onClose={()=>setMemoSheet(null)}
-          onSave={(v)=>{ onSaveMemo&&onSaveMemo(effSelDate,memoSheet.memo,v); setMemoSheet(null); }}
-          onDelete={(scope)=>{ onDeleteMemo&&onDeleteMemo(effSelDate,memoSheet.memo,scope); setMemoSheet(null); }}/>
+        (()=>{
+          /* 목록에서 고른 메모는 그 메모의 날짜로 연다 (한 번 메모·옛 메모) — 반복 메모는 고른 날 기준 */
+          const mm=memoSheet.memo, one=mm&&(mm.legacy||!mm.repeat||mm.repeat==="none");
+          const ds=one&&mm.date?mm.date:effSelDate;
+          const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];
+          return (
+            <MemoSheet dateStr={ds} dn={dnOf} memo={mm} th={th} CT={CT}
+              onClose={()=>setMemoSheet(null)}
+              onSave={(v)=>{ onSaveMemo&&onSaveMemo(ds,mm,v); setMemoSheet(null); }}
+              onDelete={(scope)=>{ onDeleteMemo&&onDeleteMemo(ds,mm,scope); setMemoSheet(null); }}/>
+          );
+        })()
       )}
 
       {/* [사용자 확정 2026-11-30] 카드 아래 관리 메뉴 — 메모 관리 > · 방학 기간 관리 > (결석·보충 관리 ⌄ 는 App 이 이어서 그린다) */}

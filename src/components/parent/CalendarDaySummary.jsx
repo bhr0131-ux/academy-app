@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
@@ -183,38 +184,81 @@ export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th, 
   );
 }
 
+/* [사용자 확정 2026-11-30] 메모 관리 — 그 아이의 메모를 전부 목록으로.
+   · 지금·앞으로 쓸 메모(반복 메모, 오늘 이후 날짜)는 다 보이고
+   · 날짜가 지난 메모는 아래 [▽ 지난 메모 더보기]로 10개씩 (기록은 지우지 않는다 — 보이기만 나눈다) */
+const PAST_STEP = 10;
+const DN = ["일", "월", "화", "수", "목", "금", "토"];
+const dLabel = (ds) => { const d = parseLocal(ds); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DN[d.getDay()]})`; };
+/* 메모의 '마지막 날' — 이 날이 오늘보다 앞이면 지난 메모. 반복(매주·매월·매년)은 끝이 없으니 null */
+const memoLastDay = (m) => {
+  const rep = m.repeat || "none";
+  if (rep === "none") return m.date;
+  if (rep === "dates") { const ds = (m.dates || []).slice().sort(); return ds[ds.length - 1] || m.date; }
+  return null;
+};
+const memoNextDay = (m) => {
+  const rep = m.repeat || "none";
+  if (rep === "none") return m.date;
+  if (rep === "dates") return (m.dates || []).slice().sort().find(d => d >= TODAY) || m.date;
+  return null;
+};
+
 export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onClose, th }) {
+  const [pastN, setPastN] = useState(PAST_STEP);
+  useEffect(() => { if (open) setPastN(PAST_STEP); }, [open]);
   if (!open) return null;
   const main = th?.main || "#E8669A";
   const [, mm, dd] = date.split("-").map(Number);
+  const live = [], past = [];
+  memos.forEach(m => { const last = memoLastDay(m); (last && last < TODAY ? past : live).push(m); });
+  // 반복 메모 먼저, 그다음 가까운 날짜 순 / 지난 메모는 최근 것부터
+  live.sort((a, b) => { const x = memoNextDay(a), y = memoNextDay(b); if (!x && !y) return 0; if (!x) return -1; if (!y) return 1; return x.localeCompare(y); });
+  past.sort((a, b) => String(memoLastDay(b)).localeCompare(String(memoLastDay(a))));
+  const Row = ({ m }) => {
+    const rl = memoRepeatLabel(m), nd = memoNextDay(m), isPast = past.includes(m);
+    return (
+      <button onClick={() => onEdit(m)} className="jelly-tap" aria-label={`메모 수정: ${m.text}`}
+        style={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 8, textAlign: "left", background: isPast ? "#FAFAFB" : "#F9FAFB", border: "1px solid #E5E7EB",
+          borderRadius: RAD.md, padding: "10px 11px", cursor: "pointer", fontFamily: "inherit" }}>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: FS.tag, ...SUB_LABEL, marginBottom: 2 }}>
+            {rl ? <span style={{ fontWeight: 600, color: main }}>{rl}</span>
+              : (m.repeat === "dates" ? `${dLabel(nd)} 외 ${Math.max(0, (m.dates || []).length - 1)}일` : dLabel(m.date))}
+          </span>
+          <span style={{ fontSize: FS.body, color: isPast ? C.sub : C.text, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</span>
+        </span>
+        <span aria-hidden="true" style={{ flexShrink: 0, color: "#9CA3AF", marginTop: 2, display: "flex" }}><CareIcon name="pencil" size={13} /></span>
+      </button>
+    );
+  };
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.5)", display: "flex", alignItems: "flex-end", zIndex: 990 }}>
       <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: "22px 22px 0 0", padding: "22px 20px calc(26px + env(safe-area-inset-bottom))",
         width: "100%", maxWidth: 430, margin: "0 auto", boxSizing: "border-box", maxHeight: "80vh", overflowY: "auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           <span style={{ color: main, display: "flex" }}><CareIcon name="memo" size={17} /></span>
-          <p style={{ flex: 1, margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>메모 관리 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{mm}월 {dd}일 {dn}요일</span></p>
+          <p style={{ flex: 1, margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>메모 관리 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{live.length + past.length}개</span></p>
           <button onClick={onClose} aria-label="닫기" style={CLOSE_BTN}>✕</button>
         </div>
-        {memos.length === 0 && <p style={{ margin: "0 0 4px", padding: "12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.body, ...SUB_LABEL, textAlign: "center" }}>이 날 메모가 없어요</p>}
+        {live.length === 0 && <p style={{ margin: "0 0 4px", padding: "12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.body, ...SUB_LABEL, textAlign: "center" }}>앞으로 볼 메모가 없어요</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-          {memos.map(m => {
-            const rl = memoRepeatLabel(m);
-            return (
-              <button key={m.id} onClick={() => onEdit(m)} className="jelly-tap" aria-label={`메모 수정: ${m.text}`}
-                style={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 8, textAlign: "left", background: "#F9FAFB", border: "1px solid #E5E7EB",
-                  borderRadius: RAD.md, padding: "10px 11px", cursor: "pointer", fontFamily: "inherit" }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, color: C.text, lineHeight: 1.45 }}>
-                  {rl && <span style={{ marginRight: 6, fontSize: FS.tag, fontWeight: FW.semi, color: main, background: `${main}14`, borderRadius: RAD.sm, padding: "1px 6px" }}>{rl}</span>}
-                  <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</span>
-                </span>
-                <span aria-hidden="true" style={{ flexShrink: 0, color: "#9CA3AF", marginTop: 2, display: "flex" }}><CareIcon name="pencil" size={13} /></span>
-              </button>
-            );
-          })}
+          {live.map(m => <Row key={m.id} m={m} />)}
         </div>
+        {past.length > 0 && (<>
+          <p style={{ margin: "16px 0 8px", fontSize: FS.sub, ...SUB_LABEL }}>지난 메모 {past.length}개</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+            {past.slice(0, pastN).map(m => <Row key={m.id} m={m} />)}
+          </div>
+          {past.length > pastN && (
+            <button onClick={() => setPastN(n => n + PAST_STEP)}
+              style={{ width: "100%", marginTop: 8, padding: "8px", borderRadius: 10, border: `1px solid ${C.border}`, background: "#F7F8FB", fontSize: FS.sub, ...SUB_LABEL, cursor: "pointer" }}>
+              ▽ 지난 메모 더보기 ({Math.min(PAST_STEP, past.length - pastN)}개 더)
+            </button>
+          )}
+        </>)}
         <button onClick={onAdd} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff",
-          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ 메모 추가</button>
+          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ {mm}월 {dd}일 ({dn})에 메모 추가</button>
       </div>
     </div>
   );

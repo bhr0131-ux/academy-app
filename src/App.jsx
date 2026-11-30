@@ -1,4 +1,4 @@
-import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET } from "./data/tokens.js";
+import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
@@ -584,6 +584,7 @@ export default function App() {
   const [treasureModal,          setTreasureModal]          = useState(initUi.treasureModal);
   const [openingTreasure,        setOpeningTreasure]        = useState(initUi.openingTreasure);
   const [showSettingsModal,      setShowSettingsModal]      = useState(initUi.showSettingsModal);
+  const [vacPastN, setVacPastN] = useState(10);   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
   /* [사용자 확정 2026-11-30] 하단 탭 순서 — 가운데 셋(v6_nav_order) · 1회 안내(v6_nav_hint {visits,done}) */
   const [navOrder,      setNavOrder]      = useState(NAV_MID_DEFAULT);
   const [navHint,       setNavHint]       = useState(null);   // 불러오기 전엔 null — 안내를 띄우지 않는다
@@ -4962,6 +4963,17 @@ export default function App() {
     (memoList[cid]||[]).forEach(mm=>{ if(memoOnDate(mm,dateStr)) out.push(mm); });
     return out;
   };
+  /* [사용자 확정 2026-11-30] 메모 관리 — 그 아이의 메모 전부 (옛 한 줄 메모 포함). 나누기·정렬은 MemoManageSheet */
+  const getAllMemos=(cid)=>{
+    const out=[], pre=`${cid}-`;
+    Object.entries(dayMemos||{}).forEach(([k,v])=>{
+      if(!k.startsWith(pre)||!String(v||"").trim()) return;
+      const [y,m0,d]=k.slice(pre.length).split("-").map(Number); if(!y) return;
+      const ds=`${y}-${String(m0+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      out.push({id:`legacy:${ds}`,text:String(v).trim(),date:ds,repeat:"none",legacy:true});
+    });
+    return [...out,...(memoList[cid]||[])];
+  };
   // 저장: memo 가 없으면 새로 추가, 있으면 고친다 (반복 메모는 묶음 전체가 바뀐다)
   const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates})=>{
     const t=(text||"").trim(); if(!t) return;
@@ -6824,12 +6836,12 @@ export default function App() {
             memoEdit={memoEdit} setMemoEdit={setMemoEdit}
             memoDraft={memoDraft} setMemoDraft={setMemoDraft}
             mKey={mKey} isVacationDay={isVacationDay} getDailyEntry={getDailyEntry}
-            getMemosForDate={(d)=>getMemosForDate(childId,d)}
+            getMemosForDate={(d)=>getMemosForDate(childId,d)} getAllMemos={()=>getAllMemos(childId)}
             onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)}
             getWeeklySchedule={getWeeklySchedule} acKindLabel={acKindLabel} toggleMakeup={toggleMakeup}
             isFeePaidOn={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
-            onVacation={()=>{ setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }} />
+            onVacation={()=>{ setVacPastN(10); setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }} />
         )}
 
         {/* ════ 학원비 탭 — 없앰 (사용자 확정 2026-11-23) ════
@@ -7646,41 +7658,43 @@ export default function App() {
               방학 등록
             </button>
 
-            {/* 등록된 방학 목록 */}
-            <p style={{fontSize:13,fontWeight:800,color:C.sub,margin:"0 0 10px"}}>등록된 방학 기간</p>
-            {curAc.map(ac=>{
-              const vacs=getVacations(childId,ac.id);
-              if(vacs.length===0) return null;
-              return (
-                <div key={ac.id} style={{marginBottom:12}}>
-                  <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                    <div style={{width:8,height:8,borderRadius:"50%",background:ac.color}}/>
-                    <span style={{fontSize:13.5,fontWeight:800,color:C.text,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ac.name}</span>
+            {/* 등록된 방학 목록 — [사용자 확정 2026-11-30] 진행 중·예정은 전부, 끝난 방학은 [더보기]로 10개씩 (기록은 지우지 않는다) */}
+            {(()=>{
+              const kor=(d)=>{ const [,mm,dd]=String(d).split("-").map(Number); return `${mm}월 ${dd}일`; };
+              const all=[]; curAc.forEach(ac=>getVacations(childId,ac.id).forEach(v=>all.push({ac,v})));
+              const live=all.filter(x=>x.v.end>=TODAY).sort((p,q)=>p.v.start.localeCompare(q.v.start));
+              const past=all.filter(x=>x.v.end<TODAY).sort((p,q)=>q.v.end.localeCompare(p.v.end));
+              const row=({ac,v},old)=>(
+                <div key={v.id} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 11px",borderRadius:10,background:old?"#F9FAFB":"#FFF8E1",border:old?"1px solid #E5E7EB":"1px solid #F0A50055",marginBottom:6,minWidth:0}}>
+                  <span style={{width:8,height:8,borderRadius:"50%",background:ac.color,flexShrink:0,opacity:old?0.5:1}}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <p style={{fontSize:12,...SUB_LABEL,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ac.name}{v.start<=TODAY&&TODAY<=v.end&&<span style={{marginLeft:6,color:"#E65100",fontWeight:700}}>방학 중</span>}</p>
+                    <p style={{fontSize:13,fontWeight:800,color:old?C.sub:C.text,margin:"2px 0 0"}}>{kor(v.start)} ~ {kor(v.end)}
+                      <span style={{fontSize:11.5,...SUB_LABEL,marginLeft:6}}>{Math.ceil((new Date(v.end)-new Date(v.start))/86400000)+1}일간</span></p>
                   </div>
-                  {vacs.map(v=>{
-                    const kor=(d)=>{ const [,mm,dd]=String(d).split("-").map(Number); return `${mm}월 ${dd}일`; };
-                    return (
-                    <div key={v.id} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 11px",borderRadius:10,background:"#FFF8E1",border:"1px solid #F0A50055",marginBottom:6,minWidth:0}}>
-                      <span style={{fontSize:15,flexShrink:0}}>🏖️</span>
-                      <div style={{flex:1,minWidth:0}}>
-                        <p style={{fontSize:13,fontWeight:800,color:C.text,margin:0}}>{kor(v.start)} ~ {kor(v.end)}</p>
-                        <p style={{fontSize:11.5,fontWeight:600,color:C.sub,margin:"2px 0 0"}}>
-                          {Math.ceil((new Date(v.end)-new Date(v.start))/86400000)+1}일간
-                        </p>
-                      </div>
-                      <button onClick={()=>deleteVacation(ac.id,v.id)} aria-label="방학 삭제"
-                        style={{flexShrink:0,background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:15,fontFamily:"inherit"}}>✕</button>
-                    </div>
-                    );
-                  })}
+                  <button onClick={()=>deleteVacation(ac.id,v.id)} aria-label="방학 삭제"
+                    style={{flexShrink:0,background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:15,fontFamily:"inherit"}}>✕</button>
                 </div>
               );
-            })}
-            {curAc.every(ac=>getVacations(childId,ac.id).length===0)&&(
-              <div style={{textAlign:"center",padding:"18px",color:C.sub,fontSize:13.5,fontWeight:700,background:"#F9FAFB",border:"1.5px dashed #E5E7EB",borderRadius:14}}>
-                등록된 방학이 없어요
-              </div>
-            )}
+              return (<>
+                <p style={{fontSize:13,fontWeight:800,color:C.sub,margin:"0 0 10px"}}>진행 중·예정 방학</p>
+                {live.length?live.map(x=>row(x,false)):(
+                  <div style={{textAlign:"center",padding:"18px",color:C.sub,fontSize:13.5,fontWeight:700,background:"#F9FAFB",border:"1.5px dashed #E5E7EB",borderRadius:14}}>
+                    {past.length?"앞으로 있을 방학이 없어요":"등록된 방학이 없어요"}
+                  </div>
+                )}
+                {past.length>0&&(<>
+                  <p style={{fontSize:13,fontWeight:800,color:C.sub,margin:"16px 0 10px"}}>지난 방학 {past.length}개</p>
+                  {past.slice(0,vacPastN).map(x=>row(x,true))}
+                  {past.length>vacPastN&&(
+                    <button onClick={()=>setVacPastN(n=>n+10)}
+                      style={{width:"100%",padding:"8px",borderRadius:10,border:`1px solid ${C.border}`,background:"#F7F8FB",fontSize:FS.sub,...SUB_LABEL,cursor:"pointer"}}>
+                      ▽ 지난 방학 더보기 ({Math.min(10,past.length-vacPastN)}개 더)
+                    </button>
+                  )}
+                </>)}
+              </>);
+            })()}
           </div>
         </div>
       )}
