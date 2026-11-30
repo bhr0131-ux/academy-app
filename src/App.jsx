@@ -4883,10 +4883,11 @@ export default function App() {
   /* 반복 미션 — 오늘·보고 있는 날짜(홈·미션·아이 화면)에 만들어 넣는다. 지난 날짜에는 새로 만들지 않는다 */
   useEffect(()=>{
     if(!loaded||!childId) return;
-    const ds=[...new Set([TODAY,homeDate,rewardDate,childDate,addDays(TODAY,1)])].filter(d=>d&&d>=TODAY);
+    /* [버그 수정 2026-11-30] 캘린더에서 고른 날짜(calSelDate)도 — 요약 카드에 앞날 반복 미션이 안 보였다 (준비물 규칙과 같게) */
+    const ds=[...new Set([TODAY,homeDate,rewardDate,childDate,calSelDate,addDays(TODAY,1)])].filter(d=>d&&d>=TODAY);
     materializeRules(childId,ds);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[loaded,childId,missionRules,academies,absences,vacations,homeDate,rewardDate,childDate,TODAY]);
+  },[loaded,childId,missionRules,academies,absences,vacations,homeDate,rewardDate,childDate,calSelDate,TODAY]);
   /* [사용자 확정 2026-08-10] 공휴일에 홈에서 고른 '오늘 쉬는 학원'을 저장한다.
      새 저장 키를 만들지 않고 기존 방학·휴원(v6_vac)에 '하루짜리 기간'으로 넣는다 —
      그래야 홈·달력·학원 화면이 이미 아는 방식대로 휴원으로 보인다.
