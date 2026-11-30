@@ -1,4 +1,4 @@
-import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
@@ -30,13 +30,13 @@ const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${St
 const md = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
 
 const Box = ({ children }) => (
-  <div style={{ border: `1px solid ${C.border}`, borderRadius: 14, padding: "10px 12px", background: "#fff",
-    display: "grid", gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: 12, rowGap: 7, alignItems: "baseline" }}>
+  <div style={{ border: `1px solid ${C.border}`, borderRadius: RAD.md, padding: "11px 13px", background: "#fff",
+    display: "grid", gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: 12, rowGap: 8, alignItems: "baseline" }}>
     {children}
   </div>
 );
 const Lbl = ({ children, color }) => (
-  <span style={{ fontSize: FS.sub, fontWeight: FW.bold, color: color || SUBD, whiteSpace: "nowrap" }}>{children}</span>
+  <span style={{ fontSize: FS.sub, ...SUB_LABEL, color: color || SUBD, whiteSpace: "nowrap" }}>{children}</span>
 );
 const Val = ({ children, color }) => (
   <span style={{ fontSize: FS.body, color: color || C.text, lineHeight: 1.45, overflowWrap: "anywhere", minWidth: 0 }}>{children}</span>
@@ -62,7 +62,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
       const t = makeupTimeText(ab || {}).replace("–", "~");
       const st = ab?.makeupStatus === "absent" ? "불참" : ab?.makeupDone ? "완료" : "";
       return { key: a._key, ac: a, name: `${a.name}(보충)`, sort: hm(a._time),
-        val: <>{t || "시간 미정"}{ab?.date && <span style={{ color: C.sub, fontSize: FS.sub }}> ({md(ab.date)} 결석분)</span>}
+        val: <>{t || "시간 미정"}{ab?.date && <span style={{ fontSize: FS.sub, ...SUB_LABEL }}> ({md(ab.date)} 결석분)</span>}
           {st && <> <Badge color={st === "완료" ? C.green : C.sub}>{st === "완료" ? "✓ 완료" : "✕ 불참"}</Badge></>}</> };
     }
     if (a._absent) return { key: a._key, ac: a, name: a.name, off: true, sort: hm(a._time), val: <Badge color={C.red}>결석</Badge> };
@@ -92,7 +92,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const le = getDailyEntry(childId, EXTRA_QUEST_ID, date);
   const lifeM = [...(le.homeworks || []), ...(le.todos || [])].map(h => ({ t: h.text, done: h.done }));
   const mText = (it, i) => (
-    <span key={i}>{i ? Dot : ""}{it.k && <span style={{ fontSize: FS.sub, color: C.sub, marginRight: 3 }}>{it.k}</span>}
+    <span key={i}>{i ? Dot : ""}{it.k && <span style={{ fontSize: FS.sub, ...SUB_LABEL, color: SUBD, marginRight: 3 }}>{it.k}</span>}
       <span style={{ color: it.done ? C.sub : C.text, textDecoration: it.done ? "line-through" : "none" }}>{it.t}</span></span>
   );
 
@@ -111,7 +111,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     <div style={{ marginTop: 14, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW.sm }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 11 }}>
         <p style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
-          <span style={{ fontSize: FS.sub, color: C.sub, fontWeight: FW.semi }}>선택한 날짜 : </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, fontWeight: FW.normal, color: C.sub }}>{dn}요일</span>
+          <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
         </p>
         {isToday && <span style={{ flexShrink: 0, fontSize: FS.tag, background: main, color: "#fff", borderRadius: RAD.sm, padding: "2px 8px", fontWeight: FW.semi }}>오늘</span>}
         <span style={{ flex: 1 }} />
@@ -129,7 +129,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
         {/* ① 스케줄 */}
         <Box>
           {sched.length === 0 ? (
-            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, color: C.sub }}>예정된 학원이 없어요</span>
+            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>예정된 학원이 없어요</span>
           ) : sched.map(r => (
             [<span key={r.key + "n"} style={{ display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: FS.body, fontWeight: FW.bold, color: r.off ? OFF : C.text, whiteSpace: "nowrap" }}>
               <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.ac.color || main, opacity: r.off ? 0.45 : 1, flexShrink: 0, alignSelf: "center" }} />{r.name}
@@ -141,7 +141,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
         {/* ② 숙제·미션 */}
         <Box>
           {!sup.length && !acadM.length && !lifeM.length ? (
-            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, color: C.sub }}>등록된 준비물·미션이 없어요</span>
+            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>등록된 준비물·미션이 없어요</span>
           ) : (<>
             {sup.length > 0 && [<Lbl key="sl">준비물</Lbl>, <Val key="sv">{sup.map((x, i) => mText({ k: x.k, t: x.s }, i))}</Val>]}
             {acadM.length > 0 && [<Lbl key="al">학원 미션</Lbl>, <Val key="av">{acadM.map(mText)}</Val>]}
@@ -189,10 +189,10 @@ export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onC
         width: "100%", maxWidth: 430, margin: "0 auto", boxSizing: "border-box", maxHeight: "80vh", overflowY: "auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           <span style={{ color: main, display: "flex" }}><CareIcon name="memo" size={17} /></span>
-          <p style={{ flex: 1, margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>메모 관리 <span style={{ fontSize: FS.body, color: C.sub, fontWeight: FW.normal }}>{mm}월 {dd}일 {dn}요일</span></p>
+          <p style={{ flex: 1, margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>메모 관리 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{mm}월 {dd}일 {dn}요일</span></p>
           <button onClick={onClose} aria-label="닫기" style={CLOSE_BTN}>✕</button>
         </div>
-        {memos.length === 0 && <p style={{ margin: "0 0 4px", padding: "12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.body, color: C.sub, textAlign: "center" }}>이 날 메모가 없어요</p>}
+        {memos.length === 0 && <p style={{ margin: "0 0 4px", padding: "12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.body, ...SUB_LABEL, textAlign: "center" }}>이 날 메모가 없어요</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
           {memos.map(m => {
             const rl = memoRepeatLabel(m);
