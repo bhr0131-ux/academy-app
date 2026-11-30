@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { C, FS, FW, RAD, mixBlack, mixWhite, SHADOW } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixBlack } from "../../data/tokens.js";
 import { REWARD_SETS_BY_AGE } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
@@ -24,9 +24,12 @@ export default function RewardTab({ D }) {
     th, parentLocked, unlockRewardManage, rewardSecOpen,
     /* [사용자 확정 2026-11-24] 미션 탭 맨 아래에 '접힌 보상 관리'로 들어간다(embedded).
        승인 대기는 미션 탭 위쪽에 따로 그리므로 여기선 뺀다. 머리 오른쪽 끝에 작은 '연령대 변경'. */
-    embedded = false, open = true, setOpen, onPickAge,
+    embedded = false, onPickAge,   // (open·setOpen 는 2026-11-30 부터 안 쓴다 — 늘 펼침)
   } = D;
   const [ageOpen, setAgeOpen] = useState(false);
+  /* [사용자 확정 2026-11-30] 미션 탭(embedded)에서는 늘 펼쳐 두고 3개만 먼저 — 넘치면 [▽ 더보기] */
+  const [showAll, setShowAll] = useState(false);
+  const LIMIT = 3;
   const ageOpts = [...Object.entries(REWARD_SETS_BY_AGE).map(([k, v]) => ({ k, label: v.label, emoji: v.emoji })), { k: "custom", label: "나만의 목록", emoji: "✏️" }];
   const ageNote = rewardAgeGroup === "custom" ? "나만의 목록" : (REWARD_SETS_BY_AGE[rewardAgeGroup] || REWARD_SETS_BY_AGE.kid).label;
   /* 보상 목록(+ 추가 버튼) — 탭에서는 그대로, 미션 탭(embedded)에서는 상자 안에 넣는다 */
@@ -41,7 +44,7 @@ export default function RewardTab({ D }) {
                 옅은 회색(CT.faint)은 흰 카드 위에 있을 때만 구분됐고, 배경 위로 나오니
                 바탕과 거의 같은 색이 됐다(대비 1.04). 미션 카드와 같은 규칙으로 흰 줄. */}
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
-              {getChildRewards().slice().sort((a,b)=>a.point-b.point).map(reward=>(
+              {(()=>{ const all=getChildRewards().slice().sort((a,b)=>a.point-b.point); return embedded&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
                 <div key={reward.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 10px",borderRadius:RAD.md,background:"#fff",border:`1px solid ${C.border}`}}>
                   {/* [사용자 확정 2026-08-17] 잠겨 있을 때는 한 줄 — 이름 왼쪽, 값 오른쪽 끝.
                       값이 한 세로줄에 모여 보상끼리 견주기 쉽고 목록도 짧아진다(61 → 45).
@@ -81,6 +84,12 @@ export default function RewardTab({ D }) {
                 </div>
               ))}
             </div>
+            {embedded&&getChildRewards().length>LIMIT&&(
+              <button onClick={()=>setShowAll(v=>!v)}
+                style={{width:"100%",marginTop:8,padding:"8px",borderRadius:10,border:`1px solid ${C.border}`,background:"#F7F8FB",color:C.sub,fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
+                {showAll?"△ 접기":`▽ 더보기 (${getChildRewards().length-LIMIT}개 더)`}
+              </button>
+            )}
             {/* [사용자 확정 2026-08-17] 이 버튼이 목록 위에 있어 보상을 보려면 늘 지나쳐야 했다 →
                 목록 아래로 내린다. 미션 탭의 잠금 칸과 같은 자리(맨 아래)·같은 모양이다.
                 잠겼을 때와 열렸을 때 자리가 같아 비밀번호를 넣어도 화면이 안 흔들린다. */}
@@ -121,32 +130,19 @@ export default function RewardTab({ D }) {
             아랫줄로 길게 적던 설명은 자리가 없어져, 그중 실제 정보인 연령대만
             이름 뒤 옅은 글씨로 옮긴다 ('3곳'이 붙던 자리). */}
         {embedded?(
-          /* [사용자 확정 2026-11-24] '미션 추가·관리'와 같은 칸 — 테마색 머리 안에 '보상 관리 · 연령대 · [연령대 변경] · ⌄'.
-             개수는 뺐다. 누르면 아래 흰 칸에 목록이 펼쳐진다. */
-          /* [사용자 확정 2026-11-25] 홈 카드 톤의 차분한 접이식 바 — 흰 바탕, 진한 색은 쓰지 않는다 */
-          <div style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW.sm,border:`1px solid ${th.main}22`,background:"#fff"}}>
-            <div style={{display:"flex",alignItems:"center",gap:6,padding:"0 6px 0 4px",background:mixWhite(th.main,0.91) /* 접혀도 늘 연한 테마색 — '미션 추가·관리' 머리와 같게 (사용자 확정 2026-11-26) */,borderBottom:(open||ageOpen)?`1px solid ${th.main}1A`:"none"}}>
-              <button onClick={()=>setOpen&&setOpen(!open)} aria-expanded={open} className="jelly-tap"
-                style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:7,border:"none",background:"none",padding:"12px 6px 12px 10px",cursor:"pointer",fontFamily:"inherit",textAlign:"left",color:mixBlack(th.main,0.35)}}>
-                {/* 좁은 폰에서도 연령대 글자가 잘리지 않게 선물 그림은 뺀다 */}
-                <span style={{fontSize:FS.cardTitle,fontWeight:FW.bold,flexShrink:0}}>보상 관리</span>
-                <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,flexShrink:0,whiteSpace:"nowrap"}}>{ageNote}</span>
-              </button>
-              <button onClick={()=>{ setAgeOpen(v=>!v); if(setOpen&&!open) setOpen(true); }} aria-expanded={ageOpen} className="jelly-tap"
-                style={{flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 7px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
+          /* [사용자 확정 2026-11-30] 위 '등록된 미션·준비물 관리'와 같은 제목(크기·굵기·여백) — 접지 않고 늘 펼침.
+             제목 오른쪽에 연령대 글자와 [연령대 변경]. 목록은 3개 + [▽ 더보기], 그 아래 [+ 보상 추가] */
+          <div>
+            <div style={{display:"flex",alignItems:"center",gap:7,margin:"0 0 10px"}}>
+              <p style={{margin:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,flexShrink:0}}>보상 관리</p>
+              <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{ageNote}</span>
+              <button onClick={()=>setAgeOpen(v=>!v)} aria-expanded={ageOpen} className="jelly-tap"
+                style={{marginLeft:"auto",flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 8px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
                 연령대 변경
               </button>
-              <button onClick={()=>setOpen&&setOpen(!open)} aria-label={open?"보상 목록 접기":"보상 목록 펼치기"} className="jelly-tap"
-                style={{flexShrink:0,width:30,height:34,border:"none",background:"none",color:C.sub,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style={{transition:"transform .2s",transform:open?"rotate(180deg)":"none"}}>
-                  <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </button>
             </div>
-            {(open||ageOpen)&&(
-            <div style={{padding:"2px 8px 10px"}}>
             {ageOpen&&(
-              <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:7,marginTop:12}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:7,marginBottom:4}}>
                 {ageOpts.map(o=>{ const on=rewardAgeGroup===o.k; return (
                   /* 고르면 '목록이 통째로 바뀐다'는 확인 창이 한 번 뜬다(App 의 pendingAgeChange) */
                   <button key={o.k} onClick={()=>{ setAgeOpen(false); if(!on&&onPickAge) onPickAge(o.k); }}
@@ -158,9 +154,7 @@ export default function RewardTab({ D }) {
                 ); })}
               </div>
             )}
-            {open&&embeddedList()}
-            </div>
-            )}
+            {embeddedList()}
           </div>
         ):(
         <SectionHead icon="reward" label="보상 관리" th={th} note={ageNote}/>

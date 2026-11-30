@@ -16,6 +16,8 @@ import TimeField from "./components/parent/TimeField.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
 import AcademyManageTab from "./components/parent/AcademyManageTab.jsx";
+import ManageItemModal from "./components/parent/ManageItemModal.jsx";
+import MissionSupplyManage from "./components/parent/MissionSupplyManage.jsx";
 import SmsTemplateList from "./components/parent/SmsTemplateList.jsx";
 import RepeatMissionSheet, { RepeatMissionChips } from "./components/parent/RepeatMissionSheet.jsx";
 import DiscoveryBook from "./components/DiscoveryBook.jsx";
@@ -291,6 +293,11 @@ export default function App() {
      반복 미션은 그 날짜를 볼 때 그날 미션 칸(일별 기록)에 한 번 만들어 넣는다(ruleId 표시).
      그날 지운 반복 미션은 entry.skipRules 에 적어 다시 안 만든다. '한 번'은 규칙 없이 그날만. */
   const [missionRules,       setMissionRules]        = useState({});
+  /* [사용자 확정 2026-11-30] 요일 반복 준비물 — 새 키 v6_supply_rules = { [아이id]: [{id, acId, text, days:["월",…], start}] }
+     '학원 가는 날마다' 준비물은 예전대로 학원의 baseSupplies(항상). 요일 규칙은 보는 날짜에 그날 준비물로 넣는다
+     (반복 미션과 같은 방식) — entry.supRuleMap = {규칙id: 넣은 이름} 으로 한 번만 넣고, 그날 지우면 다시 안 넣는다. */
+  const [supplyRules,        setSupplyRules, supplyRulesRef] = useSyncState({});
+  const [manageItem,         setManageItem]          = useState(null);   // 미션·준비물 관리 탭 추가·수정 창
   /* [사용자 확정 2026-11-27] 날짜 메모 여러 개 + 반복 — 새 키 v6_memos (옛 v6_dm 은 그대로 두고 읽기 폴백).
      memoList[아이id] = [{id, text, date:"YYYY-MM-DD", repeat:"none"|"weekly"|"monthly", skip:["YYYY-MM-DD",…]}]
        · weekly  : date 부터 같은 요일마다 / monthly : date 부터 매월 같은 날
@@ -658,7 +665,7 @@ export default function App() {
             p=await load("v6_paid"), dm=await load("v6_dm"),
             bsk=await load("v6_base_seeded"),
             petD=await load("v6_pet"), discD=await load(DISCOVERY_KEY), bankD=await load(BANK_KEY),
-            repeatD=await load(REPEAT_MISSION_KEY), rulesD=await load("v6_mission_rules"), memosD=await load("v6_memos"),
+            repeatD=await load(REPEAT_MISSION_KEY), rulesD=await load("v6_mission_rules"), memosD=await load("v6_memos"), supRulesD=await load("v6_supply_rules"),
             tmpl=await load("v6_tmpl"), cid=await load("v6_cid"), vac=await load("v6_vac"),
             pin=await load("v6_parent_pin"), pgender=await load("v6_parent_gender"), score=await load("v6_score"),
             reward=await load("v6_reward"), rewardReq=await load("v6_reward_requests"),
@@ -939,6 +946,7 @@ export default function App() {
       if(treasure) setTreasureData(treasure);
       if(repeatD) setRepeatMissions(normalizeRepeat(repeatD,DEFAULT_HOMEWORK_SCORE));
       if(rulesD&&typeof rulesD==="object") setMissionRules(rulesD);
+      if(supRulesD&&typeof supRulesD==="object") setSupplyRules(supRulesD);
       if(memosD&&typeof memosD==="object") setMemoList(memosD);
       if(seenTitlesData) setSeenTitles(seenTitlesData);
       if(earnedTitlesData) setEarnedTitleIds(earnedTitlesData);
@@ -1110,6 +1118,7 @@ export default function App() {
   useEffect(()=>{ if(loaded) save(BANK_KEY,bankData); },[bankData,loaded]);
   useEffect(()=>{ if(loaded) save(REPEAT_MISSION_KEY,repeatMissions); },[repeatMissions,loaded]);
   useEffect(()=>{ if(loaded) save("v6_mission_rules",missionRules); },[missionRules,loaded]);
+  useEffect(()=>{ if(loaded) save("v6_supply_rules",supplyRules); },[supplyRules,loaded]);
   useEffect(()=>{ if(loaded) save("v6_memos",memoList); },[memoList,loaded]);
   /* 오늘의 발견 — 하루 1개. [사용자 확정] 미션과 무관하다.
      지도 위 아이가 '이전 학원을 마치고 이동하며 발견 지점을 지나간 순간'
@@ -1471,8 +1480,9 @@ export default function App() {
   /* [사용자 확정 2026-11-22] 미션 탭 자체를 비밀번호로 잠근다 — 통과하면 엄마 권한(rewardUnlocked)도 함께 열려
      탭 안에서는 다시 묻지 않는다. 다른 탭으로 나가면 다시 잠긴다(아래 메뉴 go 가 끈다). */
   const goMissionTab=()=>{
-    if(!parentLocked()){ setTab("mission"); return; }
-    askPin(()=>{ setRewardUnlocked(true); setTab("mission"); window.scrollTo(0,0); }, "미션 관리");
+    /* [2026-11-30] 이 탭에는 날짜 줄이 없다 — 추가는 늘 오늘 기준으로 시작 */
+    if(!parentLocked()){ setRewardDate(TODAY); setTab("mission"); return; }
+    askPin(()=>{ setRewardUnlocked(true); setRewardDate(TODAY); setTab("mission"); window.scrollTo(0,0); }, "미션 관리");
   };
   /* [2026-10-27] 앱 밖으로 나가는 링크(카카오 오픈채팅·네이버 지도)는 PIN 뒤에 둔다.
      엄마용 화면은 아이 화면에서 PIN 없이 넘어올 수 있어서, 아이가 두 번 만에
@@ -1956,7 +1966,7 @@ export default function App() {
     /* [버그 수정 2026-08-15] 아래 네 가지가 빠져 있었다. clearAllStorage 가 저장소는
        비우지만 화면(메모리) 값은 그대로 남아, 초기화 뒤에 발견을 하나 하거나 값이
        바뀌는 순간 예전 것이 통째로 다시 저장됐다 — 지운 도감이 되살아난다. */
-    setDiscoveryData({}); setBankData({}); setAvatarHintMap({}); setMissionRules({}); setRewardAgeGroup("kid");
+    setDiscoveryData({}); setBankData({}); setAvatarHintMap({}); setMissionRules({}); setSupplyRules({}); setRewardAgeGroup("kid");
     setRecoveryQuestion(""); setRecoveryAnswer("");
     setTemplates(SAMPLE_TMPL); setParentPin("1234");
     setLastBackupDate(null); setLastNudgeDate(null); // 백업·안내 기록도 초기화
@@ -2223,6 +2233,7 @@ export default function App() {
       /* 은행(2026-11-20) — 맡긴 코인은 지갑 코인(scoreData)과 따로 있어서 함께 담아야 복원 때 안 사라진다 */
       bankData,
       missionRules,  // 미션 반복 설정 (2026-11-22)
+      supplyRules,   // 요일 반복 준비물 (2026-11-30)
       memoList       // 날짜 메모 여러 개·반복 (2026-11-27)
     };
 
@@ -2352,6 +2363,7 @@ export default function App() {
         setBankData(data.bankData&&typeof data.bankData==="object"?data.bankData:{});
         if(data.memoList!==undefined) setMemoList(data.memoList&&typeof data.memoList==="object"?data.memoList:{});
         if(data.missionRules!==undefined) setMissionRules(data.missionRules&&typeof data.missionRules==="object"?data.missionRules:{});
+        if(data.supplyRules!==undefined) setSupplyRules(data.supplyRules&&typeof data.supplyRules==="object"?data.supplyRules:{});
 
         // 설치 정보: 복원본과 현재 중 더 이른 설치일을 유지 (창립 사용자 자격 보존)
         if(data.installInfo?.installDate){
@@ -2394,7 +2406,7 @@ export default function App() {
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
-    holidayRest || daySupplyEdit || dayMissionEdit || showTmplManager
+    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager
   );
   // 특정 프리미엄 기능을 막아야 하는지 여부 (true 면 잠금 표시)
   const isLocked = () => !isPremiumUser;
@@ -2903,7 +2915,7 @@ export default function App() {
      setTreasureData,setPetData,setSkinByChild,setSelectedTitles,setSeenTitles,setEarnedTitleIds,
      setSpecialTitles,setBestStreakData,setLastLevelByChild,setOwnedDecor,setEquippedDecor,
      setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setGrowthGranted,setShieldData,
-     setRepeatMissions].forEach(dropKey);
+     setRepeatMissions,setSupplyRules].forEach(dropKey);
     /* 성장 장비 환불 표식은 저장 effect 없이 바로 저장하는 키라 여기서도 같이 저장한다 */
     setGrowthRefund(p=>{ if(!p||!(id in p)) return p; const n={...p}; delete n[id]; save(GROWTH_REFUND_KEY,n); return n; });   // 자주 쓰는 미션도 아이별 (2026-11-27 누락 보완)
 
@@ -3044,6 +3056,207 @@ export default function App() {
     });
     setDailyEntry(cid,it.academyId,it.date,{...e,[k]:L});
     showToast(blocked?`완료한 미션은 ${TM.coin}을 바꿀 수 없어요`:"저장됨 ✓");
+  };
+  /* ══ [사용자 확정 2026-11-30] 미션·준비물 관리 탭 — 요일 반복 준비물 · 목록 · 추가/수정/삭제 ══════════════ */
+  const fmtMD=(d)=>`${Number(d.slice(5,7))}월 ${Number(d.slice(8,10))}일`;
+  /* 그 학원에 그날 가는지 (정규·보충, 결석·휴원 제외) — 반복 미션의 'class'와 같은 판단 */
+  const acGoesOn=(cid,acId,date)=>getDayPlan(academies[cid]||[],absences[cid]||[],date,DN7[new Date(date.replace(/-/g,"/")).getDay()],(a)=>isVacationDay(cid,a,date))
+    .some(a=>String(a.id)===String(acId)&&!a._absent);
+  /* 요일 반복 준비물을 그 날짜들의 그날 준비물로 넣는다 — 한 번 넣은 날은 supRuleMap 에 적어 다시 안 넣는다 */
+  const materializeSupplyRules=(cid,dates)=>{
+    const rules=(supplyRulesRef.current||{})[cid]||[];
+    if(!rules.length) return;
+    setDailyData(prev=>{
+      let next=prev, changed=false;
+      for(const date of dates){
+        if(!date) continue;
+        const dn=DN7[new Date(date.replace(/-/g,"/")).getDay()];
+        for(const r of rules){
+          if(r.start&&date<r.start) continue;
+          if(!(r.days||[]).includes(dn)) continue;
+          const ac=(academies[cid]||[]).find(a=>String(a.id)===String(r.acId)); if(!ac) continue;
+          if(!acGoesOn(cid,r.acId,date)) continue;
+          const k=dKey(cid,r.acId,date);
+          const e=next[k]||{homeworks:[],supplies:[],todos:[]};
+          const map=e.supRuleMap||{};
+          if(map[r.id]!==undefined) continue;
+          const sup=e.supplies||[];
+          const add=!(sup.includes(r.text)||(ac.baseSupplies||[]).includes(r.text));
+          if(!changed){ next={...prev}; changed=true; }
+          next[k]={...e,supplies:add?[...sup,r.text]:sup,supRuleMap:{...map,[r.id]:add?r.text:""}};
+        }
+      }
+      return changed?next:prev;
+    });
+  };
+  /* 규칙을 고치거나 지울 때 — 오늘 이후 그 규칙이 넣어 둔 준비물을 거둔다(고친 규칙은 다시 넣어진다) */
+  const unmaterializeSupplyRule=(cid,ruleId)=>setDailyData(prev=>{
+    let next=prev, changed=false;
+    for(const k of Object.keys(prev)){
+      if(!k.startsWith(`${cid}-`)||k.slice(-10)<TODAY) continue;
+      const e=prev[k], map=e.supRuleMap||{};
+      if(map[ruleId]===undefined) continue;
+      const t=map[ruleId], sup=[...(e.supplies||[])];
+      if(t){ const i=sup.indexOf(t); if(i>=0) sup.splice(i,1); }
+      const m2={...map}; delete m2[ruleId];
+      if(!changed){ next={...prev}; changed=true; }
+      next[k]={...e,supplies:sup,supRuleMap:m2};
+    }
+    return changed?next:prev;
+  });
+  useEffect(()=>{
+    if(!loaded||!childId) return;
+    const ds=[...new Set([TODAY,homeDate,rewardDate,childDate,calSelDate,addDays(TODAY,1)])].filter(d=>d&&d>=TODAY);
+    materializeSupplyRules(childId,ds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded,childId,supplyRules,academies,absences,vacations,homeDate,rewardDate,childDate,calSelDate,TODAY]);
+
+  /* 관리 탭 목록 — 오늘부터의 것만 (지난 것은 '지난 미션 관리') */
+  const buildManageRows=()=>{
+    const cid=childId, prefix=`${cid}-`;
+    const acOf=(id)=>curAc.find(a=>String(a.id)===String(id));
+    const isLife=(id)=>String(id)===String(EXTRA_QUEST_ID);
+    const repeatTextOf=(r)=>r.type==="class"?"학원 가는 날":r.type==="daily"?"매일":r.type==="dates"
+      ?(r.dates||[]).filter(d=>d>=TODAY).sort().map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`).join("·"):`매주 ${(r.days||[]).join("·")}`;
+    const mRepeat=(missionRules[cid]||[]).filter(r=>r.type!=="dates"||(r.dates||[]).some(d=>d>=TODAY)).map(r=>{
+      const a=isLife(r.acId)?null:acOf(r.acId);
+      return {key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r)};
+    });
+    const life=[], acad=[], dsup=[];
+    for(const [k,e] of Object.entries(dailyData)){
+      if(!k.startsWith(prefix)) continue;
+      const date=k.slice(-10); if(date<TODAY) continue;
+      const acId=k.slice(prefix.length,k.length-11);
+      const a=isLife(acId)?null:acOf(acId);
+      if(!isLife(acId)&&!a) continue;
+      [...(e.homeworks||[]).map(x=>({...x,kind:"homework"})),...(e.todos||[]).map(x=>({...x,kind:"todo"}))].forEach(x=>{
+        if(x.ruleId) return;
+        const row={key:`dq:${k}:${x.kind}:${x.id}`,src:"dq",item:{...x,academyId:acId,date},acName:isLife(acId)?"생활 미션":(a.kindLabel||a.name),acColor:isLife(acId)?th.main:a.color,text:x.text,when:fmtMD(date),done:!!x.done,date};
+        (isLife(acId)?life:acad).push(row);
+      });
+      if(a){
+        const ruleTexts=Object.values(e.supRuleMap||{}).filter(Boolean);
+        const used=[...ruleTexts];
+        (e.supplies||[]).forEach((t,idx)=>{ const j=used.indexOf(t); if(j>=0){ used.splice(j,1); return; }
+          dsup.push({key:`ds:${k}:${idx}`,src:"dsup",acId,date,idx,acName:a.kindLabel||a.name,acColor:a.color,text:t,when:fmtMD(date)}); });
+      }
+    }
+    const byDate=(x,y)=>x.date<y.date?-1:x.date>y.date?1:0;
+    life.sort(byDate); acad.sort(byDate); dsup.sort(byDate);
+    const sRepeat=[
+      ...curAc.flatMap(a=>(a.baseSupplies||[]).map((t,i)=>({key:`bs:${a.id}:${i}`,src:"base",acId:a.id,text:t,acName:a.kindLabel||a.name,acColor:a.color,when:"학원 가는 날"}))),
+      ...((supplyRules[cid]||[]).map(r=>{ const a=acOf(r.acId); return a?{key:`sr:${r.id}`,src:"srule",rule:r,acId:r.acId,text:r.text,acName:a.kindLabel||a.name,acColor:a.color,when:`매주 ${(r.days||[]).join("·")}`}:null; }).filter(Boolean)),
+    ];
+    return {missions:{repeat:mRepeat,life,acad},supplies:{repeat:sRepeat,dated:dsup}};
+  };
+  /* [수정] 을 누르면 — 줄 종류에 맞춰 창을 연다 */
+  const openManageEdit=(row)=>{
+    const base={mode:"edit",row};
+    if(row.src==="mrule"){ const r=row.rule, life=String(r.acId)===String(EXTRA_QUEST_ID);
+      setManageItem({...base,kind:"mission",text:r.text,acId:r.acId,sched:r.type,days:r.days||[],coin:String(r.coin!=null?r.coin:questCoin(r.point||DEFAULT_HOMEWORK_SCORE)),
+        schedOptions:[...(life?[]:["class"]),"daily","days",...(r.type==="dates"?["dates"]:[])],datesText:r.type==="dates"?row.when:"",title:"반복 미션 수정"}); return; }
+    if(row.src==="dq"){ const it=row.item;
+      setManageItem({...base,kind:"mission",text:it.text,acId:it.academyId,sched:"date",date:it.date,coin:String(itemCoin(it)),done:!!it.done,schedOptions:["date"]}); return; }
+    if(row.src==="base") { setManageItem({...base,kind:"supply",text:row.text,acId:row.acId,sched:"class",days:[],schedOptions:["class","days"],title:"반복 준비물 수정"}); return; }
+    if(row.src==="srule"){ setManageItem({...base,kind:"supply",text:row.text,acId:row.acId,sched:"days",days:row.rule.days||[],schedOptions:["class","days"],title:"반복 준비물 수정"}); return; }
+    if(row.src==="dsup") { setManageItem({...base,kind:"supply",text:row.text,acId:row.acId,sched:"date",date:row.date,schedOptions:["date"]}); return; }
+  };
+  const openSupplyAdd=()=>{
+    if(!curAc.length){ showToast("등록된 학원이 없어요"); return; }
+    setManageItem({mode:"add",kind:"supply",text:"",acId:curAc[0].id,sched:"class",days:[],date:TODAY,schedOptions:["class","days","date"],row:{src:"new"}});
+  };
+  const setBaseSup=(cid,acId,fn)=>setAcademies(prev=>({...prev,[cid]:(prev[cid]||[]).map(a=>String(a.id)===String(acId)?{...a,baseSupplies:fn(a.baseSupplies||[])}:a)}));
+  const addDaySupply=(cid,acId,date,text)=>{
+    /* 그 학원에 안 가는 날에 넣으면 홈·아이 화면 어디에도 안 보인다 — 막고 알려 준다 */
+    if(!acGoesOn(cid,acId,date)){ const a=curAc.find(x=>String(x.id)===String(acId)); showToast(`${fmtMD(date)}에는 ${a?(a.kindLabel||a.name):"그 학원"} 수업이 없어요`,2400); return false; }
+    const e=getDailyEntry(cid,acId,date), sup=e.supplies||[];
+    if(sup.includes(text)){ showToast("그날 이미 있는 준비물이에요"); return false; }
+    setDailyEntry(cid,acId,date,{...e,supplies:[...sup,text]}); return true;
+  };
+  const saveManageItem=(f)=>{
+    const cid=childId, row=f.row||{}, text=f.text.trim();
+    const acOf=(id)=>curAc.find(a=>String(a.id)===String(id));
+    if(row.src==="mrule"){
+      const life=String(f.acId)===String(EXTRA_QUEST_ID);
+      const type=life&&f.sched==="class"?"daily":f.sched;
+      const coin=Math.max(0,Math.round(Number(f.coin)||0));
+      saveMissionRule(cid,row.rule.id,{text,coin,type,days:type==="days"?f.days:[],dates:row.rule.dates||[]});
+      if(String(f.acId)!==String(row.rule.acId)){
+        /* 학원을 바꾸면 — 규칙의 학원만 바꾸고, 오늘부터 예전 학원 칸에 만들어 둔 '안 한' 것은 거둔다(보는 날짜에 새 학원 칸으로 다시 생긴다) */
+        setMissionRules(prev=>({...prev,[cid]:(prev[cid]||[]).map(r=>r.id===row.rule.id?{...r,acId:f.acId}:r)}));
+        setDailyData(prev=>{ let next=prev,changed=false;
+          for(const k of Object.keys(prev)){ if(!k.startsWith(`${cid}-`)||k.slice(-10)<TODAY) continue; const e=prev[k];
+            const hw=(e.homeworks||[]).filter(x=>!(x.ruleId===row.rule.id&&!x.done)), td=(e.todos||[]).filter(x=>!(x.ruleId===row.rule.id&&!x.done));
+            if(hw.length!==(e.homeworks||[]).length||td.length!==(e.todos||[]).length){ if(!changed){ next={...prev}; changed=true; } next[k]={...e,homeworks:hw,todos:td}; } }
+          return changed?next:prev; });
+      }
+    } else if(row.src==="dq"){
+      const it=row.item, coin=Math.max(0,Math.round(Number(f.coin)||0));
+      const moved=String(f.acId)!==String(it.academyId)||f.date!==it.date;
+      if(it.done||!moved){ saveQuestItem(cid,it,{text,coin:it.done?itemCoin(it):coin}); }
+      else{
+        const oe=getDailyEntry(cid,it.academyId,it.date), lk=it.kind==="homework"?"homeworks":"todos";
+        const orig=(oe[lk]||[]).find(x=>x.id===it.id)||it;
+        setDailyEntry(cid,it.academyId,it.date,{...oe,[lk]:(oe[lk]||[]).filter(x=>x.id!==it.id)});
+        const toLife=String(f.acId)===String(EXTRA_QUEST_ID), nk=toLife?"todos":"homeworks";
+        const ne=getDailyEntry(cid,f.acId,f.date);
+        const {kind,academyId,date,...rest}=orig;
+        setDailyEntry(cid,f.acId,f.date,{...ne,[nk]:[...(ne[nk]||[]),{...rest,id:newId(),text,coin,done:false}]});
+        showToast(`${fmtMD(f.date)}로 옮겼어요`);
+      }
+    } else if(row.src==="base"){
+      if(f.sched==="days"){
+        setBaseSup(cid,row.acId,L=>L.filter(x=>x!==row.text));
+        setSupplyRules(prev=>({...prev,[cid]:[...(prev[cid]||[]),{id:`sr_${newId()}`,acId:f.acId,text,days:[...f.days],start:TODAY}]}));
+      } else if(String(f.acId)===String(row.acId)){
+        if(text!==row.text&&(acOf(f.acId)?.baseSupplies||[]).includes(text)){ showToast("이미 있는 준비물이에요"); return; }
+        setBaseSup(cid,row.acId,L=>L.map(x=>x===row.text?text:x));
+      } else {
+        if((acOf(f.acId)?.baseSupplies||[]).includes(text)){ showToast("그 학원에 이미 있는 준비물이에요"); return; }
+        setBaseSup(cid,row.acId,L=>L.filter(x=>x!==row.text)); setBaseSup(cid,f.acId,L=>[...L,text]);
+      }
+      showToast("준비물을 고쳤어요");
+    } else if(row.src==="srule"){
+      unmaterializeSupplyRule(cid,row.rule.id);
+      if(f.sched==="class"){
+        setSupplyRules(prev=>({...prev,[cid]:(prev[cid]||[]).filter(r=>r.id!==row.rule.id)}));
+        if(!(acOf(f.acId)?.baseSupplies||[]).includes(text)) setBaseSup(cid,f.acId,L=>[...L,text]);
+      } else {
+        setSupplyRules(prev=>({...prev,[cid]:(prev[cid]||[]).map(r=>r.id===row.rule.id?{...r,acId:f.acId,text,days:[...f.days]}:r)}));
+      }
+      showToast("준비물을 고쳤어요");
+    } else if(row.src==="dsup"){
+      const oe=getDailyEntry(cid,row.acId,row.date);
+      const rest=(oe.supplies||[]).filter((_,i)=>i!==row.idx);
+      if(String(f.acId)===String(row.acId)&&f.date===row.date){
+        if(rest.includes(text)){ showToast("그날 이미 있는 준비물이에요"); return; }
+        setDailyEntry(cid,row.acId,row.date,{...oe,supplies:(oe.supplies||[]).map((x,i)=>i===row.idx?text:x)});
+      } else {
+        setDailyEntry(cid,row.acId,row.date,{...oe,supplies:rest});
+        if(!addDaySupply(cid,f.acId,f.date,text)) return;
+      }
+      showToast("준비물을 고쳤어요");
+    } else if(row.src==="new"){
+      if(f.sched==="class"){
+        if((acOf(f.acId)?.baseSupplies||[]).includes(text)){ showToast("이미 있는 준비물이에요"); return; }
+        setBaseSup(cid,f.acId,L=>[...L,text]);
+      } else if(f.sched==="days"){
+        setSupplyRules(prev=>({...prev,[cid]:[...(prev[cid]||[]),{id:`sr_${newId()}`,acId:f.acId,text,days:[...f.days],start:TODAY}]}));
+      } else {
+        if(!addDaySupply(cid,f.acId,f.date,text)) return;
+      }
+      showToast("준비물을 추가했어요 🎒");
+    }
+    setManageItem(null);
+  };
+  const deleteManageItem=()=>{
+    const cid=childId, row=(manageItem&&manageItem.row)||{};
+    if(row.src==="mrule") stopMissionRule(cid,row.rule.id);
+    else if(row.src==="dq"){ if(row.item.done){ showToast("완료한 미션은 체크를 풀고 지워 주세요"); return; } deleteQuestItem(cid,row.item); }
+    else if(row.src==="base"){ setBaseSup(cid,row.acId,L=>L.filter(x=>x!==row.text)); showToast("준비물을 지웠어요"); }
+    else if(row.src==="srule"){ unmaterializeSupplyRule(cid,row.rule.id); setSupplyRules(prev=>({...prev,[cid]:(prev[cid]||[]).filter(r=>r.id!==row.rule.id)})); showToast("반복 준비물을 지웠어요"); }
+    else if(row.src==="dsup"){ const oe=getDailyEntry(cid,row.acId,row.date); setDailyEntry(cid,row.acId,row.date,{...oe,supplies:(oe.supplies||[]).filter((_,i)=>i!==row.idx)}); showToast("준비물을 지웠어요"); }
+    setManageItem(null);
   };
   const deleteQuestItem=(cid,it)=>{
     if(it.done){ showToast("완료한 미션은 체크를 풀고 지워 주세요"); return; }
@@ -6588,16 +6801,6 @@ export default function App() {
         {tab==="mission"&&(
           <div>
             {(()=>{
-              const isRewToday=rewardDate===TODAY;
-              const rd=new Date(rewardDate.replace(/-/g,"/"));
-              const rDN=["일","월","화","수","목","금","토"][rd.getDay()];
-              const rIsTomorrow=rewardDate===addDays(TODAY,1);
-              const rIsYesterday=rewardDate===addDays(TODAY,-1);
-              const rDayTag=isRewToday?"오늘":rIsTomorrow?"내일":rIsYesterday?"어제":null;
-              const rFullLabel=`${rd.getMonth()+1}월 ${rd.getDate()}일 ${rDN}요일`;
-              const rewardTodayTodos=getChildQuestBoardItems(childId,rewardDate);
-              const doneCnt=rewardTodayTodos.filter(i=>i.done).length;
-              const allDone=rewardTodayTodos.length>0&&doneCnt===rewardTodayTodos.length;
               return (
                 /* [사용자 확정 2026-08-11] 카드·항목·버튼이 다 연분홍이라 무엇이 중요한지 구분이 안 됐다
                    → 카드는 흰색, 테두리만 아주 연한 테마색. 진한 색은 '미션 추가' 하나에만 쓴다. */
@@ -6609,34 +6812,7 @@ export default function App() {
                       한 화면 아래로 밀려 있었다. 카드를 열면 바로 날짜 줄이 온다. */}
                   {(
                     <div>
-                      {/* 날짜 이동 */}
-                      {/* [사용자 확정 2026-08-11] 화살표 상자가 커서 날짜 줄이 통째로 높아 보였다 →
-                          배경·테두리를 빼고 글자만 남긴다.
-                          '0/1 완료'는 가운데 따로 두지 않고 날짜 아래 한 줄 문장으로. */}
-                      {/* [사용자 확정 2026-08-17] 예전엔 달력 월 제목(16)에 맞췄는데, 정작 매일 오가는
-                          홈 탭의 날짜 줄(15 / 화살표 800 / 34×34)과 달라 탭을 옮길 때마다 글자가
-                          커졌다 작아졌다 했다 → 홈과 같은 규격으로 맞춘다. */}
-                      <div style={{display:"flex",alignItems:"center",gap:4,marginBottom:20}}>
-                        <button onClick={()=>setRewardDate(addDays(rewardDate,-1))} className="jelly-tap" aria-label="이전 날"
-                          style={{width:34,height:34,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
-                        <div style={{flex:1,minWidth:0,textAlign:"center"}}>
-                          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flexWrap:"wrap"}}>
-                            <span style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>{rFullLabel}</span>
-                            {rDayTag&&<span style={{fontSize:11.5,background:th.main,color:"#fff",borderRadius:9,padding:"2px 8px",fontWeight:800,flexShrink:0}}>{rDayTag}</span>}
-                            {!isRewToday&&(
-                              <button onClick={()=>setRewardDate(TODAY)} className="jelly-tap"
-                                style={{background:"none",border:"none",color:th.main,fontSize:FS.tag,cursor:"pointer",padding:"2px 4px",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>{/* 홈과 같은 '↩ 오늘로' (사용자 확정 2026-11-25) */}
-                                ↩ 오늘로
-                              </button>
-                            )}
-                          </div>
-                          {/* [사용자 확정 2026-08-16] 날짜 아래 있던 '오늘 미션 N개 · N개 완료' 줄을 뺐다 —
-                              바로 아래 '오늘의 미션' 머리와 같은 말을 두 번 하고 있었다.
-                              개수·완료 수는 그 머리 옆으로 옮긴다. */}
-                        </div>
-                        <button onClick={()=>setRewardDate(addDays(rewardDate,1))} className="jelly-tap" aria-label="다음 날"
-                          style={{width:34,height:34,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
-                      </div>
+                      {/* (뺐음 2026-11-30 사용자 확정) 날짜 이동 줄 — 이 탭은 등록·관리만 한다(그날 체크는 홈). 추가는 오늘 기준 */}
                       {/* [사용자 확정 2026-08-09] 두 버튼은 미션 목록 아래로 —
                           위에 있으면 미션보다 버튼이 먼저 눈에 들어왔다 */}
                       <div style={{display:"flex",flexDirection:"column",gap:8}}>
@@ -6653,7 +6829,7 @@ export default function App() {
                           border:`1px solid ${th.main}22`,background:"#fff"}}>
                           {/* [사용자 확정 2026-11-23] 접지 않는다 — 머리는 이름표, 아래 두 줄을 늘 보여 준다 */}
                           <div style={{width:"100%",padding:"11px 14px",background:mixWhite(th.main,0.91),borderBottom:`1px solid ${th.main}1A`,color:mixBlack(th.main,0.35),fontSize:FS.cardTitle,fontWeight:FW.bold,display:"flex",alignItems:"center",gap:7,boxSizing:"border-box"}}>
-                            <CareIcon name="mission" size={15}/>미션 추가·관리
+                            <CareIcon name="mission" size={15}/>미션·준비물 추가
                           </div>
 
                         {/* 학원 목록 — 버튼 아래로 펼친다 */}
@@ -6689,6 +6865,9 @@ export default function App() {
                                   openEdit(null,"","#C9CED8",[],true); }},
                               {key:"life",icon:"🌱",label:"생활 습관 미션",desc:"반복 연습으로 생활 습관을 잡아요.",n:cnt(EXTRA_QUEST_ID),
                                 onClick:()=>openEdit(EXTRA_QUEST_ID,"생활 습관 미션",th.main,[])},
+                              /* [사용자 확정 2026-11-30] 학원별 준비물 — 학원·이름·(학원 가는 날마다 / 요일 / 특정 날짜) */
+                              {key:"sup",icon:"🎒",label:"학원별 준비물",desc:"학원에 가져갈 준비물을 관리해요.",n:(()=>{ const m=buildManageRows().supplies; return m.repeat.length+m.dated.length; })(),
+                                onClick:openSupplyAdd},
                             ].map((r,ri)=>(
                               <button key={r.key} onClick={r.onClick} className="jelly-tap"
                                 style={{display:"flex",alignItems:"center",gap:10,padding:"11px 2px",width:"100%",
@@ -6742,38 +6921,11 @@ export default function App() {
                           </div>
                         )}
                       </div>
-                      {/* ── 전체 미션 — 쭉 보는 곳 (사용자 확정 2026-11-23 / 한 목록으로 2026-11-24) ──
-                          제목으로 나누지 않고 위에 그날의 하루 미션, 아래에 반복 미션. 체크 동그라미 없이 ✎ 로만 고친다.
-                          반복 규칙에서 생긴 그날 미션(ruleId)은 아래 반복 줄과 겹치므로 위에서 뺀다. */}
-                      {/* [사용자 확정 2026-11-24 · 2차] '전체 미션' → '오늘의 미션'(그날 미션 전부, 반복에서 온 것은 반복 그림만)
-                          그 아래 같은 모양으로 '반복 미션'(반복 주기 표시). 둘 다 ✎ 로만 고친다. */}
-                      {(()=>{
-                        const onSave=(row,v)=>row.kind==="rule"?saveMissionRule(childId,row.rule.id,v):saveQuestItem(childId,row.item,v);
-                        const onDelete=(row)=>row.kind==="rule"?stopMissionRule(childId,row.rule.id):deleteQuestItem(childId,row.item);
-                        /* 특정 날짜 규칙은 남은 날짜(오늘 포함)가 없으면 목록에서 뺀다 (사용자 확정 2026-11-24) */
-                        const rules=(missionRules[childId]||[]).filter(r=>r.type!=="dates"||(r.dates||[]).some(d=>d>=TODAY));
-                        return (<>
-                          <div style={{marginTop:34}}>
-                            <SectionHead icon="mission" label={rDayTag?`${rDayTag}의 미션`:"오늘의 미션"} th={th}
-                              note={rewardTodayTodos.length>0?`${rewardTodayTodos.length}개 중 ${doneCnt}개 완료`:null}/>
-                            <MissionOverview th={th} TM={TM} onSave={onSave} onDelete={onDelete}
-                              onToggle={(row)=>{ const it=row.item; if(it.kind==="homework") toggleHomeworkDone(childId,it.academyId,it.date,it.id); else toggleTodoDone(childId,it.academyId,it.date,it.id); }}
-                              dayItems={rewardTodayTodos.map(it=>({key:`d:${it.kind}:${it.academyId}:${it.id}`,item:it,text:it.label,repeat:!!it.ruleId,
-                                acName:String(it.academyId)===String(EXTRA_QUEST_ID)?"생활 습관":it.academyName,acColor:it.academyColor,coin:itemCoin(it),done:!!it.done,failed:!!it.failed}))}/>
-                          </div>
-                          <div style={{marginTop:26}}>
-                            <SectionHead icon="repeat" label="반복 미션" th={th} note={rules.length>0?`${rules.length}개`:null}/>
-                            <MissionOverview th={th} TM={TM} onSave={onSave} onDelete={onDelete} emptyText="반복 미션이 없어요"
-                              rules={rules.map(r=>{ const isLife=String(r.acId)===String(EXTRA_QUEST_ID); const a=isLife?null:getAcademyById(childId,r.acId);
-                                return {key:`r:${r.id}`,rule:r,text:r.text,acName:isLife?"생활 습관":(a?a.name:""),acColor:isLife?th.main:(a?a.color:C.sub),
-                                  type:r.type,days:r.days||[],dates:r.dates||[],allowClass:!isLife,
-                                  coin:r.coin!=null?r.coin:questCoin(r.point||DEFAULT_HOMEWORK_SCORE),
-                                  repeatText:r.type==="class"?"학원 가는 날":r.type==="daily"?"매일":r.type==="dates"
-                                    ?(r.dates||[]).filter(d=>d>=TODAY).sort().map(d=>{ const x=new Date(d.replace(/-/g,"/")); return `${x.getMonth()+1}/${x.getDate()}(${"일월화수목금토"[x.getDay()]})`; }).join(" · ")
-                                    :`${(r.days||[]).join("·")}요일`}; })}/>
-                          </div>
-                        </>);
-                      })()}
+                      {/* ── 등록된 미션·준비물 관리 (사용자 확정 2026-11-30) — '오늘의 미션'·'반복 미션' 목록을 대신한다.
+                          [미션 전체 보기 | 준비물 전체 보기], 줄마다 [수정] → ManageItemModal ── */}
+                      {(()=>{ const rows=buildManageRows(); return (
+                        <MissionSupplyManage missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th} />
+                      ); })()}
                       {/* ── 보상 관리 (사용자 확정 2026-11-24) — 보상 탭을 미션 탭 맨 아래로. 접힌 채로, 누르면 목록이 펼쳐진다.
                           미션 탭은 비밀번호로 들어오므로 여기선 바로 고칠 수 있다(parentLocked=false). ── */}
                       <div style={{marginTop:30}}>
@@ -8117,6 +8269,10 @@ export default function App() {
       {/* ── 홈 [준비물 수정] · [미션 수정] — 같은 모양의 시트(DayItemsSheet, 사용자 확정 2026-11-30)
              고친 내용은 그 날짜에만 적용된다. '항상'(학원의 항상 준비물·반복 미션) 원본은 건드리지 않고
              그날 예외로 처리한다 — 준비물은 hiddenBase, 반복 미션은 skipRules (원래 쓰던 방식). */}
+      {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
+      <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin}
+        academies={manageItem?(manageItem.kind==="mission"?[{id:EXTRA_QUEST_ID,name:"생활 미션",color:th.main},...curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))]:curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))):[]}
+        onSave={saveManageItem} onDelete={deleteManageItem} onClose={()=>setManageItem(null)} />
       {(daySupplyEdit||dayMissionEdit)&&(()=>{
         const ed=daySupplyEdit||dayMissionEdit, isM=!daySupplyEdit;
         const isLife=String(ed.acId)===String(EXTRA_QUEST_ID);
