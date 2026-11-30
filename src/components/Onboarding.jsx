@@ -74,14 +74,16 @@ export function CoachmarkOverlay({ th, onFinish, parentRole="엄마" }){
        2장: 잠금(비밀번호 1234) + "아이용 버튼을 눌러보세요" */
   /* [사용자 확정 2026-11-24] 하단 메뉴를 홈·미션·캘린더·기타 넷으로 줄인 것에 맞춘다.
      보상은 미션 탭 안으로, 학원비는 홈 '전체 학원' 아래로, 결석·보충은 캘린더 아래로 들어갔다. */
+  /* [사용자 확정 2026-11-30] 하단 다섯 칸 — 가운데 [학원 관리](학원비·전체 학원·추가)가 새로 생겼다 */
   const menus=[
-    { icon:NAV_ICONS.home,     name:"홈",     desc:"오늘 챙길 일 · 학원 · 학원비" },
+    { icon:NAV_ICONS.home,     name:"홈",     desc:"오늘 챙길 일 · 오늘 가는 학원 · 생활 미션" },
     { icon:NAV_ICONS.mission,  name:"미션",   desc:"미션 관리 · 보상 관리·승인" },
+    { icon:NAV_ICONS.academy,  name:"학원 관리", desc:"학원비 · 전체 학원 · 학원 추가·복사" },
     { icon:NAV_ICONS.calendar, name:"캘린더", desc:"일정 · 메모 · 방학 · 결석·보충" },
     { icon:NAV_ICONS.settings, name:"기타",   desc:"코인 조정 · 비밀번호 · 백업 · 버그 신고" },
   ];
   const pages=[
-    { head:"화면 아래 메뉴 네 칸이에요" },
+    { head:"화면 아래 메뉴 다섯 칸이에요" },
     { head:"마지막으로 두 가지만!" },
   ];
   const [i,setI]=useState(0);

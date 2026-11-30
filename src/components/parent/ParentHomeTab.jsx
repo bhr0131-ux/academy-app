@@ -7,7 +7,7 @@
    눌림만 위로 알린다. 그래서 저장 키(v6_ac / v6_abs / v6_daily)는 손대지 않는다.
 
    화면 순서 (사용자 확정 2026-08-09)
-     날짜 이동 → 오늘 챙길 일 → 오늘의 학원(접힘/펼침) → 결석·보충
+     날짜 이동 → 오늘 챙길 일 → 그날 가는 학원(펼침) → 생활 미션 (전체 학원·학원비는 하단 [학원 관리] 탭, 2026-11-30)
 
    props
      th, CT                : 아이 테마색 / 그 테마에 맞춘 박스색 세트
@@ -27,14 +27,13 @@
      onHolidayRest(name)   : 공휴일에만 나오는 '공휴일엔 쉬어요' 시트 열기
    ════════════════════════════════════════════════════════════════════════ */
 
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
-import RegisteredAcademyList from "./RegisteredAcademyList.jsx";
 import ShareTodaySheet from "./ShareTodaySheet.jsx";
 import SectionHead from "./SectionHead.jsx";
 import { RowAct } from "./AcademyTab.jsx";
@@ -74,28 +73,21 @@ export default function ParentHomeTab({
   onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 비밀번호 확인 뒤 미션 창을 연다
   onHolidayRest,
   /* [사용자 확정 2026-11-21] 학원비 칩 — 그달 납부했는지(App 의 paidStatus)와 누르면 학원비 탭으로 */
-  isFeePaid = () => false, onGoFee, feePanel = null,
+  isFeePaid = () => false, onGoFee,
   /* [사용자 확정 2026-11-21] 홈의 미션은 보기 전용이지만 '완료 체크'만은 여기서 한다 (아이가 깜빡했을 때) */
   onToggleQuest, onToggleSupply, questCoinOf = (it) => 0, coinEmoji = "💎",
   dayMemo = "", onGoMemo,
   /* '등록 학원' 토글용 — 학원 탭이 쓰던 것과 같은 콜백을 그대로 받는다 */
   childrenList = [], showSample = false,
-  onAddAcademy, onEditAcademy, onCopyAcademy, onCopyAccount, onOpenMap, onSeedSample,
+  onSeedSample,
   onToast,
 }) {
-  /* 학원 칸에 무엇을 보여 줄지 — "today"(그날 일정) | "all"(등록 목록).
-     탭을 옮기면 이 화면이 통째로 사라졌다 다시 그려지므로 늘 '오늘의 학원'으로 돌아온다.
-     매일 여는 홈의 기본은 오늘 일정이어야 한다는 뜻이라 이 초기화가 맞다. */
-  const [acView, setAcView] = useState("today");
-  const feeRef = useRef(null);
-  /* '학원비' 줄을 누르면 — 학원비 탭이 없어졌으니 '전체 학원'으로 넘겨 학원비 칸까지 내려 준다 */
+  /* [사용자 확정 2026-11-30] 홈의 '전체 학원' 보기는 하단 [학원 관리] 탭으로 옮겼다 — 홈은 그날 가는 학원만.
+     '학원비' 줄을 누르면 그 달로 맞춘 뒤 [학원 관리] 탭(맨 위가 학원비)으로 보낸다. */
   const goFeeSection = (month) => {
     if (onGoFee) onGoFee(month, hd.getFullYear());
-    setAcView("all");
-    setTimeout(() => { try { feeRef.current && feeRef.current.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* 무시 */ } }, 60);
+    if (onGoTab) onGoTab("academy");
   };
-  const [regAcOpen, setRegAcOpen] = useState({});   // 등록 학원에서 펼친 카드 (아코디언)
-  const canCopy = childrenList.filter(c => c.id !== childId).length > 0;
   const hd=new Date(homeDate.replace(/-/g,"/"));
   const hDN=["일","월","화","수","목","금","토"][hd.getDay()];
   const isToday=homeDate===TODAY;
@@ -113,9 +105,6 @@ export default function ParentHomeTab({
      아래 결석·보충 요약 줄은 그대로 둔다 — 사유·보충 날짜는 거기서만 볼 수 있다. */
   const homeAc=getDayPlan(curAc,curAbs,homeDate,hDN,(acId)=>isVacationDay(childId,acId,homeDate));
   const vacAcToday=curAc.filter(a=>hasClassOnDay(a,hDN)&&isVacationDay(childId,a.id,homeDate));
-  /* [사용자 확정 2026-09-28] '전체 학원'에서도 이 날 가는 곳을 바로 알 수 있게 — homeAc(그날
-     실제로 가는 곳, 결석 제외)와 같은 학원을 표시한다. RegisteredAcademyList 로 넘긴다. */
-  const todayAcIds=new Set(homeAc.filter(a=>!a._absent).map(a=>String(a.id)));
   const absOnHome=curAbs.filter(a=>a.date===homeDate);
   const makeupOnHome=curAbs.filter(a=>a.makeupDate===homeDate);
   // [사용자 확정 2026-08-07] 숙제와 미션을 나누지 않고 '미완료 미션' 하나로 센다.
@@ -365,90 +354,22 @@ export default function ParentHomeTab({
           그 토글 아래 '학원 카드 자리'로 내려갔다. 아래 학원 칸에서 그린다. */}
 
 
-      {/* ── 학원 칸 머리 — '오늘 가는 학원 / 전체 학원' 토글 (사용자 확정 2026-09-28 개편) ──
-             학원 탭을 따로 두지 않고 이 자리에서 바꿔 본다. 위(날짜·오늘 챙길 일)와
-             아래(결석·보충)는 그대로 두고 '이 칸의 내용만' 갈아 끼운다.
-             [중요] 학원이 없는 날에도 머리는 늘 나온다 — 예전엔 homeAc.length>0 일 때만
-             제목이 나와서, 학원이 없는 날엔 등록하러 들어갈 길이 아예 없었다.
-             [사용자 확정 2026-09-28] ChatGPT 검토 의견 중 화면에 맞는 것만 반영했다(똑같이
-             베끼지 않음) — ① 두 알약을 한 박스 안에 넣어 '같은 목록의 보기 방식'으로 보이게
-             ② 개수는 항상 둘 다 보이게(예전엔 고른 쪽에만 붙었다) ③ 이름을 '오늘의 학원' →
-             '{날짜} 가는 학원'(날짜를 옮기면 '내일 가는 학원'·'9/30 가는 학원'처럼 따라간다),
-             '등록 학원' → '전체 학원'. ④ 전체 학원 목록 쪽에도 그날 가는 곳에 같은 날짜 표를
-             붙였다(아래 RegisteredAcademyList 의 todayTag). */}
-      <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 20px"}}>
-        <div style={{display:"flex",alignItems:"center",gap:2,padding:3,borderRadius:RAD.md+2,
-          background:CT.faint,flex:1,minWidth:0,boxSizing:"border-box"}}>{/* 화면 폭 안에 꽉 — 두 칸이 반씩 (2026-11-26) */}
-          {[{k:"today",l:`${shortDayLabel} 가는 학원`,n:homeAc.length},{k:"all",l:"전체 학원",n:curAc.length}].map(t=>{
-            const on=acView===t.k;
-            return (
-              /* [사용자 확정 2026-09-28] 두 알약 너비를 맞춘다 — 글자 길이가 달라(예: '전체 학원'
-                 보다 '9/30 가는 학원'이 길다) minWidth 를 같이 주고 가운데 정렬한다.
-                 고른 쪽 색은 위 아이 선택 줄과 같은 규칙(연한 그라데이션 + 흰 글자 + 그림자,
-                 t.main 자리에 th.main) 으로 통일 — 흰 배경이면 '선택됨'이 약해 보였다. */
-              <button key={t.k} onClick={()=>setAcView(t.k)} className="jelly-tap"
-                aria-pressed={on}
-                style={{border:"none",cursor:"pointer",fontFamily:"inherit",
-                  padding:"6px 6px",borderRadius:RAD.sm,flex:1,minWidth:0,justifyContent:"center",
-                  fontSize:FS.body,fontWeight:FW.bold,letterSpacing:0,whiteSpace:"nowrap",overflow:"hidden",
-                  background:on?`linear-gradient(135deg, ${mixWhite(th.main,0.10)}, ${mixWhite(th.main,0.30)})`:"transparent",
-                  color:on?"#fff":"#A8AEC0",
-                  boxShadow:on?`0 3px 10px ${th.main}3A`:"none",
-                  display:"inline-flex",alignItems:"center",gap:4}}>
-                {/* 좁은 폰(320px)에서 글자가 잘리지 않게 글자 한 단계 작게, 모자 그림은 뺐다 (2026-11-26) */}
-                {t.l}
-                {/* 학원 탭 머리에 있던 'N곳'을 여기로 — 이제 두 쪽 다 늘 보인다(사용자 확정) —
-                    선택 안 된 쪽도 미리 몇 곳인지 알아야 눌러볼지 정할 수 있다. */}
-                <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:on?"#ffffffcc":"#B9BEC9"}}>{t.n}곳</span>
-              </button>
-            );
-          })}
-        </div>
-        {/* (뺐음 2026-11-26 사용자 확정) 토글 오른쪽으로 삐져나오던 회색 가로선 */}
+      {/* ── 학원 칸 머리 — '{날짜} 가는 학원 N곳' 하나만 (사용자 확정 2026-11-30)
+             예전 '오늘 가는 학원 / 전체 학원' 토글에서 '전체 학원'은 하단 [학원 관리] 탭으로 옮겼다.
+             모양은 그때 고른 쪽 알약 그대로(연한 그라데이션 + 흰 글자). 학원이 없는 날에도 머리는 늘 나온다. */}
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:4,margin:"0 0 20px",padding:"9px 10px",borderRadius:RAD.md+2,
+        background:`linear-gradient(135deg, ${mixWhite(th.main,0.10)}, ${mixWhite(th.main,0.30)})`,color:"#fff",boxShadow:`0 3px 10px ${th.main}3A`,
+        fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
+        {shortDayLabel} 가는 학원
+        <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:"#ffffffcc"}}>{homeAc.length}곳</span>
       </div>
-
-      {/* ── '전체 학원' — 날짜와 무관한 목록. 아래 결석·보충 칸은 그대로 둔다 ── */}
-      {acView==="all"&&(
-        <div style={{marginBottom:26}}>
-          <RegisteredAcademyList
-            th={th} CT={CT} curAc={curAc} acKindLabel={acKindLabel}
-            todayAcIds={todayAcIds} todayTag={shortDayLabel}
-            getAcademyTheme={getAcademyTheme} kidSkin={kidSkin}
-            open={regAcOpen} setOpen={setRegAcOpen}
-            onEdit={onEditAcademy} onSms={onSms}
-            onCopyAccount={onCopyAccount} onOpenMap={onOpenMap}/>
-          {/* [사용자 확정 2026-08-16] 추가·복사는 목록 '아래'에 둔다 — 제목 줄에 붙여 두니
-              토글과 나란히 놓여 무엇을 누르는 자리인지 헷갈렸고, 학원이 많아도 목록을
-              끝까지 본 다음에 누르는 순서가 자연스럽다. */}
-          {/* [사용자 확정 2026-08-16] 크기는 학원 탭의 '＋ 학원 추가'와 같은 치수로 맞춘다
-              (12.5 / 7px 12px / radius 10). 화면 폭을 꽉 채우던 큰 버튼은 목록보다 세 보였다.
-              복사는 지금 생김새(흰 바탕·회색 테두리)를 그대로 두고 치수만 맞춘다.
-              자리는 학원 카드 오른쪽 끝에 맞춰 아래로, 위에 여백을 조금 준다 (사용자 확정). */}
-          <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:8,marginTop:12}}>
-            <button onClick={onAddAcademy} className="jelly-tap"
-              style={{flexShrink:0,fontSize:FS.sub,padding:"7px 12px",borderRadius:RAD.sm,border:"none",
-                background:th.grad,color:"#fff",fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
-              ＋ 학원 추가
-            </button>
-            {canCopy&&(
-              <button onClick={()=>onCopyAcademy&&onCopyAcademy()} className="jelly-tap"
-                style={{flexShrink:0,fontSize:FS.sub,padding:"7px 12px",borderRadius:RAD.sm,
-                  border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontWeight:FW.semi,
-                  cursor:"pointer",fontFamily:"inherit"}}>
-                학원 복사
-              </button>
-            )}
-          </div>
-          {/* (뺐음 2026-11-22 사용자 확정) '샘플 학원 추가해보기' — 홈은 일정을 보는 곳이라 체험용 버튼을 두지 않는다 */}
-        </div>
-      )}
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
              [사용자 확정 2026-08-09] 이모지(😴) 대신 앱 캐릭터로 — 기기마다 모양이
              달라지지 않고 앱의 수채화 톤과도 이어진다. 그림은 그대로 쓰고 자리만
              학원 칸 안으로 옮겼다. 학원을 하나도 등록 안 했으면 문구를 바꿔
-             '등록 학원'으로 넘어가야 한다는 걸 알려 준다. */}
-      {acView==="today"&&homeAc.length===0&&(
+             [학원 관리] 탭으로 넘어가야 한다는 걸 알려 준다. */}
+      {homeAc.length===0&&(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
           <img src={ADV_SIT_IMG[childGender]||ADV_SIT_IMG.boy} alt="" draggable={false}
@@ -457,7 +378,7 @@ export default function ParentHomeTab({
             {curAc.length===0?"등록된 학원이 없어요":`${dayTag||fullLabel}은 학원 일정이 없어요`}
           </p>
           {curAc.length===0&&(
-            <button onClick={()=>setAcView("all")} className="jelly-tap"
+            <button onClick={()=>onGoTab&&onGoTab("academy")} className="jelly-tap"
               style={{marginTop:10,padding:"7px 14px",borderRadius:RAD.sm,border:"none",background:th.grad,
                 color:"#fff",fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
               학원 등록하기
@@ -465,7 +386,7 @@ export default function ParentHomeTab({
           )}
         </div>
       )}
-      {acView==="today"&&homeAc.map((ac,hi)=>{
+      {homeAc.map((ac,hi)=>{
         const {sc,timeText,hw,todos,sup,totalTodoCnt,doneCnt,allDone,baseSup,acKey,missionAll,checkedSup}=acDetail(ac);   // 계산은 위 acDetail (공유 이미지도 같은 값)
         const missionChips=missionAll;
         return (
@@ -632,7 +553,7 @@ export default function ParentHomeTab({
       {/* ── 생활 미션 (사용자 확정 2026-11-28) — 학원 카드 아래, 학원과 상관없는 할 일(세수하기·장난감 정리 …).
              머리는 위 '가는 학원' 토글과 같은 결의 띠, 카드는 학원 카드와 같은 흰 카드 + 왼쪽 세로선.
              미션이 없는 날은 카드 없이 '＋ 생활 미션 추가'만 남긴다. 체크는 학원 카드처럼 바로 된다. */}
-      {acView==="today"&&(()=>{
+      {(()=>{
         const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
         const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
         const done=life.filter(it=>it.done).length;
@@ -687,7 +608,7 @@ export default function ParentHomeTab({
           홈·달력·학원 화면이 이미 아는 방식대로 '휴원'으로 보인다. */}
       {/* [사용자 확정 2026-08-16] 이 줄은 '그날' 쉬는 학원을 고르는 것이라
           날짜와 무관한 '등록 학원'을 볼 때는 뜻이 맞지 않는다 → 오늘의 학원일 때만. */}
-      {acView==="today"&&holidayName&&(homeAc.length>0||vacAcToday.length>0)&&(
+      {holidayName&&(homeAc.length>0||vacAcToday.length>0)&&(
         /* [사용자 확정 2026-11-27] 빨간 점선 상자 → 캘린더 알림 줄처럼 흰 바탕·얇은 회색 테두리 한 줄 (공휴일 이름만 빨강) */
         <button onClick={()=>onHolidayRest&&onHolidayRest(holidayName)} className="jelly-tap"
           style={{width:"100%",marginTop:homeAc.length>0?2:0,marginBottom:4,padding:"10px 12px",borderRadius:RAD.md,
@@ -709,17 +630,7 @@ export default function ParentHomeTab({
           모양은 미션 탭의 미션 줄(제목 크게 · 아래 학원점·학원명·종류 · 점수 배지)을 가져오되,
           카드는 위 학원 카드와 같은 흰 카드 + 왼쪽 학원색 세로선으로 맞춘다.
           추가·수정·삭제는 설정 쪽에서 한다(사용자 계획). 완료 체크(○→✓)만은 여기서도 된다(사용자 확정). */}
-      {/* ── 전체 학원 보기 — 아래에 학원비 (사용자 확정 2026-11-23)
-          학원비 탭을 없애고 그 화면(FeeTab)을 통째로 여기로 옮겼다. 월 이동·요약·납부 처리·
-          계좌 복사·⋮ 수정/삭제까지 그대로. 저장(v6_paid / v6_fee_pay_info)은 App 그대로다.
-          (그전 2026-11-22 의 '학원비 요약' 칸은 이 화면이 대신한다) */}
-      {acView==="all"&&curAc.length>0&&feePanel&&(
-        /* [사용자 확정 2026-11-25] 학원비 영역 전체를 한 카드로 묶는다 — 위 학원 목록·날짜 줄과 떨어져 보이게.
-           머리('학원비 ‹ 2026년 12월 ›')는 FeeTab(embedded)이 그린다 */
-        <div ref={feeRef} /* [사용자 확정 2026-11-26] 캘린더 '결석·보충' 그룹 카드와 같게 — 흰 배경, 얇은 회색 테두리·그림자 (안쪽 총액 박스만 테마 틴트) */ style={{marginTop:24,scrollMarginTop:12,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 12px 4px",boxShadow:SHADOW.sm}}>
-          {feePanel}
-        </div>
-      )}
+      {/* (옮김 2026-11-30) '전체 학원' 아래 학원비 — 하단 [학원 관리] 탭 맨 위로 옮겼다 */}
 
       {/* (뺐음 2026-11-23 사용자 확정) 학원 아래 '오늘의 미션' 목록 — 미션은 위 '오늘 챙길 일'과
           학원 카드 안에서 다 보인다. 체크는 미션 탭에서 한다. */}

@@ -6473,13 +6473,12 @@ export default function App() {
             isVacationDay={isVacationDay} getDailyEntry={getDailyEntry}
             getQuestItemsForDate={getQuestItemsForDate} getChildRewardRequests={getChildRewardRequests}
             acKindLabel={acKindLabel} getAcademyTheme={getAcademyTheme}
-            onGoTab={(k)=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab(k); }}
+            onGoTab={(k)=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab(k); window.scrollTo(0,0); }}
             onGoReward={()=>setShowRewardApprove(true)}
             onOpenSupplyCheck={(d)=>setShowSupplyCheck(typeof d==="string"?d:homeDate)}
             isFeePaid={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             /* [사용자 확정 2026-11-23] 학원비 탭을 없애고 홈 '전체 학원' 아래로 옮겼다 — 여기선 달만 맞춘다 */
             onGoFee={(month,year)=>{ setFeeMonth(month); if(year) setFeeYear(year); }}
-            feePanel={feePanelNode}
             questCoinOf={itemCoin} coinEmoji={TM.coinEmoji}
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
@@ -6493,12 +6492,6 @@ export default function App() {
                두 화면이 같은 동작을 쓰므로 한쪽만 고쳐져 어긋나는 일이 없다. */
             childrenList={children}
             showSample={hoursSinceInstall!==null && hoursSinceInstall<24}
-            onAddAcademy={openAdd} onEditAcademy={openEdit}
-            onCopyAcademy={()=>{ setCopySourceChildId(children.find(c=>c.id!==childId)?.id||""); setCopySelectedAcademyIds([]); setShowAcademyCopyModal(true); }}
-            onCopyAccount={(txt)=>{
-              copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요"));
-            }}
-            onOpenMap={(addr)=>openExternal(`https://map.naver.com/p/search/${encodeURIComponent(addr)}`,{noPin:true})}
             onSeedSample={addStarterAcademy}
             onEditDaily={(ac,date)=>{
               /* [사용자 확정 2026-08-11] 미션 편집은 권한을 일부러 두 단계로 둔다 —
