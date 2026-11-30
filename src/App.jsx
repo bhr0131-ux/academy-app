@@ -15,6 +15,7 @@ import EtcTab from "./components/parent/EtcTab.jsx";
 import TimeField from "./components/parent/TimeField.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
+import AcademyManageTab from "./components/parent/AcademyManageTab.jsx";
 import SmsTemplateList from "./components/parent/SmsTemplateList.jsx";
 import RepeatMissionSheet, { RepeatMissionChips } from "./components/parent/RepeatMissionSheet.jsx";
 import DiscoveryBook from "./components/DiscoveryBook.jsx";
@@ -121,7 +122,7 @@ const initChildren = {
 const initAcademy = {
   academies: {}, absences: {}, paidStatus: {}, vacations: {},
   newAc: EMPTY_AC, editTarget: null,
-  supplyInput: "", baseHwInput: "", showAcMore: false,
+  supplyInput: "", showAcMore: false,
   vacForm: { academyId:"", start:"", end:"" }, showVacModal: null,
 };
 const initDaily = {
@@ -259,9 +260,7 @@ export default function App() {
   const [daySupplyEdit, setDaySupplyEdit] = useState(null);
   const [dayMissionEdit, setDayMissionEdit] = useState(null);   // 홈 [미션 수정] 시트 {acId,date} (2026-11-30)
   const [showTmplManager, setShowTmplManager] = useState(false);   // 문자 창의 '템플릿 관리' 팝업 (2026-11-22)   // 홈 오늘 학원 카드의 [준비물 수정] {acId,date} (2026-11-22)
-  const [baseHwInput, setBaseHwInput] = useState(initAcademy.baseHwInput);
   const [showAcMore,  setShowAcMore]  = useState(initAcademy.showAcMore);
-  const [acSecSupply, setAcSecSupply] = useState(false); // 상세: 준비물·숙제
   const [acSecFee,    setAcSecFee]    = useState(false); // 상세: 학원비·납부
   const [acSecInfo,   setAcSecInfo]   = useState(false); // 상세: 학원정보
   const [acSecMemo,   setAcSecMemo]   = useState(false); // 상세: 메모
@@ -1004,7 +1003,7 @@ export default function App() {
           /* 미션 탭은 비밀번호로 여는 곳이라(2026-11-22) 되살리지 않고 홈으로 */
           /* [버그 수정 2026-11-24] 학원비·보상·더보기 칸이 없어졌다 — 그 탭이 마지막 화면으로 저장돼 있으면
              빈 화면에 갇힌다. 지금 하단에 있는 칸(홈·달력·결석·기타)만 되살리고 나머지는 홈으로 */
-          if(typeof lastUi.ptab==="string") setTab(["home","calendar","absence","etc"].includes(lastUi.ptab)?lastUi.ptab:"home");
+          if(typeof lastUi.ptab==="string") setTab(["home","academy","calendar","absence","etc"].includes(lastUi.ptab)?lastUi.ptab:"home");
         }
       }
       setLoaded(true);
@@ -1344,7 +1343,7 @@ export default function App() {
   // 온보딩 완료: 입력값을 실제 데이터에 반영 → 홈 진입 → 코치마크
   const finishOnboarding=(data)=>{
     // data = { childName, gender, parentGender, age, acKind, acKindLabel, acName, acDays:[], acTime,
-    //          acDuration, supply, baseHw, mission, missionKind }
+    //          acDuration, supply, mission, missionKind }
     const cid="child_1";
     setChildren([{ id:cid, name:(data.childName||"우리 아이").trim(), gender:data.gender||"boy" }]);
     setChildId(cid);
@@ -1377,7 +1376,7 @@ export default function App() {
         days:(data.acDays&&data.acDays.length)?data.acDays:[], time:data.acTime||"16:00",
         duration:Number(data.acDuration)||40,
         baseSupplies:(data.supply||"").trim()?[data.supply.trim()]:[],
-        baseHomeworks:(data.baseHw||"").trim()?[data.baseHw.trim()]:[],
+        baseHomeworks:[],   // '숙제 즐겨찾기'는 없앴다 (2026-11-30) — 빈 칸만 남겨 저장 모양은 그대로
         /* [2026-11-26] 첫 학원도 색상 팔레트의 첫 색 — 팔레트 밖 색(#6C63FF)이면
            학원 수정 창의 색상 원 중 고른 것(링·체크)이 하나도 안 보였다 */
         color:PALETTE[0] };
@@ -4175,18 +4174,6 @@ export default function App() {
     setRepeatMissions(r.next);
   };
   const removeRepeat=(id)=>setRepeatMissions(removeRepeatMission(repeatMissions,childId,id));
-  /* [사용자 확정 2026-09-28] 반복 미션 시트 안에서 '학원에 이미 넣어 둔 반복 숙제'도 바로
-     고치고 지울 수 있어야 한다는 요청 — 그 숙제는 v6_repeat_missions가 아니라 학원 기록의
-     baseHomeworks(문자열 배열)라 여기서는 그 배열을 직접 고친다. */
-  const editAcademyBaseHomework=(acId,idx,text)=>{
-    const t=String(text||"").trim(); if(!t) return;
-    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(a=>
-      a.id!==acId?a:{...a,baseHomeworks:(a.baseHomeworks||[]).map((s,i)=>i===idx?t:s)})}));
-  };
-  const removeAcademyBaseHomework=(acId,idx)=>{
-    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(a=>
-      a.id!==acId?a:{...a,baseHomeworks:(a.baseHomeworks||[]).filter((_,i)=>i!==idx)})}));
-  };
   /* 반복 미션 시트의 '추가' — 지금 보는 날짜(rewardDate) 기준으로 바로 넣는다.
      학원이 달린 숙제면 그 학원 칸에, 그 외(학원 없는 숙제·할 일)는 일반 미션 칸에 넣는다. */
   const quickAddRepeat=(item)=>{
@@ -4500,7 +4487,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setBaseHwInput(""); setAcSupAlways(false); setAcDaySup([]); setShowAcMore(false); setAcSecSupply(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -4508,7 +4495,7 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setBaseHwInput(""); setAcSupAlways(false); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||(ac.baseHomeworks||[]).length||ac.shuttleInfo||ac.memo)); setAcSecSupply(!!((ac.baseHomeworks||[]).length)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
+    setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
   const saveAcademy=()=>{
     /* [사용자 확정 2026-08-09] 필수는 '종류'와 '수업 요일'. 이름은 선택이다 —
        비워 두면 종류 이름을 그대로 학원 이름으로 쓴다 (예: 피아노). */
@@ -4588,8 +4575,6 @@ export default function App() {
     }
     setSupplyInput(""); setAcSupAlways(false);
   };
-  const addBaseHomework=()=>{ const v=baseHwInput.trim(); if(!v) return; setNewAc(p=>({...p,baseHomeworks:[...(p.baseHomeworks||[]),v]})); setBaseHwInput(""); };
-  const removeBaseHomework=(i)=>setNewAc(p=>({...p,baseHomeworks:(p.baseHomeworks||[]).filter((_,idx)=>idx!==i)}));
 
   // 학원비
   /* [버그 수정 2026-11-27] 납부 열쇠에 '해'가 없어(아이-월-학원) 학원비 화면이 올해 1~12월에 갇혔고,
@@ -6205,6 +6190,26 @@ export default function App() {
     );
   }
 
+  /* 학원비 칸 — 홈 '전체 학원'과 하단 [학원 관리] 탭이 같은 것을 쓴다 (2026-11-30) */
+  const feePanelNode=(
+              <FeeTab embedded nameOf={acKindLabel}
+                th={th} CT={CT} curAc={curAc}
+                feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
+                isPaid={isPaid} payRec={payRec} payStatus={payStatus}
+                feeMenu={feeMenu} setFeeMenu={setFeeMenu}
+                onPay={(acId)=>setPaySheet({acId})}
+                onEditFee={(v)=>setFeeEdit(v)}
+                onAddFee={(acId)=>setFeeEdit({id:acId,fee:"",payDay:"1",pick:true})}
+                onCopyAccount={(txt)=>{
+                  copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요"));
+                }}
+                onDeleteFee={(acId)=>{
+                  setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===acId?{...x,fee:0}:x)}));
+                  showToast("학원비를 지웠어요");
+                }}
+                 />
+  );
+
   return (
     <div style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:C.bg,minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
 
@@ -6474,24 +6479,7 @@ export default function App() {
             isFeePaid={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             /* [사용자 확정 2026-11-23] 학원비 탭을 없애고 홈 '전체 학원' 아래로 옮겼다 — 여기선 달만 맞춘다 */
             onGoFee={(month,year)=>{ setFeeMonth(month); if(year) setFeeYear(year); }}
-            feePanel={
-              <FeeTab embedded nameOf={acKindLabel}
-                th={th} CT={CT} curAc={curAc}
-                feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
-                isPaid={isPaid} payRec={payRec} payStatus={payStatus}
-                feeMenu={feeMenu} setFeeMenu={setFeeMenu}
-                onPay={(acId)=>setPaySheet({acId})}
-                onEditFee={(v)=>setFeeEdit(v)}
-                onAddFee={(acId)=>setFeeEdit({id:acId,fee:"",payDay:"1",pick:true})}
-                onCopyAccount={(txt)=>{
-                  copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요"));
-                }}
-                onDeleteFee={(acId)=>{
-                  setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===acId?{...x,fee:0}:x)}));
-                  showToast("학원비를 지웠어요");
-                }}
-                 />
-            }
+            feePanel={feePanelNode}
             questCoinOf={itemCoin} coinEmoji={TM.coinEmoji}
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
@@ -6831,6 +6819,18 @@ export default function App() {
         {/* ════ 기타 탭 ════ */}
         {/* [2026-08-18] 화면 본문을 components/parent/EtcTab.jsx 로 옮겼다
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
+        {/* [사용자 확정 2026-11-30] 하단 [학원 관리] 탭 — 학원비(맨 위) · 전체 학원 · 추가/복사 */}
+        {tab==="academy"&&(
+          <AcademyManageTab th={th} CT={CT} curAc={curAc} acKindLabel={acKindLabel} getAcademyTheme={getAcademyTheme} kidSkin={kidSkin}
+            feePanel={feePanelNode}
+            todayAcIds={new Set(getDayPlan(curAc,curAbsLive,TODAY,todayDN(),(acId)=>isVacationDay(childId,acId,TODAY)).filter(a=>!a._absent).map(a=>String(a.id)))}
+            canCopy={children.filter(c=>c.id!==childId).length>0}
+            onAddAcademy={openAdd} onEditAcademy={openEdit}
+            onCopyAcademy={()=>{ setCopySourceChildId(children.find(c=>c.id!==childId)?.id||""); setCopySelectedAcademyIds([]); setShowAcademyCopyModal(true); }}
+            onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
+            onCopyAccount={(txt)=>{ copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요")); }}
+            onOpenMap={(addr)=>openExternal(`https://map.naver.com/p/search/${encodeURIComponent(addr)}`,{noPin:true})} />
+        )}
         {tab==="etc"&&(
           <EtcTab D={{
             th, CT, TM, childId, children, kidSkin, getSkin,
@@ -6898,6 +6898,8 @@ export default function App() {
                 onPress:()=>{ setMoreMenuOpen(false); goMissionTab(); } },
               /* (뺐음 2026-11-24 사용자 확정) '보상' 칸 — 보상 관리는 미션 탭 맨 아래, 승인은 미션 탭 위·홈 '오늘 챙길 일'에서 */
               /* [사용자 확정 2026-11-24] 하단은 홈·미션·달력·기타 넷. '더보기'를 없애고 달력(결석·보충 포함)을 꺼냈다 */
+              /* [사용자 확정 2026-11-30] 가운데에 [학원 관리] — 학원비·전체 학원·추가/복사 */
+              { key:"academy",  label:"학원 관리", icon:"academy", active:tab==="academy",  onPress:()=>{ go("academy")(); window.scrollTo(0,0); } },
               { key:"calendar", label:"캘린더", icon:"calendar", active:tab==="calendar"||tab==="absence",
                 onPress:()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setTab("calendar"); window.scrollTo(0,0); } },
               { key:"etc",      label:"기타",   icon:"settings", active:tab==="etc",      onPress:go("etc") },
@@ -7874,7 +7876,7 @@ export default function App() {
             })()}
 
             {/* (뺐음 2026-11-21 사용자 확정) 그날 미션 칸 — 미션은 옆 탭에서 따로 관리한다.
-                학원 창에는 준비물까지만 기본 정보로, 숙제 즐겨찾기는 아래 상세 정보에서. */}
+                학원 창에는 준비물까지만 기본 정보로. (숙제 즐겨찾기는 2026-11-30 없앴다) */}
             {/* [사용자 확정 2026-11-26] 필수/선택 경계 — 얇은 선 + 초록 알약 배지 + 작은 회색 안내 */}
             <div style={{borderTop:`1px solid ${C.border}`,margin:"4px 0 0",padding:"16px 0 12px",textAlign:"center"}}>
               <span style={{display:"inline-flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:999,
@@ -7890,29 +7892,7 @@ export default function App() {
             </button>
             {showAcMore&&(<>
 
-            {/* ① 준비물·숙제 묶음 */}
-            <div style={{borderTop:`1px solid ${C.border}`,background:"#fff"}}>
-            <button type="button" onClick={()=>setAcSecSupply(v=>!v)} style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 2px",border:"none",background:"none",color:C.text,fontSize:FS.cardTitle,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
-              <span style={{display:"flex",alignItems:"center",gap:7}}><CareIcon name="repeat" size={15}/>숙제 즐겨찾기</span><span style={{color:C.sub}}>{acSecSupply?"▲":"▼"}</span>
-            </button>
-            {acSecSupply&&(
-            <div style={{padding:"0 2px 16px"}}>
-            {/* 바깥 제목과 겹쳐 안쪽 제목은 뺐다 — 보조 설명만 (사용자 확정 2026-11-26) */}
-            <p style={{...hintSpan,margin:"0 0 8px"}}>(미션 창에서 눌러 바로 추가)</p>
-            <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
-              {(newAc.baseHomeworks||[]).map((s,i)=>(
-                <span key={i} style={{fontSize:FS.cardTitle,padding:"5px 11px",borderRadius:RAD.lg,background:`${th.main}18`,color:th.main,display:"flex",alignItems:"center",gap:4,fontWeight:FW.normal}}>
-                  {s}<button onClick={()=>removeBaseHomework(i)} style={{background:"none",border:"none",color:th.main,cursor:"pointer",fontSize:15,padding:0}}>✕</button>
-                </span>
-              ))}
-            </div>
-            <div style={{display:"flex",gap:8}}>
-              <input value={baseHwInput} onChange={e=>setBaseHwInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addBaseHomework()} placeholder="예: 문제집 2쪽, 단어 10개" style={{...inp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
-              <button onClick={addBaseHomework} style={{padding:"0 16px",borderRadius:RAD.sm,border:"none",background:th.main,color:"#fff",fontWeight:FW.normal,fontSize:FS.cardTitle,cursor:"pointer"}}>추가</button>
-            </div>
-            </div>
-            )}
-            </div>
+            {/* (뺐음 2026-11-30 사용자 확정) ① '숙제 즐겨찾기' 칸 — 개념을 앱에서 없앴다. 저장된 학원의 baseHomeworks 값은 지우지 않고 그대로 둔다(CLAUDE.md 8) */}
 
             {/* ② 학원비·납부 묶음 */}
             <div style={{borderTop:`1px solid ${C.border}`,background:"#fff"}}>
@@ -8137,7 +8117,6 @@ export default function App() {
         list={getRepeatMissions(childId)} academies={curAc}
         canScore={false} defaultPoint={DEFAULT_HOMEWORK_SCORE}   /* 점수 10점 고정 (사용자 확정 2026-11-23) */
         onAdd={addRepeat} onEdit={editRepeat} onRemove={removeRepeat}
-        onEditBase={editAcademyBaseHomework} onRemoveBase={removeAcademyBaseHomework}
         onQuickAdd={quickAddRepeat} parentRole={PT.role}
         tone={{text:C.text,sub:C.sub,border:C.border,faint:C.faint,main:th.main,grad:th.grad,red:C.red}}/>
 
@@ -8524,63 +8503,7 @@ export default function App() {
                 ))}
               </div>
               </>)}
-              {(()=>{
-                if(isExtra||supplyOnly) return null;
-                /* 학원 선택 전 — 모든 학원의 반복 숙제를 학원 이름과 함께. '추가'는 그 학원의 그날 미션에 바로 넣는다.
-                   학원이 안 정해진 반복 숙제는 학원을 고른 뒤에 넣는다. */
-                if(noAc){
-                  const rows=[];
-                  curAc.forEach(ac=>{
-                    const base=(ac.baseHomeworks||[]);
-                    base.forEach(s=>rows.push({key:`b:${ac.id}:${s}`,text:s,ac,source:"base"}));
-                    getRepeatMissions(childId).filter(it=>it.kind==="hw"&&String(it.academyId||"")===String(ac.id)&&!base.includes(it.text))
-                      .forEach(it=>rows.push({key:`r:${it.id}`,text:it.text,ac,source:"repeat",item:it}));
-                  });
-                  getRepeatMissions(childId).filter(it=>it.kind==="hw"&&!it.academyId)
-                    .forEach(it=>rows.push({key:`r:${it.id}`,text:it.text,ac:null,source:"repeat",item:it}));
-                  if(rows.length===0) return null;
-                  const addRow=(r)=>{
-                    if(!r.ac){ showToast("위에서 학원을 먼저 골라 주세요"); return; }
-                    const e=getDailyEntry(childId,r.ac.id,date), h=e.homeworks||[];
-                    if(h.some(x=>x.text===r.text)){ showToast("이미 추가된 숙제예요"); return; }
-                    const oldPt=r.source==="repeat"?(Number(r.item.point)||DEFAULT_HOMEWORK_SCORE):DEFAULT_HOMEWORK_SCORE;   // 점수 10 고정, 예전 점수는 코인으로
-                    dailyDirtyRef.current=true;
-                    setDailyEntry(childId,r.ac.id,date,{...e,homeworks:[...h,{id:newId(),text:r.text,done:false,point:DEFAULT_HOMEWORK_SCORE,...(oldPt!==DEFAULT_HOMEWORK_SCORE?{coin:questCoin(oldPt)}:{}),...(r.source==="base"?{fromBase:true}:{})}]});
-                    showToast(`${r.ac.name}에 추가했어요 📚`);
-                  };
-                  /* [사용자 확정 2026-11-23] 학원 선택 아래 여백을 두고 맨 아래에, 이름은 '숙제 즐겨찾기' */
-                  return (
-                    <div style={{margin:"44px 0 20px",paddingTop:18,borderTop:`1px solid ${C.border}`}}>
-                      <p style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,margin:"0 0 3px",display:"flex",alignItems:"center",gap:7}}>
-                        <CareIcon name="repeat" size={15}/>숙제 즐겨찾기
-                      </p>
-                      <p style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,margin:"0 0 8px",lineHeight:1.5}}>
-                        '추가'를 누르면 그 학원의 오늘 미션에 바로 들어가요.
-                      </p>
-                      <div style={{display:"flex",flexDirection:"column",gap:6}}>
-                        {rows.map(r=>{
-                          const added=!!r.ac&&(getDailyEntry(childId,r.ac.id,date).homeworks||[]).some(x=>x.text===r.text);
-                          return (
-                            <div key={r.key} style={{display:"flex",gap:6,alignItems:"center"}}>
-                              <div style={{...inp,flex:3,width:"auto",fontSize:FS.cardTitle,padding:"9px 10px",minHeight:CTRL_H,boxSizing:"border-box",display:"flex",alignItems:"center",gap:7,minWidth:0,color:added?C.sub:C.text,background:added?`${C.green}08`:CT.faint,border:`1.5px solid ${added?C.green+"30":CT.faintB}`}}>
-                                {r.ac&&<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:4,fontSize:FS.tag,fontWeight:FW.bold,color:C.sub}}>
-                                  <span style={{width:7,height:7,borderRadius:"50%",background:r.ac.color}}/>{r.ac.name}</span>}
-                                {added&&<span style={{color:C.green,fontWeight:FW.bold,flexShrink:0}}>✓</span>}
-                                <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.text}</span>
-                              </div>
-                              <button onClick={()=>addRow(r)} disabled={added} style={{padding:"0 13px",minHeight:CTRL_H,boxSizing:"border-box",borderRadius:RAD.sm,border:"none",background:added?`${C.green}18`:(r.ac?.color||th.main),color:added?mixBlack(C.green,0.3):"#fff",fontWeight:FW.semi,fontSize:FS.body,cursor:added?"default":"pointer",flexShrink:0,whiteSpace:"nowrap",fontFamily:"inherit"}}>
-                                {added?"추가됨 ✓":"추가"}
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                }
-                /* (뺐음 2026-11-23 사용자 확정) 학원을 고른 뒤의 '숙제 즐겨찾기' — 학원 선택 전 화면에 이미 있다 */
-                return null;
-              })()}
+              {/* (뺐음 2026-11-30 사용자 확정) '숙제 즐겨찾기' 목록 — 숙제 즐겨찾기 개념을 앱에서 없앴다 */}
               {/* [사용자 확정 2026-08-11] '＋ 추가'와 '저장하기'가 둘 다 저장처럼 읽혀서
                   버튼 이름을 사실대로 '닫기'로 바꿨다. 그때 같이 붙였던
                   '넣거나 지우면 바로 저장돼요' 안내 줄은 사용자 요청으로 뺀다. */}

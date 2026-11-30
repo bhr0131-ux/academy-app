@@ -158,7 +158,8 @@ export default function ParentNav({ items = [], accent = "#F58BB0", dim = "#9AA0
                 gap: 2, fontFamily: F, color: it.active ? accent : dim,
                 transition: "color .15s" }}>
               {NAV_ICONS[it.icon] || NAV_ICONS.more}
-              <span style={{ fontSize: 10, fontWeight: it.active ? 900 : 700, letterSpacing: -0.2 }}>{it.label}</span>
+              {/* 5칸 — '학원 관리'처럼 긴 이름도 두 줄로 꺾이지 않게 (2026-11-30) */}
+              <span style={{ fontSize: 10, fontWeight: it.active ? 900 : 700, letterSpacing: -0.3, whiteSpace: "nowrap" }}>{it.label}</span>
             </button>
           ))}
         </div>

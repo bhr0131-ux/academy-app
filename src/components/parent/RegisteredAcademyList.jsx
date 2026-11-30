@@ -155,7 +155,6 @@ export default function RegisteredAcademyList({
       }).map((ac) => {
         const isOpen = !!open[ac.id];
         const supplies = ac.baseSupplies || [];
-        const homeworks = ac.baseHomeworks || [];
         const themeIcon = getAcademyTheme ? getAcademyTheme(ac.name, kidSkin, ac.kind).icon : "";
         /* 셔틀 — 요일마다 다른 학원은 요일별로 한 줄씩, 아니면 한 줄만 */
         /* [사용자 확정 2026-08-17] 셔틀도 시간표와 같은 규칙 —
@@ -183,9 +182,12 @@ export default function RegisteredAcademyList({
                   touchAction: "manipulation", userSelect: "none", WebkitUserSelect: "none" }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 7,
                   overflow: "hidden", whiteSpace: "nowrap" }}>
-                  <span style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, minWidth: 0,
+                  {/* [버그 수정 2026-11-30] '오늘' 표까지 붙으면 과목 이름이 'I' 한 글자로 눌렸다 —
+                      과목 이름은 줄이지 않고, 긴 요일·시간 쪽이 '…'로 줄어든다 */}
+                  <span style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, flexShrink: 0, maxWidth: "45%",
                     overflow: "hidden", textOverflow: "ellipsis" }}>{acKindLabel(ac)}</span>
-                  <span style={{ fontSize: FS.cardTitle, fontWeight: FW.normal, flexShrink: 0, color: SUBD }}>{whenLabel(ac)}</span>
+                  <span style={{ fontSize: FS.cardTitle, fontWeight: FW.normal, flexShrink: 1, minWidth: 0, color: SUBD,
+                    overflow: "hidden", textOverflow: "ellipsis" }}>{whenLabel(ac)}</span>
                   {/* [사용자 확정 2026-09-28] 지금 보고 있는 날짜에 가는 학원임을 여기서도
                       바로 알 수 있게 — '오늘 가는 학원' 쪽과 같은 짧은 날짜 표(todayTag)를 붙인다. */}
                   {todayAcIds?.has(String(ac.id)) && todayTag && (
@@ -248,11 +250,10 @@ export default function RegisteredAcademyList({
                     );
                   })}
 
-                  {/* ③ 준비물과 반복 숙제를 한 줄에 나란히 — '오늘의 학원'의 준비물/오늘 미션 자리 */}
+                  {/* ③ 준비물 — (뺐음 2026-11-30) 옆에 있던 '숙제 즐겨찾기' 줄은 개념을 앱에서 없앴다 */}
                   <div style={{ display: "flex", alignItems: "flex-start", flexWrap: "wrap",
                     gap: "10px 14px", marginBottom: 14 }}>
-                    {[{ k: "bag", label: "준비물", items: supplies },
-                      { k: "mission", label: "숙제 즐겨찾기", items: homeworks }].map((row) => (
+                    {[{ k: "bag", label: "준비물", items: supplies }].map((row) => (
                       <div key={row.k} style={{ flex: "1 1 auto", minWidth: "max-content", maxWidth: "100%",
                         display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, color: SUBD }}>
