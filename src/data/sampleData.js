@@ -11,19 +11,19 @@ export const buildSampleData = (seq=1, cid="child_1") => {
   const children = [{ id:cid, name:"아이1(예시)", gender:"boy" }];
   const PRESETS = [
     { name:"피아노 학원 (예시)", color:"#00B8A9", time:"16:00", teacher:"김선생님", fee:150000,
-      baseSupplies:["악보"], baseHomeworks:["하농 1번 연습"],
+      baseSupplies:["악보"], baseHomeworks:[],
       shuttleInfo:"16:00 아파트 정문", memo:"매주 토요일 연주회 준비",
       homeworks:["바이엘 20번 5회 연습"], todos:["메트로놈 60에 맞춰 치기"], supplies:["연습장"] },
     { name:"수학 학원 (예시)", color:"#FF6B6B", time:"17:00", teacher:"이선생님", fee:200000,
-      baseSupplies:["교재"], baseHomeworks:["연산 문제 2장 풀기"],
+      baseSupplies:["교재"], baseHomeworks:[],
       shuttleInfo:"", memo:"매월 모의고사 응시",
       homeworks:["단원평가 1회분 풀기"], todos:["구구단 외우기"], supplies:["계산기"] },
     { name:"영어 학원 (예시)", color:"#34C759", time:"18:00", teacher:"박선생님", fee:180000,
-      baseSupplies:["단어장"], baseHomeworks:["단어 20개 암기"],
+      baseSupplies:["단어장"], baseHomeworks:[],
       shuttleInfo:"18:00 아파트 후문", memo:"매주 금요일 단어 시험",
       homeworks:["단어 시험 대비 복습"], todos:["영어 일기 3줄 쓰기"], supplies:["이어폰"] },
     { name:"태권도 (예시)", color:"#FF9500", time:"15:00", teacher:"최사범님", fee:120000,
-      baseSupplies:["도복"], baseHomeworks:["품새 1회 연습"],
+      baseSupplies:["도복"], baseHomeworks:[],
       shuttleInfo:"15:00 아파트 정문", memo:"다음 달 승급 심사",
       homeworks:["발차기 50회"], todos:["오늘 배운 동작 복습"], supplies:["물통"] },
   ];

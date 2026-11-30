@@ -11,24 +11,20 @@
    저장은 App이 한다. 여기는 입력만 받아 onAdd/onEdit/onRemove 로 넘긴다.
    규칙(빈 글자·중복·최대 개수·점수 다듬기)은 data/repeatMissions.js 가 갖는다.
 
-   [사용자 확정 2026-09-28] 학원에 등록해 둔 '반복 숙제'(baseHomeworks)도 이 목록에
-   함께 보여, 어디서 만든 숙제든 여기 한 곳에서 알아볼 수 있게 한다. 숙제(kind:"hw")를
-   고르면 학원 선택 콤보가 열리고, 고른 학원의 과목 이름(ac.kindLabel — 학원 이름은
+   [2026-11-30] 학원의 '숙제 즐겨찾기'(baseHomeworks)를 이 목록에 섞던 것은 뺐다(개념 삭제).
+   숙제(kind:"hw")를 고르면 학원 선택 콤보가 열리고, 고른 학원의 과목 이름(ac.kindLabel — 학원 이름은
    길 수 있어 짧은 과목 쪽을 쓴다)이 "숙제" 자리를 대신한다 — "(영어) 문제집 2장 풀기"처럼.
 
-   [사용자 확정 2026-09-28] 학원 숙제도 여기서 바로 고치고 지울 수 있다(onEditBase·
-   onRemoveBase — 실제로는 그 학원의 baseHomeworks를 고친다). 목록 각 줄에는 '추가'
-   버튼을 둬서, 시트를 닫지 않고도 오늘 미션에 바로 넣을 수 있게 한다(onQuickAdd) —
+   목록 각 줄에는 '추가' 버튼을 둬서, 시트를 닫지 않고도 오늘 미션에 바로 넣을 수 있게 한다(onQuickAdd) —
    숙제이면서 학원이 있으면 그 학원 칸에, 그 외는 일반 미션 칸에 들어간다.
 
    props
      open      : boolean
      list      : [{id,text,point,kind,academyId}]
-     academies : [{id,name,color,baseHomeworks}]   숙제 학원 선택 콤보 + 학원 반복 숙제 병합용
+     academies : [{id,name,color,kindLabel}]   숙제 학원 선택 콤보
      canScore  : boolean   엄마 권한(PIN)이 열렸나 — 점수 칸을 열지 말지
      defaultPoint : number
      onAdd({text,point,kind,academyId}) · onEdit(id,{text,point,kind}) · onRemove(id)
-     onEditBase(academyId,baseIndex,text) · onRemoveBase(academyId,baseIndex)
      onQuickAdd(item)   오늘 미션에 바로 추가
      onClose   : ()=>void
      tone      : {text,sub,border,faint,main,grad,red}
@@ -44,7 +40,7 @@ const KINDS = [{ k: "todo", l: "할 일" }, { k: "hw", l: "숙제" }];
 
 export default function RepeatMissionSheet({
   open, list = [], academies = [], canScore = false, defaultPoint = 10,
-  onAdd, onEdit, onRemove, onEditBase, onRemoveBase, onQuickAdd, onClose, tone, parentRole = "엄마",
+  onAdd, onEdit, onRemove, onQuickAdd, onClose, tone, parentRole = "엄마",
 }) {
   const [text, setText] = useState("");
   const [point, setPoint] = useState(String(defaultPoint));
@@ -67,30 +63,17 @@ export default function RepeatMissionSheet({
     onAdd && onAdd({ text: v, point: canScore ? point : defaultPoint, kind, academyId: kind === "hw" ? academyId : "" });
     setText(""); setPoint(String(defaultPoint)); setAcademyId("");
   };
-  /* [사용자 확정 2026-09-28] 학원의 반복 숙제(baseItems)도 이 화면에서 고치고 지울 수 있어야
-     한다 — v6_repeat_missions가 아니라 학원 기록(baseHomeworks) 쪽이라 onEdit/onRemove 대신
-     onEditBase/onRemoveBase로 보낸다. 어느 쪽인지는 fromAcademy로 가른다. */
+  /* (뺐음 2026-11-30 사용자 확정) 학원의 '숙제 즐겨찾기'(baseHomeworks)를 이 목록에 섞어 고치고 지우던 기능 —
+     숙제 즐겨찾기 개념을 앱에서 없앴다. 이제 이 목록은 반복 미션(v6_repeat_missions)만 다룬다. */
   const saveEdit = () => {
     const v = editText.trim(); if (!v) { setEditId(null); return; }
-    const target = displayList.find(x => x.id === editId);
-    if (target?.fromAcademy) onEditBase && onEditBase(target.academyId, target.baseIndex, v);
-    else onEdit && onEdit(editId, { text: v, ...(canScore ? { point: editPoint } : null) });
+    onEdit && onEdit(editId, { text: v, ...(canScore ? { point: editPoint } : null) });
     setEditId(null);
   };
-  const doRemove = (id) => {
-    const target = displayList.find(x => x.id === id);
-    if (target?.fromAcademy) onRemoveBase && onRemoveBase(target.academyId, target.baseIndex);
-    else onRemove && onRemove(id);
-  };
+  const doRemove = (id) => { onRemove && onRemove(id); };
 
-  /* 학원에 등록해 둔 '반복 숙제'도 여기서 함께 고치고 지울 수 있다. id가 없어 새로 만들어 준다
-     (학원 안에서 baseIndex 순서만 있으면 되므로 인덱스로 충분). */
   const acById = new Map(academies.map(ac => [String(ac.id), ac]));
-  const baseItems = academies.flatMap(ac => (ac.baseHomeworks || []).map((t, i) => ({
-    id: `bh:${ac.id}:${i}`, text: t, point: defaultPoint, kind: "hw", academyId: String(ac.id),
-    baseIndex: i, fromAcademy: true,
-  })));
-  const displayList = [...list, ...baseItems];
+  const displayList = list;
   /* [사용자 확정 2026-09-28] 학원 이름(길 수 있음) 대신 과목 이름(짧다, ac.kindLabel)을
      태그로 쓴다 — "수학 학원 (예시)"가 아니라 "수학"처럼. */
   const tagLabel = (it) => {
@@ -189,9 +172,7 @@ export default function RepeatMissionSheet({
                     <input value={editText} onChange={e => setEditText(e.target.value.slice(0, REPEAT_TEXT_MAX))}
                       onKeyDown={e => e.key === "Enter" && saveEdit()} autoFocus aria-label="반복 미션 고치기"
                       style={{ ...inp, flex: 1, minWidth: 0, padding: "8px 10px", fontSize: 14 }} />
-                    {/* 학원 반복 숙제(baseHomeworks)는 점수 칸이 따로 없어 늘 기본 점수를 쓴다 —
-                        고칠 수 있는 척하지 않게 점수 입력칸 자체를 안 보여 준다. */}
-                    {canScore && !it.fromAcademy && (
+                    {canScore && (
                       <input type="number" min="1" value={editPoint} onChange={e => setEditPoint(e.target.value)}
                         aria-label="보상 점수"
                         style={{ ...inp, width: 50, flex: "0 0 auto", textAlign: "center", padding: "8px 4px", fontSize: 13 }} />
@@ -223,8 +204,6 @@ export default function RepeatMissionSheet({
                       style={{ flexShrink: 0, border: "none", borderRadius: 8, padding: "4px 9px",
                         background: `${tone.main}15`, color: tone.main, fontWeight: 900, fontSize: 11.5,
                         cursor: "pointer", fontFamily: F, whiteSpace: "nowrap" }}>+ 추가</button>
-                    {/* [사용자 확정 2026-09-28] 학원에 등록한 반복 숙제도 여기서 바로 고치고
-                        지울 수 있게 — 실제로는 그 학원 기록(baseHomeworks)을 고친다. */}
                     {/* [사용자 확정 2026-09-28] 고치기를 누르면 그 안에 삭제 버튼이 있으니
                         여기 따로 ✕를 둘 필요가 없다 — 자리만 차지해서 뺀다. */}
                     <button onClick={() => { setEditId(it.id); setEditText(it.text); setEditPoint(String(it.point)); }}
@@ -252,9 +231,7 @@ export default function RepeatMissionSheet({
                   「{target?.text}」를 지울까요?
                 </p>
                 <p style={{ margin: "0 0 14px", fontSize: 12, fontWeight: 600, color: tone.sub, lineHeight: 1.5 }}>
-                  {target?.fromAcademy
-                    ? "학원에 넣어 둔 숙제 즐겨찾기에서 지워져요."
-                    : "이미 오늘 미션에 넣어 둔 건 그대로 남아요."}
+                  이미 오늘 미션에 넣어 둔 건 그대로 남아요.
                 </p>
                 <div style={{ display: "flex", gap: 8 }}>
                   <button onClick={() => setAskRemove(null)} className="jelly-tap"

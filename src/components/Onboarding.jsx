@@ -157,7 +157,6 @@ export function OnboardingFlow({ onFinish }){
   const acDuration=toMin(acEnd)-toMin(acTime);
   const acTimeOk=acDuration>0;
   const [supply,setSupply]=useState("");          // 항상 챙길 준비물 (선택)
-  const [baseHw,setBaseHw]=useState("");          // 반복 숙제 (선택)
   const [mission,setMission]=useState("");        // 오늘 미션 하나 (선택)
   const [missionKind,setMissionKind]=useState("hw");   // hw | todo
 
@@ -215,7 +214,7 @@ export function OnboardingFlow({ onFinish }){
   };
   const prev=()=>setStep(s=>Math.max(0,s-1));
   const finish=()=>onFinish({ childName, gender, parentGender, age, acKind, acKindLabel, acName, acDays, acTime,
-    acDuration:acTimeOk?acDuration:40, supply, baseHw, mission, missionKind });
+    acDuration:acTimeOk?acDuration:40, supply, mission, missionKind });
 
   if(celebrating) return (
     <div style={{position:"fixed",inset:0,zIndex:9999,background:"#fff",display:"flex",flexDirection:"column",
@@ -398,12 +397,7 @@ export function OnboardingFlow({ onFinish }){
             <input autoFocus value={mission} onChange={e=>setMission(e.target.value)}
               placeholder={missionKind==="hw"?"예: 문제집 5쪽":"예: 책가방 스스로 챙기기"} style={inp}
               onKeyDown={e=>e.key==="Enter"&&cur.canNext()&&next()}/>
-
-            <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:`${MISSION_GAP}px 0 4px`}}>
-              숙제 즐겨찾기 <span style={tagOpt}>선택</span>
-            </p>
-            <p style={{fontSize:12.5,fontWeight:600,color:"#8890B0",margin:"0 0 8px"}}>반복되는 숙제를 등록해두면 미션 추가할 때 편해요.</p>
-            <input value={baseHw} onChange={e=>setBaseHw(e.target.value)} placeholder="예: 단어 5개 암기" style={inp}/>
+            {/* (뺐음 2026-11-30 사용자 확정) '숙제 즐겨찾기' 입력 — 개념을 앱에서 없앴다 */}
           </div>
         )}
       </div>

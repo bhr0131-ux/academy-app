@@ -56,7 +56,7 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
       days: daysB, time: "17:00", duration: 60, color: "#4E7BFF",
       teacher: "박선생님", phone: "010-2345-6789", address: "중앙로 12 2층",
       fee: 180000, payDay: 25,
-      baseSupplies: ["단어장"], baseHomeworks: ["단어 10개 외우기"],
+      baseSupplies: ["단어장"], baseHomeworks: [],
       shuttleInfo: "", memo: "금요일마다 단어 시험" },
   ];
 

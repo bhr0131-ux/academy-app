@@ -184,7 +184,6 @@ export default function AcademyTab({
         {curAc.map(ac=>{
           const isOpen=!!open[ac.id];
           const supplies=(ac.baseSupplies||[]);
-          const homeworks=(ac.baseHomeworks||[]);
           const timeLine=scheduleLabel(ac);
           return (
             /* [사용자 확정 2026-08-11] 왼쪽 굵은 색 선 + 연한 색 머리 배경 + 색 테두리까지
@@ -220,8 +219,8 @@ export default function AcademyTab({
                   {/* [사용자 확정 2026-08-11] 준비물이 넷·다섯이면 태그가 두 줄로 접혀
                       카드가 다시 길어졌다 → 접힌 카드에서는 셋까지만 보이고 나머지는
                       '외 N개'. 펼치면 전부 나온다 (따로 상세 표에 옮기지 않는다). */}
-                  {[{k:"bag",   label:"준비물",   items:supplies},
-                    {k:"mission",label:"숙제 즐겨찾기",items:homeworks}].map((row,ri)=>{
+                  {/* (뺐음 2026-11-30) '숙제 즐겨찾기' 줄 — 개념을 앱에서 없앴다 */}
+                  {[{k:"bag",   label:"준비물",   items:supplies}].map((row,ri)=>{
                     const shown=isOpen?row.items:row.items.slice(0,3);
                     const rest=row.items.length-shown.length;
                     return (
