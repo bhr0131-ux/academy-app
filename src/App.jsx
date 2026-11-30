@@ -1,4 +1,4 @@
-import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT } from "./data/tokens.js";
+import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
@@ -52,7 +52,8 @@ import { isNativeApp, shareBackupFile, saveBackupToDevice, installBackButton } f
 import { playSfx, setSfxEnabled } from "./utils/sfx.js";
 import CharacterGrid from "./components/camp/CharacterGrid.jsx";
 import LevelSheet from "./components/camp/LevelSheet.jsx";
-import DecorShopSheet from "./components/camp/DecorShopSheet.jsx";
+import DecorShopSheet, { DecorGroup } from "./components/camp/DecorShopSheet.jsx";
+import StreakShieldCard from "./components/camp/StreakShieldCard.jsx";
 import StreakSheet from "./components/camp/StreakSheet.jsx";
 import TitleSheet from "./components/camp/TitleSheet.jsx";
 import HistorySheet from "./components/camp/HistorySheet.jsx";
@@ -5346,7 +5347,6 @@ export default function App() {
           onBuy={buyDecor}
           onEquip={toggleEquipDecor}
           onOpenAvatarShop={()=>{ setShowDecorShop(false); setShowEquipShop(true); }}
-          shield={{count:getShield(childId).count,price:STREAK_SHIELD_PRICE,rescue:showDecorShop?getShieldRescue(childId):null,onBuy:buyStreakShield}}
         />
 
         {/* 연속 달성 시트 — 캐릭터 탭 '연속 달성' 카드에서 연다.
@@ -5355,7 +5355,14 @@ export default function App() {
              넣으면 아이 모드에서는 아예 렌더되지 않는다 (처음에 그 실수를 했다). */}
         <StreakSheet open={openStreak} onClose={()=>setOpenStreak(false)}
           dark={kidSkin!=="cute"} streak={getQuestStreak(childId)} best={getBestStreak(childId)}
-          faint={CT.faint} gold={GP.gold} />
+          faint={CT.faint} gold={GP.gold}>
+          {/* [사용자 확정 2026-11-30] 도우미(연속 보호권) — 꾸미기 상점 '배경 · 도우미 · 펫'에서 옮겨 왔다. 구매·복구 로직은 그대로 */}
+          <div style={{marginTop:20}}>
+            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🧭 도우미</p>
+            <StreakShieldCard count={getShield(childId).count} price={STREAK_SHIELD_PRICE} coin={getChildCoin(childId)}
+              rescue={openStreak?getShieldRescue(childId):null} onBuy={buyStreakShield} cute={kidSkin==="cute"} th={th} TM={TM}/>
+          </div>
+        </StreakSheet>
         {/* 상장 시트 — 캐릭터 탭 '상장' 카드에서 연다 */}
         <TitleSheet open={openTitle} onClose={()=>setOpenTitle(false)}
           dark={kidSkin!=="cute"} titles={getAllTitles(childId)}
@@ -5394,7 +5401,16 @@ export default function App() {
           dark={kidSkin!=="cute"} stage={getPetStage(childId)} skin={kidSkin}
           pet={getPet(childId)}
           themeMain={th.main} boxName={TM.box} boxEmoji={TM.boxEmoji}
-          streak={getQuestStreak(childId)} best={getBestStreak(childId)} />
+          streak={getQuestStreak(childId)} best={getBestStreak(childId)}>
+          {/* [사용자 확정 2026-11-30] 펫(최종 진화 시 해제) — 꾸미기 상점에서 옮겨 왔다. 잠금·구매·착용은 그대로 */}
+          {DECOR_GROUPS.filter(g=>g.key==="petskin").map(g=>(
+            <DecorGroup key={g.key} grp={g} kidSkin={kidSkin} th={th} TM={TM} marginTop={20}
+              coin={getChildCoin(childId)} equipped={equippedDecor[childId]||{}}
+              isOwned={(id)=>isDecorOwned(childId,id)} priceOf={getDecorPrice}
+              maxPet={isMaxPet(childId)} onBuy={buyDecor} onEquip={toggleEquipDecor}/>
+          ))}
+          <p style={{fontSize:11.5,color:kidSkin!=="cute"?CAMP_SHEET.textSub:C.sub,textAlign:"center",margin:"16px 0 0",lineHeight:1.5}}>꾸민 모습은 '내 캐릭터' 카드에 바로 나타나요 ✨</p>
+        </PetSheet>
         {/* 보물창고 시트 — 캐릭터 탭 '보물창고' 카드에서 연다 */}
         <TreasureSheet open={openTreasure} onClose={()=>setOpenTreasure(false)}
           dark={kidSkin!=="cute"} skin={kidSkin} treasure={getChildTreasure(childId)}

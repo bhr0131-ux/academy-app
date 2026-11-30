@@ -27,7 +27,7 @@ import { PET_STAGES, petView, PET_STAGE_IMG, PET_STREAK_STAGES, nextPetStreakGoa
      streak, best : 지금 연속 일수 / 최고 연속 일수 — [사용자 확정 2026-11-27] 펫은 연속 달성으로 진화
    ════════════════════════════════════════════════════════════════════════ */
 export default function PetSheet({ open, onClose, dark, stage = 0, skin = "dungeon", pet: petProp,
-  themeMain = "#60A8FF", boxName = "보물상자", boxEmoji = "🎁", streak = 0, best = 0 }) {
+  themeMain = "#60A8FF", boxName = "보물상자", boxEmoji = "🎁", streak = 0, best = 0, children }) {
   if (!open) return null;
 
   const pet = petProp || petView(PET_STAGES[stage], stage, skin);
@@ -112,6 +112,8 @@ export default function PetSheet({ open, onClose, dark, stage = 0, skin = "dunge
               </div>
             </div>
           </div>
+          {/* [사용자 확정 2026-11-30] 펫(최종 진화 시 해제) — 꾸미기 상점에서 옮겨 왔다 (App 이 그려 넘긴다) */}
+          {children}
         </div>
       </div>
     </div>
