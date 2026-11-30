@@ -42,7 +42,7 @@ export default function EtcTab({ D }) {
     th, CT, TM, childId, children = [], kidSkin, getSkin, bakeryEnabled, skinChosen,
     onOpenGuide, onOpenModeSelect, xp,
     smsOpen, setSmsOpen, templates = [], onNewTmpl, onEditTmpl, onDeleteTmpl,
-    onPinChange, onOpenExternal, onRecoverySetup, recoveryQuestion, sfx,
+    onPinChange, onOpenNavOrder, navOrderCustom = false, onOpenExternal, onRecoverySetup, recoveryQuestion, sfx,
     backup = {}, onResetChild, onResetAll,
   } = D;
   /* [2026-10-30] 개인정보처리방침 — 플레이스토어 정책상 앱 안에서도 볼 수 있어야 한다.
@@ -84,6 +84,18 @@ export default function EtcTab({ D }) {
           <span style={pill}>보기</span>
         </button>
       </div>
+
+      {/* [사용자 확정 2026-11-30] 하단 탭 순서 변경 — 홈·기타는 고정, 가운데 셋만 */}
+      {onOpenNavOrder && (
+        <div style={card}>
+          <button onClick={onOpenNavOrder} style={rowBtn}>
+            <div>
+              <p style={title}>{ico("repeat")}하단 탭 순서 변경</p>
+            </div>
+            <span style={pill}>{navOrderCustom ? "바꿈" : "변경"}</span>
+          </button>
+        </div>
+      )}
 
       {/* [사용자 확정 2026-08-17] '보상 연령대' 카드를 뺐다 — 아이 추가·수정 화면에서
           같은 일을 하게 되어 두 군데가 됐다. 고르는 자리는 하나여야 한다. */}

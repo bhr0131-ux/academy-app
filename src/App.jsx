@@ -12,6 +12,8 @@ import EquipmentShop from "./components/EquipmentShop.jsx";
 import AvatarResetModal from "./components/AvatarResetModal.jsx";
 import RewardTab from "./components/parent/RewardTab.jsx";
 import EtcTab from "./components/parent/EtcTab.jsx";
+import NavOrderSheet, { NavOrderHint } from "./components/parent/NavOrderSheet.jsx";
+import { NAV_ORDER_KEY, NAV_HINT_KEY, NAV_MID_DEFAULT, NAV_HINT_MIN_VISITS, normalizeNavOrder, isDefaultNavOrder, fullNavOrder } from "./data/navOrder.js";
 import TimeField from "./components/parent/TimeField.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
@@ -578,6 +580,10 @@ export default function App() {
   const [treasureModal,          setTreasureModal]          = useState(initUi.treasureModal);
   const [openingTreasure,        setOpeningTreasure]        = useState(initUi.openingTreasure);
   const [showSettingsModal,      setShowSettingsModal]      = useState(initUi.showSettingsModal);
+  /* [사용자 확정 2026-11-30] 하단 탭 순서 — 가운데 셋(v6_nav_order) · 1회 안내(v6_nav_hint {visits,done}) */
+  const [navOrder,      setNavOrder]      = useState(NAV_MID_DEFAULT);
+  const [navHint,       setNavHint]       = useState(null);   // 불러오기 전엔 null — 안내를 띄우지 않는다
+  const [showNavOrder,  setShowNavOrder]  = useState(false);
   const [showDevTools,           setShowDevTools]           = useState(initUi.showDevTools);
   /* 미션 배경 점검 미리보기 (개발자 도구 전용) — 저장 안 함, 열릴 때마다 새로 */
   const [showExpPreview,         setShowExpPreview]         = useState(false);
@@ -845,6 +851,13 @@ export default function App() {
         save("v6_install_info",inst); // 한 번 심으면 갱신·삭제 안 함
       }
       setInstallInfo(inst);
+      /* 하단 탭 순서 + 앱 실행 횟수(1회 안내 조건) — 첫 실행의 이른 return 보다 앞에서 읽는다 */
+      setNavOrder(normalizeNavOrder(await load(NAV_ORDER_KEY)));
+      {
+        const h=await load(NAV_HINT_KEY);
+        const nh={ visits:((h&&h.visits)||0)+1, done:!!(h&&h.done) };
+        save(NAV_HINT_KEY,nh); setNavHint(nh);
+      }
       // (등록 학원 목록을 신규 사용자에게 펼쳐 주던 코드는 삭제 —
       //  2026-08-09 개편으로 '학원'이 하단 메뉴의 독립 칸이 되어 접히지 않는다.)
       // 결제(프리미엄) 상태 복원: 인앱결제 성공 시 저장된 값을 읽어온다.
@@ -2234,6 +2247,7 @@ export default function App() {
       bankData,
       missionRules,  // 미션 반복 설정 (2026-11-22)
       supplyRules,   // 요일 반복 준비물 (2026-11-30)
+      navOrder,      // 하단 탭 순서 (2026-11-30)
       memoList       // 날짜 메모 여러 개·반복 (2026-11-27)
     };
 
@@ -2336,6 +2350,7 @@ export default function App() {
         setSkinByChild(data.skinByChild||{});
         setSpecialTitles(data.specialTitles||{});
         setBestStreakData(data.bestStreakData||{});
+        if(data.navOrder!==undefined){ const o=normalizeNavOrder(data.navOrder); setNavOrder(o); save(NAV_ORDER_KEY,o); }   // 옛 백업이면 지금 순서 유지
         if(data.streakShield!==undefined) setShieldData(data.streakShield||{});   // 보호권이 없던 옛 백업이면 지금 값 유지
         setVacations(data.vacations||{});
         setTemplates(data.templates||SAMPLE_TMPL);
@@ -2406,7 +2421,7 @@ export default function App() {
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
-    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager
+    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder
   );
   // 특정 프리미엄 기능을 막아야 하는지 여부 (true 면 잠금 표시)
   const isLocked = () => !isPremiumUser;
@@ -6997,6 +7012,7 @@ export default function App() {
             onEditTmpl:(t)=>{ setShowTmplEdit(t.id); setEditTmpl({title:t.title,body:t.body}); },
             onDeleteTmpl:(id)=>{ setTemplates(p=>p.filter(t=>t.id!==id)); showToast("삭제됨"); },
             onPinChange:()=>setShowPinChangeModal(true),
+            onOpenNavOrder:()=>setShowNavOrder(true), navOrderCustom:!isDefaultNavOrder(navOrder),
             sfx:{ on:sfxOn, toggle:()=>{ const v=!sfxOn; setSfxOn(v); setSfxEnabled(v); save("v6_sfx_on",v); if(v) playSfx("discovery"); } },
             onOpenExternal:openExternal,
             onRecoverySetup:()=>{ setSetupRecoveryQ(recoveryQuestion||""); setSetupRecoveryA(""); setSetupVerifyInput(""); setSetupVerifyBy("answer"); setShowRecoverySetupModal(true); },
@@ -7023,16 +7039,8 @@ export default function App() {
         // 다른 칸으로 갈 땐 열려 있던 '더보기' 메뉴를 먼저 닫는다
         const go=(k)=>()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setTab(k); };   // 미션·보상 밖으로 나가면 잠금이 다시 걸린다
         const MORE_ICON={calendar:"calendar",fee:"fee",absence:"absence"};
-        // 비활성 색은 따뜻한 갈회색 대신 중성 회청색 — 화면의 파랑 계열과 겉돌지 않게 (사용자 확정 2026-08-10)
-        return (
-          <ParentNav accent={th.main} dim="#8A93A0" maxWidth={430} parentRole={PT.role}
-            menu={{
-              open:moreMenuOpen,
-              onClose:()=>setMoreMenuOpen(false),
-              items:MORE_TABS.map(m=>({ key:m.k, label:m.l, icon:MORE_ICON[m.k], active:tab===m.k,
-                onPress:()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab(m.k); setTab(m.k); } })),
-            }}
-            items={[
+        /* [사용자 확정 2026-11-30] 기본 [홈][학원 관리][미션][캘린더][기타] — 가운데 셋은 기타 > '하단 탭 순서 변경'으로 바꾼다 */
+        const NAV_ITEM=Object.fromEntries([
               { key:"home",     label:"홈",     icon:"home",     active:tab==="home",     onPress:go("home") },
               /* [사용자 확정 2026-08-16] '학원' 칸을 뺐다 — 홈의 '오늘의 학원 / 등록 학원'
                  토글에서 같은 일을 다 할 수 있다(학원 탭이 쓰던 값·동작을 전부 옮겼음을
@@ -7048,11 +7056,38 @@ export default function App() {
               { key:"calendar", label:"캘린더", icon:"calendar", active:tab==="calendar"||tab==="absence",
                 onPress:()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setTab("calendar"); window.scrollTo(0,0); } },
               { key:"etc",      label:"기타",   icon:"settings", active:tab==="etc",      onPress:go("etc") },
-            ]}/>
-        );
+        ].map(it=>[it.key,it]));
+
+        // 비활성 색은 따뜻한 갈회색 대신 중성 회청색 — 화면의 파랑 계열과 겉돌지 않게 (사용자 확정 2026-08-10)
+        /* 1회 안내 — 학원 1곳 + 미션 1개 이상(샘플 아이 제외), 앱 3번째 실행부터, 순서를 바꾼 적·닫은 적 없을 때 */
+        const real=(k)=>!String(k).startsWith(SAMPLE_CHILD_ID);
+        const hasAc=Object.entries(academies||{}).some(([k,v])=>real(k)&&Array.isArray(v)&&v.length>0);
+        const hasMission=Object.entries(dailyData||{}).some(([k,d])=>real(k)&&d&&(((d.homeworks||[]).length)||((d.todos||[]).length)))
+          ||Object.entries(missionRules||{}).some(([k,v])=>real(k)&&Array.isArray(v)&&v.length>0);
+        const showHint=!!navHint&&!navHint.done&&navHint.visits>=NAV_HINT_MIN_VISITS&&hasAc&&hasMission&&!moreMenuOpen;
+        const hintDone=()=>{ const nh={...(navHint||{visits:0}),done:true}; setNavHint(nh); save(NAV_HINT_KEY,nh); };
+        return (<>
+          {showHint&&<NavOrderHint th={th} bottom={`calc(${PARENT_NAV_H}px + env(safe-area-inset-bottom))`}
+            onClose={hintDone}
+            onGo={()=>{ hintDone(); if(rewardUnlocked) setRewardUnlocked(false); setTab("etc"); window.scrollTo(0,0); setShowNavOrder(true); }}/>}
+          <ParentNav accent={th.main} dim="#8A93A0" maxWidth={430} parentRole={PT.role}
+            menu={{
+              open:moreMenuOpen,
+              onClose:()=>setMoreMenuOpen(false),
+              items:MORE_TABS.map(m=>({ key:m.k, label:m.l, icon:MORE_ICON[m.k], active:tab===m.k,
+                onPress:()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab(m.k); setTab(m.k); } })),
+            }}
+            items={fullNavOrder(navOrder).map(k=>NAV_ITEM[k])}/>
+        </>);
       })()}
 
       {/* ════════ 모달들 ════════ */}
+
+      {/* [사용자 확정 2026-11-30] 기타 > 하단 탭 순서 변경 */}
+      <NavOrderSheet open={showNavOrder} order={navOrder} th={th} onClose={()=>setShowNavOrder(false)}
+        onSave={(o)=>{ const n=normalizeNavOrder(o); setNavOrder(n); save(NAV_ORDER_KEY,n);
+          if(!isDefaultNavOrder(n)){ const nh={...(navHint||{visits:0}),done:true}; setNavHint(nh); save(NAV_HINT_KEY,nh); }
+          setShowNavOrder(false); showToast("하단 탭 순서를 저장했어요"); }}/>
 
       {/* ── 공휴일 '쉬는 학원 고르기' 시트 (사용자 확정 2026-08-10) ──
              빨간날에 앱이 학원을 알아서 다 빼면, 그날 여는 학원이 있을 때
