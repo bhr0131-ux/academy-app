@@ -36,7 +36,6 @@ import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import ShareTodaySheet from "./ShareTodaySheet.jsx";
 import SectionHead from "./SectionHead.jsx";
-import { RowAct } from "./AcademyTab.jsx";
 
 /* [사용자 확정 2026-08-10] 카드 안 보조 글자가 너무 연해 잘 안 읽혔다 →
    C.sub(#8890B0)보다 한 단계 진한 청회색. 칩은 펼친 카드에서 한 모양으로 쓴다. */
@@ -44,9 +43,10 @@ const SUBD="#5F678C";
 const chip={fontSize:FS.sub,fontWeight:FW.normal,padding:"3px 9px",borderRadius:RAD.lg,lineHeight:1.5};
 /* 학원 카드 '준비물'·'오늘 미션' 줄 — 라벨 고정폭(두 줄 칩 시작선 맞춤) + 칩 묶음 (2026-11-27) */
 const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,color:SUBD,minWidth:72,minHeight:30};
-/* [사용자 확정 2026-12-02] 카드 아래 '미션 수정 · 준비물 수정 · ＋ 미션 추가' — 연한 회색 칩 버튼 한 벌 */
-const editChip={background:"#F8FAFC",border:"1px solid #E2E8F0",borderRadius:RAD.sm,color:"#475569",fontSize:FS.sub,fontWeight:FW.semi,
-  padding:"6px 7px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"};
+/* [사용자 확정 2026-12-02] 카드 아래 '미션 수정 · 준비물 수정 · ＋ 미션 추가' — 칩 버튼 한 벌.
+   색은 예전 전화·문자 버튼(RowAct)과 같다: 흰 바탕 + 카드 색 글자 + 옅은 카드 색 테두리 */
+const editChip=(color)=>({background:"#fff",border:`1px solid ${color}33`,borderRadius:9,color,fontSize:FS.sub,fontWeight:FW.semi,
+  padding:"6px 10px",display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
@@ -525,26 +525,18 @@ export default function ParentHomeTab({
                   </div>
                 </div>
               </div>
-              {/* 맨 아랫줄 — 왼쪽 끝에 전화·문자, 오른쪽 끝에 '준비물 수정' (2026-11-22).
-                  수정은 보조 기능이라 오른쪽 아래에 작게 두던 것 그대로다. */}
-              {/* [2026-12-02] 수정 버튼이 칩이 되며 넓어져 360px 폰에서 오른쪽으로 넘쳤다 → 줄이 모자라면 수정 칩만 아랫줄 오른쪽으로 */}
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",columnGap:6,rowGap:8}}>
-                {/* 전화·문자 — 등록 학원의 계좌 '복사' · 주소 '지도' 와 같은 생김새(RowAct)로
-                    통일한다 (사용자 확정 2026-08-16). */}
-                <div style={{display:"flex",gap:6,flexShrink:0}}>
-                  {ac.phone&&<RowAct label="전화" color={ac.color} big icon={<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
-                    href={`tel:${ac.phone}`} title={`${ac.name} 전화`}/>}
-                  {ac.phone&&<RowAct label="문자" color={ac.color} big icon={<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H9.5L5.5 19v-3H4Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
-                    onPress={()=>onSms(ac)} title={`${ac.name} 문자`}/>}
-                </div>
+              {/* 맨 아랫줄 — 오른쪽 끝에 '미션 수정 · 준비물 수정'.
+                  [사용자 확정 2026-12-02] 홈 학원 카드에서는 전화·문자 버튼을 뺐다(학원 관리 탭에 그대로 있다).
+                  수정 버튼은 예전 전화·문자 버튼 색 — 흰 바탕 + 학원색 글자·옅은 학원색 테두리 */}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end"}}>
                 {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
-                <div style={{display:"flex",alignItems:"center",gap:5,flexShrink:0,marginLeft:"auto"}}>
+                <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
                   {onEditMission&&(
-                    <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip}>
+                    <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip(ac.color)}>
                       <CareIcon name="mission" size={13}/>미션 수정
                     </button>
                   )}
-                  <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip}>
+                  <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip(ac.color)}>
                     <CareIcon name="pencil" size={13}/>준비물 수정
                   </button>
                 </div>
@@ -567,7 +559,7 @@ export default function ParentHomeTab({
         const done=life.filter(it=>it.done).length;
         const empty=life.length===0;
         const editBtn=(label,icon)=>onEditMission&&(
-          <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip}>
+          <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip(SUBD)}>
             <CareIcon name={icon} size={13}/>{label}
           </button>
         );
