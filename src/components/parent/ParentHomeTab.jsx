@@ -358,10 +358,11 @@ export default function ParentHomeTab({
              예전 '오늘 가는 학원 / 전체 학원' 토글에서 '전체 학원'은 하단 [학원 관리] 탭으로 옮겼다.
              모양은 그때 고른 쪽 알약 그대로(연한 그라데이션 + 흰 글자). 학원이 없는 날에도 머리는 늘 나온다. */}
       <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:4,margin:"0 0 20px",padding:"9px 10px",borderRadius:RAD.md+2,
-        background:`linear-gradient(135deg, ${mixWhite(th.main,0.10)}, ${mixWhite(th.main,0.30)})`,color:"#fff",boxShadow:`0 3px 10px ${th.main}3A`,
+        /* [사용자 확정 2026-12-02] 진한 그라데이션이 버튼처럼 보였다 → 연한 테마 틴트 + 진한 글자, 그림자 없이 (섹션 머리 느낌) */
+        background:mixWhite(th.main,0.88),color:mixBlack(th.main,0.15),border:`1px solid ${th.main}22`,boxShadow:"none",
         fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
         {shortDayLabel} 가는 학원
-        <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:"#ffffffcc"}}>{homeAc.length}곳</span>
+        <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{homeAc.length}곳</span>
       </div>
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
@@ -502,13 +503,14 @@ export default function ParentHomeTab({
                   {baseSup.length===0&&sup.length===0&&<span style={{...chip,background:CT.faint,color:SUBD}}>없음</span>}
                   </div>
                 </div>
-                {/* 오늘 미션은 정렬선을 맞추지 않는다 — 넘치면 라벨 아래 왼쪽 끝부터 이어져 긴 미션이 넓게 쓴다 (사용자 확정 2026-11-27) */}
-                <div style={{width:"100%",display:"flex",alignItems:"center",flexWrap:"wrap",gap:6}}>
-                  <span style={{display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,color:SUBD,minHeight:30,marginRight:2}}>
+                {/* [사용자 확정 2026-12-02] 오늘 미션도 준비물과 같은 라벨 폭(72)·칩 묶음 — 두 줄의 칩 시작선을 맞춘다
+                    (2026-11-27 의 '정렬선 안 맞춤'을 바꿈) */}
+                <div style={{width:"100%",display:"flex",alignItems:"flex-start",gap:8}}>
+                  <span style={{...rowLabel,minWidth:72}}>
                     <CareIcon name="mission" size={14}/>
                     <span style={{fontSize:FS.tag,...SUB_LABEL}}>오늘 미션</span>
                   </span>
-                  <div style={{display:"contents"}}>
+                  <div style={chipWrap}>
                   {totalTodoCnt===0
                     ? <span style={{...chip,background:CT.faint,color:SUBD}}>없음</span>
                     : missionChips.map((mc,i)=>(
@@ -557,14 +559,17 @@ export default function ParentHomeTab({
         const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
         const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
         const done=life.filter(it=>it.done).length;
-        const editBtn=(label,icon)=>onEditMission&&(
-          <button onClick={()=>onEditMission(lifeAc,homeDate)}
-            style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
+        /* pill: 생활 미션이 없는 날의 '＋ 생활 미션 추가' — 흰 알약 버튼으로 터치 영역을 분명하게 (사용자 확정 2026-12-02) */
+        const editBtn=(label,icon,pill=false)=>onEditMission&&(
+          <button onClick={()=>onEditMission(lifeAc,homeDate)} className={pill?"jelly-tap":undefined}
+            style={pill
+              ?{background:"#fff",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"6px 12px",boxShadow:SHADOW.sm,color:C.textSoft,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",display:"inline-flex",alignItems:"center",gap:5}
+              :{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
             <CareIcon name={icon} size={13}/>{label}
           </button>
         );
         if(life.length===0) return onEditMission?(
-          <div style={{display:"flex",justifyContent:"flex-end",margin:"-4px 0 14px"}}>{editBtn("＋ 생활 미션 추가","mission")}</div>
+          <div style={{display:"flex",justifyContent:"flex-end",margin:"-4px 0 14px"}}>{editBtn("＋ 생활 미션 추가","mission",true)}</div>
         ):null;
         return (
           <div style={{marginTop:6,marginBottom:14}}>
