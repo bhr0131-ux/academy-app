@@ -45,8 +45,9 @@ const chip={fontSize:FS.sub,fontWeight:FW.normal,padding:"3px 9px",borderRadius:
 const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,color:SUBD,minWidth:72,minHeight:30};
 /* [사용자 확정 2026-12-02] 카드 아래 '미션 수정 · 준비물 수정 · ＋ 미션 추가' — 칩 버튼 한 벌.
    색은 예전 전화·문자 버튼(RowAct)과 같다: 흰 바탕 + 카드 색 글자 + 옅은 카드 색 테두리 */
-const editChip=(color)=>({background:"#fff",border:`1px solid ${color}33`,borderRadius:9,color,fontSize:FS.sub,fontWeight:FW.semi,
-  padding:"6px 10px",display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
+/* [사용자 확정 2026-12-02] 크기를 한 단계 줄였다 — 글자 FS.tag · 여백 4px 8px · 아이콘 12 */
+const editChip=(color)=>({background:"#fff",border:`1px solid ${color}33`,borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
+  padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
@@ -533,11 +534,11 @@ export default function ParentHomeTab({
                 <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
                   {onEditMission&&(
                     <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip(ac.color)}>
-                      <CareIcon name="mission" size={13}/>미션 수정
+                      <CareIcon name="mission" size={12}/>미션 수정
                     </button>
                   )}
                   <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip(ac.color)}>
-                    <CareIcon name="pencil" size={13}/>준비물 수정
+                    <CareIcon name="pencil" size={12}/>준비물 수정
                   </button>
                 </div>
               </div>
@@ -560,7 +561,7 @@ export default function ParentHomeTab({
         const empty=life.length===0;
         const editBtn=(label,icon)=>onEditMission&&(
           <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip(SUBD)}>
-            <CareIcon name={icon} size={13}/>{label}
+            <CareIcon name={icon} size={12}/>{label}
           </button>
         );
         return (
