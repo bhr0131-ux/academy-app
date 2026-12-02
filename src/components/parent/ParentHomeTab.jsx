@@ -44,6 +44,9 @@ const SUBD="#5F678C";
 const chip={fontSize:FS.sub,fontWeight:FW.normal,padding:"3px 9px",borderRadius:RAD.lg,lineHeight:1.5};
 /* 학원 카드 '준비물'·'오늘 미션' 줄 — 라벨 고정폭(두 줄 칩 시작선 맞춤) + 칩 묶음 (2026-11-27) */
 const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,color:SUBD,minWidth:72,minHeight:30};
+/* [사용자 확정 2026-12-02] 카드 아래 '미션 수정 · 준비물 수정 · ＋ 미션 추가' — 연한 회색 칩 버튼 한 벌 */
+const editChip={background:"#F8FAFC",border:"1px solid #E2E8F0",borderRadius:RAD.sm,color:"#475569",fontSize:FS.sub,fontWeight:FW.semi,
+  padding:"6px 7px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"};
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
@@ -524,7 +527,8 @@ export default function ParentHomeTab({
               </div>
               {/* 맨 아랫줄 — 왼쪽 끝에 전화·문자, 오른쪽 끝에 '준비물 수정' (2026-11-22).
                   수정은 보조 기능이라 오른쪽 아래에 작게 두던 것 그대로다. */}
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
+              {/* [2026-12-02] 수정 버튼이 칩이 되며 넓어져 360px 폰에서 오른쪽으로 넘쳤다 → 줄이 모자라면 수정 칩만 아랫줄 오른쪽으로 */}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",columnGap:6,rowGap:8}}>
                 {/* 전화·문자 — 등록 학원의 계좌 '복사' · 주소 '지도' 와 같은 생김새(RowAct)로
                     통일한다 (사용자 확정 2026-08-16). */}
                 <div style={{display:"flex",gap:6,flexShrink:0}}>
@@ -534,15 +538,13 @@ export default function ParentHomeTab({
                     onPress={()=>onSms(ac)} title={`${ac.name} 문자`}/>}
                 </div>
                 {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
-                <div style={{display:"flex",alignItems:"center",gap:2,flexShrink:0}}>
+                <div style={{display:"flex",alignItems:"center",gap:5,flexShrink:0,marginLeft:"auto"}}>
                   {onEditMission&&(
-                    <button onClick={()=>onEditMission(ac,homeDate)}
-                      style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 6px 6px 8px",display:"inline-flex",alignItems:"center",gap:5}}>
+                    <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip}>
                       <CareIcon name="mission" size={13}/>미션 수정
                     </button>
                   )}
-                  <button onClick={()=>onEditDaily(ac,homeDate)}
-                    style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 8px",display:"inline-flex",alignItems:"center",gap:5}}>
+                  <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip}>
                     <CareIcon name="pencil" size={13}/>준비물 수정
                   </button>
                 </div>
@@ -565,8 +567,7 @@ export default function ParentHomeTab({
         const done=life.filter(it=>it.done).length;
         const empty=life.length===0;
         const editBtn=(label,icon)=>onEditMission&&(
-          <button onClick={()=>onEditMission(lifeAc,homeDate)}
-            style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
+          <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip}>
             <CareIcon name={icon} size={13}/>{label}
           </button>
         );
@@ -574,7 +575,7 @@ export default function ParentHomeTab({
           <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
             {/* [사용자 확정 2026-12-02] 세로선은 짙은 회청색(SUBD) — 아이 테마색이면 같은 색 학원 카드와 헷갈렸다 */}
             <div style={{width:4,background:SUBD,flexShrink:0}}/>
-            <div style={{flex:1,minWidth:0,padding:"12px 14px 6px 12px"}}>
+            <div style={{flex:1,minWidth:0,padding:"12px 14px 12px 12px"}}>
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
                 <span style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
                 <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
@@ -597,7 +598,7 @@ export default function ParentHomeTab({
                   ))}
                 </div>
               )}
-              <div style={{display:"flex",justifyContent:"flex-end",minHeight:empty&&!onEditMission?6:undefined}}>
+              <div style={{display:"flex",justifyContent:"flex-end",marginTop:onEditMission?8:0}}>
                 {empty?editBtn("＋ 미션 추가","mission"):editBtn("미션 수정","mission")}
               </div>
             </div>
