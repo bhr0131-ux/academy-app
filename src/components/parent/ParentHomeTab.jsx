@@ -46,7 +46,8 @@ const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,col
 /* [사용자 확정 2026-12-02] 카드 아래 '미션 수정 · 준비물 수정 · ＋ 미션 추가' — 칩 버튼 한 벌.
    색은 예전 전화·문자 버튼(RowAct)과 같다: 흰 바탕 + 카드 색 글자 + 옅은 카드 색 테두리 */
 /* [사용자 확정 2026-12-02] 크기를 한 단계 줄였다 — 글자 FS.tag · 여백 4px 8px · 아이콘 12 */
-const editChip=(color)=>({background:"#fff",border:`1px solid ${color}33`,borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
+/* [사용자 확정 2026-12-02] 알약 테두리는 뺐다 — 카드색 글자·아이콘만 (누르는 자리는 여백으로 그대로) */
+const editChip=(color)=>({background:"transparent",border:"none",borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
   padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
