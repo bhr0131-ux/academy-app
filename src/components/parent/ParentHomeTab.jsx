@@ -46,7 +46,7 @@ const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,col
 /* [사용자 확정 2026-12-02] 카드 아래 '미션 수정 · 준비물 수정 · ＋ 미션 추가' — 칩 버튼 한 벌.
    색은 예전 전화·문자 버튼(RowAct)과 같다: 흰 바탕 + 카드 색 글자 + 옅은 카드 색 테두리 */
 /* [사용자 확정 2026-12-02] 크기를 한 단계 줄였다 — 글자 FS.tag · 여백 4px 8px · 아이콘 12 */
-/* [사용자 확정 2026-12-02] 알약 테두리는 뺐다 — 카드색 글자·아이콘만 (누르는 자리는 여백으로 그대로) */
+/* [사용자 확정 2026-12-02] 알약 테두리는 뺐다 — 진한 글자(C.text)·아이콘만 (누르는 자리는 여백으로 그대로) */
 const editChip=(color)=>({background:"transparent",border:"none",borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
   padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
@@ -534,11 +534,11 @@ export default function ParentHomeTab({
                 {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
                 <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
                   {onEditMission&&(
-                    <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip(ac.color)}>
+                    <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip(C.text)}>
                       <CareIcon name="mission" size={12}/>미션 수정
                     </button>
                   )}
-                  <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip(ac.color)}>
+                  <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip(C.text)}>
                     <CareIcon name="pencil" size={12}/>준비물 수정
                   </button>
                 </div>
@@ -561,7 +561,7 @@ export default function ParentHomeTab({
         const done=life.filter(it=>it.done).length;
         const empty=life.length===0;
         const editBtn=(label,icon)=>onEditMission&&(
-          <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip(SUBD)}>
+          <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip(C.text)}>
             <CareIcon name={icon} size={12}/>{label}
           </button>
         );
@@ -586,7 +586,7 @@ export default function ParentHomeTab({
                     <div key={`${it.kind}:${it.id}`} style={{display:"flex",alignItems:"center",gap:6,maxWidth:"100%",minWidth:0}}>
                       <CheckChip label={it.label} on={!!it.done} failed={!!it.failed}
                         onPress={onToggleQuest&&!it.failed?()=>onToggleQuest({...it,academyId:EXTRA_QUEST_ID,date:homeDate}):null}/>
-                      <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"2px 7px",borderRadius:RAD.pill,background:"#2E8FD614",color:"#2E8FD6"}}>+{questCoinOf(it)}{TM?.coin||"코인"}</span>
+                      {/* (뺐음 2026-12-02 사용자 확정) '+N코인' 배지 — 학원 카드 미션처럼 코인은 안 보인다 */}
                       {it.byKid&&<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 7px",borderRadius:RAD.pill,background:`${C.orange}18`,color:C.orange}}>아이가+</span>}
                     </div>
                   ))}
