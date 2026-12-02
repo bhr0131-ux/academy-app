@@ -29,6 +29,13 @@ import EmojiIcon from "../EmojiIcon.jsx";
 import ChildFace from "./ChildFace.jsx";
 import { isNativeApp, shareImageFile } from "../../utils/native.js";
 
+/* 아이가 넣은 미션 표시 — '오늘 챙길 일' 줄의 이름 뒤 작은 빨간 '아' 뱃지 (사용자 확정 2026-12-02) */
+export function KidMark(){
+  return <span title="아이가 추가" aria-label="아이가 추가" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:16,height:16,marginLeft:3,
+    borderRadius:"50%",background:C.red,color:"#fff",fontSize:10,fontWeight:FW.bold,lineHeight:1,verticalAlign:"0.1em",fontFamily:"inherit"}}>아</span>;
+}
+
+
 const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 const SUBD = "#5F678C";
 const PAGE_BG = "#F5F6FA";
@@ -86,7 +93,7 @@ function ShareCard({ data, th }) {
                 ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: C.green }}>완료</span>
                 : a.memo ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{a.items[0]}</span>
                 : a.items.map((t, k) => (
-                  <Fragment key={k}><span style={{ whiteSpace: "nowrap" }}>{t}{k < a.items.length - 1 ? <span style={{ color: C.sub, marginLeft: 5 }}>·</span> : null}</span>{k < a.items.length - 1 ? " " : null}</Fragment>
+                  <Fragment key={k}><span style={{ whiteSpace: "nowrap" }}>{t}{a.kid && a.kid[k] ? <KidMark /> : null}{k < a.items.length - 1 ? <span style={{ color: C.sub, marginLeft: 5 }}>·</span> : null}</span>{k < a.items.length - 1 ? " " : null}</Fragment>
                 ))}
             </span>
           </div>
