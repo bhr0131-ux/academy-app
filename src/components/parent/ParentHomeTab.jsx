@@ -34,7 +34,7 @@ import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDa
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
-import ShareTodaySheet from "./ShareTodaySheet.jsx";
+import ShareTodaySheet, { KidMark } from "./ShareTodaySheet.jsx";
 import SectionHead from "./SectionHead.jsx";
 
 /* [사용자 확정 2026-08-10] 카드 안 보조 글자가 너무 연해 잘 안 읽혔다 →
@@ -179,6 +179,7 @@ export default function ParentHomeTab({
             const pend=list.filter(it=>!it.done&&!it.failed).length;
             if(pend>0||list.some(it=>it.done)) alerts.push({icon:"mission",name,
               items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,
+              kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:th.main,go:onOpenMissionCheck});
           });
           if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
@@ -242,7 +243,7 @@ export default function ParentHomeTab({
     childGender:(childrenList.find(c=>String(c.id)===String(childId))||{}).gender||childGender,
     dateText:fullLabel+(dayTag==="오늘"?" (오늘)":""), dateKey:homeDate,
     listLabel:dayTag?`${dayTag} 챙길 일`:"이 날 챙길 일",
-    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,allDone:a.allDone,memo:a.memo})),
+    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,kid:a.kid,allDone:a.allDone,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);
@@ -341,7 +342,7 @@ export default function ParentHomeTab({
                     {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
                     {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:C.green}}>완료</span>
                     :a.memo?<span style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{a.items[0]}</span>:a.items.map((t,k)=>(
-                      <Fragment key={k}><span style={{whiteSpace:"nowrap"}}>{t}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
+                      <Fragment key={k}><span style={{whiteSpace:"nowrap"}}>{t}{a.kid&&a.kid[k]?<KidMark/>:null}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
                     ))}
                   </span>
                   <span aria-hidden="true" style={{flexShrink:0,fontSize:12,color:"#B9B3AD",fontWeight:900,lineHeight:1.6}}>›</span>
@@ -587,7 +588,7 @@ export default function ParentHomeTab({
                       <CheckChip label={it.label} on={!!it.done} failed={!!it.failed}
                         onPress={onToggleQuest&&!it.failed?()=>onToggleQuest({...it,academyId:EXTRA_QUEST_ID,date:homeDate}):null}/>
                       {/* (뺐음 2026-12-02 사용자 확정) '+N코인' 배지 — 학원 카드 미션처럼 코인은 안 보인다 */}
-                      {it.byKid&&<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 7px",borderRadius:RAD.pill,background:`${C.orange}18`,color:C.orange}}>아이가+</span>}
+                      {it.byKid&&<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 7px",borderRadius:RAD.pill,background:`${C.red}14`,color:C.red}}>아이가+</span>}{/* 붉은 계열 (사용자 확정 2026-12-02) */}
                     </div>
                   ))}
                 </div>
