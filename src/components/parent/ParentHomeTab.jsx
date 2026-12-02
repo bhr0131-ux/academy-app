@@ -555,42 +555,36 @@ export default function ParentHomeTab({
       })}
 
       {/* ── 생활 미션 (사용자 확정 2026-11-28) — 학원 카드 아래, 학원과 상관없는 할 일(세수하기·장난감 정리 …).
-             머리는 위 '가는 학원' 토글과 같은 결의 띠, 카드는 학원 카드와 같은 흰 카드 + 왼쪽 세로선.
-             미션이 없는 날은 카드 없이 '＋ 생활 미션 추가'만 남긴다. 체크는 학원 카드처럼 바로 된다. */}
+             [사용자 확정 2026-12-02] 위의 그라데이션 띠는 걷고, 미션이 있든 없든 같은 흰 카드(왼쪽 테마 세로선) 하나로.
+             머리 제목은 '생활 미션', 본문의 '생활 습관' 줄은 뺐다.
+               · 0개   : 머리 오른쪽 회색 '없음' + '등록된 생활 미션이 없어요' + 오른쪽 아래 [＋ 미션 추가]
+               · 1개 이상: 머리 오른쪽 '완료 ✓' / '미션 n/m' + 체크 칩·코인·아이가+ + 오른쪽 아래 [미션 수정] */}
       {(()=>{
         const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
         const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
         const done=life.filter(it=>it.done).length;
-        /* pill: 생활 미션이 없는 날의 '＋ 생활 미션 추가' — 흰 알약 버튼으로 터치 영역을 분명하게 (사용자 확정 2026-12-02) */
-        const editBtn=(label,icon,pill=false)=>onEditMission&&(
-          <button onClick={()=>onEditMission(lifeAc,homeDate)} className={pill?"jelly-tap":undefined}
-            style={pill
-              ?{background:"#fff",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"6px 12px",boxShadow:SHADOW.sm,color:C.textSoft,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",display:"inline-flex",alignItems:"center",gap:5}
-              :{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
+        const empty=life.length===0;
+        const editBtn=(label,icon)=>onEditMission&&(
+          <button onClick={()=>onEditMission(lifeAc,homeDate)}
+            style={{border:"none",background:"none",color:SUBD,fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",padding:"6px 0 6px 12px",display:"inline-flex",alignItems:"center",gap:5}}>
             <CareIcon name={icon} size={13}/>{label}
           </button>
         );
-        if(life.length===0) return onEditMission?(
-          <div style={{display:"flex",justifyContent:"flex-end",margin:"-4px 0 14px"}}>{editBtn("＋ 생활 미션 추가","mission",true)}</div>
-        ):null;
         return (
-          <div style={{marginTop:6,marginBottom:14}}>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"8px 10px",borderRadius:RAD.md+2,marginBottom:12,
-              background:`linear-gradient(135deg, ${mixWhite(th.main,0.10)}, ${mixWhite(th.main,0.30)})`,color:"#fff",boxShadow:`0 3px 10px ${th.main}3A`,
-              fontSize:FS.body,fontWeight:FW.bold}}>
-              생활 미션<span style={{fontSize:FS.sub,fontWeight:FW.normal,color:"#ffffffcc"}}>{life.length}개</span>
-            </div>
-            <div style={{background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
-              <div style={{width:4,background:th.main,flexShrink:0}}/>
-              <div style={{flex:1,minWidth:0,padding:"12px 14px 6px 12px"}}>
-                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-                  <span style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>오늘의 미션</span>
-                  <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
-                    background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?C.green:C.orange}}>
-                    {done===life.length?"완료 ✓":`미션 ${done}/${life.length}`}
-                  </span>
-                </div>
-                <div style={{...rowLabel,minHeight:22,marginBottom:6,fontSize:FS.sub}}><CareIcon name="mission" size={13}/>생활 습관</div>
+          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
+            <div style={{width:4,background:th.main,flexShrink:0}}/>
+            <div style={{flex:1,minWidth:0,padding:"12px 14px 6px 12px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+                <span style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
+                <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
+                  ...(empty?{background:"#F1F5F9",color:"#64748B"}
+                    :{background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?C.green:C.orange})}}>
+                  {empty?"없음":done===life.length?"완료 ✓":`미션 ${done}/${life.length}`}
+                </span>
+              </div>
+              {empty?(
+                <p style={{margin:"0 0 2px",fontSize:FS.sub,...SUB_LABEL,color:SUBD}}>등록된 생활 미션이 없어요</p>
+              ):(
                 <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,paddingLeft:2}}>
                   {life.map(it=>(
                     <div key={`${it.kind}:${it.id}`} style={{display:"flex",alignItems:"center",gap:6,maxWidth:"100%",minWidth:0}}>
@@ -601,7 +595,9 @@ export default function ParentHomeTab({
                     </div>
                   ))}
                 </div>
-                <div style={{display:"flex",justifyContent:"flex-end"}}>{editBtn("미션 수정","mission")}</div>
+              )}
+              <div style={{display:"flex",justifyContent:"flex-end",minHeight:empty&&!onEditMission?6:undefined}}>
+                {empty?editBtn("＋ 미션 추가","mission"):editBtn("미션 수정","mission")}
               </div>
             </div>
           </div>
