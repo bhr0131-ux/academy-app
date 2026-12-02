@@ -12,6 +12,7 @@ import EquipmentShop from "./components/EquipmentShop.jsx";
 import AvatarResetModal from "./components/AvatarResetModal.jsx";
 import RewardTab from "./components/parent/RewardTab.jsx";
 import EtcTab from "./components/parent/EtcTab.jsx";
+import { KEEP_MONTHS_MEMO_VAC_ABS, retentionCutoff, pruneMemoList, pruneDayMemos, pruneVacations, pruneAbsences } from "./data/retention.js";
 import NavOrderSheet, { NavOrderHint } from "./components/parent/NavOrderSheet.jsx";
 import { NAV_ORDER_KEY, NAV_HINT_KEY, NAV_MID_DEFAULT, NAV_HINT_MIN_VISITS, normalizeNavOrder, isDefaultNavOrder, fullNavOrder } from "./data/navOrder.js";
 import TimeField from "./components/parent/TimeField.jsx";
@@ -585,6 +586,19 @@ export default function App() {
   const [openingTreasure,        setOpeningTreasure]        = useState(initUi.openingTreasure);
   const [showSettingsModal,      setShowSettingsModal]      = useState(initUi.showSettingsModal);
   const [vacPastN, setVacPastN] = useState(10);   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
+  /* [사용자 확정 2026-11-30] 메모·방학·결석 2년 보관 — 앱을 켜고 불러오기가 끝나면 한 번,
+     2년 지난 기록만 뺀다 (data/retention.js). 뺀 결과는 각자의 기존 저장 effect 가 같은 키에 저장한다. */
+  const retentionDoneRef=useRef(false);
+  useEffect(()=>{
+    if(!loaded||retentionDoneRef.current||!KEEP_MONTHS_MEMO_VAC_ABS) return;
+    retentionDoneRef.current=true;
+    const cut=retentionCutoff(TODAY);
+    setMemoList(p=>pruneMemoList(p,cut));
+    setDayMemos(p=>pruneDayMemos(p,cut));
+    setVacations(p=>pruneVacations(p,cut));
+    setAbsences(p=>pruneAbsences(p,cut));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded]);
   /* [사용자 확정 2026-11-30] 하단 탭 순서 — 가운데 셋(v6_nav_order) · 1회 안내(v6_nav_hint {visits,done}) */
   const [navOrder,      setNavOrder]      = useState(NAV_MID_DEFAULT);
   const [navHint,       setNavHint]       = useState(null);   // 불러오기 전엔 null — 안내를 띄우지 않는다
