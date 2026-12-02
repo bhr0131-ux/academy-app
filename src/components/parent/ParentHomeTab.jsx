@@ -56,7 +56,8 @@ function CheckChip({ label, on, failed = false, onPress }){
         cursor:onPress?"pointer":"default",background:on?`${G}1F`:failed?`${C.sub}10`:"#fff",
         border:`1px solid ${on?G+"88":C.border}`,color:on?G:failed?"#A6ADBD":SUBD,
         textDecoration:failed?"line-through":"none",display:"inline-flex",alignItems:"center",gap:6,minWidth:0}}>
-      <span style={{flexShrink:0,display:"flex"}}><CareIcon name={on?"check":"checkEmpty"} size={14}/></span>
+      {/* [사용자 확정 2026-12-02] 앱 글꼴은 글자가 칸 아래쪽에 앉아 동그라미와 글자 높이가 어긋나 보였다 → 픽셀로 재서 글자 가운데에 맞춤(-0.5px) */}
+      <span style={{flexShrink:0,display:"flex",alignSelf:"center",transform:"translateY(-0.5px)"}}><CareIcon name={on?"check":"checkEmpty"} size={14}/></span>
       {/* [사용자 확정 2026-11-27] 긴 글자는 두 줄까지 보이고, 그 이상만 '…' */}
       <span style={{minWidth:0,overflow:"hidden",whiteSpace:"normal",wordBreak:"keep-all",overflowWrap:"anywhere",textAlign:"left",lineHeight:1.3,
         display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{label}</span>
@@ -286,7 +287,7 @@ export default function ParentHomeTab({
           보충수업)을 빼고, 감싸던 파스텔 카드도 없앴다. 이름·레벨은 바로 위 아이 선택
           줄에 이미 있고, 요약 3칸의 결석·보충수업은 '오늘 챙길 일' 칩과 겹쳤다.
           이제 이 자리에는 '오늘 챙길 일' 한 칸만 남는다. */}
-      <div style={{marginBottom:24}}>{/* 여백 22→32→24 (사용자 확정 2026-11-26: 전환 탭 위는 줄이고 아래는 늘림) */}
+      <div style={{marginBottom:20}}>{/* 여백 22→32→24→20 (사용자 확정 2026-12-02: '가는 학원' 띠 위를 4px 줄여 카드가 한 화면에 더 들어오게) */}
         {/* 오늘 챙길 일 알림 */}
         {(()=>{
           const alerts=homeAlerts;   // 계산은 위 homeAlerts (공유 이미지도 같은 값을 쓴다)
@@ -438,7 +439,8 @@ export default function ParentHomeTab({
                   {allDone?"완료 ✓":`미션 ${doneCnt}/${totalTodoCnt}`}
                 </span>
               )}
-              <span aria-hidden style={{flexShrink:0,width:24,height:24,display:"flex",
+              {/* [사용자 확정 2026-12-02] '미션 n/m' 배지와 붙어 있었다 → 꺾쇠에 여백(4px 6px)·왼쪽 간격을 줘 누르기 쉽게 */}
+              <span aria-hidden style={{flexShrink:0,width:24,height:24,padding:"4px 6px",marginLeft:2,display:"flex",
                 alignItems:"center",justifyContent:"center",fontSize:12,color:"#B9B3AD",fontWeight:FW.bold,
                 transition:"transform .2s",transform:homeAcOpen[acKey]!==false?"rotate(180deg)":"none"}}>⌄</span>
             </button>
