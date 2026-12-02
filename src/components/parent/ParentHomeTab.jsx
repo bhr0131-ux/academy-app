@@ -572,7 +572,8 @@ export default function ParentHomeTab({
         );
         return (
           <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
-            <div style={{width:4,background:th.main,flexShrink:0}}/>
+            {/* [사용자 확정 2026-12-02] 세로선은 짙은 회청색(SUBD) — 아이 테마색이면 같은 색 학원 카드와 헷갈렸다 */}
+            <div style={{width:4,background:SUBD,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0,padding:"12px 14px 6px 12px"}}>
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
                 <span style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
