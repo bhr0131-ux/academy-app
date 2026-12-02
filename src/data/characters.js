@@ -307,7 +307,7 @@ export const TITLE_RARITY = {
 };
 
 export const DEFAULT_TITLES = [
-  { id:"rookie", name:"꼬마 탐험가", emoji:"🎗️", condition:"기본 상장", award:"드디어 탐험의 첫걸음을 내디딘 꼬마 탐험가에게 이 상장을 드립니다 🎗️", rarity:"common" },
+  { id:"rookie", name:"꼬마 탐험가", emoji:"⛺", condition:"기본 상장", award:"드디어 탐험의 첫걸음을 내디딘 꼬마 탐험가에게 이 상장을 드립니다 ⛺", rarity:"common" },   // [사용자 확정 2026-12-02] 노란 리본 이모지(U+1F397)는 추모 상징으로 읽힐 수 있어 텐트로
   { id:"first_quest", name:"첫걸음 탐험가", emoji:"👣", condition:"첫 미션 완료", award:"첫 번째 임무를 용감하게 해낸 탐험가에게 이 상장을 드립니다 👣", rarity:"common" },
   { id:"quest_10_title", name:"미션 입문자", emoji:"🎯", condition:"미션 10개 완료", award:"임무를 10개나 완수한 멋진 탐험가에게 이 상장을 드립니다 🎯", rarity:"common" },
   { id:"xp_100_title", name:"반짝 새싹", emoji:"🌱", condition:"100점 달성", award:"점수 100을 모으며 쑥쑥 자라난 탐험가에게 이 상장을 드립니다 🌱", rarity:"common" },
