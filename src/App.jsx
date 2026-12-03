@@ -3155,7 +3155,7 @@ export default function App() {
       ?(r.dates||[]).filter(d=>d>=TODAY).sort().map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`).join("·"):`매주 ${(r.days||[]).join("·")}`;
     const mRepeat=(missionRules[cid]||[]).filter(r=>r.type!=="dates"||(r.dates||[]).some(d=>d>=TODAY)).map(r=>{
       const a=isLife(r.acId)?null:acOf(r.acId);
-      return {key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r)};
+      return {key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r),isLife:isLife(r.acId),isRepeat:true};
     });
     const life=[], acad=[], dsup=[];
     for(const [k,e] of Object.entries(dailyData)){
@@ -3179,10 +3179,11 @@ export default function App() {
     const byDate=(x,y)=>x.date<y.date?-1:x.date>y.date?1:0;
     life.sort(byDate); acad.sort(byDate); dsup.sort(byDate);
     const sRepeat=[
-      ...curAc.flatMap(a=>(a.baseSupplies||[]).map((t,i)=>({key:`bs:${a.id}:${i}`,src:"base",acId:a.id,text:t,acName:a.kindLabel||a.name,acColor:a.color,when:"학원 가는 날"}))),
-      ...((supplyRules[cid]||[]).map(r=>{ const a=acOf(r.acId); return a?{key:`sr:${r.id}`,src:"srule",rule:r,acId:r.acId,text:r.text,acName:a.kindLabel||a.name,acColor:a.color,when:`매주 ${(r.days||[]).join("·")}`}:null; }).filter(Boolean)),
+      ...curAc.flatMap(a=>(a.baseSupplies||[]).map((t,i)=>({key:`bs:${a.id}:${i}`,src:"base",acId:a.id,text:t,acName:a.kindLabel||a.name,acColor:a.color,when:"학원 가는 날",isRepeat:true}))),
+      ...((supplyRules[cid]||[]).map(r=>{ const a=acOf(r.acId); return a?{key:`sr:${r.id}`,src:"srule",rule:r,acId:r.acId,text:r.text,acName:a.kindLabel||a.name,acColor:a.color,when:`매주 ${(r.days||[]).join("·")}`,isRepeat:true}:null; }).filter(Boolean)),
     ];
-    return {missions:{repeat:mRepeat,life,acad},supplies:{repeat:sRepeat,dated:dsup}};
+    /* [사용자 확정 2026-12-03] 반복 미션을 생활·학원으로 나눠 각 섹션 맨 앞에 붙인다 (repeat 는 예전 호출부 호환용으로 남김) */
+    return {missions:{repeat:mRepeat,lifeRepeat:mRepeat.filter(r=>r.isLife),acadRepeat:mRepeat.filter(r=>!r.isLife),life,acad},supplies:{repeat:sRepeat,dated:dsup}};
   };
   /* [수정] 을 누르면 — 줄 종류에 맞춰 창을 연다 */
   const openManageEdit=(row)=>{
@@ -7969,7 +7970,7 @@ export default function App() {
                   <span style={{fontSize:21,flexShrink:0}}>{ic}</span>
                   <span style={{flex:1,minWidth:0,fontWeight:lab?900:600,color:lab?C.text:C.sub,
                     overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                    {lab||"눌러서 골라줘 (검색·직접 입력)"}
+                    {lab||"다니는 곳 고르기"}{/* (사용자 확정 2026-12-02) '눌러서 골라줘 (검색·직접 입력)' → '다니는 곳 고르기' */}
                   </span>
                   <span style={{flexShrink:0,color:C.sub,fontSize:15}}>›</span>
                 </button>
@@ -8013,9 +8014,13 @@ export default function App() {
 
             {/* 공통 시간 입력 */}
             {!newAc.useCustomSchedule&&(
-              <div style={{display:"flex",gap:10,marginBottom:12}}>
-                <div style={{flex:1}}><label style={lbl}>시작 시간</label><input type="time" value={newAc.time||""} onChange={e=>setNewAc(p=>({...p,time:e.target.value}))} style={inp}/></div>
-                <div style={{flex:1}}><label style={lbl}>수업 시간(분)</label><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))} style={inp}/></div>
+              /* [버그 수정 2026-12-02] 아이폰에서 시간 칸이 제 폭을 고집해 옆 '수업 시간' 칸 위로 겹쳤다 →
+                 두 칸 모두 minWidth:0 · 같은 높이(48), 시간 칸은 기본 모양(appearance)을 끄고 칸 안에 가둔다 */
+              <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
+                <div style={{flex:1,minWidth:0}}><label style={lbl}>시작 시간</label><input type="time" value={newAc.time||""} onChange={e=>setNewAc(p=>({...p,time:e.target.value}))}
+                  style={{...inp,display:"block",width:"100%",minWidth:0,height:48,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
+                <div style={{flex:1,minWidth:0}}><label style={lbl}>수업 시간(분)</label><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))}
+                  style={{...inp,display:"block",width:"100%",minWidth:0,height:48}}/></div>
               </div>
             )}
 
@@ -8048,7 +8053,7 @@ export default function App() {
                     <span style={{width:28,fontSize:FS.title,fontWeight:FW.normal,color:DAY_COLORS[sc.day],flexShrink:0}}>{sc.day}</span>
                     <input type="time" value={sc.time}
                       onChange={e=>setNewAc(p=>({...p,schedules:(p.schedules||[]).map(s=>s.day===sc.day?{...s,time:e.target.value}:s)}))}
-                      style={{...inp,flex:1,width:"auto",fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box"}}/>
+                      style={{...inp,flex:1,width:0,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
                     <input type="number" min="1" value={sc.duration}
                       onChange={e=>setNewAc(p=>({...p,schedules:(p.schedules||[]).map(s=>s.day===sc.day?{...s,duration:e.target.value===""?"":Number(e.target.value)}:s)}))}  /* 비울 수 있게 — 비운 채 저장하면 40분 (아래 저장 시 정리) */
                       style={{...inp,width:65,fontSize:FS.body,padding:"7px 8px",height:34,boxSizing:"border-box"}}/>

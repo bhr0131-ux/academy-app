@@ -13,9 +13,9 @@ import CareIcon from "./CareIcons.jsx";
    그리기만 한다 — 줄 데이터와 [수정] 동작은 App.
 
    props
-     missions : { repeat:[row], life:[row], acad:[row] }
+     missions : { lifeRepeat:[row], life:[row], acadRepeat:[row], acad:[row] }  (2026-12-03 — 반복은 각 섹션 앞에)
      supplies : { repeat:[row], dated:[row] }
-     row      : { key, acName, acColor, text, when, done }
+     row      : { key, acName, acColor, text, when, done, isRepeat?, isLife? }
      onEdit(row) · th
    ════════════════════════════════════════════════════════════════════════ */
 const SHOW = 3;
@@ -40,8 +40,12 @@ function Rows({ title, icon, rows, onEdit, th, more = false }) {
               <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                 <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.acColor || main, flexShrink: 0 }} />
                 <span style={{ minWidth: 0, fontSize: FS.sub, ...SUB_LABEL, color: "#5F678C", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.acName}</span>
-                <span style={{ flexShrink: 0, maxWidth: "60%", fontSize: FS.tag, ...SUB_LABEL, background: "#F3F4F6", borderRadius: 999, padding: "1px 8px",
-                  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.when}</span>
+                {/* 반복 항목은 배지 안에 반복 아이콘 — 날짜 항목(12월 3일)과 한눈에 구분 (사용자 확정 2026-12-03) */}
+                <span style={{ flexShrink: 0, maxWidth: "60%", display: "inline-flex", alignItems: "center", gap: 3, fontSize: FS.tag, ...SUB_LABEL, background: "#F3F4F6", borderRadius: 999, padding: "1px 8px",
+                  overflow: "hidden", whiteSpace: "nowrap" }}>
+                  {r.isRepeat && <span style={{ display: "flex", flexShrink: 0, color: main }}><CareIcon name="repeat" size={11} /></span>}
+                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{r.when}</span>
+                </span>
               </div>
               <p style={{ margin: "4px 0 0", fontSize: FS.body, fontWeight: FW.semi, color: r.done ? "#9CA3AF" : C.text, textDecoration: r.done ? "line-through" : "none",
                 overflowWrap: "anywhere", lineHeight: 1.4 }}>{r.text}</p>
@@ -73,13 +77,12 @@ export default function MissionSupplyManage({ missions = {}, supplies = {}, onEd
         <button onClick={() => setView("mission")} aria-pressed={view === "mission"} style={seg(view === "mission")}>미션 전체 보기</button>
         <button onClick={() => setView("supply")} aria-pressed={view === "supply"} style={seg(view === "supply")}>준비물 전체 보기</button>
       </div>
+      {/* [사용자 확정 2026-12-03] 반복을 따로 떼지 않는다 — 섹션마다 [반복 → 날짜별] 한 목록, 개수는 합계 */}
       {view === "mission" ? (<>
-        <Rows title="반복 미션" icon="repeat" rows={missions.repeat || []} onEdit={onEdit} th={th} />
-        <Rows title="생활 미션" icon="mission" rows={missions.life || []} onEdit={onEdit} th={th} more />
-        <Rows title="학원 미션" icon="mission" rows={missions.acad || []} onEdit={onEdit} th={th} more />
+        <Rows title="생활 미션" icon="mission" rows={[...(missions.lifeRepeat || []), ...(missions.life || [])]} onEdit={onEdit} th={th} more />
+        <Rows title="학원 미션" icon="mission" rows={[...(missions.acadRepeat || []), ...(missions.acad || [])]} onEdit={onEdit} th={th} more />
       </>) : (<>
-        <Rows title="반복 준비물" icon="repeat" rows={supplies.repeat || []} onEdit={onEdit} th={th} />
-        <Rows title="등록된 준비물 전체" icon="bag" rows={supplies.dated || []} onEdit={onEdit} th={th} more />
+        <Rows title="등록된 준비물 전체" icon="bag" rows={[...(supplies.repeat || []), ...(supplies.dated || [])]} onEdit={onEdit} th={th} more />
       </>)}
     </div>
   );
