@@ -586,6 +586,8 @@ export default function App() {
   const [openingTreasure,        setOpeningTreasure]        = useState(initUi.openingTreasure);
   const [showSettingsModal,      setShowSettingsModal]      = useState(initUi.showSettingsModal);
   const [vacPastN, setVacPastN] = useState(10);
+  /* 캘린더 [결석·보충 관리 ›] 바텀시트 (2026-12-03, 저장 안 함) — anyModalOpen 이 읽으므로 앞쪽에 선언한다 */
+  const [absMgrOpen,setAbsMgrOpen]=useState(false);
   const [memoOpenReq, setMemoOpenReq] = useState(false);   // 홈 '메모' 줄 → 캘린더 [메모 관리] 바로 열기 (2026-12-03, 저장 안 함)   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
   /* [사용자 확정 2026-11-30] 메모·방학·결석 2년 보관 — 앱을 켜고 불러오기가 끝나면 한 번,
      2년 지난 기록만 뺀다 (data/retention.js). 뺀 결과는 각자의 기존 저장 effect 가 같은 키에 저장한다. */
@@ -2442,7 +2444,8 @@ export default function App() {
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
-    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder
+    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder ||
+    (absMgrOpen && (tab==="calendar"||tab==="absence"))
   );
   // 특정 프리미엄 기능을 막아야 하는지 여부 (true 면 잠금 표시)
   const isLocked = () => !isPremiumUser;
@@ -4326,8 +4329,10 @@ export default function App() {
   useEffect(()=>{ if(isMoreTab(tab)) setMoreTab(tab); },[tab]);
   /* 결석·보충은 달력 탭 아래에 있다 — 'absence' 로 들어오면 그 칸까지 내려 준다 (사용자 확정 2026-11-24) */
   const absSecRef=useRef(null);
-  const [absMgrOpen,setAbsMgrOpen]=useState(false);   // 캘린더 [결석·보충 관리 ⌄] 펼침 (2026-11-30, 저장 안 함)
-  useEffect(()=>{ if(tab!=="absence") return; setAbsMgrOpen(true); const t=setTimeout(()=>{ try{ absSecRef.current&&absSecRef.current.scrollIntoView({behavior:"smooth",block:"start"}); }catch{ /* 무시 */ } },80); return ()=>clearTimeout(t); },[tab]);
+  /* 'absence' 로 들어오면(홈 결석·보충 줄 등) 시트를 바로 연다. 캘린더 밖으로 나가면 닫아 둔다 */
+  useEffect(()=>{ if(tab==="absence") setAbsMgrOpen(true); else if(tab!=="calendar") setAbsMgrOpen(false); },[tab]);
+  /* 닫기 — 'absence' 로 들어왔었다면 캘린더로 돌려보낸다 */
+  const closeAbsMgr=()=>{ setAbsMgrOpen(false); if(tab==="absence") setTab("calendar"); };
   /* [버그 점검 2026-11-23] 학원비가 홈 '전체 학원' 아래로 들어왔으니, 홈 날짜를 다른 달로 넘기면
      학원비 칸도 그 달을 보여 준다 (그 안에서 ‹ › 로 따로 넘기는 건 그대로 된다) */
   useEffect(()=>{ const y=Number(String(homeDate).slice(0,4)), m=Number(String(homeDate).slice(5,7)); if(m>=1&&m<=12){ setFeeMonth(m); if(y>2000) setFeeYear(y); } },[homeDate]);
@@ -6871,27 +6876,35 @@ export default function App() {
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {(tab==="calendar"||tab==="absence")&&(
           /* [사용자 확정 2026-11-26] 홈 '학원비'와 같은 그룹 카드로 감싼다 — 배경은 깔끔한 흰색, 얇은 테두리·그림자만 */
-          /* [사용자 확정 2026-11-30] 캘린더 아래 세 번째 관리 메뉴 [결석·보충 관리 ⌄] — 누르면 아래에 펼친다 */
-          /* [사용자 확정 2026-11-30] 펼쳐도 카드를 따로 만들지 않는다 — 같은 흰 카드 안에서 아래로 펼친다 */
-          <div ref={absSecRef} style={{marginTop:8,scrollMarginTop:12,background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:SHADOW.sm}}>
-          <ManageMenuButton bare label="결석·보충 관리" icon="absent" arrow="v" th={th} open={absMgrOpen} onClick={()=>setAbsMgrOpen(v=>!v)}/>
+          /* [사용자 확정 2026-12-03] 세 번째 관리 메뉴 [결석·보충 관리 ›] — 위 '메모 관리'·'방학 기간 관리'와 같은 버튼·같은 바텀시트.
+             (2026-11-30 의 '카드 안에서 아래로 펼치기'를 바꿨다) */
+          <div ref={absSecRef} style={{marginTop:8}}>
+          <ManageMenuButton label="결석·보충 관리" icon="absent" th={th} onClick={()=>setAbsMgrOpen(true)}/>
           {absMgrOpen&&(
-          <div style={{borderTop:`1px solid ${C.border}`,margin:"0 12px",padding:"12px 0 2px"}}>
-          <AbsenceTab embedded
-            th={th} CT={CT} curAc={curAc}
-            /* 지워진 학원의 '주인 없는 기록'은 여기서 미리 걸러서 넘긴다 */
-            absList={curAbsLive}
-            absMonth={absMonth} setAbsMonth={setAbsMonth}
-            absFilter={absFilter} setAbsFilter={setAbsFilter}
-            absMenu={absMenu} setAbsMenu={setAbsMenu}
-            absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
-            makeupPick={makeupPick} setMakeupPick={setMakeupPick}
-            onAdd={()=>setShowAbsModal(true)}
-            onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
-            onResult={(id,k)=>setMakeupResult(id,k)}
-            onDelete={(id)=>deleteAbs(id)}
-            onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }} />
-          </div>
+            <div onClick={closeAbsMgr} style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:190}}>
+              <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"22px 20px calc(26px + env(safe-area-inset-bottom))",
+                width:"100%",maxWidth:430,margin:"0 auto",boxSizing:"border-box",maxHeight:"85vh",overflowY:"auto"}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
+                  <span style={{color:th.main,display:"flex"}}><CareIcon name="absent" size={17}/></span>
+                  <p style={{flex:1,margin:0,fontSize:FS.modalTitle,fontWeight:FW.bold,color:C.text}}>결석·보충 관리</p>
+                  <button onClick={closeAbsMgr} aria-label="닫기" style={CLOSE_BTN}>✕</button>
+                </div>
+                <AbsenceTab embedded
+                  th={th} CT={CT} curAc={curAc}
+                  /* 지워진 학원의 '주인 없는 기록'은 여기서 미리 걸러서 넘긴다 */
+                  absList={curAbsLive}
+                  absMonth={absMonth} setAbsMonth={setAbsMonth}
+                  absFilter={absFilter} setAbsFilter={setAbsFilter}
+                  absMenu={absMenu} setAbsMenu={setAbsMenu}
+                  absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
+                  makeupPick={makeupPick} setMakeupPick={setMakeupPick}
+                  onAdd={()=>setShowAbsModal(true)}
+                  onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
+                  onResult={(id,k)=>setMakeupResult(id,k)}
+                  onDelete={(id)=>deleteAbs(id)}
+                  onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }} />
+              </div>
+            </div>
           )}
           </div>
         )}
