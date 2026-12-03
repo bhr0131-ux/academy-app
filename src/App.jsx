@@ -18,6 +18,7 @@ import { NAV_ORDER_KEY, NAV_HINT_KEY, NAV_MID_DEFAULT, NAV_HINT_MIN_VISITS, norm
 import TimeField from "./components/parent/TimeField.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
+import HomeMemoPopup from "./components/parent/HomeMemoPopup.jsx";
 import AcademyManageTab from "./components/parent/AcademyManageTab.jsx";
 import ManageItemModal from "./components/parent/ManageItemModal.jsx";
 import MissionSupplyManage from "./components/parent/MissionSupplyManage.jsx";
@@ -597,6 +598,7 @@ export default function App() {
   const [vacPastN, setVacPastN] = useState(10);
   /* 캘린더 [결석·보충 관리 ›] 바텀시트 (2026-12-03, 저장 안 함) — anyModalOpen 이 읽으므로 앞쪽에 선언한다 */
   const [absMgrOpen,setAbsMgrOpen]=useState(false);
+  const [homeMemoOpen, setHomeMemoOpen] = useState(false);   // 홈 [메모] 줄 → 홈 위에 메모 관리 팝업 (2026-12-03, 저장 안 함)
   const [memoOpenReq, setMemoOpenReq] = useState(false);   // 홈 '메모' 줄 → 캘린더 [메모 관리] 바로 열기 (2026-12-03, 저장 안 함)   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
   /* [사용자 확정 2026-11-30] 메모·방학·결석 2년 보관 — 앱을 켜고 불러오기가 끝나면 한 번,
      2년 지난 기록만 뺀다 (data/retention.js). 뺀 결과는 각자의 기존 저장 effect 가 같은 키에 저장한다. */
@@ -2471,7 +2473,7 @@ export default function App() {
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
-    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder ||
+    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder || homeMemoOpen ||
     (absMgrOpen && (tab==="calendar"||tab==="absence"))
   );
   // 특정 프리미엄 기능을 막아야 하는지 여부 (true 면 잠금 표시)
@@ -6860,7 +6862,10 @@ export default function App() {
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
             /* openMemo=true: '오늘 챙길 일'의 메모 줄 — 캘린더로 가면서 [메모 관리] 창까지 바로 연다 (사용자 확정 2026-12-03) */
-            onGoMemo={(openMemo)=>{ const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
+            onGoMemo={(openMemo)=>{
+              /* [사용자 확정 2026-12-03] 메모 줄은 다른 줄(준비물·미션)처럼 홈에 머문 채 팝업만 띄운다. 휴원 줄(인자 없음)은 그대로 캘린더로 */
+              if(openMemo===true){ setHomeMemoOpen(true); return; }
+              const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
             onToggleSupply={(acId,date,key)=>toggleSupplyChecked(childId,acId,date,key)}
             onToggleQuest={(item)=>{ if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id); else toggleTodoDone(childId,item.academyId,item.date,item.id); }}
             onOpenMissionCheck={()=>setShowMissionCheck(homeDate)}
@@ -8475,6 +8480,10 @@ export default function App() {
       {/* ── 홈 [준비물 수정] · [미션 수정] — 같은 모양의 시트(DayItemsSheet, 사용자 확정 2026-11-30)
              고친 내용은 그 날짜에만 적용된다. '항상'(학원의 항상 준비물·반복 미션) 원본은 건드리지 않고
              그날 예외로 처리한다 — 준비물은 hiddenBase, 반복 미션은 skipRules (원래 쓰던 방식). */}
+      {/* 홈 [메모] 줄 → 메모 관리 팝업 (캘린더와 같은 창, 2026-12-03) */}
+      <HomeMemoPopup open={homeMemoOpen&&appMode==="parent"&&tab==="home"} onClose={()=>setHomeMemoOpen(false)}
+        date={homeDate} th={th} CT={CT} getAllMemos={()=>getAllMemos(childId)}
+        onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)} />
       {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
       <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin}
         academies={manageItem?(manageItem.kind==="mission"?[{id:EXTRA_QUEST_ID,name:"생활 미션",color:th.main},...curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))]:curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))):[]}
