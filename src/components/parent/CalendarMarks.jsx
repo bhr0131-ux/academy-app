@@ -32,7 +32,7 @@ export const MARK_COLORS = {
    칸이 좁아 (360px 기준 한 칸 약 44px) 두세 글자로 줄인다. */
 export const MARK_TEXT = {
   absent: "결석", makeup: "보충", makeupDone: "보충",
-  vacation: "휴원", fee: "학원비", supply: "준비물", memo: "메모",
+  vacation: "방학", fee: "학원비", supply: "준비물", memo: "메모",
 };
 
 /* 달력 칸에 찍는 글자 한 조각.

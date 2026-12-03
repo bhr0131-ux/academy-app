@@ -91,6 +91,9 @@ export default function CalendarTab({
     const d=parseLocal(next);
     setCalDate(new Date(d.getFullYear(),d.getMonth(),1));
   };
+  /* [2026-12-03 캘린더 C6] 날짜를 고르면 달력의 달도 그 날짜로 맞춘다 — 주간에서 다른 달로 갔다가
+     '이번 주로'·주간 줄·'오늘로'를 누르면 달력은 1월인데 요약은 12월 4일이었다 */
+  const pickDate=(ds)=>{ setCalSelDate(ds); const d=parseLocal(ds||TODAY); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); };
   const goMonth=(dir)=>{ setCalDate(new Date(calDate.getFullYear(),calDate.getMonth()+dir,1)); setCalSelDate(null); };
   const isWeek=calView==="week";
   return (
@@ -113,7 +116,7 @@ export default function CalendarTab({
         </div>
         {/* [사용자 확정 2026-11-25] 돌아가기 버튼은 '↩ ○○로' 한 모양 — 주간 '↩ 이번 주로', 월간 '↩ 이번 달로' */}
         {isWeek&&!(TODAY>=weekMon&&TODAY<=weekSun)&&(
-          <button onClick={()=>setCalSelDate(TODAY)} className="jelly-tap"
+          <button onClick={()=>pickDate(TODAY)} className="jelly-tap"
             style={{flexShrink:0,background:`${th.main}14`,border:`1px solid ${th.main}40`,borderRadius:RAD.sm,color:th.main,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 4px",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",letterSpacing:-0.3}}>
             ↩ 이번 주로
           </button>
@@ -260,7 +263,7 @@ export default function CalendarTab({
               };
               const hasChips=feeOn.length||supOn||memosOn.length;
               return (
-                <div key={day} onClick={()=>{ setCalSelDate(dayDate); setCalView("month"); }}
+                <div key={day} onClick={()=>{ pickDate(dayDate); setCalView("month"); }}
                   style={{background:CT.card,borderRadius:RAD.md,border:`1px solid ${isTodayRow?th.main+"55":C.border}`,
                     padding:"10px 12px",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start"}}>
                   {/* 날짜 칸 폭 — 글자 눈금을 FS.tag(11.5)로 올리면서 '8월 16일'이 두 줄로
@@ -272,8 +275,9 @@ export default function CalendarTab({
                     </p>
                   </div>
                   <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
+                    {/* [C7] 정규 수업은 없어도 보충이 있으면 '일정 없음'을 쓰지 않는다 */}
                     {items.length===0
-                      ? <p style={{margin:0,fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,opacity:0.7}}>일정 없음</p>
+                      ? (extraMk.length?null:<p style={{margin:0,fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,opacity:0.7}}>일정 없음</p>)
                       : items.map(ac=>{
                           const onVac=isVacationDay(childId,ac.id,dayDate);
                           return (
@@ -296,7 +300,7 @@ export default function CalendarTab({
                               <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.normal,color:off?offC:C.sub}}>{ac.classTime}</span>
                               <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:off?offC:C.text,
                                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
-                              {onVac&&pill("vacation","휴원","vac")}
+                              {onVac&&pill("vacation","방학","vac")}
                               {acBadges(ac.id)}
                             </div>
                             ); })()
@@ -306,7 +310,8 @@ export default function CalendarTab({
                     {extraMk.map(ac=>(
                       <div key={`mk${ac.id}`} style={{display:"flex",alignItems:"center",gap:9,minWidth:0}}>
                         <span style={{width:3,height:15,borderRadius:RAD.pill,background:ac.color,flexShrink:0}}/>
-                        <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.bold,color:MARK_COLORS.makeup}}>보충</span>
+                        {/* [C7] 시간 자리에 '보충' 글자 대신 보충 시작 시각 (없으면 예전처럼 '보충') */}
+                        <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.bold,color:MARK_COLORS.makeup}}>{(mkOn.find(x=>String(x.academyId)===String(ac.id))||{}).makeupStart||"보충"}</span>
                         <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
                         {acBadges(ac.id)}
                       </div>
@@ -344,7 +349,7 @@ export default function CalendarTab({
         <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
           isVacationDay={isVacationDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
-          onToday={()=>setCalSelDate(null)} onOpenMemos={()=>setMemoList(true)}/>
+          onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}/>
       )}
 
       {/* 메모 관리 — 그날 메모 목록(누르면 수정) + ＋ 메모 추가 (여러 날·반복은 메모 창 안에서) */}

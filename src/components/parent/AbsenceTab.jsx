@@ -61,6 +61,8 @@ export default function AbsenceTab({
   /* 끝난 것은 기본으로 접어 둔다 (사용자 확정 2026-08-18) — 이 화면 자리는
      아직 처리해야 할 결석에 쓰는 게 맞다. 탭을 옮기면 다시 접힌다. */
   const [doneOpen, setDoneOpen] = useState(false);
+  const mkErrOf=(ab)=>ab.makeupDate&&ab.date&&ab.makeupDate<ab.date?"보충일은 결석일과 같거나 그 뒤로 골라 주세요"
+    :(ab.makeupStart&&ab.makeupEnd&&ab.makeupEnd<=ab.makeupStart?"보충 끝나는 시간이 시작보다 늦어야 해요":"");
 
   /* [사용자 확정 2026-08-18] '끝난 것'은 출석/불참을 누른 건만이 아니다 —
      보충을 안 잡았는데 결석일까지 지난 건은 그냥 결석으로 끝난 것이라 더 할 일이 없다.
@@ -239,8 +241,10 @@ export default function AbsenceTab({
                 <TimeField value={ab.makeupEnd||""} hint="종료" hintLeft={9} boxStyle={{flex:1,minWidth:0}}
                   onChange={e=>onPatch(ab.id,{makeupEnd:e.target.value})} style={editInp}/>
               </div>
-              <button onClick={()=>setAbsTimeEdit(null)} className="jelly-tap"
-                style={{width:"100%",marginTop:8,padding:"0 11px",minHeight:CTRL_H-6,borderRadius:RAD.sm,border:"none",background:th.grad,color:"#fff",fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>확인</button>
+              {/* [2026-12-03 캘린더 C4·C5] 보충일이 결석일보다 앞이거나 끝 시각이 시작보다 이르면 바로 알리고, 확인을 눌러도 닫지 않는다 */}
+              {(()=>{ const err=mkErrOf(ab); return err?<p role="alert" style={{margin:"8px 0 0",fontSize:FS.tag,fontWeight:FW.semi,color:C.red}}>{err}</p>:null; })()}
+              <button onClick={()=>{ if(!mkErrOf(ab)) setAbsTimeEdit(null); }} className="jelly-tap" aria-disabled={!!mkErrOf(ab)}
+                style={{opacity:mkErrOf(ab)?0.45:1,width:"100%",marginTop:8,padding:"0 11px",minHeight:CTRL_H-6,borderRadius:RAD.sm,border:"none",background:th.grad,color:"#fff",fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>확인</button>
             </div>
           )}
 
@@ -372,7 +376,7 @@ export default function AbsenceTab({
         누르면 그 갈래만 걸러 보는 것(예전 3칸이 하던 일)은 그대로 남긴다. */}
     {/* [사용자 확정 2026-11-30] 상태 필터 — 가로 폭을 3등분한 세그먼트 탭, 점 없이 선택된 칸만 테마색 */}
     <div style={{display:"flex",gap:4,padding:3,borderRadius:13,background:`${th.main}12`,marginBottom:12}}>
-      {[{k:"all",l:"전체",v:totalCnt},{k:"pending",l:"보충 예정",v:pendingAll.length},{k:"done",l:"보충 완료",v:doneAll.length}].map(s=>{
+      {[{k:"all",l:"전체",v:totalCnt},{k:"pending",l:"보충 예정",v:pendingAll.length},{k:"done",l:"처리 완료",v:doneAll.length}].map(s=>{
         const on=absFilter===s.k;
         return (
           <button key={s.k} onClick={()=>setAbsFilter(s.k)} className="jelly-tap"

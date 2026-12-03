@@ -89,7 +89,8 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   });
   curAc.forEach(a => {
     const e = getDailyEntry(childId, a.id, date);
-    [...(e.homeworks || []), ...(e.todos || [])].forEach(h => acadM.push({ k: kind(a), t: h.text, done: h.done }));
+    /* [2026-12-03] 방학인 날은 그 학원 미션을 빼다 — 홈(B7)과 같은 규칙 */
+    if (!isVac(a.id)) [...(e.homeworks || []), ...(e.todos || [])].forEach(h => acadM.push({ k: kind(a), t: h.text, done: h.done }));
     if (!goIds.has(String(a.id)) && !isVac(a.id)) (e.supplies || []).forEach(s => { if (!sup.some(x => x.k === kind(a) && x.s === s)) sup.push({ k: kind(a), s }); });
   });
   const le = getDailyEntry(childId, EXTRA_QUEST_ID, date);
