@@ -6935,12 +6935,10 @@ export default function App() {
                             버튼 아래에 따로 떨어져 나오면 '갑자기 메뉴가 나타난' 느낌이었다.
                             상자 하나를 아래로 늘리는 모양이라 같은 컴포넌트로 읽힌다. */}
                         {/* [사용자 확정 2026-11-25] 홈 카드와 같은 톤 — 흰 카드 + 연라벤더 머리(진한 그라데이션 대신) */}
+                        {/* [사용자 확정 2026-12-03] 카드 위 색 띠 머리를 걷고, 아래 섹션들과 같은 1단계 머리(SectionHead)를 카드 바깥 위에 */}
+                        <SectionHead icon="mission" label="미션·준비물 추가" th={th} style={{margin:"0 0 2px"}}/>
                         <div style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW.sm,
-                          border:`1px solid ${th.main}22`,background:"#fff"}}>
-                          {/* [사용자 확정 2026-11-23] 접지 않는다 — 머리는 이름표, 아래 두 줄을 늘 보여 준다 */}
-                          <div style={{width:"100%",padding:"11px 14px",background:mixWhite(th.main,0.91),borderBottom:`1px solid ${th.main}1A`,color:mixBlack(th.main,0.35),fontSize:FS.cardTitle,fontWeight:FW.bold,display:"flex",alignItems:"center",gap:7,boxSizing:"border-box"}}>
-                            <CareIcon name="mission" size={15}/>미션·준비물 추가
-                          </div>
+                          border:`1px solid ${C.border}`,background:"#fff"}}>
 
                         {/* 학원 목록 — 버튼 아래로 펼친다 */}
                         {(()=>{
