@@ -6915,6 +6915,17 @@ export default function App() {
                       {/* [사용자 확정 2026-08-09] 두 버튼은 미션 목록 아래로 —
                           위에 있으면 미션보다 버튼이 먼저 눈에 들어왔다 */}
                       <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                        {/* ── 구매 승인 대기 — 생겼을 때만. [사용자 확정 2026-12-03] 미션 탭 맨 위로 올렸다 (아이가 기다리는 일이라 먼저 보이게) ── */}
+                        {getChildRewardRequests(childId).some(r=>r.status==="pending")&&(
+                          <div style={{marginBottom:10}}>
+                            <RewardApprovals
+                              requests={getChildRewardRequests(childId).filter(r=>r.status==="pending")}
+                              childName={curChild?.name||""} showWho={false} /* 선택된 아이 요청만 보이므로 이름 배지 뺌 (사용자 확정 2026-11-26) */
+                              coinLabel={TM.coin} th={th} CT={CT}
+                              onApprove={approveRewardRequest}
+                              onReject={(req)=>setPendingReject(req)} />
+                          </div>
+                        )}
                         {/* [사용자 확정 2026-08-11] 연분홍 버튼이라 일반 영역과 구분이 안 됐다 →
                             핵심 행동이므로 진한 테마색으로 채운다. 문구도 상태에 따라 바꾼다 —
                             미션이 없으면 '오늘 미션 추가', 있으면 '미션 추가·관리'.
@@ -7008,17 +7019,6 @@ export default function App() {
                             </button>
                           );
                         })()}
-                        {/* ── 구매 승인 대기 (사용자 확정 2026-11-24) — 생겼을 때만, 미션 추가·관리 바로 아래 · 오늘의 미션 위 ── */}
-                        {getChildRewardRequests(childId).some(r=>r.status==="pending")&&(
-                          <div style={{marginTop:6}}>
-                            <RewardApprovals
-                              requests={getChildRewardRequests(childId).filter(r=>r.status==="pending")}
-                              childName={curChild?.name||""} showWho={false} /* 선택된 아이 요청만 보이므로 이름 배지 뺌 (사용자 확정 2026-11-26) */
-                              coinLabel={TM.coin} th={th} CT={CT}
-                              onApprove={approveRewardRequest}
-                              onReject={(req)=>setPendingReject(req)} />
-                          </div>
-                        )}
                       </div>
                       {/* ── 등록된 미션·준비물 관리 (사용자 확정 2026-11-30) — '오늘의 미션'·'반복 미션' 목록을 대신한다.
                           [미션 전체 보기 | 준비물 전체 보기], 줄마다 [수정] → ManageItemModal ── */}
