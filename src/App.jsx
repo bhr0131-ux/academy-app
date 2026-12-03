@@ -187,6 +187,15 @@ const isMoreTab = (t) => MORE_TABS.some(m => m.k === t);
 /* 엄마용을 되살려 주는 시간 (사용자 요청: '잠깐' 다른 앱 갔다 온 경우).
    이보다 오래 지났으면 PIN을 다시 받도록 아이용으로 시작한다. */
 const PARENT_RESUME_MS = 3 * 60 * 1000;
+
+/* [사용자 확정 2026-12-03] 코인은 마이너스(빚)가 될 수 있다 — 미션 체크를 받아 코인을 다 쓴 뒤 체크를 풀면
+   예전엔 0에서 멈춰 쓴 만큼이 공짜가 됐다. 이제 체크를 풀면 그만큼 마이너스로 내려가고(undoQuestReward),
+   그 뒤 받는 코인은 빚부터 갚는다(−15 + 10 = −5). 쓰는 쪽(구매·저금)은 예전처럼 0 아래로 안 내려간다 —
+   어차피 '가진 코인 ≥ 가격' 검사가 먼저 막으니 마이너스일 때는 아무것도 살 수 없다. */
+const addCoinKeepDebt = (cur, delta) => {
+  const c = Number(cur) || 0, d = Number(delta) || 0;
+  return d >= 0 ? c + d : Math.max(Math.min(c, 0), c + d);
+};
 const initUi = {
   childTab: "area",
   showChildRewards: false,
@@ -960,7 +969,7 @@ export default function App() {
           const cur=scoreFinal[rcid]||{xp:0,coin:0,history:[]};
           const amt=avRefunds[rcid];
           scoreFinal[rcid]={...cur,
-            coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+amt),
+            coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,amt),
             history:[...(cur.history||[]),{id:newId(),point:0,xp:0,coin:amt,date:TODAY,type:"avatar_refund",memo:`꾸미기 상점 개편 코인 환불 +${amt}`}]
           };
         }
@@ -1608,7 +1617,7 @@ export default function App() {
     setScoreData(prev=>{
       const cur=prev[childId]||{xp:0,coin:0,history:[]};
       return {...prev,[childId]:{...cur,
-        coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+amount),
+        coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,amount),
         history:[...(cur.history||[]),{id:newId(),point:amount,xp:0,coin:amount,date:TODAY,type:"dev_coin",memo:`개발자 도구 코인 ${amount>=0?"+":""}${amount}`}]
       }};
     });
@@ -3595,7 +3604,7 @@ export default function App() {
         [cid]:{
           ...cur,
           xp:Math.max(0,Number(cur.xp??cur.total??0)+reward.xp),
-          coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+reward.coin),
+          coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,reward.coin),
           history:[
             ...(cur.history||[]),
             { id:newId(), titleId:title.id, point:reward.xp, xp:reward.xp, coin:reward.coin, date:TODAY, type:"title_reward", memo:`${title.name} 상장 보상` }
@@ -3977,7 +3986,7 @@ export default function App() {
         return {...prev,[cid]:{
           ...cur,
           xp:Math.max(0,Number(cur.xp??cur.total??0)+totalBonus),
-          coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+totalBonus),
+          coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,totalBonus),
           history:[...(cur.history||[]),{id:newId(),point:totalBonus,xp:totalBonus,coin:totalBonus,date:TODAY,type:"level_bonus",memo:`레벨업 보너스 합계 (Lv.${topLevelNum} 도달)`}]
         }};
       });
@@ -4546,7 +4555,7 @@ export default function App() {
       return {...prev,[cid]:{
         ...cur,
         xp:Math.max(0,curXp+p),
-        coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+c),
+        coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,c),
         history:[...(cur.history||[]),{id:newId(),point:p,xp:p,coin:c,date:TODAY,type,memo}]
       }};
     });
@@ -4579,7 +4588,7 @@ export default function App() {
       const curXp=Number(cur.xp??cur.total??0);
       const curCoin=Number(cur.coin??cur.balance??cur.total??0);
       const history=idx>=0?hist.filter((_,i)=>i!==idx):[...hist,{id:newId(),point:-p,xp:-p,coin:-c,date:TODAY,type,memo}];
-      return {...prev,[cid]:{...cur,xp:Math.max(0,curXp-p),coin:Math.max(0,curCoin-c),history}};
+      return {...prev,[cid]:{...cur,xp:Math.max(0,curXp-p),coin:curCoin-c,history}};   // 코인은 마이너스까지 (위 addCoinKeepDebt 주석)
     });
   };
 
@@ -4596,7 +4605,7 @@ export default function App() {
       return {...prev,[cid]:{
         ...cur,
         xp:Number(cur.xp??cur.total??0),
-        coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)-cost),
+        coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,-cost),
         history:[...(cur.history||[]),{id:newId(),point:-cost,xp:0,coin:-cost,date:TODAY,type:"reward",memo}]
       }};
     });
@@ -4619,7 +4628,7 @@ export default function App() {
       return {...prev,[cid]:{
         ...cur,
         xp:Number(cur.xp??cur.total??0),
-        coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+back),
+        coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,back),
         history:[...(cur.history||[]),{id:newId(),point:back,xp:0,coin:back,date:TODAY,type:"reward",memo}]
       }};
     });
@@ -4634,7 +4643,7 @@ export default function App() {
       return {...prev,[cid]:{
         ...cur,
         xp:Number(cur.xp??cur.total??0),
-        coin:Math.max(0,Number(cur.coin??cur.balance??cur.total??0)+delta),
+        coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,delta),
         history:[...(cur.history||[]),{id:newId(),point:delta,xp:0,coin:delta,date:TODAY,type,memo}]
       }};
     });
