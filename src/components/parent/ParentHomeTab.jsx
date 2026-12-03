@@ -76,7 +76,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
-  onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 비밀번호 확인 뒤 미션 창을 연다
+  onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 미션 창을 연다 (2026-12-03 부터 홈에서는 비밀번호 없이)
   onHolidayRest,
   /* [사용자 확정 2026-11-21] 학원비 칩 — 그달 납부했는지(App 의 paidStatus)와 누르면 학원비 탭으로 */
   isFeePaid = () => false, onGoFee,

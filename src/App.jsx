@@ -18,6 +18,7 @@ import { NAV_ORDER_KEY, NAV_HINT_KEY, NAV_MID_DEFAULT, NAV_HINT_MIN_VISITS, norm
 import TimeField from "./components/parent/TimeField.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
+import HomeMemoPopup from "./components/parent/HomeMemoPopup.jsx";
 import AcademyManageTab from "./components/parent/AcademyManageTab.jsx";
 import ManageItemModal from "./components/parent/ManageItemModal.jsx";
 import MissionSupplyManage from "./components/parent/MissionSupplyManage.jsx";
@@ -195,6 +196,21 @@ const PARENT_RESUME_MS = 3 * 60 * 1000;
 const addCoinKeepDebt = (cur, delta) => {
   const c = Number(cur) || 0, d = Number(delta) || 0;
   return d >= 0 ? c + d : Math.max(Math.min(c, 0), c + d);
+};
+/* 수업 한 번의 최대 길이(분) — 2026-12-03 A8 */
+const MAX_CLASS_MIN = 600;
+/* '으로/로' — 받침이 없거나 ㄹ 받침이면 '로' ('수학'으로, '미술'로, '영어'로) — 2026-12-03 A14 */
+const roJosa = (w) => {
+  const ch = String(w || "").trim().slice(-1), code = ch.charCodeAt(0) - 0xAC00;
+  if (!(code >= 0 && code <= 11171)) return "(으)로";
+  const jong = code % 28;
+  return jong === 0 || jong === 8 ? "로" : "으로";
+};
+/* '을/를' — 받침이 있으면 '을' */
+const eulJosa = (w) => {
+  const code = String(w || "").trim().slice(-1).charCodeAt(0) - 0xAC00;
+  if (!(code >= 0 && code <= 11171)) return "을(를)";
+  return code % 28 === 0 ? "를" : "을";
 };
 const initUi = {
   childTab: "area",
@@ -560,6 +576,7 @@ export default function App() {
   const [payInfo,                setPayInfo]                = useState({});               // {`cid-월-학원id`:{date,amount,method,memo}}
   const [paySheet,               setPaySheet]               = useState(null);             // 납부 처리 바텀시트 {acId}
   const [feeMenu,                setFeeMenu]                = useState(null);             // 학원비 카드 ⋮ 더보기 (학원 id)
+  const [feeDelAsk,              setFeeDelAsk]              = useState(null);             // 학원비 삭제 확인 (학원 id) — 2026-12-03 A7
   const [absTimeEdit,            setAbsTimeEdit]            = useState(null);             // 보충 시간 입력 중인 결석 기록 id
   const [makeupPick,             setMakeupPick]             = useState(null);             // 보충 결과(완료/불참) 고르는 중인 결석 기록 id
   const [absMenu,                setAbsMenu]                = useState(null);             // 결석 카드 ⋮ 더보기
@@ -597,6 +614,7 @@ export default function App() {
   const [vacPastN, setVacPastN] = useState(10);
   /* 캘린더 [결석·보충 관리 ›] 바텀시트 (2026-12-03, 저장 안 함) — anyModalOpen 이 읽으므로 앞쪽에 선언한다 */
   const [absMgrOpen,setAbsMgrOpen]=useState(false);
+  const [homeMemoOpen, setHomeMemoOpen] = useState(false);   // 홈 [메모] 줄 → 홈 위에 메모 관리 팝업 (2026-12-03, 저장 안 함)
   const [memoOpenReq, setMemoOpenReq] = useState(false);   // 홈 '메모' 줄 → 캘린더 [메모 관리] 바로 열기 (2026-12-03, 저장 안 함)   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
   /* [사용자 확정 2026-11-30] 메모·방학·결석 2년 보관 — 앱을 켜고 불러오기가 끝나면 한 번,
      2년 지난 기록만 뺀다 (data/retention.js). 뺀 결과는 각자의 기존 저장 effect 가 같은 키에 저장한다. */
@@ -2083,19 +2101,29 @@ export default function App() {
     );
   };
 
+  const acCopyingRef=useRef(false);
   const copyAcademiesToCurrentChild=()=>{
-    if(!copySourceChildId){ showToast("가져올 아이를 선택해줘"); return; }
-    if(copySelectedAcademyIds.length===0){ showToast("복사할 학원을 선택해줘"); return; }
+    if(!copySourceChildId){ showToast("가져올 아이를 선택해 주세요"); return; }
+    if(copySelectedAcademyIds.length===0){ showToast("복사할 학원을 선택해 주세요"); return; }
+    /* [2026-12-03 A3] 연속으로 누르거나 같은 학원을 다시 복사하면 그대로 또 들어갔다
+       → 이름·요일·시작 시간이 같은 학원이 이미 있으면 빼고 복사한다. 연속 클릭은 창을 닫기 전까지 한 번만. */
+    if(acCopyingRef.current) return;
+    const sig=(a)=>`${String(a.name||"").trim()}|${[...(a.days||[])].sort().join(",")}|${a.time||""}|${a.useCustomSchedule?JSON.stringify(a.schedules||[]):""}`;
+    const have=new Set((curAc||[]).map(sig));
     const selected=getChildAcademies(copySourceChildId).filter(ac=>copySelectedAcademyIds.includes(ac.id));
+    const fresh=selected.filter(ac=>!have.has(sig(ac)));
+    const skipped=selected.length-fresh.length;
+    if(fresh.length===0){ showToast("이미 있는 학원이라 복사하지 않았어요"); return; }
+    acCopyingRef.current=true;
     setAcademies(prev=>{
       const current=prev[childId]||[];
-      const copied=selected.map(ac=>({...ac,id:newId()}));
+      const copied=fresh.map(ac=>({...ac,id:newId(),createdAt:new Date().toISOString()}));
       return {...prev,[childId]:[...current,...copied]};
     });
     setShowAcademyCopyModal(false);
     setCopySourceChildId("");
     setCopySelectedAcademyIds([]);
-    showToast("학원 복사 완료 📚");
+    showToast(skipped?`학원 ${fresh.length}곳 복사 완료 · 이미 있는 ${skipped}곳은 뺐어요`:"학원 복사 완료 📚");
   };
 
   /* 요일별 셔틀 한 칸 고치기.
@@ -2469,9 +2497,9 @@ export default function App() {
     showSupplyCheck || showMissionCheck || showPastMissionModal ||
     showRewardModal || showPinChangeModal || showRecoverySetupModal || showRecoveryModal ||
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
-    paySheet || feeEdit || showAddAcModal || showDetailModal ||
+    paySheet || feeEdit || feeDelAsk || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
-    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder ||
+    holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder || homeMemoOpen ||
     (absMgrOpen && (tab==="calendar"||tab==="absence"))
   );
   // 특정 프리미엄 기능을 막아야 하는지 여부 (true 면 잠금 표시)
@@ -4806,7 +4834,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -4814,20 +4842,28 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
+    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
+  /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
+     → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
+  const acSavingRef=useRef(false);
   const saveAcademy=()=>{
+    if(acSavingRef.current) return;
     /* [사용자 확정 2026-08-09] 필수는 '종류'와 '수업 요일'. 이름은 선택이다 —
        비워 두면 종류 이름을 그대로 학원 이름으로 쓴다 (예: 피아노). */
     const kindLabel=(newAc.kindLabel||getAcademyKind(newAc.kind)?.label||"").trim();
-    if(!newAc.kind||!kindLabel){ showToast("학원 종류를 골라줘"); return; }
+    if(!newAc.kind||!kindLabel){ showToast("학원 종류를 골라 주세요"); return; }
     if(newAc.useCustomSchedule?(newAc.schedules||[]).length===0:(newAc.days||[]).length===0){
-      showToast("수업 요일을 골라줘"); return;
+      showToast("수업 요일을 골라 주세요"); return;
     }
     /* [버그 수정 2026-11-26] 수업 시간이 0·음수면 끝나는 시각이 시작보다 앞서는 일정이 생겼다(15:00–14:50) —
        일반·요일별 모두 저장 전에 1분 이상인지 본다. 비운 칸은 예전처럼 기본값(40분)으로 저장된다. */
     const badDur=(v)=>v!==""&&v!=null&&!(Number(v)>=1);
     if(!newAc.useCustomSchedule&&badDur(newAc.duration)){ showToast("수업 시간은 1분 이상으로 적어 주세요"); return; }
     if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>badDur(s.duration))){ showToast("요일별 수업 시간은 1분 이상으로 적어 주세요"); return; }
+    /* [2026-12-03 A8] 1500분도 저장되고 목록엔 17:00–18:00 처럼 24시간을 돌아 잘못 보였다 → 600분(10시간)까지 */
+    const longDur=(v)=>Number(v)>MAX_CLASS_MIN;
+    if(!newAc.useCustomSchedule&&longDur(newAc.duration)){ showToast(`수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
+    if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>longDur(s.duration))){ showToast(`요일별 수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
     const finalName=(newAc.name||"").trim() || kindLabel;
     const cleaned={...newAc,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
     const savedId=editTarget!==null?editTarget:newId();
@@ -4844,8 +4880,11 @@ export default function App() {
         // 새 학원은 등록일을 남긴다 — 수집품이 언제부터 열리는지의 기준이 된다
         : {...prev,[childId]:[...list,{...cleaned,id:savedId,createdAt:new Date().toISOString()}]};
     });
+    acSavingRef.current=true;
     setShowAddAcModal(false); setEditTarget(null); setNewAc({...EMPTY_AC,baseSupplies:[],baseHomeworks:[]});
-    showToast(editTarget?"수정됨 ✓":"추가됨 ✓");
+    /* [2026-12-03 A9] 같은 이름 학원 — 같은 학원의 다른 반일 수 있어 막지는 않고 알려만 준다 (사용자 확정) */
+    const dupName=(curAc||[]).some(a=>a.id!==savedId&&String(a.name||"").trim()===finalName);
+    showToast((editTarget?"수정됨 ✓":"추가됨 ✓")+(dupName?" · 같은 이름의 학원이 있어요":""));
   };
   const deleteAcademy=(id)=>{
     // 그 학원의 반복 미션 규칙도 함께 지운다 (2026-11-23)
@@ -4865,6 +4904,11 @@ export default function App() {
     });
     // 해당 학원 방학 데이터 삭제
     setVacations(p=>{ const next={...p}; delete next[vacKey(childId,id)]; return next; });
+    /* [2026-12-03 A16] 학원비 납부 여부·기록도 함께 정리 — 주인 없는 기록이 남았다.
+       키 모양: 새 `${cid}-${y}-${m}-${acId}` / 옛 `${cid}-${m}-${acId}` → 둘 다 '-학원id' 로 끝난다 */
+    { const mine=(k)=>k.startsWith(`${childId}-`)&&k.endsWith(`-${id}`);
+      setPaidStatus(p=>{ const ks=Object.keys(p).filter(mine); if(!ks.length) return p; const n={...p}; ks.forEach(k=>delete n[k]); return n; });
+      setPayInfo(p=>{ const ks=Object.keys(p).filter(mine); if(!ks.length) return p; const n={...p}; ks.forEach(k=>delete n[k]); return n; }); }
     setShowDetailModal(null);
     // 수정 모달에서 삭제한 경우도 함께 닫고 편집 상태 초기화
     setShowAddAcModal(false); setEditTarget(null); setNewAc({...EMPTY_AC,baseSupplies:[],baseHomeworks:[]}); setConfirmDelAc(false);
@@ -4912,7 +4956,10 @@ export default function App() {
   const payRec=(aId)=>readPayRec(childId,feeYear,feeMonth,aId);
   const savePayRec=(aId,rec)=>{
     const k=pKey(childId,aId);
-    setPayInfo(p=>({...p,[k]:rec}));
+    /* [2026-12-03 A7] 그 달 학원비를 함께 남긴다 — 나중에 학원비를 고쳐도 낸 달 금액은 그대로 보이게 */
+    const ac=(curAc||[]).find(a=>a.id===aId);
+    const snap=Number(rec&&rec.fee)>0?rec:{...rec,fee:Number(ac&&ac.fee)||0};
+    setPayInfo(p=>({...p,[k]:snap}));
     setPaidStatus(p=>({...p,[k]:true}));
   };
   const clearPayRec=(aId)=>{
@@ -4924,6 +4971,18 @@ export default function App() {
      납부 예정(회색) → D-2(주황) → 오늘 납부일(주황) → 납부일 N일 지남(코랄) → 납부 완료(민트).
      '연체'라고 쓰지 않는 이유: 앱은 달력의 납부일만 보고 판단할 뿐,
      실제로 학원이 정한 기한을 넘겼는지는 알 수 없다. */
+  const acStartYm=(a)=>{
+    if(a.createdAt){ const d=new Date(a.createdAt); if(!isNaN(d)) return d.getFullYear()*12+d.getMonth(); }
+    let best=null; const pre=`${childId}-`, suf=`-${a.id}`;
+    Object.keys(paidStatus).forEach(k=>{
+      if(!paidStatus[k]||!k.startsWith(pre)||!k.endsWith(suf)) return;
+      const mid=k.slice(pre.length,k.length-suf.length).split("-");   // 새 키: [y,m] / 옛 키: [m] (2026년)
+      const y=mid.length===2?Number(mid[0]):LEGACY_FEE_YEAR, m=Number(mid[mid.length-1]);
+      if(!(y>0&&m>=1&&m<=12)) return;
+      const v=y*12+(m-1); if(best==null||v<best) best=v;
+    });
+    return best;
+  };
   const payStatus=(a)=>{
     if(Number(a.fee||0)===0) return {key:"none",label:"-",color:C.sub,free:true};
     /* [사용자 확정 2026-08-18] 이 화면의 색은 딱 세 갈래만 말한다.
@@ -4933,6 +4992,11 @@ export default function App() {
        그전에는 다 낸 것이 초록으로 제일 눈에 띄고 아직 안 낸 것이 회색이라,
        화면에서 제일 도드라지는 게 '더 할 일이 없는 건'이었다. */
     if(isPaid(a.id)) return {key:"paid",label:"납부 완료",color:C.sub};
+    /* [사용자 확정 2026-12-03 A6] 학원을 등록하기 전 달까지 '납부일 1094일 지남'으로 끝없이 미납이었다.
+       시작 달 = 등록일(createdAt) 달. 등록일이 없는 예전 학원은 가장 이른 납부 기록 달.
+       둘 다 없으면 예전처럼 제한 없이 본다 (기존 사용자 화면이 갑자기 비지 않게). */
+    { const ym=feeYear*12+(feeMonth-1); const st=acStartYm(a);
+      if(st!=null&&ym<st) return {key:"before",label:"기록 없음",color:C.sub}; }
     const now=new Date(); now.setHours(0,0,0,0);
     const d=new Date(feeYear,feeMonth-1,feeDueDay(a,feeYear,feeMonth-1));   // 31일 납부일도 그 달 안으로 (보는 해 기준)
     const diff=Math.round((d-now)/86400000);
@@ -4958,7 +5022,13 @@ export default function App() {
   })}));
 
   // 문자
-  const applyTmpl=(tmpl,ac)=>setSmsDraft(tmpl.body.replace(/{아이이름}/g,curChild?.name||"").replace(/{학원명}/g,ac.name).replace(/{날짜}/g,fmt(TODAY)).replace(/{시간}/g,getClassTime(ac,todayDN())||getSchedules(ac)[0]?.time||""));
+  /* [2026-12-03 A12] {날짜}·{시간}은 오늘이 아니라 '오늘 또는 다음 수업일' — 월·수·금 학원인데 목요일 날짜가 들어갔다 */
+  const applyTmpl=(tmpl,ac)=>{
+    const dnOf=(x)=>["일","월","화","수","목","금","토"][parseLocal(x).getDay()];
+    let d=TODAY; for(let i=0;i<14;i++){ if(hasClassOnDay(ac,dnOf(d))) break; d=addDays(d,1); }
+    if(!hasClassOnDay(ac,dnOf(d))) d=TODAY;
+    setSmsDraft(tmpl.body.replace(/{아이이름}/g,curChild?.name||"").replace(/{학원명}/g,ac.name).replace(/{날짜}/g,fmt(d)).replace(/{시간}/g,getClassTime(ac,dnOf(d))||getSchedules(ac)[0]?.time||""));
+  };
   const saveTmpl=()=>{
     if(!editTmpl.title.trim()||!editTmpl.body.trim()){ showToast("제목과 내용을 입력해줘"); return; }
     setTemplates(p=>showTmplEdit==="new"?[...p,{...editTmpl,id:newId()}]:p.map(t=>t.id===showTmplEdit?{...editTmpl,id:t.id}:t));
@@ -6571,16 +6641,14 @@ export default function App() {
                 feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
                 isPaid={isPaid} payRec={payRec} payStatus={payStatus}
                 feeMenu={feeMenu} setFeeMenu={setFeeMenu}
-                onPay={(acId)=>setPaySheet({acId})}
-                onEditFee={(v)=>setFeeEdit(v)}
+                onPay={(acId)=>{ setFeeMenu(null); setPaySheet({acId}); }}
+                onEditFee={(v)=>{ setFeeMenu(null); setFeeEdit(v); }}
                 onAddFee={(acId)=>setFeeEdit({id:acId,fee:"",payDay:"1",pick:true})}
                 onCopyAccount={(txt)=>{
                   copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요"));
                 }}
-                onDeleteFee={(acId)=>{
-                  setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===acId?{...x,fee:0}:x)}));
-                  showToast("학원비를 지웠어요");
-                }}
+                /* [2026-12-03 A7] 확인 없이 바로 지워졌다 → 한 번 더 묻는다 (아래 feeDelAsk 창) */
+                onDeleteFee={(acId)=>{ setFeeMenu(null); setFeeDelAsk(acId); }}
                  />
   );
 
@@ -6860,7 +6928,10 @@ export default function App() {
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
             /* openMemo=true: '오늘 챙길 일'의 메모 줄 — 캘린더로 가면서 [메모 관리] 창까지 바로 연다 (사용자 확정 2026-12-03) */
-            onGoMemo={(openMemo)=>{ const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
+            onGoMemo={(openMemo)=>{
+              /* [사용자 확정 2026-12-03] 메모 줄은 다른 줄(준비물·미션)처럼 홈에 머문 채 팝업만 띄운다. 휴원 줄(인자 없음)은 그대로 캘린더로 */
+              if(openMemo===true){ setHomeMemoOpen(true); return; }
+              const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
             onToggleSupply={(acId,date,key)=>toggleSupplyChecked(childId,acId,date,key)}
             onToggleQuest={(item)=>{ if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id); else toggleTodoDone(childId,item.academyId,item.date,item.id); }}
             onOpenMissionCheck={()=>setShowMissionCheck(homeDate)}
@@ -6888,8 +6959,9 @@ export default function App() {
             /* [사용자 확정 2026-11-28 → 11-30] 홈의 '미션 수정' — 준비물 수정과 같은 모양의 시트(그날만 적용).
                지우기·고치기가 되는 자리라 미션 탭과 같은 비밀번호 확인을 거친다(엄마 권한이 이미 열려 있으면 안 묻는다). */
             onEditMission={(ac,date)=>{
-              const open=()=>setDayMissionEdit({acId:ac.id,date});
-              if(!parentLocked()) open(); else askPin(()=>{ setRewardUnlocked(true); open(); }, "미션 관리");
+              /* [사용자 확정 2026-12-03] 홈의 미션 수정은 비밀번호 없이 바로 연다 — 그날 미션 글자 추가·수정·삭제만 되는 창이고
+                 완료한 미션은 지울 수 없다(체크를 풀어야 함). 점수·반복 규칙은 여전히 잠긴 [미션] 탭에서만. 엄마 권한(rewardUnlocked)도 켜지 않는다. */
+              setDayMissionEdit({acId:ac.id,date});
             }}
             onHolidayRest={(name)=>{
               const hd=new Date(homeDate.replace(/-/g,"/"));
@@ -7150,7 +7222,7 @@ export default function App() {
             todayAcIds={new Set(getDayPlan(curAc,curAbsLive,TODAY,todayDN(),(acId)=>isVacationDay(childId,acId,TODAY)).filter(a=>!a._absent).map(a=>String(a.id)))}
             canCopy={children.filter(c=>c.id!==childId).length>0}
             onAddAcademy={openAdd} onEditAcademy={openEdit}
-            onCopyAcademy={()=>{ setCopySourceChildId(children.find(c=>c.id!==childId)?.id||""); setCopySelectedAcademyIds([]); setShowAcademyCopyModal(true); }}
+            onCopyAcademy={()=>{ acCopyingRef.current=false; setCopySourceChildId(children.find(c=>c.id!==childId)?.id||""); setCopySelectedAcademyIds([]); setShowAcademyCopyModal(true); }}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
             onCopyAccount={(txt)=>{ copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요")); }}
             onOpenMap={(addr)=>openExternal(`https://map.naver.com/p/search/${encodeURIComponent(addr)}`,{noPin:true})} />
@@ -8006,10 +8078,31 @@ export default function App() {
             onClose={()=>setFeeEdit(null)}
             onSave={(v)=>{
               setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===ac.id?{...x,fee:v.fee,payDay:v.payDay}:x)}));
-              if(rec) savePayRec(ac.id,{date:v.date,amount:v.amount,method:v.method,memo:v.memo});
+              if(rec) savePayRec(ac.id,{date:v.date,amount:v.amount,method:v.method,memo:v.memo,fee:v.fee});
               setFeeEdit(null); showToast("학원비를 저장했어요");
             }}
             onUnpay={rec?()=>{ clearPayRec(ac.id); setFeeEdit(null); showToast("미납으로 되돌렸어요"); }:undefined} />
+        );
+      })()}
+
+      {/* ── 학원비 삭제 확인 — 2026-12-03 A7. 학원비를 지우면 낸 기록도 목록·합계에서 안 보이게 되므로 한 번 더 묻는다 ── */}
+      {feeDelAsk&&(()=>{
+        const ac=curAc.find(a=>a.id===feeDelAsk);
+        if(!ac) return null;
+        return (
+          <div onClick={()=>setFeeDelAsk(null)} style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:1000}}>
+            <div role="alertdialog" onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"20px 18px calc(22px + env(safe-area-inset-bottom))",width:"100%",maxWidth:430,boxSizing:"border-box"}}>
+              <p style={{margin:"0 0 6px",fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>'{ac.name}' 학원비를 지울까요?</p>
+              <p style={{margin:"0 0 16px",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,lineHeight:1.5}}>모든 달의 학원비 목록·합계에서 빠지고 '미등록'으로 바뀌어요. 이미 적어 둔 납부 기록은 남아 있어서, 학원비를 다시 넣으면 그대로 보여요.</p>
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={()=>setFeeDelAsk(null)} className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
+                <button onClick={()=>{ const id=feeDelAsk; setFeeDelAsk(null);
+                    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===id?{...x,fee:0}:x)}));
+                    showToast("학원비를 지웠어요"); }}
+                  className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:"none",background:C.red,color:"#fff",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>지우기</button>
+              </div>
+            </div>
+          </div>
         );
       })()}
 
@@ -8061,7 +8154,7 @@ export default function App() {
             {/* 학원 이름 — 선택. 비우면 종류 이름이 그대로 학원 이름이 된다 */}
             <label style={lbl}>학원 이름 <span style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub}}>(선택)</span></label>
             <input value={newAc.name} onChange={e=>setNewAc(p=>({...p,name:e.target.value}))}
-              placeholder={newAc.kindLabel?`비우면 '${newAc.kindLabel}'로 표시돼요`:"예: 000영어학원"}
+              placeholder={newAc.kindLabel?`비우면 '${newAc.kindLabel}'${roJosa(newAc.kindLabel)} 표시돼요`:"예: 000영어학원"}
               style={{...inp,marginBottom:16}}/>
             <label style={lbl}>수업 요일 *</label>
             <div style={{display:"flex",gap:5,marginBottom:12}}>
@@ -8388,10 +8481,22 @@ export default function App() {
             )}
             </div>
             </>)}
-            {editTarget!==null&&(
-              <button onClick={()=>deleteAcademy(editTarget)} style={{width:"100%",marginTop:16,height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.md,border:`1px solid ${C.red}35`,background:"#fff",color:C.red,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+            {/* [사용자 확정 2026-12-03 A2] 한 번 누르면 결석·준비물·숙제·반복 미션·방학까지 바로 지워졌다 →
+                한 번 더 묻는다 (비밀번호는 받지 않는다 — 사용자 확정) */}
+            {editTarget!==null&&!confirmDelAc&&(
+              <button onClick={()=>setConfirmDelAc(true)} style={{width:"100%",marginTop:16,height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.md,border:`1px solid ${C.red}35`,background:"#fff",color:C.red,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
                 <CareIcon name="trash" size={14}/>이 학원 삭제
               </button>
+            )}
+            {editTarget!==null&&confirmDelAc&&(
+              <div role="alertdialog" style={{marginTop:16,background:`${C.red}0A`,border:`1px solid ${C.red}35`,borderRadius:RAD.md,padding:"12px 13px"}}>
+                <p style={{margin:"0 0 4px",fontSize:FS.body,fontWeight:FW.bold,color:C.text}}>{(()=>{ const nm=(curAc.find(a=>a.id===editTarget)||{}).name||"이 학원"; return `'${nm}'${eulJosa(nm)} 삭제할까요?`; })()}</p>
+                <p style={{margin:"0 0 10px",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,lineHeight:1.5}}>결석·준비물·숙제·반복 미션·방학 기록도 함께 지워지고 되돌릴 수 없어요.</p>
+                <div style={{display:"flex",gap:8}}>
+                  <button onClick={()=>setConfirmDelAc(false)} className="jelly-tap" style={{flex:1,padding:"10px 0",borderRadius:RAD.sm,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
+                  <button onClick={()=>deleteAcademy(editTarget)} className="jelly-tap" style={{flex:1,padding:"10px 0",borderRadius:RAD.sm,border:"none",background:C.red,color:"#fff",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>삭제</button>
+                </div>
+              </div>
             )}
             </div>
             {/* 아래 고정 — 스크롤과 상관없이 늘 보인다.
@@ -8475,6 +8580,10 @@ export default function App() {
       {/* ── 홈 [준비물 수정] · [미션 수정] — 같은 모양의 시트(DayItemsSheet, 사용자 확정 2026-11-30)
              고친 내용은 그 날짜에만 적용된다. '항상'(학원의 항상 준비물·반복 미션) 원본은 건드리지 않고
              그날 예외로 처리한다 — 준비물은 hiddenBase, 반복 미션은 skipRules (원래 쓰던 방식). */}
+      {/* 홈 [메모] 줄 → 메모 관리 팝업 (캘린더와 같은 창, 2026-12-03) */}
+      <HomeMemoPopup open={homeMemoOpen&&appMode==="parent"&&tab==="home"} onClose={()=>setHomeMemoOpen(false)}
+        date={homeDate} th={th} CT={CT} getAllMemos={()=>getAllMemos(childId)}
+        onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)} />
       {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
       <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin}
         academies={manageItem?(manageItem.kind==="mission"?[{id:EXTRA_QUEST_ID,name:"생활 미션",color:th.main},...curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))]:curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))):[]}
@@ -8909,7 +9018,10 @@ export default function App() {
             <div style={{display:"flex",gap:10}}>
               {showSmsModal.phone?(
                 <>
-                  <a href={smsLink(showSmsModal.phone,smsDraft)} style={{flex:2,padding:14,borderRadius:RAD.md,border:"none",background:`linear-gradient(135deg,${C.purple},#9B7FFF)`,color:"#fff",fontSize:FS.cardTitle,fontWeight:FW.normal,textAlign:"center",textDecoration:"none",display:"block",boxShadow:`0 4px 14px ${C.purple}40`}}>📲 문자 앱으로 발송</a>
+                  {/* [2026-12-03 A13] 내용이 비면 빈 문자 앱만 열렸다 → 누르면 안내만 하고 열지 않는다 */}
+                  <a href={smsLink(showSmsModal.phone,smsDraft)} aria-disabled={!smsDraft.trim()}
+                    onClick={e=>{ if(!smsDraft.trim()){ e.preventDefault(); showToast("문자 내용을 적거나 템플릿을 골라 주세요"); } }}
+                    style={{opacity:smsDraft.trim()?1:0.45,flex:2,padding:14,borderRadius:RAD.md,border:"none",background:`linear-gradient(135deg,${C.purple},#9B7FFF)`,color:"#fff",fontSize:FS.cardTitle,fontWeight:FW.normal,textAlign:"center",textDecoration:"none",display:"block",boxShadow:`0 4px 14px ${C.purple}40`}}>📲 문자 앱으로 발송</a>
                   <a href={`tel:${showSmsModal.phone}`} style={{flex:1,padding:14,borderRadius:RAD.md,border:`1.5px solid ${C.green}40`,background:`${C.green}10`,color:C.green,fontSize:FS.cardTitle,fontWeight:FW.normal,textAlign:"center",textDecoration:"none",display:"block"}}>📞 전화</a>
                 </>
               ):<p style={{fontSize:FS.body,color:C.red,margin:0}}>⚠️ 연락처가 등록되지 않았어요</p>}

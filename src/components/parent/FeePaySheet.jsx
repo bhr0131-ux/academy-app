@@ -55,6 +55,16 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
      반영이 안 된 것처럼 보였다. 금액 칸이 비면 저장 버튼을 흐리게 하고, 누르면 안내한다. */
   const [feeErr, setFeeErr] = useState(false);
   const needFee = showFee && !(Number(feeV) > 0);
+  /* [사용자 확정 2026-12-03 학원관리 테스트 A4·A10·A15]
+     · 납부 금액을 비우면 0원 납부로 저장됐다 → 1원 이상일 때만 저장
+     · 납부일 0·45 를 받고 말없이 1·31 로 바꿨다 → 31 넘게는 못 치고, 0 이면 안내
+     · 앞으로의 날짜로 '낸 날'을 적을 수 있었다 → 오늘까지만 */
+  const [recErr, setRecErr] = useState(false);
+  const dayN = Number(payDayV);
+  const badDay = showFee && !(dayN >= 1 && dayN <= 31);
+  const badAmt = showRecord && !(Number(amount) > 0);
+  const badDate = showRecord && (!date || (today && date > today));
+  const blocked = needFee || badDay || badAmt || badDate;
   if (!ac) return null;
 
   const inp = { width: "100%", boxSizing: "border-box", background: tone.faint,
@@ -136,12 +146,15 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
           <label style={lbl}>납부일 (매월)</label>
           <div style={{ position: "relative", marginBottom: showRecord ? 20 : 18 }}>
             <input type="text" inputMode="numeric" value={payDayV}
-              onChange={e => setPayDayV(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+              onChange={e => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 2); setPayDayV(v !== "" && Number(v) > 31 ? "31" : v); }}
               placeholder="예: 5"
               style={{ ...inp, paddingRight: 38, textAlign: "right", fontSize: 16 }} />
             <span style={{ position: "absolute", right: 13, top: "50%", transform: "translateY(-50%)",
               fontSize: 14, fontWeight: 700, color: tone.sub, pointerEvents: "none" }}>일</span>
           </div>
+          {recErr && badDay && (
+            <p role="alert" style={{ margin: "-12px 0 16px", fontSize: 13, fontWeight: 700, color: tone.red }}>납부일은 1~31일 중에서 적어 주세요</p>
+          )}
         </>)}
 
         {/* 납부 기록 — 이번 달에 실제로 낸 내용. 두 묶음이 한 시트에 있으니 선으로 나눈다. */}
@@ -154,12 +167,15 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
 
         {showRecord && (<>
         <label style={lbl}>납부일</label>
-        <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...inp, marginBottom: 13 }} />
+        <input type="date" value={date} max={today || undefined} onChange={e => setDate(e.target.value)} style={{ ...inp, marginBottom: recErr && badDate ? 6 : 13 }} />
+        {recErr && badDate && (
+          <p role="alert" style={{ margin: "0 0 13px", fontSize: 13, fontWeight: 700, color: tone.red }}>{date ? "낸 날은 오늘까지만 고를 수 있어요" : "낸 날을 골라 주세요"}</p>
+        )}
 
         <label style={lbl}>납부 금액</label>
         {/* 금액은 천 단위 쉼표를 넣어 보여준다 — 학원 등록 화면의 학원비 칸과 같은 방식.
             type="number" 로는 쉼표를 못 넣어서 text + inputMode="numeric" 으로 쓴다. */}
-        <div style={{ position: "relative", marginBottom: 13 }}>
+        <div style={{ position: "relative", marginBottom: recErr && badAmt ? 6 : 13 }}>
           <input type="text" inputMode="numeric" value={won(amount)}
             onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
             placeholder={won(ac.fee || 0)}
@@ -167,6 +183,9 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
           <span style={{ position: "absolute", right: 13, top: "50%", transform: "translateY(-50%)",
             fontSize: 14, fontWeight: 700, color: tone.sub, pointerEvents: "none" }}>원</span>
         </div>
+        {recErr && badAmt && (
+          <p role="alert" style={{ margin: "0 0 13px", fontSize: 13, fontWeight: 700, color: tone.red }}>납부 금액을 입력해 주세요</p>
+        )}
 
         <label style={lbl}>결제 방법</label>
         <div style={{ display: "flex", gap: 7, marginBottom: 13 }}>
@@ -191,11 +210,12 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
 
         <button onClick={() => {
             if (needFee) { setFeeErr(true); try { document.getElementById("fee-amount-input")?.focus(); } catch { /* 무시 */ } return; }
+            if (badDay || badAmt || badDate) { setRecErr(true); return; }
             onSave({ date, amount: Math.max(0, Number(amount || 0)), method, memo: memo.trim(),
               fee: Math.max(0, Number(feeV || 0)), payDay: Math.min(31, Math.max(1, Number(payDayV || 1))) });
           }}
-          className="jelly-tap" aria-disabled={needFee}
-          style={{ width: "100%", padding: 14, borderRadius: 14, border: "none", background: tone.grad, opacity: needFee ? 0.45 : 1,
+          className="jelly-tap" aria-disabled={blocked}
+          style={{ width: "100%", padding: 14, borderRadius: 14, border: "none", background: tone.grad, opacity: blocked ? 0.45 : 1,
             color: "#fff", fontSize: 16, fontWeight: 900, cursor: "pointer", fontFamily: F }}>
           {!showRecord || editing ? "저장하기" : "납부 처리"}
         </button>
