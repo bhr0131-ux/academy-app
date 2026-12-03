@@ -6893,8 +6893,9 @@ export default function App() {
             /* [사용자 확정 2026-11-28 → 11-30] 홈의 '미션 수정' — 준비물 수정과 같은 모양의 시트(그날만 적용).
                지우기·고치기가 되는 자리라 미션 탭과 같은 비밀번호 확인을 거친다(엄마 권한이 이미 열려 있으면 안 묻는다). */
             onEditMission={(ac,date)=>{
-              const open=()=>setDayMissionEdit({acId:ac.id,date});
-              if(!parentLocked()) open(); else askPin(()=>{ setRewardUnlocked(true); open(); }, "미션 관리");
+              /* [사용자 확정 2026-12-03] 홈의 미션 수정은 비밀번호 없이 바로 연다 — 그날 미션 글자 추가·수정·삭제만 되는 창이고
+                 완료한 미션은 지울 수 없다(체크를 풀어야 함). 점수·반복 규칙은 여전히 잠긴 [미션] 탭에서만. 엄마 권한(rewardUnlocked)도 켜지 않는다. */
+              setDayMissionEdit({acId:ac.id,date});
             }}
             onHolidayRest={(name)=>{
               const hd=new Date(homeDate.replace(/-/g,"/"));
