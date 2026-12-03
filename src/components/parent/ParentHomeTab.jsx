@@ -243,12 +243,13 @@ export default function ParentHomeTab({
     childGender:(childrenList.find(c=>String(c.id)===String(childId))||{}).gender||childGender,
     dateText:fullLabel+(dayTag==="오늘"?" (오늘)":""), dateKey:homeDate,
     listLabel:dayTag?`${dayTag} 챙길 일`:"이 날 챙길 일",
+    missionLabel:dayTag?`${dayTag} 미션`:"미션",
     alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,kid:a.kid,allDone:a.allDone,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);
       const m=st&&st.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/);
-      return { key:String(ac._key||ac.id), kindLabel:acKindLabel(ac), name:ac.name, color:ac.color,
+      return { key:String(ac._key||ac.id), absent:!!ac._absent, kindLabel:acKindLabel(ac), name:ac.name, color:ac.color,
         emoji:getAcademyTheme(ac.name,kidSkin,ac.kind).icon,
         timeText:d.timeText, timeColor:ac._absent?C.red:ac._makeup?C.orange:null, duration:d.sc?.duration||null,
         shuttle:st?(m?{time:m[1],place:m[2]}:{raw:st}):null,
@@ -342,7 +343,7 @@ export default function ParentHomeTab({
                     {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
                     {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:C.green}}>완료</span>
                     :a.memo?<span style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{a.items[0]}</span>:a.items.map((t,k)=>(
-                      <Fragment key={k}><span style={{whiteSpace:"nowrap"}}>{t}{a.kid&&a.kid[k]?<KidMark/>:null}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
+                      <Fragment key={k}><span style={String(t).length>16?{whiteSpace:"normal",overflowWrap:"anywhere"}:{whiteSpace:"nowrap"}}>{t}{a.kid&&a.kid[k]?<KidMark/>:null}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
                     ))}
                   </span>
                   <span aria-hidden="true" style={{flexShrink:0,fontSize:12,color:"#B9B3AD",fontWeight:900,lineHeight:1.6}}>›</span>
@@ -369,7 +370,8 @@ export default function ParentHomeTab({
         background:mixWhite(th.main,0.88),color:mixBlack(th.main,0.15),border:`1px solid ${th.main}22`,boxShadow:"none",
         fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
         {shortDayLabel} 가는 학원
-        <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{homeAc.length}곳</span>
+        {/* [버그 수정 2026-12-03 · B10] 결석한 학원은 '가는' 곳이 아니다 — 카드는 남기되 개수에서는 뺀다 */}
+        <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{homeAc.filter(a=>!a._absent).length}곳</span>
       </div>
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
@@ -516,7 +518,7 @@ export default function ParentHomeTab({
                 <div style={{width:"100%",display:"flex",alignItems:"flex-start",gap:8}}>
                   <span style={{...rowLabel,minWidth:72}}>
                     <CareIcon name="mission" size={14}/>
-                    <span style={{fontSize:FS.tag,...SUB_LABEL}}>오늘 미션</span>
+                    <span style={{fontSize:FS.tag,...SUB_LABEL}}>{dayTag?`${dayTag} 미션`:"미션"}</span>{/* 보는 날짜에 맞춰 (B16, 2026-12-03) */}
                   </span>
                   <div style={chipWrap}>
                   {totalTodoCnt===0

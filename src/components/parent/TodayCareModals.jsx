@@ -114,7 +114,8 @@ export function SupplyCheckModal({ dateLabel = "오늘", groups = [], tone, onCl
   return (
     /* [사용자 확정 2026-08-12] desc 앞머리 '오늘 준비물 N개 중 M개 챙겼어요'는 뺐다 —
        바로 아래 목록이 학원별로 몇 개 챙겼는지 그대로 보여서 같은 말이 두 번이었다. */
-    <Sheet title="준비물 확인" icon="bag" tone={tone} onClose={onClose}
+    /* [사용자 확정 2026-12-03 · B15] 저녁의 '내일 준비물'도 이 창을 쓴다 — 오늘이 아니면 제목에 날짜를 붙여 구분한다 */
+    <Sheet title={dateLabel === "오늘" ? "준비물 확인" : `${dateLabel} 준비물 확인`} icon="bag" tone={tone} onClose={onClose}
       desc={all === 0 ? undefined : "눌러서 체크할 수 있고, 아이 탐험일지에도 똑같이 반영됩니다."}>
       {all === 0 ? (
         <Empty icon="bag" title="챙길 준비물이 없어요" sub="학원에 기본 준비물을 등록하면 여기에 보여요" tone={tone} />
