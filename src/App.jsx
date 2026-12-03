@@ -5008,11 +5008,21 @@ export default function App() {
 
   // 결석
   const addAbs=()=>{
-    if(!newAbs.academyId||!newAbs.date){ showToast("학원과 결석일을 선택해줘"); return; }
-    setAbsences(p=>({...p,[childId]:[...(p[childId]||[]),{...newAbs,id:newId()}]}));
-    setNewAbs({...EMPTY_ABS}); setShowAbsModal(false); showToast();
+    if(!newAbs.academyId||!newAbs.date){ showToast("학원과 결석일을 선택해 주세요"); return; }
+    /* [2026-12-03 캘린더 C4·C5] 보충일이 결석일보다 앞이거나, 보충 끝 시각이 시작보다 이르면 저장하지 않는다 */
+    if(newAbs.makeupDate&&newAbs.makeupDate<newAbs.date){ showToast("보충일은 결석일과 같거나 그 뒤로 골라 주세요"); return; }
+    if(newAbs.makeupStart&&newAbs.makeupEnd&&newAbs.makeupEnd<=newAbs.makeupStart){ showToast("보충 끝나는 시간이 시작보다 늦어야 해요"); return; }
+    /* [C3] 같은 학원·같은 날 결석은 한 건 — 연속 클릭도 아래 갱신 함수 안에서 한 번 더 막는다 */
+    const same=(a)=>String(a.academyId)===String(newAbs.academyId)&&a.date===newAbs.date;
+    if((curAbs||[]).some(same)){ showToast("이미 기록된 결석이에요"); return; }
+    setAbsences(p=>{ const list=p[childId]||[]; return list.some(same)?p:{...p,[childId]:[...list,{...newAbs,id:newId()}]}; });
+    /* [C9] 수업이 없는 요일이면 저장은 하되 알려 준다 (사용자 확정: 막지 않음) */
+    const ac=(curAc||[]).find(a=>String(a.id)===String(newAbs.academyId));
+    const dn=["일","월","화","수","목","금","토"][parseLocal(newAbs.date).getDay()];
+    setNewAbs({...EMPTY_ABS}); setShowAbsModal(false);
+    showToast(ac&&!hasClassOnDay(ac,dn)?`저장됨 ✓ · 이 날은 ${ac.name} 수업이 없는 날이에요`:undefined);
   };
-  const deleteAbs=(id)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).filter(a=>a.id!==id)}));
+  const deleteAbs=(id)=>{ setAbsences(p=>({...p,[childId]:(p[childId]||[]).filter(a=>a.id!==id)})); showToast("삭제됨"); };
   const toggleMakeup=(id)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(a=>a.id===id?{...a,makeupDone:!a.makeupDone}:a)}));
   // 보충 결과를 출석/불참으로 설정 (같은 값을 다시 누르면 미처리로 토글)
   const setMakeupResult=(id,result)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(a=>{
@@ -5070,10 +5080,15 @@ export default function App() {
     });
   };
   const addVacation=()=>{
-    if(!vacForm.academyId||!vacForm.start||!vacForm.end){ showToast("학원과 기간을 입력해줘"); return; }
+    if(!vacForm.academyId||!vacForm.start||!vacForm.end){ showToast("학원과 기간을 입력해 주세요"); return; }
     if(vacForm.start>vacForm.end){ showToast("시작일이 종료일보다 늦어요"); return; }
     const k=vacKey(childId,vacForm.academyId);
-    setVacations(p=>({...p,[k]:[...(p[k]||[]),{id:newId(),start:vacForm.start,end:vacForm.end}]}));
+    /* [2026-12-03 캘린더 C2] 같은 학원에 기간이 겹치는 방학이 있으면 막고 알려 준다 (사용자 확정).
+       연속 클릭도 갱신 함수 안에서 한 번 더 막는다 */
+    const hit=(list)=>(list||[]).find(v=>!(v.end<vacForm.start||v.start>vacForm.end));
+    const ov=hit(vacations[k]);
+    if(ov){ const md=(s)=>{ const [,m,d]=s.split("-").map(Number); return `${m}/${d}`; }; showToast(`겹치는 방학이 있어요 (${md(ov.start)}~${md(ov.end)})`); return; }
+    setVacations(p=>hit(p[k])?p:({...p,[k]:[...(p[k]||[]),{id:newId(),start:vacForm.start,end:vacForm.end}]}));
     setVacForm({academyId:"",start:"",end:""});
     setShowVacModal(null); showToast("방학 등록됨 🏖️");
   };
@@ -5140,10 +5155,16 @@ export default function App() {
     }
     if(!memo){
       const item={id:`memo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,text:t,date:(rep==="none"&&date)?date:dateStr,...rule,skip:[]};
-      setMemoList(p=>({...p,[cid]:[...(p[cid]||[]),item]}));
+      /* [2026-12-03 캘린더 C1] 같은 날·같은 반복·같은 글의 메모는 하나만 — 연속 클릭도 갱신 함수 안에서 막는다 */
+      const sig=(x)=>JSON.stringify([String(x.text||"").trim(),x.date,x.repeat||"none",x.days||null,x.mday||null,x.md||null,x.dates||null]);
+      const same=(list)=>(list||[]).some(x=>sig(x)===sig(item));
+      if(same(memoList[cid])){ showToast("이미 있는 메모예요"); return; }
+      setMemoList(p=>same(p[cid])?p:({...p,[cid]:[...(p[cid]||[]),item]}));
+      showToast("메모를 저장했어요");   // [C12] 저장했다는 표시가 없었다
       return;
     }
     setMemoList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===memo.id?{...x,text:t,...rule,date:(rep==="none"&&date)?date:x.date}:x)}));
+    showToast("메모를 저장했어요");
   };
   // 지우기: scope "one"(반복 메모의 이 날짜만) | "all"(통째로)
   const deleteMemo=(cid,dateStr,memo,scope="all")=>{
@@ -7348,7 +7369,7 @@ export default function App() {
                 style={{...CLOSE_BTN,marginLeft:"auto"}}>✕</button>
             </div>
             <p style={{fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,margin:"0 0 12px",lineHeight:1.5}}>
-              {`${hd.getMonth()+1}월 ${hd.getDate()}일`}에 쉬는 학원을 골라 주세요. 고른 학원만 그날 휴원으로 표시돼요.
+              {`${hd.getMonth()+1}월 ${hd.getDate()}일`}에 쉬는 학원을 골라 주세요. 고른 학원만 그날 쉬는 날로 표시돼요.
             </p>
             {list.length===0?(
               <p style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub,margin:"18px 0 22px",textAlign:"center"}}>이 날 수업이 있는 학원이 없어요</p>
@@ -7378,7 +7399,7 @@ export default function App() {
                 })}
               </div>
               <button onClick={()=>{ applyHolidayRest(homeDate,holidayRest.ids); setHolidayRest(null);
-                  showToast(holidayRest.ids.length?`${holidayRest.ids.length}곳 휴원으로 표시했어요`:"휴원 표시를 지웠어요"); }}
+                  showToast(holidayRest.ids.length?`${holidayRest.ids.length}곳 쉬는 날로 표시했어요`:"쉬는 날 표시를 지웠어요"); }}
                 className="jelly-tap"
                 style={{width:"100%",padding:13,borderRadius:RAD.md,border:"none",background:th.grad,color:"#fff",fontSize:FS.title,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
                 완료
