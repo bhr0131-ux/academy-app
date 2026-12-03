@@ -189,7 +189,8 @@ export default function ParentHomeTab({
           if(pendingRewardCnt>0) alerts.push({icon:"reward",name:"보상 승인",items:pendingRewards.map(r=>r.title),label:`보상승인 ${pendingRewardCnt}개`,color:C.green,
             go:onGoReward});
           /* [사용자 확정 2026-11-27] 휴원 배너 대신 여기 한 줄 — 누르면 캘린더(그날 상세)로 */
-          if(vacAcToday.length>0) alerts.push({icon:"vacation",name:"방학",items:vacAcToday.map(a=>acKindLabel(a)),label:`방학 ${vacAcToday.length}곳`,color:"#E65100",
+          if(vacAcToday.length>0) /* [사용자 확정 2026-12-03] 공휴일 하루 쉬는 건 '방학'이 어색하다 → 공휴일엔 '쉬는 학원', 그 밖엔 '방학' */
+          alerts.push({icon:"vacation",name:holidayName?"쉬는 학원":"방학",items:vacAcToday.map(a=>acKindLabel(a)),label:`${holidayName?"쉬는 학원":"방학"} ${vacAcToday.length}곳`,color:"#E65100",
             go:()=>onGoMemo?onGoMemo():onGoTab("calendar")});   /* 메모 줄과 같은 이동 — 캘린더에서 이 날짜를 연다 */
           if(absOnHome.length>0) alerts.push({icon:"absent",name:"결석",items:absOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`결석 ${absOnHome.length}개`,color:C.red,
             go:()=>onGoTab("absence")});
@@ -621,7 +622,7 @@ export default function ParentHomeTab({
           </span>
           <span style={{flex:1,minWidth:0,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,
             overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-            {vacAcToday.length>0?`${vacAcToday.length}곳 방학 · 바꾸기`:"쉬는 학원 고르기"}
+            {vacAcToday.length>0?`${vacAcToday.length}곳 쉬어요 · 바꾸기`:"쉬는 학원 고르기"}
           </span>
           <span style={{flexShrink:0,fontSize:12,fontWeight:FW.bold,color:"#B9B3AD"}}>›</span>
         </button>

@@ -7369,7 +7369,7 @@ export default function App() {
                 style={{...CLOSE_BTN,marginLeft:"auto"}}>✕</button>
             </div>
             <p style={{fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,margin:"0 0 12px",lineHeight:1.5}}>
-              {`${hd.getMonth()+1}월 ${hd.getDate()}일`}에 쉬는 학원을 골라 주세요. 고른 학원만 그날 방학으로 표시돼요.
+              {`${hd.getMonth()+1}월 ${hd.getDate()}일`}에 쉬는 학원을 골라 주세요. 고른 학원만 그날 쉬는 날로 표시돼요.
             </p>
             {list.length===0?(
               <p style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub,margin:"18px 0 22px",textAlign:"center"}}>이 날 수업이 있는 학원이 없어요</p>
@@ -7399,7 +7399,7 @@ export default function App() {
                 })}
               </div>
               <button onClick={()=>{ applyHolidayRest(homeDate,holidayRest.ids); setHolidayRest(null);
-                  showToast(holidayRest.ids.length?`${holidayRest.ids.length}곳 방학으로 표시했어요`:"방학 표시를 지웠어요"); }}
+                  showToast(holidayRest.ids.length?`${holidayRest.ids.length}곳 쉬는 날로 표시했어요`:"쉬는 날 표시를 지웠어요"); }}
                 className="jelly-tap"
                 style={{width:"100%",padding:13,borderRadius:RAD.md,border:"none",background:th.grad,color:"#fff",fontSize:FS.title,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
                 완료
