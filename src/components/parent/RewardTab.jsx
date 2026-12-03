@@ -133,11 +133,15 @@ export default function RewardTab({ D }) {
           /* [사용자 확정 2026-11-30] 위 '등록된 미션·준비물 관리'와 같은 제목(크기·굵기·여백) — 접지 않고 늘 펼침.
              제목 오른쪽에 연령대 글자와 [연령대 변경]. 목록은 3개 + [▽ 더보기], 그 아래 [+ 보상 추가] */
           <div>
-            <div style={{display:"flex",alignItems:"center",gap:7,margin:"0 0 10px"}}>
-              <p style={{margin:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,flexShrink:0}}>보상 관리</p>
-              <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{ageNote}</span>
+            {/* [사용자 확정 2026-12-03] 위 섹션들(SectionHead)과 같은 1단계 머리 — 아이콘 · 제목 · 연령대 · 가로선 · [연령대 변경] */}
+            <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 15px",minWidth:0}}>
+              <span style={{flexShrink:0,padding:"5px 0",fontSize:FS.title,fontWeight:FW.bold,letterSpacing:0.2,color:C.text,display:"inline-flex",alignItems:"center",gap:5}}>
+                <span style={{color:th.main,display:"flex"}}><CareIcon name="reward" size={15}/></span>보상 관리
+                <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,whiteSpace:"nowrap"}}>{ageNote}</span>
+              </span>
+              <div style={{flex:1,minWidth:8,height:1,background:C.border}}/>
               <button onClick={()=>setAgeOpen(v=>!v)} aria-expanded={ageOpen} className="jelly-tap"
-                style={{marginLeft:"auto",flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 8px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
+                style={{flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 8px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
                 연령대 변경
               </button>
             </div>

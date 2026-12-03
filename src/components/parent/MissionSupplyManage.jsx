@@ -26,8 +26,9 @@ function Rows({ title, icon, rows, onEdit, th, more = false }) {
   const shown = more && !open ? rows.slice(0, SHOW) : rows;
   return (
     <div style={{ marginTop: 16 }}>
+      {/* [사용자 확정 2026-12-03] 하위 소제목은 아이콘 없이 글자+개수만 — 위 SectionHead(아이콘·선)보다 한 단계 낮게 */}
       <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 6, fontSize: FS.cardTitle, fontWeight: FW.bold, color: C.text }}>
-        <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={14} /></span>{title}
+        {title}
         <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>{rows.length}개</span>
       </p>
       {rows.length === 0 && <p style={{ margin: 0, padding: "10px 12px", borderRadius: RAD.md, background: "#F7F8FB", fontSize: FS.sub, ...SUB_LABEL }}>없어요</p>}
