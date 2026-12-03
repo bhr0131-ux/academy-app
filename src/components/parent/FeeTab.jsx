@@ -44,10 +44,15 @@ export default function FeeTab({
 }) {
   /* [사용자 확정 2026-08-09] 이 화면의 일은 '예쁘게 보이기'가 아니라
      "이번 달에 얼마를 더 내야 하고, 어떤 학원이 미납인가"를 빨리 판단하게 하는 것. */
-  const billed=curAc.filter(a=>Number(a.fee||0)>0);      // 학원비가 있는 학원만 센다
+  /* [2026-12-03 A7] 이미 낸 달은 그때 학원비로 — 학원비를 고치면 지난 달 합계까지 새 금액으로 바뀌었다.
+     납부 기록에 그때 학원비(fee)가 있으면 그 값을 쓴다. 기록이 없거나 예전 기록이면 지금 학원비. */
+  const feeOf=(a)=>{ const r=isPaid(a.id)?payRec(a.id):null; return r&&Number(r.fee)>0?Number(r.fee):Number(a.fee||0); };
+  /* [2026-12-03 A6] 학원을 등록하기 전 달 — 미납이 아니라 '기록 없음'. 합계·낼 곳에서 뺀다 (App payStatus 가 판단) */
+  const isBefore=(a)=>!isPaid(a.id)&&payStatus(a).key==="before";
+  const billed=curAc.filter(a=>Number(a.fee||0)>0&&!isBefore(a));      // 학원비가 있는 학원만 센다
   const paidList=billed.filter(a=>isPaid(a.id));
-  const total=billed.reduce((s,a)=>s+Number(a.fee||0),0);
-  const paidSum=paidList.reduce((s,a)=>s+Number(a.fee||0),0);
+  const total=billed.reduce((s,a)=>s+feeOf(a),0);
+  const paidSum=paidList.reduce((s,a)=>s+feeOf(a),0);
   const restSum=total-paidSum;
   const thisMonth=new Date().getMonth()+1;
   const thisYear=new Date().getFullYear();
@@ -60,16 +65,19 @@ export default function FeeTab({
      결석 탭과 같은 규칙이다. 이 화면 자리는 '아직 낼 곳'에 쓰는 게 맞다.
      학원비를 아직 안 적은 곳은 '낼 곳' 쪽에 둔다 — 그것도 손이 가야 하는 일이다. */
   const [doneOpen, setDoneOpen] = useState(false);
+  const [beforeOpen, setBeforeOpen] = useState(false);   // '등록 전 · 기록 없음' 묶음 (2026-12-03 A6)
   const isDone=(a)=>Number(a.fee||0)>0&&isPaid(a.id);
   /* [사용자 확정 2026-11-23] 낼 곳 · 납부 완료 · 미등록 세 묶음으로 나눈다.
      미등록(학원비를 안 적은 곳)은 카드를 늘어놓지 않고 'N곳'과 '＋ 학원비 추가' 하나만 —
      누르면 시트 맨 위에서 학원을 고른다. */
-  const todoAc=curAc.filter(a=>Number(a.fee||0)>0&&!isPaid(a.id));
+  const todoAc=curAc.filter(a=>Number(a.fee||0)>0&&!isPaid(a.id)&&!isBefore(a));
   const doneAc=curAc.filter(isDone);
+  const beforeAc=curAc.filter(a=>Number(a.fee||0)>0&&isBefore(a));
   const unregAc=curAc.filter(a=>!(Number(a.fee||0)>0));
   const groups=[
     {key:"todo",head:`낼 곳 ${todoAc.length}곳`,items:todoAc,fold:false},
     {key:"done",head:`납부 완료 ${doneAc.length}곳`,items:doneAc,fold:true},
+    {key:"before",head:`등록 전 · 기록 없음 ${beforeAc.length}곳`,items:beforeAc,fold:true},
   ].filter(g=>g.items.length>0);
   const headRow={ display:"flex",alignItems:"center",gap:8,margin:"0 0 10px" };
   const headTxt={ fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,flexShrink:0 };
@@ -135,11 +143,12 @@ export default function FeeTab({
     </div>
 
     {groups.map((g,gi)=>{
-      const folded=g.fold&&!doneOpen;
+      const isOpen=g.key==="before"?beforeOpen:doneOpen;
+      const folded=g.fold&&!isOpen;
       return (
       <div key={g.key} style={{marginTop:gi?10:0}}>
       {g.head&&(g.fold?(
-        <button onClick={()=>setDoneOpen(v=>!v)} className="jelly-tap" aria-expanded={!folded}
+        <button onClick={()=>(g.key==="before"?setBeforeOpen:setDoneOpen)(v=>!v)} className="jelly-tap" aria-expanded={!folded}
           style={{...headRow,width:"100%",background:"none",border:"none",padding:"4px 0",cursor:"pointer",fontFamily:"inherit"}}>
           <span style={headTxt}>{g.head}</span>
           <span style={{flexShrink:0,fontSize:FS.tag,color:C.sub,fontWeight:FW.bold,display:"inline-block",
@@ -215,7 +224,7 @@ export default function FeeTab({
             {hasFee?(
               /* 금액은 학원 이름보다 한 단계 작게 — 제목과 금액이 바로 구분되게 (사용자 확정 2026-11-26) */
               <p style={{margin:"3px 0 0",fontSize:FS.body,fontWeight:FW.semi,color:C.text,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
-                {Number(a.fee).toLocaleString()}원
+                {feeOf(a).toLocaleString()}원
                 {paid&&<span style={{fontSize:FS.tag,...SUB_LABEL,marginLeft:6}}>
                   · 매월 {a.payDay}일
                 </span>}
@@ -232,7 +241,8 @@ export default function FeeTab({
                 길이 둘이었다. 낸 날·방법은 여기 한 줄로 그대로 읽힌다. */}
             {hasFee&&paid&&rec&&(
               <p style={{margin:"5px 0 0",fontSize:FS.tag,...SUB_LABEL,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                {`${Number(rec.date.slice(5,7))}월 ${Number(rec.date.slice(8,10))}일 납부${rec.method?` · ${payMethodLabel(rec.method)}`:""}${rec.memo?` · ${rec.memo}`:""}`}
+                {/* [2026-12-03 A5] 실제 낸 금액이 학원비와 다르면 함께 적는다 — 덜 냈는지 더 냈는지 보이게 */}
+                {`${Number(rec.date.slice(5,7))}월 ${Number(rec.date.slice(8,10))}일 ${Number(rec.amount)>0&&Number(rec.amount)!==feeOf(a)?`${Number(rec.amount).toLocaleString()}원 `:""}납부${rec.method?` · ${payMethodLabel(rec.method)}`:""}${rec.memo?` · ${rec.memo}`:""}`}
               </p>
             )}
             {hasFee&&paid&&!rec&&(
@@ -252,7 +262,7 @@ export default function FeeTab({
               <div style={{display:"flex",alignItems:"center",gap:8,marginTop:2}}>
                 <span style={{fontSize:FS.tag,...SUB_LABEL,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                   {/* 31일 납부는 30일까지인 달에 그 달 마지막 날로 — 캘린더·D-day 와 같은 계산(feeDueDay) */}
-                  납부 예정일 {feeMonth}월 {feeDueDay(a,feeYear,feeMonth-1)}일
+                  {st.key==="before"?"학원 등록 전 달이에요":<>납부 예정일 {feeMonth}월 {feeDueDay(a,feeYear,feeMonth-1)}일</>}
                 </span>
                 {/* [사용자 확정 2026-11-25] 밑줄 글자 대신 작은 알약 버튼 */}
                 <button onClick={()=>onPay(a.id)} className="jelly-tap" style={{...payPill,marginLeft:"auto"}}>

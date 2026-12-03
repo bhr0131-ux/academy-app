@@ -51,13 +51,15 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
       teacher: "김선생님", phone: "010-1234-5678", address: "행복아파트 상가 3층",
       fee: 150000, payDay: 5, account: "국민 123-45-6789 (김선생)",
       baseSupplies: ["피아노 교재"], baseHomeworks: [],
-      shuttleInfo: "15:40 아파트 정문", memo: "매달 마지막 주 토요일 작은 연주회" },
+      shuttleInfo: "15:40 아파트 정문", memo: "매달 마지막 주 토요일 작은 연주회",
+      createdAt: new Date(stamp).toISOString() },   // 등록일 — 학원비 '등록 전 달' 판단 (2026-12-03 A6)
     { ...EMPTY_AC, id: acB, name: "영어 학원", kind: "english", kindLabel: "영어",
       days: daysB, time: "17:00", duration: 60, color: "#4E7BFF",
       teacher: "박선생님", phone: "010-2345-6789", address: "중앙로 12 2층",
       fee: 180000, payDay: 25,
       baseSupplies: ["단어장"], baseHomeworks: [],
-      shuttleInfo: "", memo: "금요일마다 단어 시험" },
+      shuttleInfo: "", memo: "금요일마다 단어 시험",
+      createdAt: new Date(stamp).toISOString() },
   ];
 
   /* 결석 — 지난 영어 수업 하루를 결석으로, 보충은 다음 토요일 오전 */
@@ -110,7 +112,9 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
   const [y, m] = today.split("-").map(Number);
   const feeKey = (aId) => `${cid}-${y}-${m}-${aId}`;
   const paidStatus = { [feeKey(acA)]: true };
-  const payInfo = { [feeKey(acA)]: { date: `${y}-${String(m).padStart(2, "0")}-05`, amount: 150000, method: "transfer", memo: "" } };
+  /* [2026-12-03 A15] 5일로 고정이라 1~4일에 만들면 앞으로의 날짜에 낸 것으로 보였다 → 5일과 오늘 중 이른 날 */
+  const pay5 = `${y}-${String(m).padStart(2, "0")}-05`;
+  const payInfo = { [feeKey(acA)]: { date: pay5 < today ? pay5 : today, amount: 150000, method: "transfer", memo: "", fee: 150000 } };
 
   /* 점수·코인 — Lv.4 정도, 보호권을 살 수 있을 만큼 */
   const xp = 200, coin = 380;
