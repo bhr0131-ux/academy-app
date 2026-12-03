@@ -4834,7 +4834,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -4842,7 +4842,7 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(false); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
+    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
   /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
      → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
   const acSavingRef=useRef(false);
@@ -4936,7 +4936,8 @@ export default function App() {
       if(acDaySup.includes(v)||(newAc.baseSupplies||[]).includes(v)){ showToast("이미 있는 준비물이에요"); return; }
       setAcDaySup(p=>[...p,v]);
     }
-    setSupplyInput(""); setAcSupAlways(false);
+    /* [사용자 확정 2026-12-03] 학원 창의 준비물은 '항상'이 기본 — 추가한 뒤에도 다시 '항상'으로 */
+    setSupplyInput(""); setAcSupAlways(true);
   };
 
   // 학원비
@@ -8235,7 +8236,7 @@ export default function App() {
             }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`1.5px solid ${newAc.useCustomSchedule?th.main:C.border}`,background:newAc.useCustomSchedule?`${th.main}10`:CT.faint,color:newAc.useCustomSchedule?th.main:C.sub,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
               {/* 아래 '요일별 셔틀' 토글과 짝이라 모양을 같게 둔다 — 켜지면 ✓ 자리에 check 아이콘 */}
               <CareIcon name={newAc.useCustomSchedule?"check":"calendar"} size={14}/>
-              {newAc.useCustomSchedule?"요일별 수업시간 설정 중":"요일별로 수업시간이 달라요"}
+              {newAc.useCustomSchedule?"요일별 수업시간 설정 중":"요일별로 수업시간이 다르다면?"}
             </button>
 
             {/* 요일별 시간 개별 입력 */}
@@ -8318,7 +8319,7 @@ export default function App() {
                       ))}
                     </div>
                   ):(
-                    <p style={{fontSize:FS.sub,color:C.sub,margin:"0 0 8px"}}>아직 준비물이 없어요</p>
+                    <p style={{fontSize:FS.sub,color:C.sub,margin:"0 0 8px"}}>매일 챙겨야 할 준비물이 있다면 입력해주세요</p>
                   )}
                   <div style={{display:"flex",gap:6}}>
                     <input value={supplyInput} onChange={e=>setSupplyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addAcSupply()}
