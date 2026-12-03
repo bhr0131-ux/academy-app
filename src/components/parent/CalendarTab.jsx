@@ -37,7 +37,7 @@ import { hasClassOnDay, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import MemoSheet from "./MemoSheet.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 
@@ -51,6 +51,7 @@ export default function CalendarTab({
   mKey, isVacationDay, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
   getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
+  openMemoReq = false, onMemoReqDone,
 }) {
   /* [사용자 확정 2026-08-09] 이 화면의 핵심 흐름은 '날짜를 고른다 → 그날 일정을 본다'.
      예전엔 달력과 상세 사이에 주간 시간표가 끼어 있어 흐름이 끊겼다.
@@ -62,6 +63,8 @@ export default function CalendarTab({
      열쇠는 '날짜:카드' — 날짜를 바꾸면 다시 모두 접힌 상태로 보인다. */
   const [memoSheet, setMemoSheet] = useState(null);   // 메모 창 {memo: 고칠 메모 | null(새로)}
   const [memoList, setMemoList] = useState(false);    // [메모 관리] 목록 창 (2026-11-30)
+  /* 홈 '오늘 챙길 일'의 메모 줄로 들어오면 [메모 관리]를 바로 연다 (2026-12-03) */
+  useEffect(()=>{ if(openMemoReq){ setMemoList(true); onMemoReqDone&&onMemoReqDone(); } },[openMemoReq]);
   const korDate=(s)=>{ const [,mm,dd]=s.split("-").map(Number); return `${mm}월 ${dd}일`; };
   const selInfo=(()=>{
     const d=parseLocal(effSelDate), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();   // 로컬 날짜로 (new Date("YYYY-MM-DD") 는 UTC 기준이라 시간대에 따라 하루 밀릴 수 있다)
