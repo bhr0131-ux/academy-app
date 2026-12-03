@@ -896,6 +896,23 @@ export default function App() {
         if(!onbDone) setShowOnboarding(true);
         return;
       }
+      /* [버그 수정 2026-12-03 · B3] 첫 실행에 v6_sample_seeded 를 바로 적어서, 환영 화면이나 온보딩 도중에
+         앱을 닫으면 다음 실행부터 온보딩이 다시 안 떴다(기본 아이 '아이'로 바로 들어감).
+         → 온보딩 완료 기록이 없고 '실제로 쓴 흔적'도 없으면 온보딩을 다시 연다.
+         완료 기록 키가 생기기 전부터 쓰던 사용자는 학원·점수 기록이 있으니 여기 걸리지 않는다
+         (온보딩을 마치면 아이·학원을 새로 만들기 때문에, 기록이 있는 사용자에게 띄우면 안 된다). */
+      {
+        const onbDone=await load("v6_onboarding_done");
+        const hasAc=!!ac&&typeof ac==="object"&&Object.values(ac).some(l=>Array.isArray(l)&&l.length>0);
+        const hasScore=!!score&&typeof score==="object"&&Object.values(score).some(v=>v&&Array.isArray(v.history)&&v.history.length>0);
+        const fewKids=!Array.isArray(ch)||ch.length<=1;
+        if(!onbDone&&!hasAc&&!hasScore&&fewKids){
+          setGrowthGranted({}); setGrowthRefund({}); setShieldData({}); setSampleHintSeen(false);
+          setLoaded(true);
+          setShowOnboarding(true);
+          return;
+        }
+      }
       if(ch) setChildren(ch);
       if(ac) setAcademies(ac); if(ab) setAbsences(ab);
       if(p) setPaidStatus(p); if(dm) setDayMemos(dm);
@@ -1420,7 +1437,8 @@ export default function App() {
         kind:data.acKind, kindLabel:kLabel,
         days:(data.acDays&&data.acDays.length)?data.acDays:[], time:data.acTime||"16:00",
         duration:Number(data.acDuration)||40,
-        baseSupplies:(data.supply||"").trim()?[data.supply.trim()]:[],
+        /* [버그 수정 2026-12-03 · B8] 입력칸 안내가 '예: 교재, 악보'인데 한 덩어리로 저장됐다 → 쉼표로 나눈다(같은 것은 한 번) */
+        baseSupplies:[...new Set((data.supply||"").split(/[,，、]/).map(x=>x.trim()).filter(Boolean))],
         baseHomeworks:[],   // '숙제 즐겨찾기'는 없앴다 (2026-11-30) — 빈 칸만 남겨 저장 모양은 그대로
         /* [2026-11-26] 첫 학원도 색상 팔레트의 첫 색 — 팔레트 밖 색(#6C63FF)이면
            학원 수정 창의 색상 원 중 고른 것(링·체크)이 하나도 안 보였다 */
@@ -2909,6 +2927,8 @@ export default function App() {
   // 아이 관리 함수
   const saveChild=()=>{
     if(!childForm.name.trim()){ showToast("이름을 입력해줘"); return; }
+    /* [사용자 확정 2026-12-03 · B13] 같은 이름의 아이가 둘이면 아이 선택 칩을 구분할 수 없다 */
+    if(children.some(c=>c.id!==editingChild&&String(c.name||"").trim()===childForm.name.trim())){ showToast("같은 이름의 아이가 있어요"); return; }
     if(editingChild){
       setChildren(p=>p.map(c=>c.id===editingChild?{...c,name:childForm.name.trim(),gender:childForm.gender,theme:childForm.theme}:c));
       /* [사용자 확정 2026-08-17] 연령대를 바꿨으면 보상 목록을 통째로 갈아 끼운다 —
@@ -3379,6 +3399,10 @@ export default function App() {
       const academyId=key.slice(prefix.length,key.length-suffix.length);
       const ac=getAcademyById(cid,academyId);
       if(!ac) return;
+      /* [사용자 확정 2026-12-03 · B7] 휴원(방학·공휴일 쉼)인 날은 그 학원 미션을 뺀다 — 학원 카드가 없어
+         체크할 곳 없이 '챙길 일'에만 남았다. 학원은 쉬어도 할 미션은 생활 미션에 따로 넣는다.
+         데이터는 지우지 않는다 — 휴원을 풀면 그대로 다시 보인다. */
+      if(String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date)) return;
       (entry.homeworks||[]).forEach(h=>items.push({...h,kind:"homework",academyId,date,academyName:ac.name,academyColor:ac.color,label:h.text}));
       (entry.todos||[]).forEach(t=>items.push({...t,kind:"todo",academyId,date,academyName:ac.name,academyColor:ac.color,label:t.text}));
     });
@@ -4069,6 +4093,7 @@ export default function App() {
       const date=key.slice(-10);
       const academyId=key.slice(prefix.length,key.length-11);
       if(!getAcademyById(cid,academyId)) continue;
+      if(String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date)) continue;   // 휴원일 학원 미션은 빼고 센다 (B7, getQuestItemsForDate 와 같은 기준)
       const list=[...(entry?.homeworks||[]),...(entry?.todos||[])];
       if(list.length===0) continue;
       if(!earliest||date<earliest) earliest=date;
@@ -4535,6 +4560,29 @@ export default function App() {
     }
   };
 
+  /* [사용자 확정 2026-12-03 · B17] 미션 체크를 풀 때 — 방금(5분 안) 같은 미션으로 받은 기록이 있으면
+     '−' 줄을 새로 쌓지 않고 그 '+' 줄을 지운다. 연타하면 점수 기록에 +10/−10 이 줄줄이 남았다.
+     점수·코인 계산은 예전 '−' 기록과 똑같다(0 아래로는 안 내려간다). 오래된 것은 예전처럼 '−' 줄로 남긴다. */
+  const UNDO_MERGE_MS=5*60*1000;
+  const undoQuestReward=(cid,point,type,memo,coinV)=>{
+    const p=Number(point||0), c=Number(coinV||0);
+    setScoreData(prev=>{
+      const cur=prev[cid]||{xp:0,coin:0,history:[]};
+      const hist=cur.history||[];
+      const now=Date.now();
+      let idx=-1;
+      for(let i=hist.length-1;i>=0;i--){
+        const e=hist[i];
+        if(now-Number(e.id||0)>UNDO_MERGE_MS) break;
+        if(e.type===type&&e.memo===memo&&e.date===TODAY&&Number(e.xp??e.point)===p&&Number(e.coin)===c){ idx=i; break; }
+      }
+      const curXp=Number(cur.xp??cur.total??0);
+      const curCoin=Number(cur.coin??cur.balance??cur.total??0);
+      const history=idx>=0?hist.filter((_,i)=>i!==idx):[...hist,{id:newId(),point:-p,xp:-p,coin:-c,date:TODAY,type,memo}];
+      return {...prev,[cid]:{...cur,xp:Math.max(0,curXp-p),coin:Math.max(0,curCoin-c),history}};
+    });
+  };
+
   const spendChildScore=(cid,amount,memo="보상샵 구매 승인")=>{
     setScoreData(prev=>{
       const cur=prev[cid]||{xp:0,coin:0,history:[]};
@@ -4657,12 +4705,15 @@ export default function App() {
     const target=homeworks.find(h=>h.id===homeworkId);
     if(!target) return;
     const nextDone=!target.done;
+    /* [사용자 확정 2026-12-03 · B5] 미래 날짜 미션은 그날이 되어야 체크된다 — 코인을 미리 받아 쓰고
+       나중에 체크를 풀면 코인이 0 아래로 안 내려가 그만큼 공짜가 됐다. 이미 체크된 것을 푸는 건 막지 않는다. */
+    if(nextDone&&date>TODAY){ showToast("이 미션은 그날 체크할 수 있어요"); return; }
     const point=target.point||DEFAULT_HOMEWORK_SCORE;
     if(nextDone&&appMode==="child") playCompleteSound(); // 누르는 즉시 소리 (상태 갱신 전)
     const isFirstEver=appMode==="child"&&nextDone&&!firstTipSeen;
     setDailyEntry(cid,academyId,date,{...entry,homeworks:homeworks.map(h=>h.id===homeworkId?{...h,done:nextDone,failed:false}:h)});
     const coinV=itemCoin(target);
-    addReward(cid,nextDone?point:-point,"homework",target.text,nextDone?coinV:-coinV);
+    if(nextDone) addReward(cid,point,"homework",target.text,coinV); else undoQuestReward(cid,point,"homework",target.text,coinV);
     if(nextDone){
       if(isFirstEver) setFirstTipPending(true);
       giveTreasureForQuestOnce(
@@ -4686,12 +4737,15 @@ export default function App() {
     const target=todos.find(t=>t.id===todoId);
     if(!target) return;
     const nextDone=!target.done;
+    /* [사용자 확정 2026-12-03 · B5] 미래 날짜 미션은 그날이 되어야 체크된다 — 코인을 미리 받아 쓰고
+       나중에 체크를 풀면 코인이 0 아래로 안 내려가 그만큼 공짜가 됐다. 이미 체크된 것을 푸는 건 막지 않는다. */
+    if(nextDone&&date>TODAY){ showToast("이 미션은 그날 체크할 수 있어요"); return; }
     const point=target.point||DEFAULT_HOMEWORK_SCORE;
     if(nextDone&&appMode==="child") playCompleteSound(); // 누르는 즉시 소리 (상태 갱신 전)
     const isFirstEver=appMode==="child"&&nextDone&&!firstTipSeen;
     setDailyEntry(cid,academyId,date,{...entry,todos:todos.map(t=>t.id===todoId?{...t,done:nextDone,failed:false}:t)});
     const coinV=itemCoin(target);
-    addReward(cid,nextDone?point:-point,"todo",target.text,nextDone?coinV:-coinV);
+    if(nextDone) addReward(cid,point,"todo",target.text,coinV); else undoQuestReward(cid,point,"todo",target.text,coinV);
     if(nextDone){
       if(isFirstEver) setFirstTipPending(true);
       giveTreasureForQuestOnce(
@@ -6784,7 +6838,10 @@ export default function App() {
             isVacationDay={isVacationDay} getDailyEntry={getDailyEntry}
             getQuestItemsForDate={getQuestItemsForDate} getChildRewardRequests={getChildRewardRequests}
             acKindLabel={acKindLabel} getAcademyTheme={getAcademyTheme}
-            onGoTab={(k)=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab(k); window.scrollTo(0,0); }}
+            onGoTab={(k)=>{ if(rewardUnlocked) setRewardUnlocked(false);
+              /* [버그 수정 2026-12-03 · B9] 결석·보충 줄 → 캘린더가 늘 오늘로 열렸다. 메모 줄처럼 홈에서 보던 날짜·그 달로 맞춘다 */
+              if(k==="absence"){ const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); setAbsMonth(homeDate.slice(0,7)); }
+              setTab(k); window.scrollTo(0,0); }}
             onGoReward={()=>setShowRewardApprove(true)}
             onOpenSupplyCheck={(d)=>setShowSupplyCheck(typeof d==="string"?d:homeDate)}
             isFeePaid={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
@@ -7841,7 +7898,8 @@ export default function App() {
                       <ChildFace child={c} size={26} bg={mixWhite(getChildTheme(c).main,0.86)}/>
                       <span style={{flex:1,minWidth:0,fontSize:14.5,fontWeight:800,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</span>
                       <button onClick={()=>{ setEditingChild(c.id); setChildForm({name:c.name,gender:c.gender,theme:c.theme||CHILD_THEME_COLORS[0],rewardAge:getChildRewardAge(c.id)}); }} style={{flexShrink:0,padding:"5px 11px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>수정</button>
-                      <button onClick={()=>deleteChild(c.id)} style={{flexShrink:0,padding:"5px 11px",borderRadius:10,border:`1px solid ${C.red}30`,background:`${C.red}0A`,color:C.red,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>삭제</button>
+                      {/* [사용자 확정 2026-12-03] 아이 삭제는 그 아이의 기록을 전부 지운다 — 엄마 권한이 열려 있어도 비밀번호를 한 번 더 받는다 */}
+                      <button onClick={()=>askPin(()=>deleteChild(c.id),`'${c.name}' 삭제 — 모든 기록이 지워져요`)} style={{flexShrink:0,padding:"5px 11px",borderRadius:10,border:`1px solid ${C.red}30`,background:`${C.red}0A`,color:C.red,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>삭제</button>
                     </div>
                   );
                 })}
@@ -8430,18 +8488,27 @@ export default function App() {
           items=[...shownBase.map(x=>({key:`b:${x}`,text:x,always:true})),...day.map((x,i)=>({key:`d:${i}:${x}`,text:x,always:false,idx:i}))];
           const has=(v)=>day.includes(v)||shownBase.includes(v);
           onAdd=(v)=>{ if(has(v)){ showToast("이미 있는 준비물이에요"); return; } setDailyEntry(childId,ac.id,d,{...entry,supplies:[...day,v]}); };
-          onDelete=(it)=>{ if(it.always) setDailyEntry(childId,ac.id,d,{...entry,hiddenBase:[...hidden,it.text]});
-                           else setDailyEntry(childId,ac.id,d,{...entry,supplies:day.filter((_,j)=>j!==it.idx)}); };
+          /* [버그 수정 2026-12-03 · B12] 체크 표시(checkedSupplies)는 이름으로 기억한다 — 항상 준비물은 '이름', 그날 준비물은 '+이름'.
+             이름을 바꾸면 체크가 풀리고 옛 이름이 남았다 → 바꿀 때 체크도 새 이름으로 옮기고, 지울 때는 함께 덜어낸다. */
+          const chk=entry.checkedSupplies||[];
+          const ckOf=(it)=>it.always?it.text:"+"+it.text;
+          onDelete=(it)=>{ const ck=chk.filter(x=>x!==ckOf(it));
+                           if(it.always) setDailyEntry(childId,ac.id,d,{...entry,hiddenBase:[...hidden,it.text],checkedSupplies:ck});
+                           else setDailyEntry(childId,ac.id,d,{...entry,supplies:day.filter((_,j)=>j!==it.idx),checkedSupplies:ck}); };
           onEdit=(it,v)=>{ if(has(v)){ showToast("이미 있는 준비물이에요"); return; }
-            if(it.always) setDailyEntry(childId,ac.id,d,{...entry,hiddenBase:[...hidden,it.text],supplies:[...day,v]});   // 항상 원본은 두고 그날만 바꿔 보이게
-            else setDailyEntry(childId,ac.id,d,{...entry,supplies:day.map((x,j)=>j===it.idx?v:x)}); };
+            const wasOn=chk.includes(ckOf(it)); const ck=[...chk.filter(x=>x!==ckOf(it)),...(wasOn?["+"+v]:[])];
+            if(it.always) setDailyEntry(childId,ac.id,d,{...entry,hiddenBase:[...hidden,it.text],supplies:[...day,v],checkedSupplies:ck});   // 항상 원본은 두고 그날만 바꿔 보이게
+            else setDailyEntry(childId,ac.id,d,{...entry,supplies:day.map((x,j)=>j===it.idx?v:x),checkedSupplies:ck}); };
         } else {
           const list=[...(entry.homeworks||[]).map(x=>({...x,kind:"homework"})),...(entry.todos||[]).map(x=>({...x,kind:"todo"}))];
           items=list.map(x=>({key:`${x.kind}:${x.id}`,text:x.text,always:!!x.ruleId,done:!!x.done,
             ref:{kind:x.kind,academyId:ac.id,date:d,id:x.id,ruleId:x.ruleId,done:!!x.done,coin:x.coin,point:x.point}}));
-          onAdd=(v)=>{ const it={id:newId(),text:v,done:false,point:DEFAULT_HOMEWORK_SCORE};
+          /* [사용자 확정 2026-12-03 · B6] 같은 날 같은 이름의 미션은 두 번 넣지 않는다 (준비물과 같은 규칙) */
+          const hasM=(v,exceptId)=>list.some(x=>x.id!==exceptId&&String(x.text||"").trim()===String(v).trim());
+          onAdd=(v)=>{ if(hasM(v)){ showToast("이미 있는 미션이에요"); return; }
+            const it={id:newId(),text:v,done:false,point:DEFAULT_HOMEWORK_SCORE};
             setDailyEntry(childId,ac.id,d,isLife?{...entry,todos:[...(entry.todos||[]),it]}:{...entry,homeworks:[...(entry.homeworks||[]),it]}); };
-          onEdit=(it,v)=>saveQuestItem(childId,it.ref,{text:v,coin:itemCoin(it.ref)});   // 코인은 그대로 — 글자만 (완료·코인 규칙은 기존 함수 그대로)
+          onEdit=(it,v)=>{ if(hasM(v,it.ref.id)){ showToast("이미 있는 미션이에요"); return; } saveQuestItem(childId,it.ref,{text:v,coin:itemCoin(it.ref)}); };   // 코인은 그대로 — 글자만 (완료·코인 규칙은 기존 함수 그대로)
           onDelete=(it)=>deleteQuestItem(childId,it.ref);                                   // 완료한 미션은 체크를 풀어야 지워진다 · 반복은 그날만 skipRules
         }
         return (

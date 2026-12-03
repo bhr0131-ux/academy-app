@@ -168,8 +168,15 @@ export const getDayPlan = (academies = [], absences = [], date, day, isVacation 
      일지도 엉뚱한 학원을 집는다. 결석 기록 id 를 붙여 항상 다르게 만든다
      (예전 데이터에 id 가 없을 수 있어 순번으로 폴백). */
   /* _abId: 그 보충이 어느 결석 기록인지 (캘린더 한 줄 보충 카드에서 '완료 처리'에 씀, 2026-11-27) */
+  /* [버그 수정 2026-12-03 · B4] 보충 길이를 40분으로 못 박아, 10:00~11:00 으로 넣은 보충이 홈에서 '10:00–10:40'로 나왔다.
+     종료 시각을 넣었으면 그 차이를, 없으면 그 학원의 평소 수업 길이를 쓴다. */
+  const mkDur = (m) => {
+    const e = String(m.ab?.makeupEnd||"").trim();
+    if (/^\d{1,2}:\d{2}$/.test(e)) { const d = _min(e) - _min(m.t); if (d > 0) return d; }
+    return Number(m.ac.duration) || 40;
+  };
   makeups.filter(m => m.t).forEach((m, i) => {
-    timed.push({ ...m.ac, _key: `${m.ac.id}-mk-${m.ab?.id ?? `t${i}`}`, _abId: m.ab?.id, _time: m.t, _duration: 40, _makeup: true, _absent: false, _label: `보충 ${m.t}` });
+    timed.push({ ...m.ac, _key: `${m.ac.id}-mk-${m.ab?.id ?? `t${i}`}`, _abId: m.ab?.id, _time: m.t, _duration: mkDur(m), _makeup: true, _absent: false, _label: `보충 ${m.t}` });
   });
   timed.sort((x, y) => _min(x._time) - _min(y._time));
   // 시간 없는 보충은 맨 뒤 — 앞 수업이 끝나고 30분 뒤에 끝난 것으로 친다

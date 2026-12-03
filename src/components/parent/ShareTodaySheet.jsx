@@ -59,7 +59,7 @@ const emptyChip = { fontSize: FS.sub, fontWeight: FW.normal, padding: "3px 9px",
 
 /* 이미지로 찍히는 카드 — 화면 밖에 그린다 */
 function ShareCard({ data, th }) {
-  const { childName, dateText, listLabel, alerts = [], academies = [] } = data;
+  const { childName, dateText, listLabel, missionLabel = "오늘 미션", alerts = [], academies = [] } = data;
   return (
     <div style={{ width: CARD_W, boxSizing: "border-box", padding: "18px 14px 14px", background: PAGE_BG, fontFamily: F, color: C.text }}>
       {/* 맨 위 — [사용자 확정 2026-11-27] 슬림한 한 줄: 왼쪽 흰 원 안 아이 얼굴 + '○○의 일정', 오른쪽 날짜 알약 */}
@@ -93,7 +93,7 @@ function ShareCard({ data, th }) {
                 ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: C.green }}>완료</span>
                 : a.memo ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{a.items[0]}</span>
                 : a.items.map((t, k) => (
-                  <Fragment key={k}><span style={{ whiteSpace: "nowrap" }}>{t}{a.kid && a.kid[k] ? <KidMark /> : null}{k < a.items.length - 1 ? <span style={{ color: C.sub, marginLeft: 5 }}>·</span> : null}</span>{k < a.items.length - 1 ? " " : null}</Fragment>
+                  <Fragment key={k}><span style={String(t).length > 16 ? { whiteSpace: "normal", overflowWrap: "anywhere" } : { whiteSpace: "nowrap" }}>{t}{a.kid && a.kid[k] ? <KidMark /> : null}{k < a.items.length - 1 ? <span style={{ color: C.sub, marginLeft: 5 }}>·</span> : null}</span>{k < a.items.length - 1 ? " " : null}</Fragment>
                 ))}
             </span>
           </div>
@@ -102,7 +102,7 @@ function ShareCard({ data, th }) {
 
       {/* 오늘 가는 학원 — 모두 펼친 상태 */}
       <p style={{ margin: "0 2px 8px", fontSize: FS.sub, fontWeight: FW.bold, color: C.sub }}>
-        {academies.length ? `가는 학원 ${academies.length}곳` : "가는 학원"}
+        {academies.filter(a=>!a.absent).length ? `가는 학원 ${academies.filter(a=>!a.absent).length}곳` : "가는 학원"}
       </p>
       {academies.length === 0 && (
         <div style={{ background: "#fff", border: `1px solid ${C.border}`, borderRadius: RAD.md, padding: "16px", textAlign: "center", fontSize: FS.body, fontWeight: FW.semi, color: C.sub }}>
@@ -151,7 +151,7 @@ function ShareCard({ data, th }) {
               </div>
               <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5 }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, color: SUBD }}>
-                  <CareIcon name="mission" size={14} /><span style={{ fontSize: FS.tag, ...SUB_LABEL }}>오늘 미션</span>
+                  <CareIcon name="mission" size={14} /><span style={{ fontSize: FS.tag, ...SUB_LABEL }}>{missionLabel}</span>
                 </span>
                 {ac.missions.length
                   ? ac.missions.map((m, i) => <StaticChip key={i} label={m.text} on={!!m.done} failed={!!m.failed} />)
