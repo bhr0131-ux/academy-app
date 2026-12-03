@@ -585,7 +585,8 @@ export default function App() {
   const [treasureModal,          setTreasureModal]          = useState(initUi.treasureModal);
   const [openingTreasure,        setOpeningTreasure]        = useState(initUi.openingTreasure);
   const [showSettingsModal,      setShowSettingsModal]      = useState(initUi.showSettingsModal);
-  const [vacPastN, setVacPastN] = useState(10);   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
+  const [vacPastN, setVacPastN] = useState(10);
+  const [memoOpenReq, setMemoOpenReq] = useState(false);   // 홈 '메모' 줄 → 캘린더 [메모 관리] 바로 열기 (2026-12-03, 저장 안 함)   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
   /* [사용자 확정 2026-11-30] 메모·방학·결석 2년 보관 — 앱을 켜고 불러오기가 끝나면 한 번,
      2년 지난 기록만 뺀다 (data/retention.js). 뺀 결과는 각자의 기존 저장 effect 가 같은 키에 저장한다. */
   const retentionDoneRef=useRef(false);
@@ -6787,7 +6788,8 @@ export default function App() {
             questCoinOf={itemCoin} coinEmoji={TM.coinEmoji}
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
-            onGoMemo={()=>{ const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); setTab("calendar"); }}
+            /* openMemo=true: '오늘 챙길 일'의 메모 줄 — 캘린더로 가면서 [메모 관리] 창까지 바로 연다 (사용자 확정 2026-12-03) */
+            onGoMemo={(openMemo)=>{ const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
             onToggleSupply={(acId,date,key)=>toggleSupplyChecked(childId,acId,date,key)}
             onToggleQuest={(item)=>{ if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id); else toggleTodoDone(childId,item.academyId,item.date,item.id); }}
             onOpenMissionCheck={()=>setShowMissionCheck(homeDate)}
@@ -6852,6 +6854,7 @@ export default function App() {
             memoDraft={memoDraft} setMemoDraft={setMemoDraft}
             mKey={mKey} isVacationDay={isVacationDay} getDailyEntry={getDailyEntry}
             getMemosForDate={(d)=>getMemosForDate(childId,d)} getAllMemos={()=>getAllMemos(childId)}
+            openMemoReq={memoOpenReq} onMemoReqDone={()=>setMemoOpenReq(false)}
             onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)}
             getWeeklySchedule={getWeeklySchedule} acKindLabel={acKindLabel} toggleMakeup={toggleMakeup}
             isFeePaidOn={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
