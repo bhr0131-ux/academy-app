@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CLOSE_BTN, C, FS, FW, RAD, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
@@ -20,13 +20,21 @@ const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 export default function ManageItemModal({ item, academies = [], onSave, onDelete, onClose, th, inp, coinLabel = "코인" }) {
   const [f, setF] = useState(null);
-  useEffect(() => { setF(item ? { ...item, days: [...(item.days || [])] } : null); }, [item]);
+  /* 연타로 같은 항목이 두 번 저장되지 않게 — 창이 새로 열릴 때(item 바뀜)만 다시 풀린다 (2026-12-04) */
+  const savingRef = useRef(false);
+  useEffect(() => { setF(item ? { ...item, days: [...(item.days || [])] } : null); savingRef.current = false; }, [item]);
   if (!item || !f) return null;
   const main = th?.main || "#E8669A";
   const isM = f.kind === "mission";
   const opts = f.schedOptions || [];
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
-  const canSave = f.text.trim() && f.acId != null && f.acId !== "" && (f.sched !== "days" || f.days.length > 0) && (f.sched !== "date" || !!f.date);
+  /* [사용자 확정 2026-12-04] 저장 버튼이 흐린 이유를 버튼 아래에 한 줄로 알려 준다 */
+  const why = !f.text.trim() ? (f.kind === "mission" ? "미션 내용을 입력해 주세요" : "준비물 이름을 입력해 주세요")
+    : (f.acId == null || f.acId === "") ? "학원을 골라 주세요"
+    : (f.sched === "days" && !f.days.length) ? "요일을 골라 주세요"
+    : (f.sched === "date" && !f.date) ? "날짜를 골라 주세요" : "";
+  const canSave = !why;
+  const save = () => { if (!canSave || !onSave || savingRef.current) return; savingRef.current = true; const r = onSave(f); if (r === false) savingRef.current = false; setTimeout(() => { savingRef.current = false; }, 600); };
   const lbl = { fontSize: FS.sub, ...SUB_LABEL, margin: "14px 0 6px", display: "block" };
   const pill = (on) => ({ padding: "7px 12px", borderRadius: 999, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit",
     border: `1.5px solid ${on ? main : C.border}`, background: on ? `${main}16` : "#fff", color: on ? main : "#5F678C" });
@@ -73,7 +81,7 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
             </div>
           )}
           {f.sched === "date" && (
-            <input type="date" value={f.date || ""} onChange={e => set("date", e.target.value)}
+            <input type="date" min={f.minDate || undefined} value={f.date || ""} onChange={e => set("date", e.target.value)}
               style={{ ...inp, width: "100%", boxSizing: "border-box", fontSize: FS.title, marginBottom: 0 }} />
           )}
           {f.sched === "dates" && <p style={{ margin: 0, fontSize: FS.sub, color: C.text }}>{f.datesText || "-"}</p>}
@@ -82,7 +90,7 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
 
         {isM && (<>
           <label style={lbl}>보상 ({coinLabel})</label>
-          <input type="number" min="0" value={f.coin} disabled={!!f.done} onChange={e => set("coin", e.target.value)}
+          <input type="number" min="0" max={f.coinMax || undefined} value={f.coin} disabled={!!f.done} onChange={e => set("coin", e.target.value)}
             style={{ ...inp, width: 110, fontSize: FS.title, marginBottom: 0, color: "#2E8FD6", opacity: f.done ? 0.5 : 1 }} />
           {f.done && <p style={{ margin: "4px 0 0", fontSize: FS.tag, ...SUB_LABEL }}>완료한 미션은 {coinLabel}·학원·날짜를 바꿀 수 없어요</p>}
         </>)}
@@ -92,10 +100,11 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
             <button onClick={onDelete} style={{ flexShrink: 0, padding: "14px 18px", borderRadius: RAD.md, border: `1px solid ${C.red}55`, background: "#fff",
               color: C.red, fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>삭제</button>
           )}
-          <button onClick={() => canSave && onSave && onSave(f)} disabled={!canSave}
+          <button onClick={save} disabled={!canSave}
             style={{ flex: 1, padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff", fontSize: FS.title, fontWeight: FW.bold,
               cursor: canSave ? "pointer" : "default", opacity: canSave ? 1 : 0.5, fontFamily: "inherit" }}>{f.mode === "add" ? "추가" : "저장"}</button>
         </div>
+        {why && <p style={{ margin: "8px 0 0", textAlign: "right", fontSize: FS.tag, ...SUB_LABEL }}>{why}</p>}
       </div>
     </div>
   );

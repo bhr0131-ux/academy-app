@@ -1,5 +1,6 @@
 import { addDays } from "../utils/dates.js";
 import { EMPTY_AC } from "./sampleData.js";
+import { EXTRA_QUEST_ID } from "./tokens.js";
 
 /* ════════════════════════════════════════════════════════════════════════
    샘플 아이 (사용자 확정 2026-11-27)
@@ -100,13 +101,18 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
         todos: [{ id: nid(), text: "영어 일기 3줄 쓰기", done: false, point: 10 }], supplies: ["이어폰"] };
 
   /* 반복 — 피아노 수업 있는 날마다 숙제(오늘부터 만들어진다) · 매주 메모 · 자주 쓰는 미션 */
-  const missionRules = [{ id: `rule_sample_${stamp}`, acId: acA, text: "하농 1번 5회 연습", point: 10, type: "class", days: [], start: today }];
+  /* [2026-12-04] '양치하고 잠자기'는 예전 반복 미션 칸(v6_repeat_missions)에 넣어 어느 화면에도 안 보였다 →
+     지금 쓰는 생활 미션 '매일' 규칙으로 넣는다 */
+  const missionRules = [
+    { id: `rule_sample_${stamp}`, acId: acA, text: "하농 1번 5회 연습", point: 10, type: "class", days: [], start: today },
+    { id: `rule_sample_life_${stamp}`, acId: EXTRA_QUEST_ID, text: "양치하고 잠자기", point: 10, type: "daily", days: [], start: today },
+  ];
   const firstA = DN7.indexOf(daysA[0]);
   const memoList = [
     { id: `memo_sample_w_${stamp}`, text: "피아노 교재 챙기기", date: today, repeat: "weekly", days: [firstA], skip: [] },
     { id: `memo_sample_1_${stamp}`, text: "선생님께 다음 달 연주회 시간 여쭤보기", date: today, repeat: "none", skip: [] },
   ];
-  const repeatMissions = [{ id: `rm_sample_${stamp}`, text: "양치하고 잠자기", point: 10, kind: "todo", academyId: null }];
+  const repeatMissions = [];
 
   /* 학원비 — 이번 달 피아노는 납부(기록 포함), 영어는 아직 */
   const [y, m] = today.split("-").map(Number);
