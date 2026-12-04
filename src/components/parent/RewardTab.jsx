@@ -43,6 +43,13 @@ export default function RewardTab({ D }) {
             {/* [2026-08-16] 바깥 흰 카드를 벗기면서 줄 배경도 뒤집었다 —
                 옅은 회색(CT.faint)은 흰 카드 위에 있을 때만 구분됐고, 배경 위로 나오니
                 바탕과 거의 같은 색이 됐다(대비 1.04). 미션 카드와 같은 규칙으로 흰 줄. */}
+            {getChildRewards().length===0&&(
+              /* [2026-12-04] '나만의 목록'으로 비우면 빈 칸만 남았다 → 무엇을 하면 되는지 한 줄 */
+              <div style={{background:"#fff",border:`1px dashed ${C.border}`,borderRadius:RAD.md,padding:"14px 12px",textAlign:"center"}}>
+                <p style={{margin:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>아직 보상이 없어요</p>
+                <p style={{margin:"3px 0 0",fontSize:FS.sub,color:C.sub}}>{canEdit?"아래 '+ 보상 추가'로 만들어 주세요":"보상을 만들려면 잠금을 열어 주세요"}</p>
+              </div>
+            )}
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
               {(()=>{ const all=getChildRewards().slice().sort((a,b)=>a.point-b.point); return embedded&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
                 <div key={reward.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 10px",borderRadius:RAD.md,background:"#fff",border:`1px solid ${C.border}`}}>
