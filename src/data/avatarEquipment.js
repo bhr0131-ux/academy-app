@@ -464,7 +464,7 @@ export const AVATAR_CATALOG = [
      물안경 [2026-10-05] — 남아 첫 얼굴 장식. 하늘색 물안경 + 렌즈 안 눈 그림(사용자 원화 366×154).
      렌즈 속 눈을 기본 머리 눈에 템플릿 매칭(일치 0.915)해 배율 0.670, 원점 (392,255). z52 — 남아 모자는 전부 얼굴까지 그린
      한 장(hidesHead)이라 기본 얼굴 장식 z45 면 모자에 가려진다. 모자(z50) 위·손 장비(z55) 아래로 올렸다. 탑재 상자 (392,255,637,358). 썸머 웨이브 옷과 짝. */
-  { id: "face_goggles_boy", slot: "face", label: "물안경", emoji: "🥽", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "boy", z: 52, img: "assets/avatar/face/swim-goggles-boy.webp", thumb: "assets/avatar/thumb/face_goggles_boy.webp" },
+  { id: "face_goggles_boy", slot: "face", label: "물안경", emoji: "🥽", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "boy", z: 52, img: "assets/avatar/face/swim-goggles-boy.webp", thumb: "assets/avatar/thumb/face_goggles_boy.webp?v=2" },
 
   /* ── 목 장식 ───────────────────────────────────────────────────────────
      탐험 카메라 [2026-10-04] — 남녀 공용 첫 목 장식. 검은 액션 카메라 + 카키 끈(사용자 원화 156×276).
@@ -478,21 +478,21 @@ export const AVATAR_CATALOG = [
      [2026-10-05] 여아만 2% 작게(배율 0.6076, 끈 위끝·가운데 고정). 여아 상자 (460,360,555,528). imgGirl ?v=3.
      [2026-10-05] 여아만 오른쪽으로 2·아래로 3(위끝 y363). 여아 상자 (462,363,557,531). imgGirl ?v=4.
      [2026-10-05] 여아만 오른쪽으로 1·아래로 4 더(위끝 y367). 여아 상자 (463,367,558,535). imgGirl ?v=5. */
-  { id: "neck_camera",    slot: "neck",  label: "탐험 카메라", emoji: "📷", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", img: "assets/avatar/neck/action-camera-boy.webp?v=4", imgGirl: "assets/avatar/neck/action-camera-girl.webp?v=5", thumb: "assets/avatar/thumb/neck_camera.webp" },
+  { id: "neck_camera",    slot: "neck",  label: "탐험 카메라", emoji: "📷", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", img: "assets/avatar/neck/action-camera-boy.webp?v=4", imgGirl: "assets/avatar/neck/action-camera-girl.webp?v=5", thumb: "assets/avatar/thumb/neck_camera.webp?v=2", thumbGirl: "assets/avatar/thumb/neck_camera-girl.webp" },
   /* 번개 보드 [2026-10-05] — 남아 소품. 검정 데크에 파란 번개, 형광 바퀴(사용자 원화 229×663, 투명 배경).
      사용자가 준 배치 그림(번개 스케이터 차림 전신 1024×1536)대로 오른쪽 다리 옆에 세워 둔다 — 그 그림의 얼굴을
      기본 머리에 템플릿 매칭(일치 0.966, 배율 0.665)해 보드 자리(데크 y689~1314·가운데 x691)를 옮겨 왔다.
      배율 0.6269, 원점 (587,441). 탑재 상자 (587,441,731,857).
      손 장비 슬롯이지만 z 12 로 **가장 뒤**(배경 10 바로 위 — 등 장비 15·몸 20보다 뒤)에 그린다.
      [2026-10-11] 원화 교체(280×915, 측면 바퀴가 보이는 판) — 같은 자리·같은 높이(데크 y441~857)에 맞춰 배율 0.4546·원점 (596,441). 탑재 상자 (596,441,723,857). img ?v=2. */
-  { id: "hand_board_boy", slot: "hand",  label: "번개 보드",   emoji: "🛹", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "boy", z: 12, img: "assets/avatar/hand/lightning-board-boy.webp?v=2", thumb: "assets/avatar/thumb/hand_board_boy.webp?v=2" },
+  { id: "hand_board_boy", slot: "hand",  label: "번개 보드",   emoji: "🛹", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "boy", z: 12, img: "assets/avatar/hand/lightning-board-boy.webp?v=2", thumb: "assets/avatar/thumb/hand_board_boy.webp?v=3" },
   /* 나침반 시계 [2026-10-12] — 남아. 갈색 땋은 줄·나침반 얼굴 손목시계, 사용자 원화 77×58. 정글 탐험대와 짝.
      사용자 참고 그림(얼굴 매칭 0.979)처럼 오른손(화면 기준) 손목에 — 줄 왼끝을 손목 왼쪽 선에, 시계 얼굴은 손목 바깥쪽. 배율 0.6·원점 (628,614).
      손 장비 칸이라 번개 보드와 함께는 못 찬다(바다 산소통은 2026-10-13 가방 칸으로). 옷 위 z 48. 상자 (628,614,675,649).
      [2026-10-12] 사용자 조정 — 배율 0.75로 키우고, 엄지 위 손목 왼쪽 튀어나온 곳(y629) 바로 위에 시계 아래끝이 오게(원점 (618,585)). 상자 (618,585,676,629)(?v=2).
      [2026-10-12] 오른쪽으로 4(원점 (622,585)). 상자 (622,585,680,629)(?v=3).
      [2026-10-12] 번개 스케이터만 아래로 6 — 시계 아래선이 소매 아래선(632,634)→(668,626)과 겹치게(topVariant). 상자 (622,591,680,635). */
-  { id: "hand_watch_boy", slot: "hand",  label: "나침반 시계", emoji: "⌚", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", forGender: "boy", z: 48, img: "assets/avatar/hand/compass-watch-boy.webp?v=3", topVariant: { top_board_boy: { img: "assets/avatar/hand/compass-watch-board-boy.webp" } }, thumb: "assets/avatar/thumb/hand_watch_boy.webp" },
+  { id: "hand_watch_boy", slot: "hand",  label: "나침반 시계", emoji: "⌚", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", forGender: "boy", z: 48, img: "assets/avatar/hand/compass-watch-boy.webp?v=3", topVariant: { top_board_boy: { img: "assets/avatar/hand/compass-watch-board-boy.webp" } }, thumb: "assets/avatar/thumb/hand_watch_boy.webp?v=2" },
   /* 손목아대 [2026-10-12] — 남아. 청록·흰 줄무늬 손목아대 두 개(사용자 원화 446×53, 왼쪽·오른쪽 조각). 썸머 웨이브와 짝.
      사용자 참고 그림(얼굴 매칭 0.962)처럼 양쪽 손목에 하나씩 — 조각마다 배율 0.64, 손목 가운데(x380·x644)에, 아래끝은 손이 넓어지기 바로 전(y628·627).
      손 장비 칸이라 번개 보드·나침반 시계와 함께는 못 찬다(바다 산소통은 2026-10-13 가방 칸으로). 옷 위 z 48. 상자 (357,596,667,628).
@@ -502,7 +502,7 @@ export const AVATAR_CATALOG = [
      [2026-10-12] 번개 스케이터만 5 더 아래(y638/637) → wristband-board-boy.webp. 상자 (359,604,668,638).
      [2026-10-12] 번개 스케이터 왼쪽 아대만 왼쪽 3(가운데 x380, ?v=2).
      [2026-10-12] 번개 스케이터 오른쪽 아대만 오른쪽 3(가운데 x647, ?v=3). */
-  { id: "hand_wristband_boy", slot: "hand",  label: "손목아대", emoji: "🎽", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "boy", z: 48, img: "assets/avatar/hand/wristband-boy.webp?v=2", topVariant: { top_pirate: { img: "assets/avatar/hand/wristband-sleeve-boy.webp" }, top_board_boy: { img: "assets/avatar/hand/wristband-board-boy.webp?v=3" }, top_hoodie_mint: { img: "assets/avatar/hand/wristband-sleeve-boy.webp" }, top_space: { img: "assets/avatar/hand/wristband-sleeve-boy.webp" } }, thumb: "assets/avatar/thumb/hand_wristband_boy.webp" },
+  { id: "hand_wristband_boy", slot: "hand",  label: "손목아대", emoji: "🎽", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "boy", z: 48, img: "assets/avatar/hand/wristband-boy.webp?v=2", topVariant: { top_pirate: { img: "assets/avatar/hand/wristband-sleeve-boy.webp" }, top_board_boy: { img: "assets/avatar/hand/wristband-board-boy.webp?v=3" }, top_hoodie_mint: { img: "assets/avatar/hand/wristband-sleeve-boy.webp" }, top_space: { img: "assets/avatar/hand/wristband-sleeve-boy.webp" } }, thumb: "assets/avatar/thumb/hand_wristband_boy.webp?v=2" },
   /* 무지개 우산 [2026-10-11] — 여아. 접은 무지개 우산(분홍 손잡이·청록 끈), 사용자 원화 88×555. 노란 우비룩과 짝.
      사용자 참고 그림(얼굴 매칭 0.951)대로 왼손(화면 기준)에 쥔다 — 배율 0.62(참고 그림 매칭과 같음)·원점 (353,600).
      아바타 팔은 참고 그림처럼 굽지 않고 내려와 있어서, 손잡이 고리를 손 안에 넣고 겹치는 손을 우산 위에 다시 그렸다. 옷 위 z 48. 상자 (353,596,408,944).
@@ -510,7 +510,7 @@ export const AVATAR_CATALOG = [
      [2026-10-11] 사용자가 고른 후보 — 고리 끝을 지우지 않은 판, 같은 원점 (364,628)(?v=3).
      [2026-10-11] 달빛 마법사 — 옷 그림이 손을 따로(치마를 쥔 모양, 왼쪽 18) 그려서 몸 그림 손을 덮으면 손이 잘려 보였다 → 옷 그림의 손으로 덮고 우산도 왼쪽 18(topVariant).
      [2026-10-13] 손잡이 오른쪽(곧은 대)이 엄지와 검지 사이로 들어가게 왼쪽 16(원점 (348,628), ?v=4). 마법사 판은 그대로. */
-  { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp" },
+  { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp?v=2" },
   /* 킥보드 [2026-10-14] — 남녀 공용. 민트·크림 킥보드(주황 손잡이, 사용자 원화 1222×1287 → 반투명 잡티 지우고 오림 647×1198).
      사용자 배치 그림(홈 화면 캡처, 얼굴 매칭 0.992)대로 캐릭터 왼쪽 땅에 세워 둠 — 배율 0.33·원점 (113,511), 상자 (113,511,327,906), 몸 뒤 z 12.
      stageShiftX 0.11 — 킥보드를 들면 캐릭터+킥보드 묶음이 가운데 오도록 배경을 뺀 전부를 오른쪽으로 상자 폭의 11%(캔버스 113) 민다(AvatarViewer).
@@ -521,7 +521,7 @@ export const AVATAR_CATALOG = [
   /* [2026-10-15] 사용자 조정 — 킥보드 그림(남녀 둘 다)만 오른쪽으로 5. 아바타 밀기(stageShiftX)는 그대로. */
   /* [2026-10-15] 사용자 조정 — 킥보드를 들었을 때 아바타만 오른쪽으로 3 더(캔버스 39→42, stageShiftX 0.038→0.041). */
   /* [2026-10-15] 사용자 조정 — 아바타 밀기는 다시 39(stageShiftX 0.038), 킥보드 그림(남녀)은 오른쪽으로 5 더. */
-  { id: "hand_kickboard", slot: "hand", label: "킥보드", emoji: "🛴", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/kickboard.webp?v=3", imgGirl: "assets/avatar/hand/kickboard-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_kickboard.webp", thumbGirl: "assets/avatar/thumb/hand_kickboard-girl.webp" },
+  { id: "hand_kickboard", slot: "hand", label: "킥보드", emoji: "🛴", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/kickboard.webp?v=3", imgGirl: "assets/avatar/hand/kickboard-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_kickboard.webp?v=2", thumbGirl: "assets/avatar/thumb/hand_kickboard-girl.webp?v=2" },
   /* 자전거 [2026-10-15] — 남녀 공용. 연분홍·크림 어린이 자전거(라탄 바구니, 사용자 원화 1222×1287 → 비표준 PNG 블록·반투명 잡티 지우고 오림 810×1170).
      킥보드처럼 캐릭터 왼쪽 땅에 세워 둠 — 높이 380(배율 0.325)·오른쪽 끝 x330·바닥 y912, 상자 (67,532,330,912), 몸 뒤 z 12.
      킥보드와 같은 stageShiftX 0.038 — 자전거는 제자리, 아바타만 자전거와 펫 사이 가운데로.
@@ -529,7 +529,7 @@ export const AVATAR_CATALOG = [
   /* [2026-10-15] 사용자 조정 — 자전거 그림(남녀 둘 다)만 오른쪽으로 5. 아바타 밀기(stageShiftX)는 그대로. */
   /* [2026-10-15] 사용자 조정 — 자전거를 들었을 때 아바타만 오른쪽으로 3 더(캔버스 39→42, stageShiftX 0.038→0.041). */
   /* [2026-10-15] 사용자 조정 — 아바타 밀기는 다시 39(stageShiftX 0.038), 자전거 그림(남녀)은 오른쪽으로 5 더. */
-  { id: "hand_bicycle", slot: "hand", label: "자전거", emoji: "🚲", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/bicycle.webp?v=4", imgGirl: "assets/avatar/hand/bicycle-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_bicycle.webp?v=2", thumbGirl: "assets/avatar/thumb/hand_bicycle-girl.webp" },
+  { id: "hand_bicycle", slot: "hand", label: "자전거", emoji: "🚲", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/bicycle.webp?v=4", imgGirl: "assets/avatar/hand/bicycle-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_bicycle.webp?v=3", thumbGirl: "assets/avatar/thumb/hand_bicycle-girl.webp?v=2" },
   /* 바다 산소통 [2026-10-05] — 남아. 산소통(사용자 원화 196×433)은 등 뒤 맨 뒤(z 12), 어깨끈 두 줄(283×172)은 맨 앞(zFront 48).
      사용자 배치 참고 그림을 얼굴 매칭(0.847, 물안경이 눈을 가려 코~입으로)으로 아바타 좌표에 올려 위치를 땄다.
      산소통 배율 0.524·원점 (599,361) (참고 그림 쪽이 조금 홀쭉해서 높이·오른쪽 끝 기준), 끈 매칭 0.967 배율 0.700×0.658·원점 (420,431).
@@ -619,7 +619,7 @@ export const AVATAR_CATALOG = [
      [2026-10-05] 앞·뒤장 위로 2 더. 앞 상자 (448,379,619,652), 뒤 상자 (575,524,598,556). img ?v=5.
      [2026-10-05] 앞·뒤장 왼쪽으로 2·위로 1. 앞 상자 (446,378,617,651), 뒤 상자 (573,523,596,555). img ?v=6. */
   /* [2026-10-13] 칼라가 끈 위로 — 피크닉·마법·우비·우편·해적: 그 옷 칼라·후드·망토 모자 모양대로 끈을 지운 판(topVariant, art-src/tools/collar_cut.py). */
-  { id: "back_crossbag_girl", slot: "back", label: "들꽃 크로스백", emoji: "👜", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", forGender: "girl", z: 14, img: "assets/avatar/back/wildflower-crossbag-back-girl.webp?v=6", imgFront: "assets/avatar/back/wildflower-crossbag-front-girl.webp?v=6", zFront: 48, topVariant: { top_pirate: { imgFront: "assets/avatar/back/wildflower-crossbag-front-pirate-girl.webp" }, top_delivery_girl: { imgFront: "assets/avatar/back/wildflower-crossbag-front-delivery-girl.webp" }, top_raincoat_girl: { imgFront: "assets/avatar/back/wildflower-crossbag-front-raincoat-girl.webp" }, top_magic: { imgFront: "assets/avatar/back/wildflower-crossbag-front-magic-girl.webp" }, top_picnic: { imgFront: "assets/avatar/back/wildflower-crossbag-front-picnic-girl.webp" }, top_vest: { img: "assets/avatar/back/wildflower-crossbag-girl.webp?v=7", z: 38 } }, thumb: "assets/avatar/thumb/back_crossbag_girl.webp" },
+  { id: "back_crossbag_girl", slot: "back", label: "들꽃 크로스백", emoji: "👜", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", forGender: "girl", z: 14, img: "assets/avatar/back/wildflower-crossbag-back-girl.webp?v=6", imgFront: "assets/avatar/back/wildflower-crossbag-front-girl.webp?v=6", zFront: 48, topVariant: { top_pirate: { imgFront: "assets/avatar/back/wildflower-crossbag-front-pirate-girl.webp" }, top_delivery_girl: { imgFront: "assets/avatar/back/wildflower-crossbag-front-delivery-girl.webp" }, top_raincoat_girl: { imgFront: "assets/avatar/back/wildflower-crossbag-front-raincoat-girl.webp" }, top_magic: { imgFront: "assets/avatar/back/wildflower-crossbag-front-magic-girl.webp" }, top_picnic: { imgFront: "assets/avatar/back/wildflower-crossbag-front-picnic-girl.webp" }, top_vest: { img: "assets/avatar/back/wildflower-crossbag-girl.webp?v=7", z: 38 } }, thumb: "assets/avatar/thumb/back_crossbag_girl.webp?v=2" },
   /* 딸기 크로스백 [2026-10-10] — 여아. 라탄 가방(크림 덮개·딸기 장식, 사용자 원화 141×128) + 어깨끈(52×271) 두 장. 딸기 소풍룩과 짝.
      사용자 배치 참고 그림(얼굴 매칭 0.917)대로 — 왼쪽 어깨(552,386)에서 오른쪽 옆구리 가방 고리(598,592)로 끈을 늘이고(×0.789·-6.2°),
      가방은 배율 0.73·원점 (586,596). 가방은 몸 뒤(z 14, 손이 앞을 가린다), 끈은 맨 앞(zFront 48). 가방 상자 (586,596,689,689), 끈 상자 (547,386,605,595).
@@ -640,7 +640,7 @@ export const AVATAR_CATALOG = [
      [2026-10-11] 덮개 오른쪽 띠는 사용자가 그은 팔 선 (598,539)→(615,575)까지 소매로 덮음 — 선과 리본 사이는 소매 색으로 메워 리본은 계속 가방 아래(앞장 ?v=4).
      [2026-10-11] 들꽃 탐험가·파랑 우편부·핑크 파티시에는 가방만 왼쪽으로 7(원점 (559,538), 끈 아래끝 (569,560)) — 탐험가·우편부는 그 옷 팔 끝 기준 기본 나눔, 파티시에는 가방 통째로 옷 위+팔 맨 위(?v=5). */
   /* [2026-10-13] 칼라가 끈 위로 — 들꽃·마법·우비·우편·해적: 그 옷 칼라·후드·망토 모자 모양대로 끈을 지운 판(topVariant, art-src/tools/collar_cut.py). */
-  { id: "back_strawberry_girl", slot: "back", label: "딸기 크로스백", emoji: "🍓", price:DECOR_PRICE.rare, rarity: "rare", theme: "picnic", forGender: "girl", z: 14, img: "assets/avatar/back/strawberry-crossbag-girl.webp?v=5", imgFront: "assets/avatar/back/strawberry-crossbag-strap-girl.webp?v=5", zFront: 48, topVariant: { top_pirate: { imgFront: "assets/avatar/back/strawberry-crossbag-strap-pirate-girl.webp" }, top_raincoat_girl: { imgFront: "assets/avatar/back/strawberry-crossbag-strap-raincoat-girl.webp" }, top_vest: { img: "assets/avatar/back/strawberry-crossbag-vest-girl.webp", imgFront: "assets/avatar/back/strawberry-crossbag-strap-vest-girl.webp?v=2" }, top_delivery_girl: { img: "assets/avatar/back/strawberry-crossbag-delivery-girl.webp", imgFront: "assets/avatar/back/strawberry-crossbag-strap-delivery-girl.webp?v=2" }, top_bakery_girl: { img: "assets/avatar/back/strawberry-crossbag-bakery-girl.webp?v=5", imgFront: "assets/avatar/back/strawberry-crossbag-strap-bakery-girl.webp?v=5" }, top_magic: { img: "assets/avatar/back/strawberry-crossbag-magic-girl.webp?v=3", imgFront: "assets/avatar/back/strawberry-crossbag-strap-magic-girl.webp?v=5" } }, thumb: "assets/avatar/thumb/back_strawberry_girl.webp" },
+  { id: "back_strawberry_girl", slot: "back", label: "딸기 크로스백", emoji: "🍓", price:DECOR_PRICE.rare, rarity: "rare", theme: "picnic", forGender: "girl", z: 14, img: "assets/avatar/back/strawberry-crossbag-girl.webp?v=5", imgFront: "assets/avatar/back/strawberry-crossbag-strap-girl.webp?v=5", zFront: 48, topVariant: { top_pirate: { imgFront: "assets/avatar/back/strawberry-crossbag-strap-pirate-girl.webp" }, top_raincoat_girl: { imgFront: "assets/avatar/back/strawberry-crossbag-strap-raincoat-girl.webp" }, top_vest: { img: "assets/avatar/back/strawberry-crossbag-vest-girl.webp", imgFront: "assets/avatar/back/strawberry-crossbag-strap-vest-girl.webp?v=2" }, top_delivery_girl: { img: "assets/avatar/back/strawberry-crossbag-delivery-girl.webp", imgFront: "assets/avatar/back/strawberry-crossbag-strap-delivery-girl.webp?v=2" }, top_bakery_girl: { img: "assets/avatar/back/strawberry-crossbag-bakery-girl.webp?v=5", imgFront: "assets/avatar/back/strawberry-crossbag-strap-bakery-girl.webp?v=5" }, top_magic: { img: "assets/avatar/back/strawberry-crossbag-magic-girl.webp?v=3", imgFront: "assets/avatar/back/strawberry-crossbag-strap-magic-girl.webp?v=5" } }, thumb: "assets/avatar/thumb/back_strawberry_girl.webp?v=2" },
   /* 쿠키 가방 [2026-10-11] — 여아. 쿠키 모양 손가방(흰 리본·분홍 손잡이), 사용자 원화 131×167. 핑크 파티시에와 짝.
      사용자 참고 그림(얼굴 매칭 0.919)대로 왼손(화면 기준)에 든다 — 배율 0.765·원점 (324,636). 치마 위로 오게 옷 위(z 48)에 그리고,
      손가락이 손잡이를 쥔 듯 보이게 가방과 겹치는 손(y630~)을 그 위에 다시 그렸다. 상자 (324,630,425,764). 
@@ -648,13 +648,13 @@ export const AVATAR_CATALOG = [
      [2026-10-11] 손잡이 모양은 원래대로 두고 위치만 — 오른쪽 1·아래로 7(원점 (325,643)) 옮겨 두 손잡이가 손 왼쪽 선·손가락 오른쪽 선에서 나오게. 상자 (325,637,426,771)(?v=3). 
      [2026-10-11] 사용자가 후보 그림에서 고른 자리로 — 원점 (320,632). 상자 (320,626,421,760)(?v=4).
      [2026-10-11] 달빛 마법사 — 옷 그림의 손(왼쪽 18)으로 덮고 가방도 왼쪽 18(topVariant). */
-  { id: "back_cookie_girl", slot: "back", label: "쿠키 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/back/cookie-bag-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/back/cookie-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_cookie_girl.webp" },
+  { id: "back_cookie_girl", slot: "back", label: "쿠키 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/back/cookie-bag-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/back/cookie-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_cookie_girl.webp?v=2" },
   /* 하늘 가방 [2026-10-11] — 여아. 크림색 편지 봉투 가방(분홍 하트·하늘색 끈) 한 장, 사용자 원화 263×315. 파랑 우편부와 짝.
      사용자 참고 그림(얼굴 매칭 0.917)대로 왼쪽 어깨(442,384)에서 오른쪽 허리로 — 끈 윗끝·하트 두 점 맞춤 배율 0.730·-0.3°.
      옷 위·목 장식 아래 z 38. 상자 (436,382,630,612).
      [2026-10-11] 들꽃 탐험가만 가방 왼쪽으로 7 — 끈 윗끝 그대로, 크기 그대로 끈 윗끝 중심으로 돌려 하트를 (587,578)로(topVariant). 상자 (436,382,622,617). */
   /* [2026-10-13] 칼라가 끈 위로 — 들꽃·마법·우편·해적: 그 옷 칼라·후드·망토 모자 모양대로 끈을 지운 판(topVariant, art-src/tools/collar_cut.py). */
-  { id: "back_sky_girl", slot: "back", label: "하늘 가방", emoji: "💌", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 38, img: "assets/avatar/back/sky-bag-girl.webp", topVariant: { top_pirate: { img: "assets/avatar/back/sky-bag-pirate-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/sky-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/sky-bag-magic-girl.webp" }, top_vest: { img: "assets/avatar/back/sky-bag-vest-girl.webp?v=2" } }, thumb: "assets/avatar/thumb/back_sky_girl.webp" },
+  { id: "back_sky_girl", slot: "back", label: "하늘 가방", emoji: "💌", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 38, img: "assets/avatar/back/sky-bag-girl.webp", topVariant: { top_pirate: { img: "assets/avatar/back/sky-bag-pirate-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/sky-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/sky-bag-magic-girl.webp" }, top_vest: { img: "assets/avatar/back/sky-bag-vest-girl.webp?v=2" } }, thumb: "assets/avatar/thumb/back_sky_girl.webp?v=2" },
   /* 해적 가방 [2026-10-13] — 여아. 청록 배낭(갈색 테두리·키 무늬 주머니) + 갈색 어깨끈 두 줄, 사용자 원화 273×377·263×198. 꼬마 해적단과 짝.
      사용자 참고 그림(얼굴 매칭 0.935)처럼 배낭은 몸 뒤 오른쪽(화면 기준)에 — 배율 0.50·키 무늬 (650,460), z 14. 상자 (544,377,680,565).
      어깨끈은 조각마다 배율 0.60·버클 (442,440)/(577,440), 옷 위 zFront 48. 상자 (429,369,588,488).
@@ -662,14 +662,14 @@ export const AVATAR_CATALOG = [
      [2026-10-13] 칼라가 끈 위로 — 칼라 있는 7벌(들꽃·해적·우주·피크닉·베이커리·우비·우편)은 그 옷 칼라 모양(윤곽선 포함)대로 끈을 지운 앞장(topVariant imgFront).
      기본 반팔티(칼라 없음)는 기본 끈 그대로.
      [2026-10-13] 달빛 마법사는 망토 모자 기준 — 모자 아랫주름선(왼 (430,386)→(480,396), 오른 (535,397)→(595,385))까지 끈을 지움. */
-  { id: "back_pirate_girl", slot: "back", label: "해적 가방", emoji: "🎒", price:DECOR_PRICE.rare, rarity: "rare", theme: "pirate", forGender: "girl", z: 14, img: "assets/avatar/back/pirate-backpack-girl.webp", imgFront: "assets/avatar/back/pirate-backpack-strap-girl.webp?v=2", zFront: 48, topVariant: { top_vest: { imgFront: "assets/avatar/back/pirate-backpack-strap-vest-girl.webp" }, top_pirate: { imgFront: "assets/avatar/back/pirate-backpack-strap-pirate-girl.webp" }, top_space: { imgFront: "assets/avatar/back/pirate-backpack-strap-space-girl.webp" }, top_picnic: { imgFront: "assets/avatar/back/pirate-backpack-strap-picnic-girl.webp" }, top_bakery_girl: { imgFront: "assets/avatar/back/pirate-backpack-strap-bakery-girl.webp" }, top_raincoat_girl: { imgFront: "assets/avatar/back/pirate-backpack-strap-raincoat-girl.webp" }, top_delivery_girl: { imgFront: "assets/avatar/back/pirate-backpack-strap-delivery-girl.webp" }, top_magic: { imgFront: "assets/avatar/back/pirate-backpack-strap-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_pirate_girl.webp" },
+  { id: "back_pirate_girl", slot: "back", label: "해적 가방", emoji: "🎒", price:DECOR_PRICE.rare, rarity: "rare", theme: "pirate", forGender: "girl", z: 14, img: "assets/avatar/back/pirate-backpack-girl.webp", imgFront: "assets/avatar/back/pirate-backpack-strap-girl.webp?v=2", zFront: 48, topVariant: { top_vest: { imgFront: "assets/avatar/back/pirate-backpack-strap-vest-girl.webp" }, top_pirate: { imgFront: "assets/avatar/back/pirate-backpack-strap-pirate-girl.webp" }, top_space: { imgFront: "assets/avatar/back/pirate-backpack-strap-space-girl.webp" }, top_picnic: { imgFront: "assets/avatar/back/pirate-backpack-strap-picnic-girl.webp" }, top_bakery_girl: { imgFront: "assets/avatar/back/pirate-backpack-strap-bakery-girl.webp" }, top_raincoat_girl: { imgFront: "assets/avatar/back/pirate-backpack-strap-raincoat-girl.webp" }, top_delivery_girl: { imgFront: "assets/avatar/back/pirate-backpack-strap-delivery-girl.webp" }, top_magic: { imgFront: "assets/avatar/back/pirate-backpack-strap-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_pirate_girl.webp?v=2" },
   /* 우주 가방 [2026-10-14] — 여아. 연보라·흰 우주 배낭(별·게이지·분사구, 사용자 원화 235×355). 별빛 우주인과 짝.
      사용자 참고 그림을 별빛 우주인 가슴으로 매칭해 아바타 좌표에 올림. 배낭은 몸 뒤 오른쪽(등 장비 기본 z15) — 배율 0.45,
      오른쪽 끝 x684·아래 끝 y580, 상자 (578,420,684,580). 머리(양갈래)가 위를 덮는 건 참고 그림과 같다.
      어깨끈은 사용자가 나중에 줄 예정 — 받으면 imgFront(zFront 48)로 달고 옷별 끈 맞춤·칼라 규칙 적용.
      [2026-10-14] 사용자 조정 — 위로 10·왼쪽으로 5(오른쪽 끝 x679·아래 끝 y570, ?v=2). 상자 (573,410,679,570).
      [2026-10-14] 위로 5 더(아래 끝 y565, ?v=3). 상자 (573,405,679,565). 배낭은 z15라 몸·머리(z20) 뒤 — 겹치는 양갈래 머리는 항상 가방 앞에 그려진다. */
-  { id: "back_space_girl", slot: "back", label: "우주 가방", emoji: "🪐", price:DECOR_PRICE.rare, rarity: "rare", theme: "space", forGender: "girl", img: "assets/avatar/back/space-bag-girl.webp?v=3", thumb: "assets/avatar/thumb/back_space_girl.webp" },
+  { id: "back_space_girl", slot: "back", label: "우주 가방", emoji: "🪐", price:DECOR_PRICE.rare, rarity: "rare", theme: "space", forGender: "girl", img: "assets/avatar/back/space-bag-girl.webp?v=3", thumb: "assets/avatar/thumb/back_space_girl.webp?v=2" },
   /* 우주 부츠 — 우주복 바지 밑단(y1425 근처)에 발목깃이 물리게 맞췄다. */
   /* [2026-10-03] 새 원화로 교체 — 남색·흰 우주 부츠(하늘색 띠·주황 탭) 두 짝, 사용자 원화 352×173. 위 탑재값은 옛 판 기록.
      여아 신발과 같은 방식 — 두 짝을 따로 잘라 원화 부츠목 가운데(왼짝 x85 · 오른짝 x56.5)를 남아 다리 가운데(x450.5 · x574.5)에,
