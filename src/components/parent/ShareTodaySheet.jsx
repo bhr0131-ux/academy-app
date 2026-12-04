@@ -23,7 +23,7 @@
 
 import { useEffect, useRef, useState, Fragment } from "react";
 import { createPortal } from "react-dom";
-import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, mixWhite, mixBlack, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, mixWhite, mixBlack, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import ChildFace from "./ChildFace.jsx";
@@ -77,7 +77,7 @@ function ShareCard({ data, th }) {
       </div>
 
       {/* 오늘 챙길 일 — 홈 카드와 같은 줄 모양 */}
-      <div style={{ background: "#fff", border: `1px solid ${th.main}22`, borderRadius: RAD.md, padding: "13px 14px 6px", boxShadow: SHADOW.sm, marginBottom: 16 }}>
+      <div style={{ background: "#fff", border: `1px solid ${th.main}22`, borderRadius: RAD.md, padding: "13px 14px 6px", boxShadow: SHADOW_PM.sm, marginBottom: 16 }}>
         <p style={{ fontSize: FS.sub, fontWeight: FW.semi, margin: "0 0 4px", color: C.sub }}>{listLabel}</p>
         {alerts.length === 0 ? (
           <p style={{ margin: "6px 0 9px", fontSize: FS.body, fontWeight: FW.semi, color: mixBlack(th.main, 0.45), display: "flex", alignItems: "center", gap: 7 }}>
@@ -110,7 +110,7 @@ function ShareCard({ data, th }) {
         </div>
       )}
       {academies.map((ac) => (
-        <div key={ac.key} style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 10, border: `1px solid ${C.border}`, boxShadow: SHADOW.sm, overflow: "hidden", display: "flex" }}>
+        <div key={ac.key} style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 10, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, overflow: "hidden", display: "flex" }}>
           <div style={{ width: 4, background: ac.color, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0, padding: "11px 13px 12px 12px" }}>
             {/* 종류 · 시간 · 미션 배지 */}

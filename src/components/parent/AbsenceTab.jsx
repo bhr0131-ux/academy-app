@@ -37,7 +37,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
-import { C, FS, FW, RAD, CTRL_H, mixWhite, mixBlack, SHADOW } from "../../data/tokens.js";
+import { C, FS, FW, RAD, CTRL_H, mixWhite, mixBlack, SHADOW, SHADOW_PM } from "../../data/tokens.js";
 import { TODAY } from "../../utils/dates.js";
 import { makeupTimeText } from "../../data/sampleData.js";
 import CareIcon from "./CareIcons.jsx";
@@ -176,7 +176,7 @@ export default function AbsenceTab({
          걸면 아래 ⋮ 메뉴(absolute)까지 잘리므로 막대 자신이 모서리를 갖는다.
          위아래 여백도 카드가 아니라 오른쪽 내용 칸이 갖는다 — 카드가 여백을 가지면
          막대가 그 안에 갇혀 짧아진다. */
-      <div key={ab.id} style={{position:"relative",background:"#fff",borderRadius:RAD.md,marginBottom:compact?8:10,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,display:"flex",gap:11}}>
+      <div key={ab.id} style={{position:"relative",background:"#fff",borderRadius:RAD.md,marginBottom:compact?8:10,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,display:"flex",gap:11}}>
         {/* [사용자 확정 2026-08-18] 카드 앞 막대는 학원 테마색 — 끝난 건도 마찬가지다.
             (2026-08-17 에 색을 줄이려고 상태색으로 바꿨었는데, 여기 막대는 '어느 학원인가'를
             말하는 자리라 학원색이 맞다는 사용자 확인. 상태는 배지·주 행동 링크가 말한다.) */}

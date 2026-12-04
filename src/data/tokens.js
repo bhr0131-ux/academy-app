@@ -439,6 +439,13 @@ export const SHADOW = {
   lg:"0 16px 44px rgba(20,24,60,0.12)",
 };
 
+/* [사용자 확정 2026-12-05] 엄마 모드 카드 그림자 — SHADOW 보다 한 단계 옅고 덜 번지게.
+   배경(#F4F6FB)·흰 카드 구조는 그대로 두고 카드가 '떠 보이는' 느낌만 가볍게. 아이 모드는 SHADOW 그대로. */
+export const SHADOW_PM = {
+  sm:"0 1px 4px rgba(20,24,60,0.035)",
+  md:"0 3px 10px rgba(20,24,60,0.045)",
+};
+
 export const gameCard = {
   background:"#fff",
   borderRadius:RAD.lg,

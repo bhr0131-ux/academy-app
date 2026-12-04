@@ -25,7 +25,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
-import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, SUB_LABEL } from "../../data/tokens.js";
 import { payMethodLabel } from "./FeePaySheet.jsx";
 import CareIcon from "./CareIcons.jsx";
 import { feeDueDay } from "../../data/sampleData.js";
@@ -140,7 +140,7 @@ export default function FeeTab({
         높이 약 18% 축소, 그라데이션도 약하게. '2곳 중 1곳 납부'는 위 금액으로
         이미 알 수 있어 뺐다(다 냈을 때만 축하 한 줄). */}
     {/* 총액 21px 만 척도(17) 밖이다 — 이 화면의 주인공 숫자라 일부러 한 단 크게 둔다. */}
-    <div style={{background:`linear-gradient(165deg, ${mixWhite(th.main,0.96)} 0%, ${mixWhite(th.main,0.88)} 100%)`,borderRadius:RAD.md,padding:"6px 14px 7px",marginBottom:14,border:`1px solid ${th.main}2A`,boxShadow:SHADOW.sm}}>
+    <div style={{background:`linear-gradient(165deg, ${mixWhite(th.main,0.96)} 0%, ${mixWhite(th.main,0.88)} 100%)`,borderRadius:RAD.md,padding:"6px 14px 7px",marginBottom:14,border:`1px solid ${th.main}2A`,boxShadow:SHADOW_PM.sm}}>
       <p style={{fontSize:FS.tag,...SUB_LABEL,margin:0,textAlign:"center"}}>{feeMonth}월 총 학원비</p>
       {/* 총액 21→19→18 (학원비 제목과 비슷하거나 살짝 큰 정도), 박스 위아래 여백도 한 번 더 줄임 (사용자 확정 2026-11-26) */}
       <p style={{fontSize:18,fontWeight:FW.bold,color:C.text,margin:"1px 0 0",textAlign:"center",letterSpacing:-0.3}}>{won(total)}</p>
@@ -166,7 +166,7 @@ export default function FeeTab({
           <div style={{flex:1,height:1,background:C.border}}/>
         </div>
       ))}
-      {!folded&&g.items.map(a=>{
+      {!folded&&g.items.map((a,gi)=>{
       const st=payStatus(a);
       const paid=isPaid(a.id);
       const rec=payRec(a.id);
@@ -209,10 +209,15 @@ export default function FeeTab({
            세로선 자신이 왼쪽 두 모서리만 둥글게 갖는다. */
         /* [사용자 확정 2026-11-26] 카드 안쪽(세로선+내용)에 overflow:hidden — 세로선 위아래가 둥근 모서리에 맞게 잘린다.
            ⋮ 메뉴는 잘리면 안 되므로 바깥 감싸개(position:relative)에 둔다 */
-        <div key={a.id} style={{position:"relative",marginBottom:14}}>
-        <div style={{background:CT.card,borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,display:"flex",overflow:"hidden"}}>
-          <div style={{width:4,background:a.color,flexShrink:0}}/>
-          <div style={{flex:1,minWidth:0,padding:"11px 12px"}}>
+        /* [사용자 확정 2026-12-05] 흰 학원비 카드 안(embedded)에서는 카드 속 카드를 걷는다 —
+           배경·테두리·그림자 없이 얇은 가로선으로만 나누고, 학원색 세로선(색 포인트)은 남긴다 */
+        <div key={a.id} style={{position:"relative",marginBottom:embedded?0:14,
+          ...(embedded?{borderTop:gi?`1px solid ${C.border}`:"none",padding:gi?"10px 0":"2px 0 10px"}:{})}}>
+        <div style={embedded
+          ?{display:"flex",overflow:"hidden"}
+          :{background:CT.card,borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,display:"flex",overflow:"hidden"}}>
+          <div style={{width:embedded?3:4,background:a.color,flexShrink:0,borderRadius:embedded?RAD.pill:0}}/>
+          <div style={{flex:1,minWidth:0,padding:embedded?"1px 0 1px 11px":"11px 12px"}}>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <p className="pm-title" style={{fontSize:FS.title,fontWeight:FW.semi,margin:0,flex:1,minWidth:0,color:C.text,
                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{nameOf(a)}</p>
@@ -251,7 +256,7 @@ export default function FeeTab({
               </p>
             )}
             {hasFee&&paid&&!rec&&(
-              <div style={{marginTop:6,background:CT.faint,borderRadius:RAD.sm,padding:"8px 10px"}}>
+              <div style={{marginTop:6}}>{/* 안쪽 연한 박스를 걷었다 (2026-12-05) */}
                 <p style={{margin:0,fontSize:FS.tag,fontWeight:FW.normal,color:SUBD}}>납부일과 결제 방법을 입력해 주세요</p>
                 <button onClick={()=>onPay(a.id)} className="jelly-tap" style={{...payPill,marginTop:7,background:"#fff",color:th.main,border:`1px solid ${th.main}55`}}>
                   납부 정보 추가

@@ -1,4 +1,4 @@
-import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
+import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, SHADOW_PM, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
@@ -6970,7 +6970,7 @@ export default function App() {
              [사용자 확정 2026-08-09] 높이·여백을 줄이고, 고른 아이만 테마색으로 칠한다.
              안 고른 아이는 흰 바탕 + 아주 연한 테두리 — 예전엔 아이마다 옅은 자기 색이
              깔려 있어 '누가 선택된 건지'가 한눈에 안 들어왔다. ── */}
-      <div style={{position:"relative",margin:"-28px 14px 0",background:"#fff",borderRadius:16,boxShadow:SHADOW.lg,padding:"7px 8px",display:"flex",alignItems:"center",gap:7,zIndex:5}}>
+      <div style={{position:"relative",margin:"-28px 14px 0",background:"#fff",borderRadius:16,boxShadow:SHADOW_PM.md,padding:"7px 8px",display:"flex",alignItems:"center",gap:7,zIndex:5}}>
         {/* 가로 스크롤 막대가 아이 이름 위로 겹쳐 보여서 막대를 숨긴다 (사용자 지적) —
             넘치는 건 여전히 손가락으로 밀어서 본다 (.noscrollbar) */}
         {/* [사용자 확정 2026-11-26] 아이가 많아 옆으로 넘칠 때 '+' 앞에서 이름이 딱 잘리지 않게 오른쪽 끝을 흐리게(마스크).
@@ -7216,7 +7216,7 @@ export default function App() {
                         {/* [사용자 확정 2026-11-25] 홈 카드와 같은 톤 — 흰 카드 + 연라벤더 머리(진한 그라데이션 대신) */}
                         {/* [사용자 확정 2026-12-03] 카드 위 색 띠 머리를 걷고, 아래 섹션들과 같은 1단계 머리(SectionHead)를 카드 바깥 위에 */}
                         <SectionHead icon="mission" label="미션·준비물 추가" th={th} style={{margin:"0 0 2px"}}/>
-                        <div style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW.sm,
+                        <div style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW_PM.sm,
                           border:`1px solid ${C.border}`,background:"#fff"}}>
 
                         {/* 학원 목록 — 버튼 아래로 펼친다 */}
@@ -8092,7 +8092,7 @@ export default function App() {
                     저장은 기존 v6_children 배열 순서를 그대로 쓰므로 새 키가 필요 없다. */}
                 {children.map((c,ci)=>{
                   return (
-                    <div key={c.id} style={{display:"flex",alignItems:"center",gap:8,padding:"9px 10px 9px 6px",borderRadius:14,border:`1px solid ${C.border}`,marginBottom:8,background:CT.faint}}>
+                    <div key={c.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 4px 10px 2px",borderTop:ci?`1px solid ${C.border}`:"none"}}>{/* 옅은 칸 → 얇은 가로선 (2026-12-05) */}
                       <div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
                         <button onClick={()=>moveChild(ci,-1)} disabled={ci===0} aria-label={`${c.name} 위로`}
                           style={{width:26,height:20,borderRadius:7,border:`1px solid ${C.border}`,background:ci===0?"transparent":"#fff",color:ci===0?"#D8D2CC":C.sub,fontSize:11,fontWeight:900,cursor:ci===0?"default":"pointer",fontFamily:"inherit",lineHeight:1,padding:0}}>▲</button>
