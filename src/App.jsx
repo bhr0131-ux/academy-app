@@ -72,7 +72,7 @@ import PageFlip from "./components/PageFlip.jsx";
 import KidGuide from "./components/KidGuide.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
-import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase } from "./data/streakShield.js";
+import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase } from "./data/streakShield.js";
 import {
   AVATAR_OWNED_KEY, AVATAR_EQUIPPED_KEY, CHAR_DISPLAY_MODE_KEY,
   LEGACY_AVATAR_OWNED_KEY, computeAvatarMigration,
@@ -4197,7 +4197,9 @@ export default function App() {
      · 오늘이 아직 진행 중(실패 없이 덜 끝냄)이면 오늘은 건너뛰고 어제까지를 보여 준다.
        (예전엔 오늘을 다 끝내기 전까지 0일로 보였다 — 보호권으로 지킨 기록이 0으로 보이면 안 된다)
      · 그 밖에 못 끝낸 날을 만나면 거기서 멈춘다. */
-  const getShield=(cid)=>normShield((shieldRef.current||{})[cid]);
+  /* [사용자 확정 2026-12-04] 아직 기록이 없는 아이는 보호권 2개로 시작 (initialShield) */
+  const rawShield=(cid)=>{ const v=(shieldRef.current||{})[cid]; return v===undefined?initialShield():v; };
+  const getShield=(cid)=>normShield(rawShield(cid));
   const getQuestStreak=(cid)=>{
     const {states,earliest}=buildDayStates(cid);
     return countStreak(states,earliest,TODAY,getShield(cid).protected,TODAY);
@@ -4214,16 +4216,17 @@ export default function App() {
     let next=null;
     for(const c of children){
       const {states,earliest}=buildDayStates(c.id);
-      const r=applyAutoShield(states,earliest,cur[c.id],TODAY);
-      const before=normShield(cur[c.id]);
-      if(r.next.checkedThrough!==before.checkedThrough||r.asked.length) next={...(next||cur),[c.id]:r.next};
+      const raw=cur[c.id]===undefined?initialShield():cur[c.id];   // 처음 따지는 아이는 기본 2개로 저장
+      const r=applyAutoShield(states,earliest,raw,TODAY);
+      const before=normShield(raw);
+      if(cur[c.id]===undefined||r.next.checkedThrough!==before.checkedThrough||r.asked.length) next={...(next||cur),[c.id]:r.next};
     }
     if(next){ setShieldData(next); return; }   // 저장 뒤 다시 돌면서 아래에서 묻는다
     for(const c of children){
       /* [버그 수정 2026-11-28] 샘플 아이는 아무도 미션을 안 하니 이튿날부터 '놓쳤어요' 질문이 생긴다 —
          실제 아이를 보고 있는데 샘플 질문이 뜨지 않게, 샘플을 고른 동안에만 묻는다(질문은 남겨 둔다) */
       if(isSampleChild(c)&&c.id!==childId) continue;
-      const rec=normShield(cur[c.id]);
+      const rec=getShield(c.id);
       for(const date of rec.pending){
         const key=`${c.id}|${date}`;
         if(shieldAskedRef.current.has(key)) continue;
@@ -4244,7 +4247,7 @@ export default function App() {
   const answerShield=(ev,yes)=>{
     if(!ev||!ev.cid||!ev.date||!shieldRef.current) return;
     const {states,earliest}=buildDayStates(ev.cid);
-    const r=answerShieldAsk(states,earliest,(shieldRef.current||{})[ev.cid],ev.date,yes,TODAY);
+    const r=answerShieldAsk(states,earliest,rawShield(ev.cid),ev.date,yes,TODAY);
     setShieldData(prev=>({...(prev||{}),[ev.cid]:r.next}));
     if(r.used) showToast(`🛡️ 연속 보호권으로 ${r.days}일 기록을 지켰어요!`,2600);
     else if(yes) showToast("가진 보호권이 없어요",2000);
@@ -4267,6 +4270,17 @@ export default function App() {
     setShieldData(prev=>({...(prev||{}),[cid]:r.next}));
     if(r.recovered) showToast(`🛡️ 놓친 하루를 지켰어요! 연속 ${r.recovered.days}일 기록이 이어져요`,3000);
     else showToast("🛡️ 연속 보호권 1개를 챙겼어요!",2200);
+  };
+
+  /* 🛡️ 가진 보호권 쓰기 — [사용자 확정 2026-12-04] 어제 하루만 놓쳤을 때 코인 없이 바로 지킨다 */
+  const useStreakShield=()=>{
+    const cid=childId;
+    if(!shieldRef.current) return;
+    const {states,earliest}=buildDayStates(cid);
+    const r=useOwnedShield(states,earliest,rawShield(cid),TODAY);
+    if(!r){ showToast("지금은 보호권을 쓸 날이 없어요",2000); return; }
+    setShieldData(prev=>({...(prev||{}),[cid]:r.next}));
+    showToast(`🛡️ 연속 보호권으로 ${r.recovered.days}일 기록을 지켰어요!`,2600);
   };
 
   const getBestStreak=(cid)=>{
@@ -5614,7 +5628,7 @@ export default function App() {
           <div style={{marginTop:20}}>
             <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🧭 도우미</p>
             <StreakShieldCard count={getShield(childId).count} price={STREAK_SHIELD_PRICE} coin={getChildCoin(childId)}
-              rescue={openStreak?getShieldRescue(childId):null} onBuy={buyStreakShield} cute={kidSkin==="cute"} th={th} TM={TM}/>
+              rescue={openStreak?getShieldRescue(childId):null} onBuy={buyStreakShield} onUse={useStreakShield} cute={kidSkin==="cute"} th={th} TM={TM}/>
           </div>
         </StreakSheet>
         {/* 상장 시트 — 캐릭터 탭 '상장' 카드에서 연다 */}
