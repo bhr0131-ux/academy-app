@@ -1,4 +1,5 @@
 import { useState } from "react";
+import HitArea from "./HitArea.jsx";
 import { C, FS, FW, RAD, SUB_LABEL, SOFT_BTN } from "../../data/tokens.js";
 import SectionHead from "./SectionHead.jsx";
 import CareIcon from "./CareIcons.jsx";
@@ -51,7 +52,8 @@ function Rows({ title, icon, rows, onEdit, th, more = false }) {
               <p style={{ margin: "4px 0 0", fontSize: FS.body, fontWeight: FW.semi, color: r.done ? "#9CA3AF" : C.text, textDecoration: r.done ? "line-through" : "none",
                 overflowWrap: "anywhere", lineHeight: 1.4 }}>{r.text}</p>
             </div>
-            <button onClick={() => onEdit && onEdit(r)} className="jelly-tap" style={{ ...SOFT_BTN, height: 30 }}>수정</button>
+            {/* [2026-12-05] 누르는 자리 40px 이상 — 보이는 버튼(30px)은 그대로 */}
+            <button onClick={() => onEdit && onEdit(r)} className="jelly-tap" style={{ ...SOFT_BTN, height: 30, position: "relative" }}>수정<HitArea/></button>
           </div>
         ))}
       </div>
