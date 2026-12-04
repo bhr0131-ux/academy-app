@@ -158,7 +158,7 @@ export default function RewardTab({ D }) {
             <div aria-hidden style={{height:1,background:`${th.main}55`,margin:"12px 0 18px"}}/>
             {/* [사용자 확정 2026-12-03] 위 섹션들(SectionHead)과 같은 1단계 머리 — 아이콘 · 제목 · 연령대 · 가로선 · [연령대 변경] */}
             <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 15px",minWidth:0}}>
-              <span style={{flexShrink:0,padding:"5px 0",fontSize:FS.title,fontWeight:FW.bold,letterSpacing:0.2,color:C.text,display:"inline-flex",alignItems:"center",gap:5}}>
+              <span className="pm-title" style={{flexShrink:0,padding:"5px 0",fontSize:FS.title,fontWeight:FW.bold,letterSpacing:0.2,color:C.text,display:"inline-flex",alignItems:"center",gap:5}}>
                 <span style={{color:th.main,display:"flex"}}><CareIcon name="reward" size={15}/></span>보상 관리
                 <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,whiteSpace:"nowrap"}}>{ageNote}</span>
               </span>

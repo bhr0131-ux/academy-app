@@ -278,7 +278,7 @@ export default function ParentHomeTab({
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
-          <span style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap"}}>{fullLabel}</span>
+          <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap"}}>{fullLabel}</span>
           {dayTag&&<span style={{fontSize:FS.tag,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"2px 7px",fontWeight:FW.semi,flexShrink:0}}>{dayTag}</span>}
           {!isToday&&(
             <button onClick={()=>setHomeDate(TODAY)}
@@ -440,7 +440,7 @@ export default function ParentHomeTab({
                 touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none"}}>
               <span style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:7,
                 overflow:"hidden",whiteSpace:"nowrap"}}>
-                <span style={{fontSize:FS.title,fontWeight:FW.bold,color:ac.color,minWidth:0,
+                <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:ac.color,minWidth:0,
                   overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(ac)}</span>
                 {/* 시간은 한 단계 진하게 — 접힌 줄에서 가장 자주 읽는 값이다 (사용자 확정) */}
                 <span style={{fontSize:FS.cardTitle,fontWeight:FW.normal,flexShrink:0,
@@ -580,7 +580,7 @@ export default function ParentHomeTab({
           <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
             <div style={{width:4,background:SUBD,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0,padding:"8px 8px 8px 12px",display:"flex",alignItems:"center",gap:8}}>
-              <span style={{flex:1,minWidth:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,display:"inline-flex",alignItems:"center",gap:6}}>
+              <span className="pm-title" style={{flex:1,minWidth:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,display:"inline-flex",alignItems:"center",gap:6}}>
                 <EmojiIcon emoji="🌱" size={16}/>생활 미션
               </span>
               {editBtn("＋ 추가",null)}
@@ -593,7 +593,7 @@ export default function ParentHomeTab({
             <div style={{width:4,background:SUBD,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0,padding:"12px 14px 12px 12px"}}>
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-                <span style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
+                <span className="pm-title" style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
                 <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
                   ...(empty?{background:"#F1F5F9",color:"#64748B"}
                     :{background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?C.green:C.orange})}}>

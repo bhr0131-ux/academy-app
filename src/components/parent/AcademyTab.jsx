@@ -199,7 +199,7 @@ export default function AcademyTab({
                     수정은 테두리를 회색으로 낮춰 카드 안에서 제일 조용하게. */}
                 <div style={{padding:"8px 12px 0",display:"flex",alignItems:"center",gap:9}}>
                   <div style={{flex:1,minWidth:0}}>
-                    <p style={{fontSize:FS.title,fontWeight:FW.bold,margin:0,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ac.name}</p>
+                    <p className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,margin:0,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ac.name}</p>
                     <p style={{fontSize:FS.sub,color:C.sub,margin:"2px 0 0",fontWeight:FW.normal}}>{timeLine}</p>
                   </div>
                   <button onClick={()=>onEdit(ac)} className="jelly-tap" aria-label={`${ac.name} 수정`}

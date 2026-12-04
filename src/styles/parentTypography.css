@@ -1,0 +1,56 @@
+/* ════════════════════════════════════════════════════════════════════════
+   엄마 모드 글씨 — [사용자 확정 2026-12-05] (미리보기 확인 후 그대로 적용)
+   ────────────────────────────────────────────────────────────────────────
+   · 제목(화면·구역·팝업·카드 이름)은 기존 써라운드 — 앱의 귀여운 개성 유지
+   · 본문·버튼·입력·숫자·시간은 Pretendard — 작은 글자도 뭉치지 않게
+   · 글자 크기는 한 단계씩 키운다 (표: 상단 제목 20 · 구역 제목 16.5 · 학원명/미션 15.5
+     · 본문 14.5 · 보조 13 · 배지 12.5 · 하단 탭 12.5)
+   · 아이 모드는 그대로 — 엄마 모드 맨 바깥 칸(.pm-type) 안에서만 적용한다.
+
+   왜 CSS 한 겹인가: 엄마 모드 글자 크기가 FS 눈금과 숫자(11·12·13 …)로 150곳 넘게 흩어져 있다.
+   한 줄씩 바꾸면 빠뜨리는 곳이 생겨 화면마다 단이 어긋난다. 그래서 '그려진 크기'를 눈금표대로
+   한 번에 옮긴다. 새 코드는 지금처럼 FS 눈금을 쓰면 여기 표에 따라 자동으로 맞춰진다.
+   제목은 크기로 고르지 않고 역할로 고른다 — h1~h3, .pm-title, 팝업 제목(17px).
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* 자주 쓰는 한글 2,350자(KS X 1001) + 영문·숫자·기호, 굵기 400~700 가변 (원본 2MB → 약 360KB).
+   그 밖의 드문 글자는 시스템 고딕으로 자연스럽게 넘어간다. 라이선스: art-src/font-pretendard-LICENSE.txt (OFL) */
+@font-face {
+  font-family: 'PretendardKS';
+  src: url('/assets/fonts/pretendard-ks.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── 글씨체 ── */
+.pm-type, .pm-type * {
+  font-family: 'PretendardKS', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
+  font-variant-numeric: tabular-nums;   /* 시간·금액 자릿수 폭을 같게 — 줄마다 가지런히 */
+  letter-spacing: -0.1px;
+}
+
+/* ── 굵기 — Pretendard 는 같은 숫자도 훨씬 두꺼워 한 단씩 낮춘다 ── */
+.pm-type [style*="font-weight: 900"] { font-weight: 700 !important; }
+.pm-type [style*="font-weight: 800"] { font-weight: 600 !important; }
+.pm-type [style*="font-weight: 700"] { font-weight: 500 !important; }
+
+/* ── 크기 눈금 (FS: tag 11.5 · sub 12.5 · body 13 · cardTitle 14 · title 15 · modalTitle 17) ── */
+.pm-type [style*="font-size: 9.5px"]  { font-size: 11px !important; }
+.pm-type [style*="font-size: 10px"]   { font-size: 12.5px !important; }   /* 하단 탭 */
+.pm-type [style*="font-size: 11px"]   { font-size: 12px !important; }
+.pm-type [style*="font-size: 11.5px"] { font-size: 12.5px !important; }   /* 배지·꼬리표 */
+.pm-type [style*="font-size: 12px"]   { font-size: 13px !important; }
+.pm-type [style*="font-size: 12.5px"] { font-size: 13px !important; }     /* 보조 설명 */
+.pm-type [style*="font-size: 13px"]   { font-size: 14.5px !important; }   /* 본문 */
+.pm-type [style*="font-size: 14px"]   { font-size: 15.5px !important; }   /* 학원명·미션 내용 */
+.pm-type [style*="font-size: 15px"]   { font-size: 16.5px !important; }   /* 구역 제목·주요 버튼 */
+
+/* ── 제목 — 써라운드 유지 (단일 굵기 글꼴) ── */
+.pm-type h1, .pm-type h2, .pm-type h3, .pm-type .pm-title,
+.pm-type [style*="font-size: 17px"] {
+  font-family: 'Cafe24Ssurround', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0;
+}
+.pm-type h1[style] { font-size: 20px !important; }   /* 화면 상단 제목 (오늘의 일정 …) */

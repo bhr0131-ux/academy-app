@@ -115,7 +115,7 @@ function ShareCard({ data, th }) {
           <div style={{ flex: 1, minWidth: 0, padding: "11px 13px 12px 12px" }}>
             {/* 종류 · 시간 · 미션 배지 */}
             <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-              <span style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, minWidth: 0, overflowWrap: "anywhere" }}>{ac.kindLabel}</span>
+              <span className="pm-title" style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, minWidth: 0, overflowWrap: "anywhere" }}>{ac.kindLabel}</span>
               <span style={{ fontSize: FS.cardTitle, fontWeight: FW.normal, flexShrink: 0, color: ac.timeColor || SUBD }}>{ac.timeText}</span>
               <span style={{ flex: 1 }} />
               {ac.badge && (
@@ -238,7 +238,8 @@ export default function ShareTodaySheet({ open, onClose, data, th, onToast }) {
         <div ref={cardRef}><ShareCard data={data} th={th} /></div>
       </div>
 
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.55)", zIndex: 1000,
+      {/* 창 글씨는 엄마 모드 글씨(.pm-type) — 공유 이미지 카드(위)는 예전 모양 그대로 (2026-12-05) */}
+      <div className="pm-type" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.55)", zIndex: 1000,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16, boxSizing: "border-box" }}>
         <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: 20, width: "100%", maxWidth: 400,
           maxHeight: "92vh", display: "flex", flexDirection: "column", boxSizing: "border-box", padding: "16px 16px 16px", fontFamily: F }}>

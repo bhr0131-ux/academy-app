@@ -42,7 +42,7 @@ export default function RewardApprovals({
 
       {/* 제목 — 할 일 그대로 쓰고, 건수는 주황 배지 하나로 */}
       <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 2 }}>
-        <p style={{ fontSize: FS.title, fontWeight: FW.bold, margin: 0, color: C.text }}>구매 승인 대기</p>
+        <p className="pm-title" style={{ fontSize: FS.title, fontWeight: FW.bold, margin: 0, color: C.text }}>구매 승인 대기</p>
         <span style={{ fontSize: FS.tag, fontWeight: FW.bold, color: "#fff", background: C.orange,
           borderRadius: RAD.pill, padding: "2px 9px", flexShrink: 0 }}>{requests.length}건</span>
       </div>

@@ -94,7 +94,7 @@ export default function FeeTab({
       /* [사용자 확정 2026-11-25] 머리 한 줄 — 왼쪽 '학원비', 오른쪽 '‹ 2026년 12월 ›' (위쪽 날짜 줄과 다른 모양으로 구분) */
       <div style={{margin:"0 0 12px"}}>
       <div style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}>
-        <span style={{display:"flex",alignItems:"center",gap:6,flexShrink:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>
+        <span className="pm-title" style={{display:"flex",alignItems:"center",gap:6,flexShrink:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>
           <span style={{color:th.main,display:"flex"}}><CareIcon name="fee" size={16}/></span>학원비
         </span>
         <div style={{flex:1}}/>
@@ -120,7 +120,7 @@ export default function FeeTab({
     <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginBottom:12,position:"relative"}}>
         <button onClick={()=>shiftFee(-1)} className="jelly-tap" aria-label="이전 달"
           style={{background:"none",border:"none",borderRadius:RAD.sm,width:34,height:34,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0}}>‹</button>
-        <span style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text}}>{feeYear}년 {feeMonth}월</span>
+        <span className="pm-title" style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text}}>{feeYear}년 {feeMonth}월</span>
         <button onClick={()=>shiftFee(1)} className="jelly-tap" aria-label="다음 달"
           style={{background:"none",border:"none",borderRadius:RAD.sm,width:34,height:34,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0}}>›</button>
         {!isThis&&(
@@ -214,7 +214,7 @@ export default function FeeTab({
           <div style={{width:4,background:a.color,flexShrink:0}}/>
           <div style={{flex:1,minWidth:0,padding:"11px 12px"}}>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <p style={{fontSize:FS.title,fontWeight:FW.semi,margin:0,flex:1,minWidth:0,color:C.text,
+              <p className="pm-title" style={{fontSize:FS.title,fontWeight:FW.semi,margin:0,flex:1,minWidth:0,color:C.text,
                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{nameOf(a)}</p>
               {/* 납부는 체크됐는데 상세 기록이 없으면(이 기능 이전에 체크만 한 건)
                   '납부 완료'라고만 쓰면 아래 안내와 모순처럼 읽힌다 → 배지에서 미리 밝힌다 */}
