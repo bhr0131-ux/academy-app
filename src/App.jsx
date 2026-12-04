@@ -1,6 +1,7 @@
 import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
+import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
@@ -8995,10 +8996,14 @@ export default function App() {
                     <p style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,margin:"12px 0 6px",display:"flex",alignItems:"center",gap:5}}>
                       <CareIcon name="repeat" size={13}/>반복 설정
                     </p>
-                    <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                    {/* [사용자 확정 2026-12-05] '특정 날짜'를 누르면 곧바로 휴대폰 달력이 뜬다 (다시 누르면 날짜 하나 더) */}
+                    <div data-date-pick="" style={{display:"flex",flexWrap:"wrap",gap:6,position:"relative"}}>
                       {opts.map(o=>(
-                        <button key={o.k} onClick={()=>setMissionRepeat(p=>({type:o.k,days:o.k==="days"?(p.days||[]):[],dates:o.k==="dates"?(p.dates||[]):[]}))} aria-pressed={rep.type===o.k} style={chipB(rep.type===o.k)}>{o.l}</button>
+                        <button key={o.k} onClick={(e)=>{ setMissionRepeat(p=>({type:o.k,days:o.k==="days"?(p.days||[]):[],dates:o.k==="dates"?(p.dates||[]):[]})); if(o.k==="dates") openDatePicker(e.currentTarget); }} aria-pressed={rep.type===o.k} style={chipB(rep.type===o.k)}>{o.l}</button>
                       ))}
+                      <input type="date" data-date-pick-input="" min={TODAY} value="" tabIndex={-1} aria-hidden="true"
+                        onChange={e=>{ const d=e.target.value; if(!d) return; if(d<TODAY){ showToast("오늘부터 고를 수 있어요"); return; } setMissionRepeat(p=>({...p,type:"dates",dates:(p.dates||[]).includes(d)?p.dates:[...(p.dates||[]),d]})); }}
+                        style={HIDDEN_DATE_INPUT}/>
                     </div>
                     {rep.type==="days"&&(
                       <div style={{display:"flex",gap:5,marginTop:8}}>
@@ -9020,8 +9025,8 @@ export default function App() {
                         ))}
                         {/* 날짜 고르기 — 휴대폰 달력이 뜬다. 고를 때마다 하나씩 늘어난다 */}
                         <label style={{...chipB(false),position:"relative",display:"inline-flex",alignItems:"center",gap:4,overflow:"hidden"}}>
-                          <CareIcon name="calendar" size={13}/>날짜 고르기
-                          <input type="date" min={TODAY} value="" aria-label="날짜 고르기"
+                          <CareIcon name="calendar" size={13}/>{pickedDates.length?"날짜 추가":"날짜 고르기"}
+                          <input type="date" min={TODAY} value="" aria-label={pickedDates.length?"날짜 추가":"날짜 고르기"}
                             onChange={e=>{ const d=e.target.value; if(!d) return; if(d<TODAY){ showToast("오늘부터 고를 수 있어요"); return; } setMissionRepeat(p=>({...p,dates:(p.dates||[]).includes(d)?p.dates:[...(p.dates||[]),d]})); }}
                             style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}/>
                         </label>
