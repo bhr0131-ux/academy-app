@@ -83,7 +83,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
           color: dark ? CAMP_SHEET.headerText : "#6B4A5C", flexShrink: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}><EmojiIcon emoji="🐷" size={19} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />저축</p>
+              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}><EmojiIcon emoji="🏦" size={19} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />저축</p>
               <p style={{ margin: "4px 0 0", fontSize: 12.5, fontWeight: 700,
                 color: dark ? CAMP_SHEET.headerTextSub : "#8A6B7A" }}>
                 {coinEul} 저축하고 기다리면 더 불어나요!
@@ -124,7 +124,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
           {deposits.length === 0 ? (
             <div style={{ textAlign: "center", padding: "18px 10px", borderRadius: 14, background: T.soft,
               border: `1px dashed ${T.line}`, marginBottom: 16 }}>
-              <p style={{ margin: 0 }}><EmojiIcon emoji="🐷" size={34} /></p>
+              <p style={{ margin: 0 }}><EmojiIcon emoji="🏦" size={34} /></p>
               <p style={{ margin: "6px 0 0", fontSize: 13, fontWeight: 800, color: T.sub }}>아직 저축한 {coinI} 없어요</p>
             </div>
           ) : deposits.map(dep => {
@@ -251,7 +251,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                 cursor: canDeposit ? "pointer" : "not-allowed",
                 background: canDeposit ? T.accent : (dark ? "#E6DCC4" : "#EEE"), color: canDeposit ? "#fff" : T.sub,
                 boxShadow: canDeposit ? `0 4px 14px ${T.accent}44` : "none" }}>
-                <EmojiIcon emoji="🐷" size={16} style={{ verticalAlign: "-0.18em", marginRight: 5 }} />저축하기
+                <EmojiIcon emoji="🏦" size={16} style={{ verticalAlign: "-0.18em", marginRight: 5 }} />저축하기
               </button>
             </div>
           )}

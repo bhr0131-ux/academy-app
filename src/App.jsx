@@ -3557,8 +3557,8 @@ export default function App() {
         case "level_bonus": info={icon:"✨",title:"레벨업 보너스"}; break;
         case "badge_reward": info={icon:"🏆",title:"업적 보상"}; break;
         case "manual":   info={icon:"✍️",title:"엄마 조정"}; break;   // 2026-11-24 수동 조정이 코인 전용이 되어 '점수'를 뺐다 (예전 기록은 점수였을 수 있어 중립 이름)
-        case "bank_in":  info={icon:"🐷",title:"저축함"}; break;
-        case "bank_out": info={icon:"🐷",title:"저축 꺼냄"}; break;
+        case "bank_in":  info={icon:"🏦",title:"저축함"}; break;
+        case "bank_out": info={icon:"🏦",title:"저축 꺼냄"}; break;
         case "bank_interest": info={icon:"💰",title:"저축 이자"}; break;
         default:         info={icon:"📜",title:"탐험 기록"};
       }
@@ -4763,7 +4763,7 @@ export default function App() {
       return {...prev,[cid]:{deposits:[...b.deposits,dep],lastSeen:touchBankDate(b)}};
     });
     playSfx("coinIn");
-    showToast(`🐷 ${a.toLocaleString()} ${josa(TM.coin,"을를")} 저축했어요! ${p.days}일 뒤 이자 +${bankInterest(a,p.id)}`,2200);
+    showToast(`🏦 ${a.toLocaleString()} ${josa(TM.coin,"을를")} 저축했어요! ${p.days}일 뒤 이자 +${bankInterest(a,p.id)}`,2200);
   };
   /* early=true 면 원금만. 만기 전이거나 날짜가 이상하면(되돌림) early 가 아니어도 원금만 준다 */
   const bankWithdraw=(cid,depId,early)=>{

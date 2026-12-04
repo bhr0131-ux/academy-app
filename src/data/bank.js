@@ -26,7 +26,7 @@ export const BANK_KEY = "v6_bank";
 /* 상품 — 숫자는 여기서만 바꾼다 (화면 코드에 하드코딩 금지, CLAUDE.md 7) */
 export const BANK_PRODUCTS = [
   /* [사용자 확정 2026-12-04] 쉽게 — 2종으로 줄이고 '저축'으로 부른다. 보통(mid 7일)은 새로 못 고른다 */
-  { id: "short", emoji: "🪙", name: "짧은 저축", days: 3,  rate: 0.05, color: "#5FAE5A" },
+  { id: "short", emoji: "🐽", name: "짧은 저축", days: 3,  rate: 0.05, color: "#5FAE5A" },
   { id: "long",  emoji: "🐷", name: "긴 저축",   days: 14, rate: 0.35, color: "#6D88D6" },
 ];
 /* 예전에 '보통 예금(mid)'으로 맡긴 저축이 남아 있을 수 있다 — 읽기 폴백 (CLAUDE.md 9) */
