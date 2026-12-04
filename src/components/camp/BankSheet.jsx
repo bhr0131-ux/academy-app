@@ -241,7 +241,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                     {prod.days}일 뒤에 <Coin /><b style={{ color: prod.color }}>{(n + interest).toLocaleString()}</b> 돌려받아요
                     <span style={{ color: prod.color }}> (이자 +{interest})</span>
                   </>) : <span style={{ color: T.sub }}>
-                    {coin < BANK_MIN_AMOUNT ? `${coinEul} ${BANK_MIN_AMOUNT}개 이상 모으면 저축할 수 있어요` : `얼마나 저축할지 적어 주세요 (${BANK_MIN_AMOUNT}~${maxCan.toLocaleString()}개)`}
+                    {coin < BANK_MIN_AMOUNT ? `${coinEul} ${BANK_MIN_AMOUNT}개 이상 모으면 저축할 수 있어요` : `얼마나 저축할지 적어 주세요 (지금 최대 ${maxCan.toLocaleString()}개)`}
                   </span>}
               </div>
 
