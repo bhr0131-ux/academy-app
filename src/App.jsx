@@ -7257,9 +7257,12 @@ export default function App() {
                       </div>
                       {/* ── 등록된 미션·준비물 관리 (사용자 확정 2026-11-30) — '오늘의 미션'·'반복 미션' 목록을 대신한다.
                           [미션 전체 보기 | 준비물 전체 보기], 줄마다 [수정] → ManageItemModal ── */}
-                      {(()=>{ const rows=buildManageRows(); return (
+                      {(()=>{ const rows=buildManageRows();
+                        /* [사용자 확정 2026-12-04] rows.missions 는 배열이 아니라 {lifeRepeat,acadRepeat,life,acad,…} 묶음이라
+                           .length 가 없다 → '미션 전체 보기'에 나오는 줄 수(생활+학원)를 더해 보상 관리 미리보기 조건으로 넘긴다 */
+                        const m=rows.missions, manageMissionCount=m.lifeRepeat.length+m.life.length+m.acadRepeat.length+m.acad.length;
+                        return (<>
                         <MissionSupplyManage missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th} />
-                      ); })()}
                       {/* ── 보상 관리 (사용자 확정 2026-11-24) — 보상 탭을 미션 탭 맨 아래로. 접힌 채로, 누르면 목록이 펼쳐진다.
                           미션 탭은 비밀번호로 들어오므로 여기선 바로 고칠 수 있다(parentLocked=false). ── */}
                       <div style={{marginTop:30}}>
@@ -7270,8 +7273,10 @@ export default function App() {
                           th, parentLocked, unlockRewardManage, rewardSecOpen,
                           embedded:true, open:rewardMgrOpen, setOpen:setRewardMgrOpen,
                           onPickAge:(age)=>setPendingAgeChange({age,cid:childId}),
+                          manageMissionCount,
                         }}/>
                       </div>
+                      </>); })()}
                     </div>
                   )}
                 </div>
