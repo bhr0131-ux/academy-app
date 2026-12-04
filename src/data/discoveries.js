@@ -43,10 +43,11 @@ export const DISCOVERY_KEY = "v6_discoveries";
      같은 약 1년으로 돌아오면서 등급 차이는 살아 있다.
      (등급 종류 수가 바뀌면 이 비율도 깨진다 — 종류를 늘리거든 weight를 다시 계산할 것) */
 export const DISCOVERY_RARITY = {
-  common:   { label: "일반",     star: "⭐",     color: "#8A7458", weight: 73 },
-  uncommon: { label: "희귀",     star: "⭐⭐",   color: "#3B82F6", weight: 17 },
-  rare:     { label: "매우 희귀", star: "⭐⭐⭐", color: "#8B5CF6", weight: 8  },
-  legend:   { label: "전설",     star: "🌈",     color: "#F59E0B", weight: 2  },
+  /* [사용자 확정 2026-12-04] 별 표시를 0~3개로 통일 — 일반은 도감 카드에 표시 안 함, 전설은 🌈 → ⭐⭐⭐ */
+  common:   { label: "일반",     star: "",       color: "#8A7458", weight: 73 },
+  uncommon: { label: "희귀",     star: "⭐",     color: "#3B82F6", weight: 17 },
+  rare:     { label: "매우 희귀", star: "⭐⭐",   color: "#8B5CF6", weight: 8  },
+  legend:   { label: "전설",     star: "⭐⭐⭐", color: "#F59E0B", weight: 2  },
 };
 
 /* ── 도감 분류 ───────────────────────────────────────────────────────────
@@ -98,14 +99,16 @@ export const DISCOVERIES = [
   /* [사용자 확정 2026-11-17] '잠자리'는 이모지에 잠자리 그림이 없어 🪰(파리)로 대신 나와 어색했다 → 개미로 교체.
      예전에 잠자리를 발견한 기록은 LEGACY_ID 로 개미로 읽힌다(도감 칸 수·발견 수 그대로). */
   D("ant",         "bug", "🐜", "개미",       "common",   "개미가 줄지어 지나가!",         "누가 과자 부스러기를 옮기고 있어!"),
+  /* [사용자 확정 2026-12-04] 실제 희귀도에 맞춰 — 달팽이 매우 희귀 → 일반, 반딧불이 희귀 → 매우 희귀.
+     도감 안 순서는 일반 → 희귀 → 매우 희귀 → 전설. (등급별 종류 수 35·11·9·3 은 그대로라 확률 균형 불변) */
+  D("gold_butterfly", "bug", "🐌", "달팽이", "common",  "느릿느릿 달팽이를 만났어!",        "풀잎 위에 누가 천천히 기어가!"),
   D("butterfly",   "bug", "🦋", "파란 나비",   "uncommon", "희귀한 파란 나비를 발견했어!",   "오늘 나풀나풀 뭔가 날아다녀!"),
-  D("firefly",     "bug", "✨", "반딧불이",    "uncommon", "반딧불이가 길을 밝혀 줬어!",     "밤에 뭔가 반짝일 것 같아!"),
-  D("gold_butterfly", "bug", "🐌", "달팽이", "rare",    "느릿느릿 달팽이를 만났어!",        "풀잎 위에 누가 천천히 기어가!"),
+  D("firefly",     "bug", "✨", "반딧불이",    "rare",     "반딧불이가 길을 밝혀 줬어!",     "밤에 뭔가 반짝일 것 같아!"),
 
   /* ── 🪶 깃털 도감 (7종) ── */
   D("feather_sparrow", "feather", "🪶", "참새 깃털",   "common",   "참새가 깃털을 떨어뜨렸어!",      "어디선가 새 소리가 들려!"),
   D("feather_green",   "feather", "🕊️", "비둘기 깃털",   "common",   "비둘기가 깃털을 떨어뜨렸어!",           "어디선가 새 소리가 들려!"),
-  D("feather_red",     "feather", "🦩", "홍학 깃털",   "common",   "분홍빛 홍학 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
+  D("feather_red",     "feather", "🦩", "홍학 깃털",   "uncommon",   /* 2026-12-04 일반 → 희귀 */   "분홍빛 홍학 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
   D("feather_parrot",  "feather", "🦜", "앵무새 깃털", "uncommon", "앵무새가 깃털 하나를 선물했어!",  "어디선가 새 소리가 들려!", { kind: "친밀도", amount: 5 }),
   /* [사용자 확정 2026-12-04] '파랑새 깃털'(feather_blue) 삭제 — 앱 그림(🐦)이 빨간 새라 이름과 맞지 않았다.
      예전에 찾은 기록은 LEGACY_ID 로 같은 '보통' 등급의 앵무새 깃털로 읽힌다(추억이 사라지지 않게). */
