@@ -4273,12 +4273,14 @@ export default function App() {
   };
 
   /* 🛡️ 가진 보호권 쓰기 — [사용자 확정 2026-12-04] 어제 하루만 놓쳤을 때 코인 없이 바로 지킨다 */
+  const shieldUseBusyRef=useRef(false);   // 연타 방지 — 두 번째 탭이 성공 안내를 '쓸 날이 없어요'로 덮었다 (2026-12-04)
   const useStreakShield=()=>{
     const cid=childId;
-    if(!shieldRef.current) return;
+    if(!shieldRef.current||shieldUseBusyRef.current) return;
     const {states,earliest}=buildDayStates(cid);
     const r=useOwnedShield(states,earliest,rawShield(cid),TODAY);
     if(!r){ showToast("지금은 보호권을 쓸 날이 없어요",2000); return; }
+    shieldUseBusyRef.current=true; setTimeout(()=>{ shieldUseBusyRef.current=false; },800);
     setShieldData(prev=>({...(prev||{}),[cid]:r.next}));
     showToast(`🛡️ 연속 보호권으로 ${r.recovered.days}일 기록을 지켰어요!`,2600);
   };
