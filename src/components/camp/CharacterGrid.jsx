@@ -181,7 +181,7 @@ export default function CharacterGrid({
         return (
           <div style={{ paddingBottom: 8 }}>
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ marginTop: si ? 22 : 4 }}>
+              <div key={sec.title} style={{ marginTop: si ? 28 : 10 }}>
                 {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                   <span style={{ fontSize: 13, fontWeight: 800, color: INK_SUB, letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
