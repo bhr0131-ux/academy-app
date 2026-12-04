@@ -1,3 +1,4 @@
+import HitArea from "./HitArea.jsx";
 import { useState } from "react";
 import { C, FS, FW, RAD, mixBlack } from "../../data/tokens.js";
 import { REWARD_SETS_BY_AGE } from "../../data/characters.js";
@@ -91,12 +92,12 @@ export default function RewardTab({ D }) {
                   /* [사용자 확정 2026-11-25] 수정·삭제는 가로로 나란히, 작은 아이콘 버튼 */
                   <div style={{display:"flex",gap:6,flexShrink:0}}>
                     <button onClick={()=>openEditReward(reward)} aria-label={`${reward.title} 수정`} className="jelly-tap"
-                      style={{width:34,height:34,border:`1px solid ${th.main}30`,background:th.light,color:th.main,borderRadius:RAD.sm,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
-                      <CareIcon name="pencil" size={15}/>
+                      style={{width:34,height:34,border:`1px solid ${th.main}30`,background:th.light,color:th.main,borderRadius:RAD.sm,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0,position:"relative"}}>
+                      <CareIcon name="pencil" size={15}/><HitArea/>
                     </button>
                     <button onClick={()=>deleteReward(reward.id)} aria-label={`${reward.title} 삭제`} className="jelly-tap"
-                      style={{width:34,height:34,border:`1px solid ${C.red}30`,background:`${C.red}0A`,color:C.red,borderRadius:RAD.sm,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
-                      <CareIcon name="trash" size={15}/>
+                      style={{width:34,height:34,border:`1px solid ${C.red}30`,background:`${C.red}0A`,color:C.red,borderRadius:RAD.sm,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0,position:"relative"}}>
+                      <CareIcon name="trash" size={15}/><HitArea/>
                     </button>
                   </div>
                   )}
@@ -163,8 +164,8 @@ export default function RewardTab({ D }) {
               </span>
               <div style={{flex:1,minWidth:8,height:1,background:C.border}}/>
               <button onClick={()=>setAgeOpen(v=>!v)} aria-expanded={ageOpen} className="jelly-tap"
-                style={{flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 8px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
-                연령대 변경
+                style={{flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 8px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",position:"relative"}}>
+                연령대 변경<HitArea/>
               </button>
             </div>
             {ageOpen&&(

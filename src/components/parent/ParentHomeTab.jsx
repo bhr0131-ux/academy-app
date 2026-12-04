@@ -27,6 +27,7 @@
      onHolidayRest(name)   : 공휴일에만 나오는 '공휴일엔 쉬어요' 시트 열기
    ════════════════════════════════════════════════════════════════════════ */
 
+import HitArea from "./HitArea.jsx";
 import { Fragment, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
@@ -47,7 +48,7 @@ const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,col
    색은 예전 전화·문자 버튼(RowAct)과 같다: 흰 바탕 + 카드 색 글자 + 옅은 카드 색 테두리 */
 /* [사용자 확정 2026-12-02] 크기를 한 단계 줄였다 — 글자 FS.tag · 여백 4px 8px · 아이콘 12 */
 /* [사용자 확정 2026-12-02] 알약 테두리는 뺐다 — 진한 글자(C.text)·아이콘만 (누르는 자리는 여백으로 그대로) */
-const editChip=(color)=>({background:"transparent",border:"none",borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
+const editChip=(color)=>({position:"relative",background:"transparent",border:"none",borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
   padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
@@ -60,12 +61,14 @@ function CheckChip({ label, on, failed = false, onPress }){
       style={{fontFamily:"inherit",fontSize:FS.sub,fontWeight:FW.semi,padding:"6px 11px",borderRadius:RAD.pill,maxWidth:"100%",
         cursor:onPress?"pointer":"default",background:on?`${G}1F`:failed?`${C.sub}10`:"#fff",
         border:`1px solid ${on?G+"88":C.border}`,color:on?G:failed?"#A6ADBD":SUBD,
-        textDecoration:failed?"line-through":"none",display:"inline-flex",alignItems:"center",gap:6,minWidth:0}}>
+        textDecoration:failed?"line-through":"none",display:"inline-flex",alignItems:"center",gap:6,minWidth:0,position:"relative"}}>
       {/* [사용자 확정 2026-12-02] 앱 글꼴은 글자가 칸 아래쪽에 앉아 동그라미와 글자 높이가 어긋나 보였다 → 픽셀로 재서 글자 가운데에 맞춤(-0.5px) */}
       <span style={{flexShrink:0,display:"flex",alignSelf:"center",transform:"translateY(-0.5px)"}}><CareIcon name={on?"check":"checkEmpty"} size={14}/></span>
       {/* [사용자 확정 2026-11-27] 긴 글자는 두 줄까지 보이고, 그 이상만 '…' */}
       <span style={{minWidth:0,overflow:"hidden",whiteSpace:"normal",wordBreak:"keep-all",overflowWrap:"anywhere",textAlign:"left",lineHeight:1.3,
         display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{label}</span>
+      {/* [2026-12-05] 누르는 자리 40px 이상 — 보이는 칩 크기는 그대로 */}
+      <HitArea/>
     </button>
   );
 }
@@ -273,19 +276,19 @@ export default function ParentHomeTab({
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
       <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:24}}>
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
-          style={{width:34,height:34,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
+          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
           <span style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap"}}>{fullLabel}</span>
           {dayTag&&<span style={{fontSize:FS.tag,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"2px 7px",fontWeight:FW.semi,flexShrink:0}}>{dayTag}</span>}
           {!isToday&&(
             <button onClick={()=>setHomeDate(TODAY)}
-              style={{background:"none",border:"none",color:th.main,fontSize:FS.tag,cursor:"pointer",padding:"2px 4px",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>
-              ↩ 오늘로
+              style={{background:"none",border:"none",color:th.main,fontSize:FS.tag,cursor:"pointer",padding:"2px 4px",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit",position:"relative"}}>
+              ↩ 오늘로<HitArea/>
             </button>
           )}
         </div>
         <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
-          style={{width:34,height:34,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
+          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
       </div>
 
       {/* [사용자 확정 2026-08-10] '오늘 할 일' 3칸 요약으로 바꿨다가 원래의
@@ -370,7 +373,7 @@ export default function ParentHomeTab({
         /* [사용자 확정 2026-12-02] 진한 그라데이션이 버튼처럼 보였다 → 연한 테마 틴트 + 진한 글자, 그림자 없이 (섹션 머리 느낌) */
         background:mixWhite(th.main,0.88),color:mixBlack(th.main,0.15),border:`1px solid ${th.main}22`,boxShadow:"none",
         fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
-        {shortDayLabel} 가는 학원
+        {shortDayLabel} 학원 일정
         {/* [버그 수정 2026-12-03 · B10] 결석한 학원은 '가는' 곳이 아니다 — 카드는 남기되 개수에서는 뺀다 */}
         <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{homeAc.filter(a=>!a._absent).length}곳</span>
       </div>
@@ -539,11 +542,11 @@ export default function ParentHomeTab({
                 <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
                   {onEditMission&&(
                     <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip(C.text)}>
-                      <CareIcon name="mission" size={12}/>미션 수정
+                      <CareIcon name="mission" size={12}/>미션 수정<HitArea/>
                     </button>
                   )}
                   <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip(C.text)}>
-                    <CareIcon name="pencil" size={12}/>준비물 수정
+                    <CareIcon name="pencil" size={12}/>준비물 수정<HitArea/>
                   </button>
                 </div>
               </div>
@@ -566,8 +569,20 @@ export default function ParentHomeTab({
         const empty=life.length===0;
         const editBtn=(label,icon)=>onEditMission&&(
           <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip(C.text)}>
-            <CareIcon name={icon} size={12}/>{label}
+            {icon&&<CareIcon name={icon} size={12}/>}{label}<HitArea/>
           </button>
+        );
+        /* [사용자 확정 2026-12-05] 0개면 큰 빈 카드 대신 한 줄 — '🌱 생활 미션' + 오른쪽 [＋ 추가] */
+        if(empty) return (
+          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
+            <div style={{width:4,background:SUBD,flexShrink:0}}/>
+            <div style={{flex:1,minWidth:0,padding:"8px 8px 8px 12px",display:"flex",alignItems:"center",gap:8}}>
+              <span style={{flex:1,minWidth:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,display:"inline-flex",alignItems:"center",gap:6}}>
+                <EmojiIcon emoji="🌱" size={16}/>생활 미션
+              </span>
+              {editBtn("＋ 추가",null)}
+            </div>
+          </div>
         );
         return (
           <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
