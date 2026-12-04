@@ -2340,7 +2340,8 @@ export default function App() {
       missionRules,  // 미션 반복 설정 (2026-11-22)
       supplyRules,   // 요일 반복 준비물 (2026-11-30)
       navOrder,      // 하단 탭 순서 (2026-11-30)
-      memoList       // 날짜 메모 여러 개·반복 (2026-11-27)
+      memoList,      // 날짜 메모 여러 개·반복 (2026-11-27)
+      childResetOn   // 아이별 '현재 아이 초기화' 날짜 (2026-12-04) — 빠지면 복원 뒤 초기화 이전 지난 미션이 되살아나 코인을 또 받는다
     };
 
     const text=JSON.stringify(backup,null,2);
@@ -2469,6 +2470,10 @@ export default function App() {
            맡긴 예금만 지금 것으로 남으면, 맡기느라 빠졌던 코인이 지갑에도 되살아나 두 번 생긴다. */
         setBankData(data.bankData&&typeof data.bankData==="object"?data.bankData:{});
         if(data.memoList!==undefined) setMemoList(data.memoList&&typeof data.memoList==="object"?data.memoList:{});
+        /* [2026-12-04] 아이 초기화 날짜 — 백업 내용으로 교체한다. 옛 백업(이 값 없음)은 초기화 전 기록이라 빈 값이 맞다 */
+        { const r=data.childResetOn, n={};
+          if(r&&typeof r==="object") Object.entries(r).forEach(([k,v])=>{ if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)) n[k]=v; });
+          setChildResetOn(n); save("v6_child_reset_on",n); }
         if(data.missionRules!==undefined) setMissionRules(data.missionRules&&typeof data.missionRules==="object"?data.missionRules:{});
         if(data.supplyRules!==undefined) setSupplyRules(data.supplyRules&&typeof data.supplyRules==="object"?data.supplyRules:{});
 
