@@ -30,6 +30,10 @@ export const STREAK_SHIELD_KEY = "v6_streak_shield";
 export const STREAK_SHIELD_PRICE = 150;
 
 export const emptyShield = () => ({ count: 0, protected: [], checkedThrough: null, pending: [] });
+/* [사용자 확정 2026-12-04] 보호권은 기본 2개로 시작한다 — 기록이 아직 없는 아이에게만 쓴다.
+   한 번이라도 저장된 기록(0개 포함)은 normShield 로 그대로 읽어, 다 쓴 0개가 다시 2개로 돌아가지 않는다. */
+export const DEFAULT_SHIELD_COUNT = 2;
+export const initialShield = () => ({ count: DEFAULT_SHIELD_COUNT, protected: [], checkedThrough: null, pending: [] });
 export const normShield = (rec) => {
   const r = rec && typeof rec === "object" ? rec : {};
   const n = Number(r.count);
@@ -116,6 +120,19 @@ export const findRecoverableMiss = (states, earliest, rec, today) => {
   if (!prevDayWasOk(states, earliest, last)) return null;   // 그 전날도 놓쳤으면(보호했어도) 살릴 수 없다
   const days = countStreak(states, earliest, addDays(last, -1), r.protected, today);
   return days > 0 ? { date: last, days } : null;
+};
+
+/** [사용자 확정 2026-12-04] 가진 보호권 1개를 직접 쓴다 — 어제 하루만 놓쳐 끊긴 기록을 코인 없이 살린다.
+    쓸 수 없으면(보유 0 · 살릴 날 없음) null. 반환: { next, recovered: {date,days} } */
+export const useOwnedShield = (states, earliest, rec, today) => {
+  const r = normShield(rec);
+  if (r.count <= 0) return null;
+  const rescue = findRecoverableMiss(states, earliest, r, today);
+  if (!rescue) return null;
+  return {
+    next: { ...r, count: r.count - 1, protected: [...r.protected, rescue.date], pending: r.pending.filter(d => d !== rescue.date) },
+    recovered: rescue,
+  };
 };
 
 /** 보호권 1개 구매 — 살릴 수 있는 어제가 있으면 바로 그날에 쓴다.
