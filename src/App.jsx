@@ -62,7 +62,7 @@ import HistorySheet from "./components/camp/HistorySheet.jsx";
 import PetSheet from "./components/camp/PetSheet.jsx";
 import TreasureSheet from "./components/camp/TreasureSheet.jsx";
 import BankSheet from "./components/camp/BankSheet.jsx";
-import { BANK_KEY, BANK_MAX_SLOTS, BANK_MAX_AMOUNT, BANK_MIN_AMOUNT, getBankProduct, bankInterest, bankAddDays, getChildBank, emptyBank, bankClockBack, bankTotal, bankMaturedCount, josa } from "./data/bank.js";
+import { BANK_KEY, BANK_MAX_SLOTS, BANK_MAX_AMOUNT, BANK_MIN_AMOUNT, getBankProduct, bankInterest, depositInterest, bankAddDays, getChildBank, emptyBank, bankClockBack, bankTotal, bankMaturedCount, josa } from "./data/bank.js";
 import ItemShopSheet from "./components/camp/ItemShopSheet.jsx";
 import HeroStage from "./components/HeroStage.jsx";
 import AdventureJournalCard from "./components/AdventureJournalCard.jsx";
@@ -4756,7 +4756,7 @@ export default function App() {
     if(bank.deposits.length>=BANK_MAX_SLOTS){ showToast(`저축은 ${BANK_MAX_SLOTS}개까지 할 수 있어요`); return; }
     if(a<BANK_MIN_AMOUNT||a>BANK_MAX_AMOUNT){ showToast(`${BANK_MIN_AMOUNT}~${BANK_MAX_AMOUNT} ${TM.coin}까지 저축할 수 있어요`); return; }
     if(a>getChildCoin(cid)){ showToast(`${josa(TM.coin,"이가")} 모자라요`); return; }
-    const dep={id:newId(),product:p.id,amount:a,start:TODAY,due:bankAddDays(TODAY,p.days)};
+    const dep={id:newId(),product:p.id,amount:a,start:TODAY,due:bankAddDays(TODAY,p.days),days:p.days,rate:p.rate};
     moveBankCoin(cid,-a,"bank_in",`${p.emoji} ${p.name}에 맡김 (${p.days}일)`);
     setBankData(prev=>{
       const b=getChildBank(prev,cid);
@@ -4772,7 +4772,7 @@ export default function App() {
     if(!dep) return;
     const p=getBankProduct(dep.product);
     const ok=!early && TODAY>=dep.due && TODAY>=dep.start && !bankClockBack(bank,TODAY);
-    const interest=ok?bankInterest(dep.amount,dep.product):0;
+    const interest=ok?depositInterest(dep):0;
     setBankData(prev=>{
       const b=getChildBank(prev,cid);
       if(!b.deposits.some(d=>d.id===depId)) return prev;   // 두 번 눌러도 한 번만
