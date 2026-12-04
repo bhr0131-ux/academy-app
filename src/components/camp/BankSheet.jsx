@@ -140,7 +140,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                   <EmojiIcon emoji={p.emoji} size={30} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: 13.5, fontWeight: 900, color: T.text }}>
-                      {p.name} <span style={{ fontSize: 11.5, color: T.sub, fontWeight: 800 }}>{p.days}일 · 보너스 {Math.round(p.rate * 100)}%</span>
+                      {p.name} <span style={{ fontSize: 11.5, color: T.sub, fontWeight: 800 }}>{p.days}일 · 이자 {Math.round(p.rate * 100)}%</span>
                     </p>
                     <p style={{ margin: "3px 0 0", fontSize: 14, fontWeight: 900, color: T.text }}>
                       <Coin />{Number(dep.amount).toLocaleString()}
@@ -172,7 +172,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                     <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                       <button onClick={() => setConfirmEarly(null)} style={{ ...chipBtn(false), padding: "6px 10px" }}>계속 저축하기</button>
                       <button onClick={() => { setConfirmEarly(null); onWithdrawEarly(dep.id); }}
-                        style={{ ...chipBtn(false), padding: "6px 10px", color: T.danger, borderColor: T.danger }}>보너스 없이 꺼내기</button>
+                        style={{ ...chipBtn(false), padding: "6px 10px", color: T.danger, borderColor: T.danger }}>이자 없이 꺼내기</button>
                     </div>
                   ) : (
                     <button onClick={() => setConfirmEarly(dep.id)} style={{ border: `1px solid ${T.line}`, cursor: "pointer",
@@ -208,7 +208,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                       <p style={{ margin: 0 }}><EmojiIcon emoji={pr.emoji} size={28} /></p>
                       <p style={{ margin: "4px 0 0", fontSize: 13, fontWeight: 900, color: T.text }}>{pr.name}</p>
                       <p style={{ margin: "2px 0 0", fontSize: 11.5, fontWeight: 800, color: T.sub }}>{pr.days}일 모으면</p>
-                      <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 900, color: pr.color }}>보너스 +{Math.round(pr.rate * 100)}%</p>
+                      <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 900, color: pr.color }}>이자 +{Math.round(pr.rate * 100)}%</p>
                     </button>
                   );
                 })}

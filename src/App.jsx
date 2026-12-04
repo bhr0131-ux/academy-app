@@ -6617,7 +6617,7 @@ export default function App() {
                             badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
                           { key:"item", img:"st-item.webp", name:"아이템 사기",
                             badge:getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:"", onPress:()=>setOpenRewardShop(true) },
-                          { key:"bank", img:"st-bank.webp", emoji:"🏦", name:"저금해서 불리기",
+                          { key:"bank", img:"st-bank.webp", emoji:"🏦", name:"저축해서 불리기",
                             badge:m>0?`이자 받기 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin} 저금 중`:"",
                             alert:m>0, onPress:()=>setOpenBank(true) },
                         ]},
