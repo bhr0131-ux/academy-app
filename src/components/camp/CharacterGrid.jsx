@@ -181,18 +181,18 @@ export default function CharacterGrid({
         return (
           <div style={{ paddingBottom: 8 }}>
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ marginTop: si ? 20 : 0 }}>
-                <p style={{ margin: "0 0 9px 2px", fontSize: 15, fontWeight: 900, color: INK, letterSpacing: -0.3, wordBreak: "keep-all" }}>{sec.title}</p>
+              <div key={sec.title} style={{ marginTop: si ? 16 : 0 }}>
+                <p style={{ margin: "0 0 6px 2px", fontSize: 13, fontWeight: 800, color: INK_SUB, letterSpacing: -0.3, wordBreak: "keep-all" }}>{sec.title}</p>
                 <div style={{ display: "grid", gridTemplateColumns: `repeat(3, ${cell}px)`, justifyContent: "space-between", columnGap: gap }}>
                   {sec.items.map(st => (
                     <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: cell, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
                         display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "inherit" }}>
-                      <span style={{ width: cell, height: cell, borderRadius: 14, background: "rgba(255,255,255,0.62)",
-                        boxShadow: "0 1px 0 rgba(120,90,50,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <span style={{ width: cell, height: cell, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {st.img ? (
                           <img src={`assets/camp/${st.img}`} alt="" draggable={false}
-                            style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center" }} />
+                            style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center",
+                              filter: "drop-shadow(0 2px 4px rgba(120,90,50,0.14))" }} />
                         ) : <EmojiIcon emoji={st.emoji} size={Math.round(icon * 0.6)} />}
                       </span>
                       <span style={{ marginTop: 6, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,

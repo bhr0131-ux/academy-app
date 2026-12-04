@@ -6579,16 +6579,16 @@ export default function App() {
                       return [
                         { title:"모아둔 코인을 써봐요", items:[
                           { key:"deco", img:"st-deco.webp", name:"캐릭터 꾸미기",
-                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
+                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개`, onPress:()=>setShowDecorShop(true) },
                           { key:"item", img:"st-item.webp", name:"아이템 사기",
-                            badge:`누적 ${getApprovedRewardCount(childId)}개 구매`, onPress:()=>setOpenRewardShop(true) },
+                            badge:getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:"", onPress:()=>setOpenRewardShop(true) },
                           { key:"bank", img:"st-bank.webp", emoji:"🏦", name:"저금해서 불리기",
-                            badge:m>0?`이자 받기 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin} 저금 중`:`맡긴 ${TM.coin} 없음`,
+                            badge:m>0?`이자 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin}`:"",
                             alert:m>0, onPress:()=>setOpenBank(true) },
                         ]},
                         { title:"미션 달성 추가 선물이에요", items:[
                           { key:"box", img:"st-box.webp", name:TM.book,
-                            badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
+                            badge:boxCnt>0?`상자 ${boxCnt}개!`:`미션 +${ng.left}개`, alert:boxCnt>0,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
                             badge:goal==null?(petShopSeen[childId]?"최고 단계!":"펫 구매 가능!"):`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-cur)}일`,
@@ -6596,15 +6596,15 @@ export default function App() {
                             onPress:()=>{ setOpenPet(true);
                               if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
                           { key:"title", img:"st-title.webp", name:"상장",
-                            badge:`${getAllTitles(childId).length}개 중 ${getUnlockedTitles(childId).length}개 획득`, onPress:()=>setOpenTitle(true) },
+                            badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`, onPress:()=>setOpenTitle(true) },
                         ]},
                         { title:"이만큼이나 해냈어요", items:[
                           { key:"streak", img:"st-streak.webp", name:"연속 달성",
-                            badge:`최고기록 ${best}일`, onPress:()=>setOpenStreak(true) },
+                            badge:`최고 ${best}일`, onPress:()=>setOpenStreak(true) },
                           { key:"book", img:"st-book.webp", name:"발견 도감",
-                            badge:`${DISCOVERIES.length}개 중 ${found}개 발견`, onPress:()=>setOpenDiscoveryBook(true) },
+                            badge:`${found}/${DISCOVERIES.length}`, onPress:()=>setOpenDiscoveryBook(true) },
                           { key:"history", img:"st-history.webp", name:T.logName||"탐험 기록",
-                            badge:"발자취 살펴보기", onPress:()=>setOpenHistory(true) },
+                            badge:"", onPress:()=>setOpenHistory(true) },
                         ]},
                       ];
                     })()}
