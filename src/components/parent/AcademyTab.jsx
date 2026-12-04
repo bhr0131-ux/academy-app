@@ -31,7 +31,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
-import { C, RAD, FW, FS, DAYS, mixWhite, mixBlack } from "../../data/tokens.js";
+import { C, RAD, FW, FS, DAYS, mixWhite, mixBlack, SHADOW_PM } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
 const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
@@ -189,7 +189,7 @@ export default function AcademyTab({
             /* [사용자 확정 2026-08-11] 왼쪽 굵은 색 선 + 연한 색 머리 배경 + 색 테두리까지
                같은 색이 세 번 들어가 강조가 겹쳤다 → 색은 '왼쪽 선'과 '태그'에만.
                테두리는 아주 연한 회색으로 통일하고 머리 배경은 뺀다. */
-            <div key={ac.id} style={{background:"#fff",borderRadius:RAD.lg,border:`1px solid ${C.border}`,overflow:"hidden",boxShadow:"0 2px 8px rgba(90,70,60,0.05)",display:"flex"}}>
+            <div key={ac.id} style={{background:"#fff",borderRadius:RAD.lg,border:`1px solid ${C.border}`,overflow:"hidden",boxShadow: SHADOW_PM.sm,display:"flex"}}>
               <div style={{width:4,background:ac.color,flexShrink:0}}/>
               <div style={{flex:1,minWidth:0}}>
                 {/* 머리 — 학원 이름 + 요일·시간 두 줄, 오른쪽에 수정 */}

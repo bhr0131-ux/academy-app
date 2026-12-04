@@ -29,7 +29,7 @@
 
 import HitArea from "./HitArea.jsx";
 import { Fragment, useState } from "react";
-import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
@@ -321,7 +321,7 @@ export default function ParentHomeTab({
             /* [사용자 확정 2026-08-16] 챙길 일이 없는 날만 배경이 진해 화면에서 혼자 튀었다 →
                챙길 일이 있을 때 카드와 같은 흰 바탕·같은 테두리로 맞춘다. 글자색은 그대로 둔다. */
             <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,
-              padding:"15px 15px",display:"flex",alignItems:"center",gap:9,boxShadow:SHADOW.sm}}>
+              padding:"15px 15px",display:"flex",alignItems:"center",gap:9,boxShadow:SHADOW_PM.sm}}>
               <span style={{flexShrink:0,color:mixBlack(th.main,0.45),display:"flex"}}><CareIcon name="check" size={15}/></span>
               <span style={{fontSize:FS.body,fontWeight:FW.semi,color:mixBlack(th.main,0.45)}}>{label} 없어요!</span>
               {shareBtn}
@@ -329,7 +329,7 @@ export default function ParentHomeTab({
           );
           /* 한 항목 = 한 줄: [아이콘 이름] 가방 · 문제집 · 악보 … ›  (길면 말줄임) */
           return (
-            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"16px 15px 12px",boxShadow:SHADOW.sm}}>
+            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"16px 15px 12px",boxShadow:SHADOW_PM.sm}}>
               {/* 오른쪽 위 공유 아이콘 — 오늘 일정을 이미지로 (사용자 요청 2026-11-26) */}
               <div style={{display:"flex",alignItems:"center",gap:8,margin:"-4px 0 4px"}}>
                 <p style={{fontSize:FS.sub,fontWeight:FW.semi,margin:0,color:C.sub}}>{label}</p>
@@ -411,7 +411,7 @@ export default function ParentHomeTab({
              그림자는 약하게, 카드 간격은 14로 통일. 왼쪽 세로선만 원래 색을 유지해 구분을 준다. */
           /* [사용자 확정 2026-08-10] 학원마다 카드를 통째로 칠하면 학원이 늘수록 화면이 요란해진다.
              카드 배경은 흰색으로 통일하고, 학원 고유색은 왼쪽 세로선과 종류 글자에만 쓴다. */
-          <div key={ac._key||ac.id} style={{background:"#fff",borderRadius:RAD.md,marginBottom:14,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
+          <div key={ac._key||ac.id} style={{background:"#fff",borderRadius:RAD.md,marginBottom:14,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,overflow:"hidden",display:"flex"}}>
             <div style={{width:4,background:ac.color,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0}}>
             {/* [사용자 확정 2026-08-09] 접었을 땐 '종류 · 시간 범위'만.
@@ -577,7 +577,7 @@ export default function ParentHomeTab({
         );
         /* [사용자 확정 2026-12-05] 0개면 큰 빈 카드 대신 한 줄 — '🌱 생활 미션' + 오른쪽 [＋ 추가] */
         if(empty) return (
-          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
+          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,overflow:"hidden",display:"flex"}}>
             <div style={{width:4,background:SUBD,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0,padding:"8px 8px 8px 12px",display:"flex",alignItems:"center",gap:8}}>
               <span className="pm-title" style={{flex:1,minWidth:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,display:"inline-flex",alignItems:"center",gap:6}}>
@@ -588,7 +588,7 @@ export default function ParentHomeTab({
           </div>
         );
         return (
-          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW.sm,overflow:"hidden",display:"flex"}}>
+          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,overflow:"hidden",display:"flex"}}>
             {/* [사용자 확정 2026-12-02] 세로선은 짙은 회청색(SUBD) — 아이 테마색이면 같은 색 학원 카드와 헷갈렸다 */}
             <div style={{width:4,background:SUBD,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0,padding:"12px 14px 12px 12px"}}>

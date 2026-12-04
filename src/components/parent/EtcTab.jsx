@@ -31,7 +31,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
-import { C, FS, FW, RAD, gameCard, SHADOW, mixWhite, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, gameCard, SHADOW, SHADOW_PM, mixWhite, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import XpAdjustCard from "./XpAdjustCard.jsx";
@@ -52,7 +52,7 @@ export default function EtcTab({ D }) {
   /* ── 한 벌로 쓰는 치수 ────────────────────────────────────────────────
      카드는 전부 같은 껍데기, 버튼은 큰 것/작은 것 두 벌뿐이다. */
   const card   = { ...gameCard, padding:"15px 16px", marginBottom:14,
-                   border:`1px solid ${th.main}22`, boxShadow:SHADOW.sm };
+                   border:`1px solid ${th.main}22`, boxShadow:SHADOW_PM.sm };
   const title  = { fontSize:FS.title, fontWeight:FW.bold, margin:"0 0 3px", color:C.text,
                    display:"flex", alignItems:"center", gap:7 };
   /* [사용자 확정 2026-11-27] 카드 설명 문구는 굵지 않게 — 이 앱 글꼴(카페24)은 굵기가 하나뿐이라 굵어 보였다.
@@ -122,15 +122,18 @@ export default function EtcTab({ D }) {
 
       {/* 보안 */}
       <div style={card}>
-        <p className="pm-title" style={{...title,margin:"0 0 10px"}}>{ico("lock")}보안</p>
-        <button onClick={onPinChange}
-          style={{...btnMain,border:`1.5px solid ${C.border}`,background:CT.faint,color:C.text}}>
-          비밀번호 변경
-        </button>
-        <button onClick={onRecoverySetup}
-          style={{...btnMain,border:`1.5px solid ${C.border}`,background:CT.faint,color:C.text,marginTop:9}}>
-          {recoveryQuestion?"비밀번호 찾기 질문/답 변경":"비밀번호 찾기 질문/답 설정"}
-        </button>
+        <p className="pm-title" style={{...title,margin:"0 0 4px"}}>{ico("lock")}보안</p>
+        {/* [사용자 확정 2026-12-05] 카드 속 연한 버튼 박스 두 개 → 얇은 선으로 나눈 목록 줄 (오른쪽 ›) */}
+        {[{label:"비밀번호 변경",on:onPinChange},
+          {label:recoveryQuestion?"비밀번호 찾기 질문/답 변경":"비밀번호 찾기 질문/답 설정",on:onRecoverySetup}].map((r,i)=>(
+          <button key={i} onClick={r.on} className="jelly-tap"
+            style={{width:"100%",display:"flex",alignItems:"center",gap:8,padding:"12px 2px",background:"none",border:"none",
+              borderTop:`1px solid ${C.border}`,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+              fontSize:FS.body,fontWeight:FW.semi,color:C.text,minHeight:44,boxSizing:"border-box"}}>
+            <span style={{flex:1,minWidth:0}}>{r.label}</span>
+            <span aria-hidden="true" style={{flexShrink:0,color:C.sub,fontSize:FS.body}}>›</span>
+          </button>
+        ))}
       </div>
 
       {/* [사용자 확정 2026-11-18] 효과음 켜기/끄기 — 학원·밤에 쓸 때. 끄면 모든 효과음이 안 난다 */}
@@ -163,8 +166,9 @@ export default function EtcTab({ D }) {
                     : daysSince===0 ? "오늘 백업했어요 ✓"
                     : `마지막 백업: ${daysSince}일 전`;
           return (
-            <div style={{display:"flex",alignItems:"flex-start",gap:8,padding:"9px 12px",borderRadius:RAD.md,marginBottom:10,
-              background:warn?`${C.red}12`:`${th.main}10`,border:`1px solid ${warn?C.red+"44":th.main+"22"}`}}>
+            /* [사용자 확정 2026-12-05] 박스는 경고(백업 필요)일 때만 — 평소 상태는 아이콘 + 글자 한 줄 */
+            <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:10,
+              ...(warn?{padding:"9px 12px",borderRadius:RAD.md,background:`${C.red}12`,border:`1px solid ${C.red}44`}:{padding:"0 2px"})}}>
               <span style={{color:warn?C.red:C.sub,display:"flex",flexShrink:0,marginTop:1}}>
                 <CareIcon name={warn?"warn":"save"} size={14}/>
               </span>
@@ -265,7 +269,7 @@ export default function EtcTab({ D }) {
                   display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
           <div onClick={e=>e.stopPropagation()}
             style={{width:"100%",maxWidth:480,height:"82vh",background:"#fff",borderRadius:RAD.lg,
-                    overflow:"hidden",display:"flex",flexDirection:"column",boxShadow:SHADOW.sm}}>
+                    overflow:"hidden",display:"flex",flexDirection:"column",boxShadow:SHADOW_PM.sm}}>
             <iframe title="개인정보처리방침" src="/privacy.html"
               style={{flex:1,width:"100%",border:"none",background:"#fbf8f3"}}/>
             <button onClick={()=>setPrivacyOpen(false)}

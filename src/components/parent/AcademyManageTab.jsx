@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { C, FS, FW, RAD, SHADOW, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, SHADOW_PM, SUB_LABEL } from "../../data/tokens.js";
 import RegisteredAcademyList from "./RegisteredAcademyList.jsx";
 import SectionHead from "./SectionHead.jsx";
 
@@ -26,7 +26,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
     <div>
       {/* ① 학원비 — 홈 '전체 학원'과 같은 카드 */}
       {curAc.length > 0 && feePanel && (
-        <div style={{ marginBottom: 26, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 4px", boxShadow: SHADOW.sm }}>
+        <div style={{ marginBottom: 26, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 4px", boxShadow: SHADOW_PM.sm }}>
           {feePanel}
         </div>
       )}

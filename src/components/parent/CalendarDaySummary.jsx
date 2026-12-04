@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { C, FS, FW, RAD, SHADOW, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
@@ -112,7 +112,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   if (removed.length) etc.push(<span key="rm">이날은 안 챙겨요: {removed.join(", ")}</span>);
 
   return (
-    <div style={{ marginTop: 14, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW.sm }}>
+    <div style={{ marginTop: 14, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW_PM.sm }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 11 }}>
         <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
@@ -175,7 +175,7 @@ export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th, 
     <button onClick={onClick} className="jelly-tap" aria-expanded={arrow === "v" ? !!open : undefined}
       /* bare: 바깥 카드가 테두리·그림자를 가질 때 (결석·보충 관리 — 같은 카드 안에서 펼친다, 2026-11-30) */
       style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "13px 14px", borderRadius: RAD.md,
-        border: bare ? "none" : `1px solid ${C.border}`, background: bare ? "transparent" : "#fff", boxShadow: bare ? "none" : SHADOW.sm,
+        border: bare ? "none" : `1px solid ${C.border}`, background: bare ? "transparent" : "#fff", boxShadow: bare ? "none" : SHADOW_PM.sm,
         cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
       <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={15} /></span>
       <span className="pm-title" style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{label}</span>

@@ -33,8 +33,9 @@ export default function SmsTemplateList({ templates = [], onNew, onEdit, onDelet
 
       {/* [사용자 확정 2026-08-18] 흰 카드 안에 또 흰 카드가 들어가 단계가 겹쳐 보였다 →
           안쪽은 옅은 칸(그림자 없음), 그 안의 본문 미리보기만 흰색으로 뒤집는다. */}
-      {templates.map(tmpl => (
-        <div key={tmpl.id} style={{ background: CT.faint, borderRadius: RAD.md, padding: "12px 13px", marginBottom: 10, border: `1px solid ${C.border}` }}>
+      {/* [사용자 확정 2026-12-05] 옅은 칸 + 그 안의 흰 칸(3겹)을 걷고 얇은 가로선으로만 나눈다 */}
+      {templates.map((tmpl, ti) => (
+        <div key={tmpl.id} style={{ padding: "12px 2px", borderTop: ti ? `1px solid ${C.border}` : "none" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontWeight: FW.semi, fontSize: FS.body, color: C.text,
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -45,7 +46,7 @@ export default function SmsTemplateList({ templates = [], onNew, onEdit, onDelet
               <button onClick={() => onDelete(tmpl.id)} style={{ ...btnSmall, border: `1px solid ${C.red}30`, background: `${C.red}0A`, color: C.red }}>삭제</button>
             </div>
           </div>
-          <p style={{ fontSize: FS.sub, fontWeight: FW.normal, color: C.sub, margin: 0, whiteSpace: "pre-wrap", background: "#fff", borderRadius: RAD.sm, padding: "9px 11px", lineHeight: 1.5 }}>{tmpl.body}</p>
+          <p style={{ fontSize: FS.sub, fontWeight: FW.normal, color: C.sub, margin: 0, whiteSpace: "pre-wrap", padding: "0 0 0 19px", lineHeight: 1.5 }}>{tmpl.body}</p>
         </div>
       ))}
     </div>

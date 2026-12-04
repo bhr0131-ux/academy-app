@@ -24,7 +24,7 @@
    그리기만 하고 저장은 하지 않는다 — 추가·수정은 전부 위로 알린다.
    ════════════════════════════════════════════════════════════════════════ */
 
-import { C, RAD, FW, FS, mixWhite, SOFT_BTN } from "../../data/tokens.js";
+import { C, RAD, FW, FS, mixWhite, SOFT_BTN, SHADOW_PM } from "../../data/tokens.js";
 import { getShuttleText } from "../../data/sampleData.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
@@ -169,7 +169,7 @@ export default function RegisteredAcademyList({
         return (
           /* 카드 껍데기는 '오늘의 학원'과 같은 값 — 흰 바탕, 왼쪽 세로선만 학원색 */
           <div key={ac.id} style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 14,
-            border: `1px solid ${C.border}`, boxShadow: "0 2px 8px rgba(90,70,60,0.05)",
+            border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm,
             overflow: "hidden", display: "flex" }}>
             <div style={{ width: 4, background: ac.color, flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
