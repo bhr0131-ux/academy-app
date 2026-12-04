@@ -181,8 +181,12 @@ export default function CharacterGrid({
         return (
           <div style={{ paddingBottom: 8 }}>
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ marginTop: si ? 16 : 0 }}>
-                <p style={{ margin: "0 0 6px 2px", fontSize: 13, fontWeight: 800, color: INK_SUB, letterSpacing: -0.3, wordBreak: "keep-all" }}>{sec.title}</p>
+              <div key={sec.title} style={{ marginTop: si ? 28 : 10 }}>
+                {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: INK_SUB, letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
+                  <span aria-hidden="true" style={{ flex: 1, height: 1, background: "rgba(155, 114, 74, 0.18)" }} />
+                </div>
                 <div style={{ display: "grid", gridTemplateColumns: `repeat(3, ${cell}px)`, justifyContent: "space-between", columnGap: gap }}>
                   {sec.items.map(st => (
                     <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
