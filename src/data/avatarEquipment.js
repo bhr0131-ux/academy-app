@@ -478,7 +478,7 @@ export const AVATAR_CATALOG = [
      [2026-10-05] 여아만 2% 작게(배율 0.6076, 끈 위끝·가운데 고정). 여아 상자 (460,360,555,528). imgGirl ?v=3.
      [2026-10-05] 여아만 오른쪽으로 2·아래로 3(위끝 y363). 여아 상자 (462,363,557,531). imgGirl ?v=4.
      [2026-10-05] 여아만 오른쪽으로 1·아래로 4 더(위끝 y367). 여아 상자 (463,367,558,535). imgGirl ?v=5. */
-  { id: "neck_camera",    slot: "neck",  label: "탐험 카메라", emoji: "📷", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", img: "assets/avatar/neck/action-camera-boy.webp?v=4", imgGirl: "assets/avatar/neck/action-camera-girl.webp?v=5", thumb: "assets/avatar/thumb/neck_camera.webp" },
+  { id: "neck_camera",    slot: "neck",  label: "탐험 카메라", emoji: "📷", price:DECOR_PRICE.rare, rarity: "rare", theme: "adventure", img: "assets/avatar/neck/action-camera-boy.webp?v=4", imgGirl: "assets/avatar/neck/action-camera-girl.webp?v=5", thumb: "assets/avatar/thumb/neck_camera.webp", thumbGirl: "assets/avatar/thumb/neck_camera-girl.webp" },
   /* 번개 보드 [2026-10-05] — 남아 소품. 검정 데크에 파란 번개, 형광 바퀴(사용자 원화 229×663, 투명 배경).
      사용자가 준 배치 그림(번개 스케이터 차림 전신 1024×1536)대로 오른쪽 다리 옆에 세워 둔다 — 그 그림의 얼굴을
      기본 머리에 템플릿 매칭(일치 0.966, 배율 0.665)해 보드 자리(데크 y689~1314·가운데 x691)를 옮겨 왔다.
@@ -510,7 +510,7 @@ export const AVATAR_CATALOG = [
      [2026-10-11] 사용자가 고른 후보 — 고리 끝을 지우지 않은 판, 같은 원점 (364,628)(?v=3).
      [2026-10-11] 달빛 마법사 — 옷 그림이 손을 따로(치마를 쥔 모양, 왼쪽 18) 그려서 몸 그림 손을 덮으면 손이 잘려 보였다 → 옷 그림의 손으로 덮고 우산도 왼쪽 18(topVariant).
      [2026-10-13] 손잡이 오른쪽(곧은 대)이 엄지와 검지 사이로 들어가게 왼쪽 16(원점 (348,628), ?v=4). 마법사 판은 그대로. */
-  { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp" },
+  { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp?v=2" },
   /* 킥보드 [2026-10-14] — 남녀 공용. 민트·크림 킥보드(주황 손잡이, 사용자 원화 1222×1287 → 반투명 잡티 지우고 오림 647×1198).
      사용자 배치 그림(홈 화면 캡처, 얼굴 매칭 0.992)대로 캐릭터 왼쪽 땅에 세워 둠 — 배율 0.33·원점 (113,511), 상자 (113,511,327,906), 몸 뒤 z 12.
      stageShiftX 0.11 — 킥보드를 들면 캐릭터+킥보드 묶음이 가운데 오도록 배경을 뺀 전부를 오른쪽으로 상자 폭의 11%(캔버스 113) 민다(AvatarViewer).
@@ -521,7 +521,7 @@ export const AVATAR_CATALOG = [
   /* [2026-10-15] 사용자 조정 — 킥보드 그림(남녀 둘 다)만 오른쪽으로 5. 아바타 밀기(stageShiftX)는 그대로. */
   /* [2026-10-15] 사용자 조정 — 킥보드를 들었을 때 아바타만 오른쪽으로 3 더(캔버스 39→42, stageShiftX 0.038→0.041). */
   /* [2026-10-15] 사용자 조정 — 아바타 밀기는 다시 39(stageShiftX 0.038), 킥보드 그림(남녀)은 오른쪽으로 5 더. */
-  { id: "hand_kickboard", slot: "hand", label: "킥보드", emoji: "🛴", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/kickboard.webp?v=3", imgGirl: "assets/avatar/hand/kickboard-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_kickboard.webp", thumbGirl: "assets/avatar/thumb/hand_kickboard-girl.webp" },
+  { id: "hand_kickboard", slot: "hand", label: "킥보드", emoji: "🛴", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/kickboard.webp?v=3", imgGirl: "assets/avatar/hand/kickboard-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_kickboard.webp", thumbGirl: "assets/avatar/thumb/hand_kickboard-girl.webp?v=2" },
   /* 자전거 [2026-10-15] — 남녀 공용. 연분홍·크림 어린이 자전거(라탄 바구니, 사용자 원화 1222×1287 → 비표준 PNG 블록·반투명 잡티 지우고 오림 810×1170).
      킥보드처럼 캐릭터 왼쪽 땅에 세워 둠 — 높이 380(배율 0.325)·오른쪽 끝 x330·바닥 y912, 상자 (67,532,330,912), 몸 뒤 z 12.
      킥보드와 같은 stageShiftX 0.038 — 자전거는 제자리, 아바타만 자전거와 펫 사이 가운데로.
@@ -529,7 +529,7 @@ export const AVATAR_CATALOG = [
   /* [2026-10-15] 사용자 조정 — 자전거 그림(남녀 둘 다)만 오른쪽으로 5. 아바타 밀기(stageShiftX)는 그대로. */
   /* [2026-10-15] 사용자 조정 — 자전거를 들었을 때 아바타만 오른쪽으로 3 더(캔버스 39→42, stageShiftX 0.038→0.041). */
   /* [2026-10-15] 사용자 조정 — 아바타 밀기는 다시 39(stageShiftX 0.038), 자전거 그림(남녀)은 오른쪽으로 5 더. */
-  { id: "hand_bicycle", slot: "hand", label: "자전거", emoji: "🚲", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/bicycle.webp?v=4", imgGirl: "assets/avatar/hand/bicycle-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_bicycle.webp?v=2", thumbGirl: "assets/avatar/thumb/hand_bicycle-girl.webp" },
+  { id: "hand_bicycle", slot: "hand", label: "자전거", emoji: "🚲", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/bicycle.webp?v=4", imgGirl: "assets/avatar/hand/bicycle-girl.webp?v=3", thumb: "assets/avatar/thumb/hand_bicycle.webp?v=2", thumbGirl: "assets/avatar/thumb/hand_bicycle-girl.webp?v=2" },
   /* 바다 산소통 [2026-10-05] — 남아. 산소통(사용자 원화 196×433)은 등 뒤 맨 뒤(z 12), 어깨끈 두 줄(283×172)은 맨 앞(zFront 48).
      사용자 배치 참고 그림을 얼굴 매칭(0.847, 물안경이 눈을 가려 코~입으로)으로 아바타 좌표에 올려 위치를 땄다.
      산소통 배율 0.524·원점 (599,361) (참고 그림 쪽이 조금 홀쭉해서 높이·오른쪽 끝 기준), 끈 매칭 0.967 배율 0.700×0.658·원점 (420,431).
