@@ -101,7 +101,7 @@ export default function DaySupplySheet({ ac, dateLabel, dateText, date, isClassD
             <div style={{ background: "#F7F8FB", border: `1px solid ${C.border}`, borderRadius: RAD.md, padding: "8px 8px 10px", marginBottom: 16 }}>
               <div style={{ display: "flex", alignItems: "center", marginBottom: 6 }}>
                 <button onClick={() => move(-1)} aria-label="이전 달" style={nav}>‹</button>
-                <span style={{ flex: 1, textAlign: "center", fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{view.y}년 {view.m + 1}월</span>
+                <span className="pm-title" style={{ flex: 1, textAlign: "center", fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{view.y}년 {view.m + 1}월</span>
                 <button onClick={() => move(1)} aria-label="다음 달" style={nav}>›</button>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 3, textAlign: "center" }}>

@@ -114,7 +114,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   return (
     <div style={{ marginTop: 14, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW.sm }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 11 }}>
-        <p style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+        <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
         </p>
         {isToday && <span style={{ flexShrink: 0, fontSize: FS.tag, background: main, color: "#fff", borderRadius: RAD.sm, padding: "2px 8px", fontWeight: FW.semi }}>오늘</span>}
@@ -178,7 +178,7 @@ export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th, 
         border: bare ? "none" : `1px solid ${C.border}`, background: bare ? "transparent" : "#fff", boxShadow: bare ? "none" : SHADOW.sm,
         cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
       <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={15} /></span>
-      <span style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{label}</span>
+      <span className="pm-title" style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{label}</span>
       <span aria-hidden="true" style={{ color: "#9CA3AF", fontSize: arrow === "v" ? 15 : 17, fontWeight: FW.bold, display: "inline-block",
         transition: "transform .2s", transform: arrow === "v" && open ? "rotate(180deg)" : "none" }}>{arrow === "v" ? "⌄" : "›"}</span>
     </button>

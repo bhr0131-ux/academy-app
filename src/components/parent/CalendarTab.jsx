@@ -118,7 +118,7 @@ export default function CalendarTab({
           <button onClick={()=>isWeek?goWeek(-1):goMonth(-1)}
             className="jelly-tap" aria-label={isWeek?"이전 주":"이전 달"}
             style={{background:"none",border:"none",borderRadius:RAD.sm,width:20,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0,padding:0}}>‹</button>
-          <span style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>
+          <span className="pm-title" style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>
             {isWeek?weekTitle:`${calDate.getFullYear()}년 ${calDate.getMonth()+1}월`}
           </span>
           <button onClick={()=>isWeek?goWeek(1):goMonth(1)}

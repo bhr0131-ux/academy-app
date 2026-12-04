@@ -339,7 +339,7 @@ export default function AbsenceTab({
       <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:2,minWidth:0}}>
         <button onClick={()=>shiftMonth(-1)} className="jelly-tap" aria-label="이전 달"
           style={{background:"none",border:"none",width:32,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",padding:0}}>‹</button>
-        <span style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>{ay}년 {am}월</span>
+        <span className="pm-title" style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>{ay}년 {am}월</span>
         <button onClick={()=>shiftMonth(1)} className="jelly-tap" aria-label="다음 달"
           style={{background:"none",border:"none",width:32,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",padding:0}}>›</button>
       </div>
@@ -358,7 +358,7 @@ export default function AbsenceTab({
     <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:2,marginBottom:10,position:"relative"}}>
       <button onClick={()=>shiftMonth(-1)} className="jelly-tap" aria-label="이전 달"
         style={{background:"none",border:"none",borderRadius:RAD.sm,width:34,height:34,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0}}>‹</button>
-      <span style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>{ay}년 {am}월 결석</span>
+      <span className="pm-title" style={{fontWeight:FW.bold,fontSize:FS.title,color:C.text,whiteSpace:"nowrap"}}>{ay}년 {am}월 결석</span>
       <button onClick={()=>shiftMonth(1)} className="jelly-tap" aria-label="다음 달"
         style={{background:"none",border:"none",borderRadius:RAD.sm,width:34,height:34,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0}}>›</button>
       {/* 다른 달을 보고 있으면 '↩ 이번 달로' (사용자 확정 2026-11-25 — 캘린더·학원비와 같은 모양) */}

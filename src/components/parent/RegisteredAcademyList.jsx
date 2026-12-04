@@ -184,7 +184,7 @@ export default function RegisteredAcademyList({
                   overflow: "hidden", whiteSpace: "nowrap" }}>
                   {/* [버그 수정 2026-11-30] '오늘' 표까지 붙으면 과목 이름이 'I' 한 글자로 눌렸다 —
                       과목 이름은 줄이지 않고, 긴 요일·시간 쪽이 '…'로 줄어든다 */}
-                  <span style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, flexShrink: 0, maxWidth: "45%",
+                  <span className="pm-title" style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, flexShrink: 0, maxWidth: "45%",
                     overflow: "hidden", textOverflow: "ellipsis" }}>{acKindLabel(ac)}</span>
                   <span style={{ fontSize: FS.cardTitle, fontWeight: FW.normal, flexShrink: 1, minWidth: 0, color: SUBD,
                     overflow: "hidden", textOverflow: "ellipsis" }}>{whenLabel(ac)}</span>

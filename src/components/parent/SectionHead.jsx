@@ -19,7 +19,7 @@ import CareIcon from "./CareIcons.jsx";
 export default function SectionHead({ icon, label, note, th, style }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 15px", ...style }}>
-      <span style={{
+      <span className="pm-title" style={{
         flexShrink: 0, padding: "5px 0",
         /* [사용자 확정 2026-08-16] '구매 승인 대기' 제목(15/900)과 같은 크기로 맞춘다 —
            같은 층의 구역 제목인데 하나만 작아 단이 어긋나 보였다. */

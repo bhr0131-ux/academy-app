@@ -2,6 +2,7 @@ import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_T
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
+import "./styles/parentTypography.css";   // 엄마 모드 글씨 (2026-12-05) — .pm-type 안에서만
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
@@ -6755,7 +6756,7 @@ export default function App() {
   );
 
   return (
-    <div style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:C.bg,minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
+    <div className="pm-type" style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:C.bg,minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
 
       {/* 꾸미기 전면 개편 환불 안내 — 앱을 켤 때 1회 (부모·아이 화면 어디서 열든 뜬다) */}
       <AvatarResetModal notice={avatarResetNotice} onClose={()=>setAvatarResetNotice(null)} />
@@ -8147,7 +8148,7 @@ export default function App() {
                             {selected?"✓":""}
                           </div>
                           <div style={{flex:1}}>
-                            <p style={{fontSize:FS.title,fontWeight:FW.bold,margin:0,color:C.text}}>{ac.name}</p>
+                            <p className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,margin:0,color:C.text}}>{ac.name}</p>
                             <p style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub,margin:"3px 0 0"}}>
                               {(ac.useCustomSchedule&&ac.schedules?.length)?[...ac.schedules].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)).map(s=>`${s.day} ${s.time}`).join(" / "):`${(ac.days||[]).join("·")} ${ac.time||""}`}
                             </p>
@@ -8214,7 +8215,7 @@ export default function App() {
         return (
           <div onClick={()=>setFeeDelAsk(null)} style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:1000}}>
             <div role="alertdialog" onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"20px 18px calc(22px + env(safe-area-inset-bottom))",width:"100%",maxWidth:430,boxSizing:"border-box"}}>
-              <p style={{margin:"0 0 6px",fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>'{ac.name}' 학원비를 지울까요?</p>
+              <p className="pm-title" style={{margin:"0 0 6px",fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>'{ac.name}' 학원비를 지울까요?</p>
               <p style={{margin:"0 0 16px",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,lineHeight:1.5}}>모든 달의 학원비 목록·합계에서 빠지고 '미등록'으로 바뀌어요. 이미 적어 둔 납부 기록은 남아 있어서, 학원비를 다시 넣으면 그대로 보여요.</p>
               <div style={{display:"flex",gap:8}}>
                 <button onClick={()=>setFeeDelAsk(null)} className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
@@ -8892,7 +8893,7 @@ export default function App() {
               const hideBase=(s)=>upd({...entry,hiddenBase:[...hiddenBase,s]});
               const restoreBase=(s)=>upd({...entry,hiddenBase:hiddenBase.filter(x=>x!==s)});
               return (<>
-              <p style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,margin:"0 0 10px",display:"flex",alignItems:"center",gap:7}}>
+              <p className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,margin:"0 0 10px",display:"flex",alignItems:"center",gap:7}}>
                 <span style={{color:acColor,display:"flex"}}><CareIcon name="bag" size={15}/></span>오늘의 준비물
               </p>
               {visibleBase.length===0&&sup.length===0&&<p style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub,marginBottom:10}}>등록된 준비물이 없어요. 아래에서 추가할 수 있어요.</p>}
@@ -9062,7 +9063,7 @@ export default function App() {
               })()}
               {/* [사용자 확정 2026-08-11] 팝업 안 구역 제목이 창 제목과 같은 17이었다 →
                   다른 화면의 구역 제목(홈 15 · 결석 15.5)에 맞춰 15. */}
-              <p style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,margin:isParent&&!isParentEdit&&(hw.length>0||todos.length>0)?"0 0 3px":"0 0 10px",display:"flex",alignItems:"center",gap:7}}>
+              <p className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,margin:isParent&&!isParentEdit&&(hw.length>0||todos.length>0)?"0 0 3px":"0 0 10px",display:"flex",alignItems:"center",gap:7}}>
                 {/* [사용자 확정 2026-11-23] 입력 칸(추가 버튼까지)이 먼저, 오늘의 미션은 그 아래 */}
                 <span style={{color:acColor,display:"flex"}}><CareIcon name="mission" size={15}/></span>오늘의 미션
               </p>

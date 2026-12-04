@@ -78,7 +78,7 @@ export default function EtcTab({ D }) {
       <div style={card}>
         <button onClick={onOpenGuide} style={rowBtn}>
           <div>
-            <p style={title}>{ico("guide")}사용 가이드 다시 보기</p>
+            <p className="pm-title" style={title}>{ico("guide")}사용 가이드 다시 보기</p>
             {/* (뺐음 2026-11-25 사용자 확정) 설명 줄 '홈부터 각 탭이 어떤 기능인지 다시 안내해요' */}
           </div>
           <span style={pill}>보기</span>
@@ -90,7 +90,7 @@ export default function EtcTab({ D }) {
         <div style={card}>
           <button onClick={onOpenNavOrder} style={rowBtn}>
             <div>
-              <p style={title}>{ico("repeat")}하단 탭 순서 변경</p>
+              <p className="pm-title" style={title}>{ico("repeat")}하단 탭 순서 변경</p>
             </div>
             <span style={pill}>{navOrderCustom ? "바꿈" : "변경"}</span>
           </button>
@@ -105,7 +105,7 @@ export default function EtcTab({ D }) {
         <div style={card}>
           <button onClick={onOpenModeSelect} style={rowBtn}>
             <div>
-              <p style={title}>{ico("star")}{children.find(c=>c.id===childId)?.name||"아이"} 게임 디자인 선택</p>
+              <p className="pm-title" style={title}>{ico("star")}{children.find(c=>c.id===childId)?.name||"아이"} 게임 디자인 선택</p>
               <p style={sub}>현재: {getSkin(kidSkin).name} · 한 번 선택하면 변경할 수 없어요</p>
             </div>
             <span style={pill}>선택</span>
@@ -122,7 +122,7 @@ export default function EtcTab({ D }) {
 
       {/* 보안 */}
       <div style={card}>
-        <p style={{...title,margin:"0 0 10px"}}>{ico("lock")}보안</p>
+        <p className="pm-title" style={{...title,margin:"0 0 10px"}}>{ico("lock")}보안</p>
         <button onClick={onPinChange}
           style={{...btnMain,border:`1.5px solid ${C.border}`,background:CT.faint,color:C.text}}>
           비밀번호 변경
@@ -137,7 +137,7 @@ export default function EtcTab({ D }) {
       {sfx && (
         <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
           {/* [사용자 확정 2026-11-19] 제목은 '효과음 켜기/끄기' 한 줄, 아래 설명 문구는 뺐다 */}
-          <p style={{...title,margin:0}}>{ico(sfx.on?"sound":"mute")}효과음 켜기/끄기</p>
+          <p className="pm-title" style={{...title,margin:0}}>{ico(sfx.on?"sound":"mute")}효과음 켜기/끄기</p>
           <button type="button" role="switch" aria-label="효과음" aria-checked={sfx.on} onClick={sfx.toggle}
             style={{flexShrink:0,width:52,height:30,borderRadius:999,border:"none",cursor:"pointer",position:"relative",
               background:sfx.on?th.main:"#CBD5E1",transition:"background .2s"}}>
@@ -149,7 +149,7 @@ export default function EtcTab({ D }) {
 
       {/* 데이터 관리 */}
       <div style={card}>
-        <p style={{...title,margin:"0 0 10px"}}>{ico("save")}데이터 관리</p>
+        <p className="pm-title" style={{...title,margin:"0 0 10px"}}>{ico("save")}데이터 관리</p>
 
         {/* 마지막 백업 상태 배너 */}
         {(()=>{
@@ -207,7 +207,7 @@ export default function EtcTab({ D }) {
       {/* [사용자 확정 2026-08-16] '학부모 오픈채팅' → '버그 신고'.
           들어가는 곳은 같은 카카오톡 오픈채팅방이고, 무엇을 하러 가는 자리인지를 이름으로 쓴다. */}
       <div style={card}>
-        <p style={title}>{ico("bug")}버그 신고 & 개선 제안</p>
+        <p className="pm-title" style={title}>{ico("bug")}버그 신고 & 개선 제안</p>
         {/* 문구 사용자 확정 2026-11-25 */}
         <p style={{...sub,margin:"0 0 12px",lineHeight:1.55}}>여러분의 제보로 더 나은 서비스를 만들 수 있어요.<br/>불편함을 느끼셨다면 잠시만 시간을 내주세요<EmojiIcon emoji="🙏" size={14} style={{verticalAlign:"-0.15em",marginLeft:3}}/></p>
         <button
@@ -222,7 +222,7 @@ export default function EtcTab({ D }) {
           되돌릴 수 없는 자리라 빨강은 그대로 두되, 앱이 쓰는 빨강 하나만 쓴다.
           두 버튼은 '이 아이만'(연함) / '전부'(진함) 로 무게를 나눈다. */}
       <div style={{...card,border:`1px solid ${C.red}40`,background:`${C.red}06`}}>
-        <p style={{...title,color:C.red,margin:"0 0 4px"}}>
+        <p className="pm-title" style={{...title,color:C.red,margin:"0 0 4px"}}>
           <span style={{color:C.red,display:"flex",flexShrink:0}}><CareIcon name="warn" size={15}/></span>위험 구역
         </p>
         <p style={{...sub,color:C.red,margin:"0 0 12px",opacity:0.85}}>
@@ -240,8 +240,8 @@ export default function EtcTab({ D }) {
 
       {/* 앱 정보 — 다른 카드와 같은 패딩·테두리 (사용자 점검: 이 카드만 달랐다) */}
       <div style={{...card,marginBottom:0,textAlign:"center"}}>
-        <p style={{...title,justifyContent:"center",margin:"0 0 6px"}}>{ico("info")}앱 정보</p>
-        <p style={{fontSize:19,fontWeight:FW.bold,color:C.text,margin:"2px 0 4px",letterSpacing:-0.3}}>미션팡</p>{/* 앱 이름은 '앱 정보' 제목보다 한 단계 크게 (2026-11-27) */}
+        <p className="pm-title" style={{...title,justifyContent:"center",margin:"0 0 6px"}}>{ico("info")}앱 정보</p>
+        <p className="pm-title" style={{fontSize:19,fontWeight:FW.bold,color:C.text,margin:"2px 0 4px",letterSpacing:-0.3}}>미션팡</p>{/* 앱 이름은 '앱 정보' 제목보다 한 단계 크게 (2026-11-27) */}
         <p style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,margin:"0 0 6px"}}>버전 1.0</p>
         <p style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,margin:0,lineHeight:1.5}}>
           학원 일정과 아이의 숙제를 게임처럼 관리하는 플래너
