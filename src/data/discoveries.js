@@ -60,7 +60,7 @@ export const DISCOVERY_CATEGORIES = [
   { key: "mystery",  label: "신비 도감", emoji: "🥚" },
 ];
 
-/* ── 발견 목록 (59종) ────────────────────────────────────────────────────
+/* ── 발견 목록 (58종 · 2026-12-04 파랑새 깃털 삭제 전 59종) ────────────────────────────────────────────────────
    c   : 도감 분류
    msg : 말풍선 한 줄. 아이에게 말 거는 말투로. 가끔은 사건처럼
          ("원숭이가 바나나를 선물했어!") 써서 랜덤 이벤트 느낌을 준다.
@@ -102,12 +102,13 @@ export const DISCOVERIES = [
   D("firefly",     "bug", "✨", "반딧불이",    "uncommon", "반딧불이가 길을 밝혀 줬어!",     "밤에 뭔가 반짝일 것 같아!"),
   D("gold_butterfly", "bug", "🐌", "달팽이", "rare",    "느릿느릿 달팽이를 만났어!",        "풀잎 위에 누가 천천히 기어가!"),
 
-  /* ── 🪶 깃털 도감 (8종) ── */
+  /* ── 🪶 깃털 도감 (7종) ── */
   D("feather_sparrow", "feather", "🪶", "참새 깃털",   "common",   "참새가 깃털을 떨어뜨렸어!",      "어디선가 새 소리가 들려!"),
   D("feather_green",   "feather", "🕊️", "비둘기 깃털",   "common",   "비둘기가 깃털을 떨어뜨렸어!",           "어디선가 새 소리가 들려!"),
   D("feather_red",     "feather", "🦩", "홍학 깃털",   "common",   "분홍빛 홍학 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
   D("feather_parrot",  "feather", "🦜", "앵무새 깃털", "uncommon", "앵무새가 깃털 하나를 선물했어!",  "어디선가 새 소리가 들려!", { kind: "친밀도", amount: 5 }),
-  D("feather_blue",    "feather", "🐦", "파랑새 깃털",   "uncommon", "파랑새가 깃털을 떨어뜨렸어!",           "어디선가 새 소리가 들려!"),
+  /* [사용자 확정 2026-12-04] '파랑새 깃털'(feather_blue) 삭제 — 앱 그림(🐦)이 빨간 새라 이름과 맞지 않았다.
+     예전에 찾은 기록은 LEGACY_ID 로 같은 '보통' 등급의 앵무새 깃털로 읽힌다(추억이 사라지지 않게). */
   D("feather_owl",     "feather", "🦉", "부엉이 깃털", "rare",     "부엉이가 인사하고 깃털을 줬어!",  "누가 나를 지켜보는 것 같아!"),
   D("feather_peacock", "feather", "🦚", "공작 깃털",   "rare",     "화려한 공작 깃털을 발견했어!",    "오늘 뭔가 화려한 걸 볼 것 같아!"),
   D("feather_rainbow", "feather", "🦢", "백조 깃털", "legend",   "우아한 백조 깃털을 발견했어!!",       "오늘은 아주 특별한 날 같아!", { kind: "친밀도", amount: 10 }),
@@ -161,6 +162,7 @@ const LEGACY_ID = {
   dragonfly:       "ant",             // 잠자리(그림이 파리였음) → 개미 (2026-11-17)
   gold_egg:        "dragon_egg",      // 전설 알 → 드래곤 알
   crystal:         "crystal_shard",
+  feather_blue:    "feather_parrot",  // 파랑새 깃털 삭제(그림이 빨간 새) → 같은 보통 등급 앵무새 깃털 (2026-12-04)
 };
 export const normalizeDiscoveryId = (id) => LEGACY_ID[id] || id;
 

@@ -1729,7 +1729,7 @@ export default function App() {
     setDiscoveryData(data);
     showToast(`지난 ${n}일 발견 기록을 심었어요`);
   };
-  /* 도감 전 종류(59종) 채우기 — 종류마다 과거 날짜 하나씩 (완성 도장·진행바 테스트) */
+  /* 도감 전 종류(58종) 채우기 — 종류마다 과거 날짜 하나씩 (완성 도장·진행바 테스트) */
   const devFillDiscoveryAll=()=>{
     if(!DEV_MODE) return;
     const log=DISCOVERIES.map((it,i)=>({d:addDays(TODAY,-(DISCOVERIES.length-i)),id:it.id}));
