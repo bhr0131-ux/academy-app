@@ -25,6 +25,7 @@ import { useState } from "react";
 import { C, FS, FW, RAD, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, mixWhite } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 import { TODAY } from "../../utils/dates.js";
+import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
 
 /* 오늘 'YYYY-MM-DD' — 앱의 TODAY(개발용 날짜 바꾸기도 따른다) · 'M/D(요)' */
 const todayStr = () => TODAY;
@@ -93,15 +94,19 @@ export default function MissionOverview({ dayItems = [], rules = [], th, TM, onS
                 {/* 반복 미션은 반복 주기도 바꾼다 — 매일 · 특정 요일 · 학원 가는 날(학원 미션만) */}
                 {row.kind === "rule" && (
                   <div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    <div data-date-pick="" style={{ display: "flex", flexWrap: "wrap", gap: 6, position: "relative" }}>
                       {[{ k: "daily", l: "매일" }, { k: "days", l: "특정 요일" }, { k: "dates", l: "특정 날짜" }, ...(row.allowClass ? [{ k: "class", l: "학원 가는 날" }] : [])].map(o => {
                         const on = edit.type === o.k;
                         return (
-                          <button key={o.k} onClick={() => setEdit(p => ({ ...p, type: o.k }))} aria-pressed={on}
+                          <button key={o.k} onClick={(e) => { setEdit(p => ({ ...p, type: o.k })); if (o.k === "dates") openDatePicker(e.currentTarget); }} aria-pressed={on}
                             style={{ padding: "5px 11px", borderRadius: 999, fontFamily: "inherit", fontSize: FS.sub, fontWeight: on ? FW.bold : FW.semi, cursor: "pointer",
                               border: `1.5px solid ${on ? th.main : C.border}`, background: on ? `${th.main}16` : "#fff", color: on ? th.main : C.sub }}>{o.l}</button>
                         );
                       })}
+                      {/* [사용자 확정 2026-12-05] '특정 날짜'를 누르면 곧바로 달력 */}
+                      <input type="date" data-date-pick-input="" min={todayStr()} value="" tabIndex={-1} aria-hidden="true"
+                        onChange={e => { const d = e.target.value; if (!d || d < todayStr()) return; setEdit(p => ({ ...p, type: "dates", dates: (p.dates || []).includes(d) ? p.dates : [...(p.dates || []), d] })); }}
+                        style={HIDDEN_DATE_INPUT} />
                     </div>
                     {edit.type === "days" && (
                       <div style={{ display: "flex", gap: 4, marginTop: 7 }}>
@@ -128,7 +133,7 @@ export default function MissionOverview({ dayItems = [], rules = [], th, TM, onS
                         ))}
                         <label style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 11px", borderRadius: 999,
                           border: `1.5px solid ${C.border}`, background: "#fff", color: C.sub, fontSize: FS.sub, fontWeight: FW.semi, overflow: "hidden", cursor: "pointer" }}>
-                          <CareIcon name="calendar" size={13} />날짜 고르기
+                          <CareIcon name="calendar" size={13} />{(edit.dates || []).length ? "날짜 추가" : "날짜 고르기"}
                           <input type="date" min={todayStr()} value="" aria-label="날짜 고르기"
                             onChange={e => { const d = e.target.value; if (!d || d < todayStr()) return; setEdit(p => ({ ...p, dates: (p.dates || []).includes(d) ? p.dates : [...(p.dates || []), d] })); }}
                             style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
