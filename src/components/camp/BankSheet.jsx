@@ -49,9 +49,9 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
   const n = Number(amt || 0);
   const prod = getBankProduct(pick);
   const interest = bankInterest(n, pick);
-  const amountErr = !amt ? "" : n < BANK_MIN_AMOUNT ? `${BANK_MIN_AMOUNT} ${coinName}부터 저축할 수 있어요`
+  const amountErr = !amt ? "" : n < BANK_MIN_AMOUNT ? `${BANK_MIN_AMOUNT}개부터 저축할 수 있어요`
     /* [사용자 지적 2026-11-20] 최대 금액을 넘겼는데 '모자라요'가 떴다 — 한도 검사를 먼저 한다 */
-    : n > BANK_MAX_AMOUNT ? `한 번에 ${BANK_MAX_AMOUNT.toLocaleString()}까지 저축할 수 있어요`
+    : n > BANK_MAX_AMOUNT ? `한 번에 ${BANK_MAX_AMOUNT.toLocaleString()}개까지 저축할 수 있어요`
     : n > coin ? `${coinI} 모자라요 (지금 ${coin.toLocaleString()})` : "";
   const canDeposit = !clockBack && !slotsFull && n >= BANK_MIN_AMOUNT && !amountErr;
 
@@ -238,10 +238,10 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                 {amountErr ? <span style={{ color: T.danger }}>{amountErr}</span>
                   : n >= BANK_MIN_AMOUNT ? (<>
                     <EmojiIcon emoji={prod.emoji} size={14} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />
-                    {prod.days}일 뒤에 <Coin />{n.toLocaleString()} → <b style={{ color: prod.color }}>{(n + interest).toLocaleString()}</b>
+                    {prod.days}일 뒤에 <Coin /><b style={{ color: prod.color }}>{(n + interest).toLocaleString()}</b> 돌려받아요
                     <span style={{ color: prod.color }}> (이자 +{interest})</span>
                   </>) : <span style={{ color: T.sub }}>
-                    {coin < BANK_MIN_AMOUNT ? `${coinEul} ${BANK_MIN_AMOUNT}개 이상 모으면 저축할 수 있어요` : `얼마를 저축할지 적어 주세요 (${BANK_MIN_AMOUNT}~${maxCan.toLocaleString()})`}
+                    {coin < BANK_MIN_AMOUNT ? `${coinEul} ${BANK_MIN_AMOUNT}개 이상 모으면 저축할 수 있어요` : `얼마나 저축할지 적어 주세요 (${BANK_MIN_AMOUNT}~${maxCan.toLocaleString()}개)`}
                   </span>}
               </div>
 
