@@ -9,7 +9,7 @@ import {
 /* ════════════════════════════════════════════════════════════════════════
    BankSheet — 은행 (캐릭터 탭에서 열리는 바텀시트)
    ────────────────────────────────────────────────────────────────────────
-   [사용자 확정 2026-11-20] 정기예금 3종 → [2026-12-04] 저축 2종 (짧은 5일 10% · 긴 10일 20%), 문구를 '저축'으로 쉽게.
+   [사용자 확정 2026-11-20] 정기예금 3종 → [2026-12-04] 저축 2종 (짧은 5일 10% · 긴 10일 30%), 문구를 '저축'으로 쉽게.
    상품·이자율·한도는 data/bank.js 에서만 정한다.
 
    여기는 '그리기'와 입력만 한다 — 코인을 실제로 옮기는 일(지갑 ↔ 은행,
@@ -234,8 +234,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
               </div>
 
               {/* 미리보기 */}
-              <div style={{ marginTop: 12, borderRadius: 12, padding: "11px 12px", background: T.soft,
-                border: `1px solid ${T.line}`, fontSize: 13, fontWeight: 800, color: T.text, lineHeight: 1.55 }}>
+              <div style={{ marginTop: 10, padding: "0 2px", fontSize: 13, fontWeight: 800, color: T.text, lineHeight: 1.55 }}>
                 {amountErr ? <span style={{ color: T.danger }}>{amountErr}</span>
                   : n >= BANK_MIN_AMOUNT ? (<>
                     <EmojiIcon emoji={prod.emoji} size={14} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />
