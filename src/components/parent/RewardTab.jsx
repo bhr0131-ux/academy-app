@@ -25,11 +25,15 @@ export default function RewardTab({ D }) {
     /* [사용자 확정 2026-11-24] 미션 탭 맨 아래에 '접힌 보상 관리'로 들어간다(embedded).
        승인 대기는 미션 탭 위쪽에 따로 그리므로 여기선 뺀다. 머리 오른쪽 끝에 작은 '연령대 변경'. */
     embedded = false, onPickAge,   // (open·setOpen 는 2026-11-30 부터 안 쓴다 — 늘 펼침)
+    manageMissionCount = 0,        // 미션 탭 '미션 전체 보기' 줄 수 (사용자 확정 2026-12-04)
   } = D;
   const [ageOpen, setAgeOpen] = useState(false);
   /* [사용자 확정 2026-11-30] 미션 탭(embedded)에서는 늘 펼쳐 두고 3개만 먼저 — 넘치면 [▽ 더보기] */
   const [showAll, setShowAll] = useState(false);
   const LIMIT = 2;   // [사용자 확정 2026-12-04] 미션 탭 하단 보상 관리는 존재감을 줄여 2개만 먼저
+  /* [사용자 확정 2026-12-04] 위 미션 목록이 4줄 이상이면 보상 미리보기를 아예 접어 둔다 —
+     [▽ 보상 목록 보기 (N개)] 로 전체를 펼치고 다시 접는다. 4줄 미만이면 예전처럼 2개 + [▽ 더보기] */
+  const folded = embedded && manageMissionCount >= 4;
   const ageOpts = [...Object.entries(REWARD_SETS_BY_AGE).map(([k, v]) => ({ k, label: v.label, emoji: v.emoji })), { k: "custom", label: "나만의 목록", emoji: "✏️" }];
   const ageNote = rewardAgeGroup === "custom" ? "나만의 목록" : (REWARD_SETS_BY_AGE[rewardAgeGroup] || REWARD_SETS_BY_AGE.kid).label;
   /* 보상 목록(+ 추가 버튼) — 탭에서는 그대로, 미션 탭(embedded)에서는 상자 안에 넣는다 */
@@ -50,8 +54,16 @@ export default function RewardTab({ D }) {
                 <p style={{margin:"3px 0 0",fontSize:FS.sub,color:C.sub}}>{canEdit?"아래 '+ 보상 추가'로 만들어 주세요":"보상을 만들려면 잠금을 열어 주세요"}</p>
               </div>
             )}
+            {folded&&getChildRewards().length>0&&(
+              <button onClick={()=>setShowAll(v=>!v)} aria-expanded={showAll}
+                style={{width:"100%",marginBottom:showAll?8:0,padding:"8px",borderRadius:10,border:`1px solid ${C.border}`,background:"#F7F8FB",color:C.sub,fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
+                {showAll?"△ 보상 목록 접기":`▽ 보상 목록 보기 (${getChildRewards().length}개)`}
+              </button>
+            )}
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
-              {(()=>{ const all=getChildRewards().slice().sort((a,b)=>a.point-b.point); return embedded&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
+              {(()=>{ const all=getChildRewards().slice().sort((a,b)=>a.point-b.point);
+                if(folded) return showAll?all:[];
+                return embedded&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
                 <div key={reward.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",borderRadius:RAD.md,background:"#fff",border:`1px solid ${C.border}`}}>
                   {/* [사용자 확정 2026-08-17] 잠겨 있을 때는 한 줄 — 이름 왼쪽, 값 오른쪽 끝.
                       값이 한 세로줄에 모여 보상끼리 견주기 쉽고 목록도 짧아진다(61 → 45).
@@ -91,7 +103,7 @@ export default function RewardTab({ D }) {
                 </div>
               ))}
             </div>
-            {embedded&&getChildRewards().length>LIMIT&&(
+            {embedded&&!folded&&getChildRewards().length>LIMIT&&(
               <button onClick={()=>setShowAll(v=>!v)}
                 style={{width:"100%",marginTop:8,padding:"8px",borderRadius:10,border:`1px solid ${C.border}`,background:"#F7F8FB",color:C.sub,fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
                 {showAll?"△ 접기":`▽ 더보기 (${getChildRewards().length-LIMIT}개 더)`}
