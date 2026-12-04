@@ -57,21 +57,21 @@ export default function RewardTab({ D }) {
                       값이 한 세로줄에 모여 보상끼리 견주기 쉽고 목록도 짧아진다(61 → 45).
                       열면 수정·삭제가 오른쪽을 차지해 값이 낄 자리가 없다 → 그때만 예전처럼
                       이름 아래 두 줄로 내린다. */}
-                  <EmojiIcon emoji={reward.emoji} size={20}/>
+                  <EmojiIcon emoji={reward.emoji} size={17}/>
                   {canEdit?(
                     <div style={{flex:1,minWidth:0}}>
-                      <p style={{fontSize:FS.cardTitle,fontWeight:FW.semi,margin:0,color:C.text,
+                      <p style={{fontSize:FS.body,fontWeight:FW.semi,margin:0,color:C.text,
                         overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{reward.title}</p>
-                      <p style={{fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,margin:"2px 0 0"}}>
-                        {/* 가격은 '💎 40코인'으로 짧게 (사용자 확정 2026-11-25) */}<span style={{whiteSpace:"nowrap"}}><EmojiIcon emoji={TM.coinEmoji} size={FS.sub} style={{verticalAlign:"-0.18em",marginRight:3}}/>{Number(reward.point||0).toLocaleString()}{TM.coin}</span>
+                      <p style={{fontSize:FS.tag,color:C.sub,fontWeight:FW.normal,margin:"1px 0 0"}}>
+                        {/* 가격은 '💎 40코인'으로 짧게 (사용자 확정 2026-11-25) */}<span style={{whiteSpace:"nowrap"}}><EmojiIcon emoji={TM.coinEmoji} size={FS.tag} style={{verticalAlign:"-0.18em",marginRight:3}}/>{Number(reward.point||0).toLocaleString()}{TM.coin}</span>
                       </p>
                     </div>
                   ):(
                     <>
-                      <p style={{flex:1,minWidth:0,fontSize:FS.cardTitle,fontWeight:FW.semi,margin:0,color:C.text,
+                      <p style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:FW.semi,margin:0,color:C.text,
                         overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{reward.title}</p>
-                      <span style={{flexShrink:0,fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,whiteSpace:"nowrap"}}>
-                        <EmojiIcon emoji={TM.coinEmoji} size={FS.sub} style={{verticalAlign:"-0.18em",marginRight:3}}/> {Number(reward.point||0).toLocaleString()}{TM.coin}
+                      <span style={{flexShrink:0,fontSize:FS.tag,color:C.sub,fontWeight:FW.normal,whiteSpace:"nowrap"}}>
+                        <EmojiIcon emoji={TM.coinEmoji} size={FS.tag} style={{verticalAlign:"-0.18em",marginRight:3}}/> {Number(reward.point||0).toLocaleString()}{TM.coin}
                       </span>
                     </>
                   )}
@@ -141,6 +141,8 @@ export default function RewardTab({ D }) {
           /* [사용자 확정 2026-11-30] 위 '등록된 미션·준비물 관리'와 같은 제목(크기·굵기·여백) — 접지 않고 늘 펼침.
              제목 오른쪽에 연령대 글자와 [연령대 변경]. 목록은 2개 + [▽ 더보기], 그 아래 [+ 보상 추가] */
           <div>
+            {/* [사용자 확정 2026-12-04] 위 미션 영역과 나누는 얇은 테마색 선 — 선 위에 여백을 두고, 아래는 제목과 붙지 않게 조금 */}
+            <div aria-hidden style={{height:1,background:`${th.main}55`,margin:"12px 0 18px"}}/>
             {/* [사용자 확정 2026-12-03] 위 섹션들(SectionHead)과 같은 1단계 머리 — 아이콘 · 제목 · 연령대 · 가로선 · [연령대 변경] */}
             <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 15px",minWidth:0}}>
               <span style={{flexShrink:0,padding:"5px 0",fontSize:FS.title,fontWeight:FW.bold,letterSpacing:0.2,color:C.text,display:"inline-flex",alignItems:"center",gap:5}}>
