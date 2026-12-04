@@ -497,6 +497,8 @@ export const PALETTE = ["#FF6B6B","#FFC312","#26de81","#4A90E2","#9B59B6","#E91E
 export const DEFAULT_HOMEWORK_SCORE = 10;
 /* [사용자 확정 2026-12-04] 미션 코인은 0~300 — 0 하나 더 쳐서 수만 코인이 들어가는 걸 막는다 */
 export const MISSION_COIN_MAX = 300;
+/* 수동 코인 조정 1회 최대 (사용자 확정 2026-12-04) */
+export const MANUAL_COIN_MAX = 1000;
 /* [사용자 확정 2026-12-04] 보상은 최소 1코인 — 0코인 보상은 아이에게 '공짜 구매'가 된다 */
 export const REWARD_POINT_MIN = 1;
 /* ── 미션 코인 배수 [사용자 확정 2026-08-27] ──────────────────────────────
