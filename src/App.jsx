@@ -6574,7 +6574,7 @@ export default function App() {
                     /* [사용자 확정 2026-11-30] [캐릭터] → [보상] 탭 — 3섹션 × 3열. 누르면 여는 시트는 예전 그대로 */
                     sections={(()=>{
                       const b=getChildBank(bankData,childId); const m=bankClockBack(b,TODAY)?0:bankMaturedCount(b,TODAY); const tot=bankTotal(b);
-                      const pst=getPetStage(childId), cur=getQuestStreak(childId), goal=nextPetStreakGoal(pst);
+                      const pst=getPetStage(childId), best=getBestStreak(childId), cur=getQuestStreak(childId), goal=nextPetStreakGoal(pst);
                       const ng=nextTreasureGoal(tre);
                       return [
                         { title:"모아둔 코인을 써봐요", items:[
