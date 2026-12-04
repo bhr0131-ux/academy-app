@@ -37,7 +37,7 @@ import { hasClassOnDay, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MemoSheet from "./MemoSheet.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 
@@ -96,6 +96,10 @@ export default function CalendarTab({
   const pickDate=(ds)=>{ setCalSelDate(ds); const d=parseLocal(ds||TODAY); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); };
   const goMonth=(dir)=>{ setCalDate(new Date(calDate.getFullYear(),calDate.getMonth()+dir,1)); setCalSelDate(null); };
   const isWeek=calView==="week";
+  /* [사용자 확정 2026-12-04] 주간에서 요일을 누르면 월간으로 넘기지 않고, 월간처럼 아래에 그날 요약 카드를 띄운다.
+     요약 카드가 주간 목록 아래라 화면 밖일 수 있어 — 누른 뒤 카드가 보이게 살짝 내려 준다. */
+  const summaryRef=useRef(null);
+  const pickWeekDay=(ds)=>{ pickDate(ds); setTimeout(()=>{ const el=summaryRef.current; el&&el.scrollIntoView&&el.scrollIntoView({behavior:"smooth",block:"nearest"}); },60); };
   return (
     <div>
       {/* [사용자 확정 2026-11-27] 달력 전체를 '고른 날 상세'·'결석·보충'과 같은 흰 둥근 카드로 감싸고,
@@ -240,6 +244,7 @@ export default function CalendarTab({
               const items=byDay[day]||[];
               const dayDate=weekDates[day];
               const isTodayRow=dayDate===TODAY;
+              const isSelRow=dayDate===effSelDate;
               /* [사용자 확정 2026-11-27] 주간에도 월간 달력의 특이사항을 함께 —
                    학원 줄 옆: 결석 · 보충/보충✓ · 휴원
                    카드 아래 칩: 학원비 · 준비물(그날만 바뀐 것) · 메모(내용 한 줄) */
@@ -263,8 +268,9 @@ export default function CalendarTab({
               };
               const hasChips=feeOn.length||supOn||memosOn.length;
               return (
-                <div key={day} onClick={()=>{ pickDate(dayDate); setCalView("month"); }}
-                  style={{background:CT.card,borderRadius:RAD.md,border:`1px solid ${isTodayRow?th.main+"55":C.border}`,
+                <div key={day} onClick={()=>pickWeekDay(dayDate)} aria-pressed={isSelRow}
+                  style={{background:isSelRow?`${th.main}0F`:CT.card,borderRadius:RAD.md,
+                    border:isSelRow?`1.5px solid ${th.main}`:`1px solid ${isTodayRow?th.main+"55":C.border}`,
                     padding:"10px 12px",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start"}}>
                   {/* 날짜 칸 폭 — 글자 눈금을 FS.tag(11.5)로 올리면서 '8월 16일'이 두 줄로
                       접혔다. 한 줄에 들어가는 폭으로 넓힌다. */}
@@ -342,14 +348,16 @@ export default function CalendarTab({
 
       </div>{/* ── 달력 카드 끝 ── */}
 
-      {/* ── 선택한 날짜 요약 (월간 보기에서만 — 주간에서는 요일을 누르면 월간으로 돌아온다) ──
+      {/* ── 선택한 날짜 요약 (월간·주간 모두 — 2026-12-04 부터 주간에서도 요일을 누르면 여기에 뜬다) ──
           [사용자 확정 2026-11-30] 학원 아코디언 카드·알림 줄·메모 줄을 요약 카드 한 장(스케줄 / 숙제·미션 / 메모·기타)으로 바꿨다.
           [＋ 메모]는 아래 [메모 관리 >] 로 옮겼다. */}
-      {calView==="month"&&(
+      {(
+        <div ref={summaryRef} style={{scrollMarginBottom:90}}>
         <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
           isVacationDay={isVacationDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
           onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}/>
+        </div>
       )}
 
       {/* 메모 관리 — 그날 메모 목록(누르면 수정) + ＋ 메모 추가 (여러 날·반복은 메모 창 안에서) */}
