@@ -8461,7 +8461,7 @@ export default function App() {
               ):(
               <span style={{display:"inline-flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:999,
                 background:"#F3F4F6",color:"#6B7280",fontSize:FS.sub,fontWeight:FW.bold}}>
-                학원 이름과 수업 요일을 선택해 주세요
+                학원 종류와 수업 요일을 선택해 주세요
               </span>
               )}
               <p style={{fontSize:FS.tag,color:"#6B7280",fontWeight:FW.normal,margin:"7px 0 0"}}>나머지는 필요할 때 추가해도 돼요</p>

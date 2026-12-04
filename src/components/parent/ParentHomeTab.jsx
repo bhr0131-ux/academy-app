@@ -375,7 +375,10 @@ export default function ParentHomeTab({
         fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
         {shortDayLabel} 학원 일정
         {/* [버그 수정 2026-12-03 · B10] 결석한 학원은 '가는' 곳이 아니다 — 카드는 남기되 개수에서는 뺀다 */}
-        <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{homeAc.filter(a=>!a._absent).length}곳</span>
+        {/* [사용자 확정 2026-12-05] 0곳이면 '없음' (오늘 학원 일정 0곳 → 오늘 학원 일정 없음) */}
+        {(()=>{ const n=homeAc.filter(a=>!a._absent).length; return n>0
+          ?<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{n}곳</span>
+          :<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub}}>없음</span>; })()}
       </div>
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
