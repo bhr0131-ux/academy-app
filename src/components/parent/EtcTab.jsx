@@ -138,7 +138,7 @@ export default function EtcTab({ D }) {
         <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
           {/* [사용자 확정 2026-11-19] 제목은 '효과음 켜기/끄기' 한 줄, 아래 설명 문구는 뺐다 */}
           <p style={{...title,margin:0}}>{ico(sfx.on?"sound":"mute")}효과음 켜기/끄기</p>
-          <button type="button" role="switch" aria-checked={sfx.on} onClick={sfx.toggle}
+          <button type="button" role="switch" aria-label="효과음" aria-checked={sfx.on} onClick={sfx.toggle}
             style={{flexShrink:0,width:52,height:30,borderRadius:999,border:"none",cursor:"pointer",position:"relative",
               background:sfx.on?th.main:"#CBD5E1",transition:"background .2s"}}>
             <span style={{position:"absolute",top:3,left:sfx.on?25:3,width:24,height:24,borderRadius:"50%",background:"#fff",
@@ -191,7 +191,7 @@ export default function EtcTab({ D }) {
         <label style={{...btnMain,display:"block",border:`1.5px solid ${th.main}35`,background:th.light,color:th.main,textAlign:"center"}}>
           데이터 복원하기
           <input type="file" accept="application/json"
-            onChange={e=>onImport(e.target.files?.[0])} style={{display:"none"}}/>
+            onChange={e=>{ const f=e.target.files?.[0]; e.target.value=""; onImport(f); }}   /* 같은 파일을 다시 골라도 반응하게 (2026-12-04) */ style={{display:"none"}}/>
         </label>
 
         {/* [2026-11-16] 저장 위치를 실제 경로대로 적는다 — 삼성 '내 파일'의 '문서' 칸은 폴더가 아니라

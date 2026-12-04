@@ -54,7 +54,7 @@ export function ModeSelect({ onPick }){
   );
 }
 
-export function CoachmarkOverlay({ th, onFinish, parentRole="엄마" }){
+export function CoachmarkOverlay({ th, onFinish, parentRole="엄마", pinChanged=false }){
   const TH=th||{ main:"#3B7ECD", grad:"linear-gradient(135deg,#3B7ECD,#80A9DA)" };
   /* [2026-08-09] 하단 고정 메뉴 5칸으로 개편 — 안내도 같은 순서·같은 이름으로 맞췄다.
      [2026-08-16] 학원 칸이 빠져 하단은 네 칸, 안내는 여섯 장이 됐다.
@@ -107,7 +107,7 @@ export function CoachmarkOverlay({ th, onFinish, parentRole="엄마" }){
         <div style={{marginBottom:16}}>
           {i===0
             ? menus.map((m,k)=>row(m.icon,m.name,m.desc,k))
-            : [row(<CareIcon name="lock" size={21}/>,`${parentRole} 권한은 잠금`,"비밀번호를 꼭 기억해두세요.\n(초기 비밀번호 1234)","lock"),
+            : [row(<CareIcon name="lock" size={21}/>,`${parentRole} 권한은 잠금`,pinChanged?"비밀번호를 꼭 기억해두세요.":"비밀번호를 꼭 기억해두세요.\n(초기 비밀번호 1234)","lock"),
                row(<CareIcon name="bag" size={19}/>,"아이용 보기","이제 아이용 화면을 살펴볼까요?\n오른쪽 위 '🧭 아이용 보기' 버튼을 눌러보세요!","kid")]}
         </div>
         <div style={{display:"flex",gap:5,justifyContent:"center",marginBottom:16}}>

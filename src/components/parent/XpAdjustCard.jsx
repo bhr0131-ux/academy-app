@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { C } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
@@ -18,9 +19,36 @@ export default function XpAdjustCard({ D }) {
   const {
     TM, th, card, secTitle, secSub, secArrow,
     open, setOpen, locked, unlock,
-    childId, addChildScore, showToast,
+    childId, addChildScore, showToast, getChildCoin, coinMax = 1000,
     sign, setSign, label, setLabel, input, setInput,
   } = D;
+
+  /* [버그 수정 2026-12-04] 연타하면 여러 번 지급되던 것을 막는다 (한 번 처리 후 잠깐 잠금) */
+  const busyRef = useRef(false);
+  const submit = () => {
+    if (busyRef.current) return;
+    const raw = String(input ?? "").trim();
+    if (!raw) { showToast(`${TM.coin} 개수를 입력해 주세요`); return; }
+    if (!/^\d+$/.test(raw)) { showToast(`${TM.coin}은 1 이상의 정수로 입력해 주세요`); return; }
+    const n = Number(raw);
+    if (n < 1) { showToast(`${TM.coin}은 1 이상의 정수로 입력해 주세요`); return; }
+    if (n > coinMax) { showToast(`한 번에 ${coinMax.toLocaleString()}${TM.coin}까지 조정할 수 있어요`); return; }
+    let amt = n;
+    if (sign === "-") {
+      /* [사용자 확정 2026-12-04] 잔액보다 많이 빼면 0까지만 — 실제로 빠진 만큼만 기록·안내 */
+      const cur = Math.max(0, Number(getChildCoin ? getChildCoin(childId) : n) || 0);
+      if (cur <= 0) { showToast(`차감할 ${TM.coin}이 없어요`); return; }
+      amt = Math.min(n, cur);
+    }
+    busyRef.current = true;
+    /* 점수 0 · 코인만 ± (addChildScore 의 coinPoint) — 레벨은 그대로 */
+    addChildScore(childId, 0, label || "수동 조정", "manual", sign === "+" ? amt : -amt);
+    setInput(""); setLabel("");
+    showToast(sign === "+" ? `${amt.toLocaleString()}${TM.coin}을 지급했어요`
+      : amt < n ? `잔액이 ${amt.toLocaleString()}${TM.coin}이라 ${amt.toLocaleString()}${TM.coin}만 차감했어요`
+      : `${amt.toLocaleString()}${TM.coin}을 차감했어요`);
+    setTimeout(() => { busyRef.current = false; }, 600);
+  };
 
   const onHead = () => {
     if (locked) { unlock(() => setOpen(true)); return; }   // 통과 후 바로 펼친다
@@ -65,18 +93,10 @@ export default function XpAdjustCard({ D }) {
             <input value={label} onChange={e => setLabel(e.target.value)} placeholder="사유"
               style={{ flex: 1, padding: "9px 10px", borderRadius: 10, border: `1px solid ${C.border}`,
                 fontSize: 13, outline: "none", background: "#fff", minWidth: 0 }} />
-            <input type="number" value={input} onChange={e => setInput(e.target.value)} placeholder={TM.coin}
+            <input type="number" inputMode="numeric" min={1} max={coinMax} step={1} value={input} onChange={e => setInput(e.target.value)} placeholder={TM.coin}
               style={{ width: 58, padding: "9px 6px", borderRadius: 10, border: `1px solid ${C.border}`,
                 fontSize: 13, outline: "none", background: "#fff", textAlign: "center", flexShrink: 0 }} />
-            <button onClick={() => {
-              const v = Number(input);
-              if (!v || v <= 0) { showToast(`${TM.coin} 개수를 입력해줘`); return; }
-              const n = Math.round(v);
-              /* 점수 0 · 코인만 ± (addChildScore 의 coinPoint) — 레벨은 그대로 */
-              addChildScore(childId, 0, label || "수동 조정", "manual", sign === "+" ? n : -n);
-              setInput(""); setLabel("");
-              showToast(sign === "+" ? `+${n}${TM.coin} 지급 완료` : `-${n}${TM.coin} 차감 완료`);
-            }} style={{ padding: "9px 14px", borderRadius: 10, border: "none",
+            <button onClick={submit} style={{ padding: "9px 14px", borderRadius: 10, border: "none",
               background: sign === "+" ? C.green : C.red, color: "#fff",
               fontSize: 13, fontWeight: 900, cursor: "pointer", flexShrink: 0 }}>
               {sign === "+" ? "지급" : "차감"}

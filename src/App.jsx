@@ -1,4 +1,4 @@
-import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
+import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
@@ -383,6 +383,7 @@ export default function App() {
   /* [사용자 확정 2026-08-16] 홈의 '오늘 챙길 일' 보상승인 칩을 누르면 보상 탭으로 보내지 않고
      이 팝업으로 그 자리에서 승인한다 — 승인 하나 하려고 비밀번호를 넣는 게 번거로웠다.
      보상 탭의 '구매 승인 대기' 칸은 그대로 둔다(둘이 같은 RewardApprovals 를 쓴다). */
+  const [childResetOn, setChildResetOn] = useState({});   // [2026-12-04] 아이별 '현재 아이 초기화' 날짜
   const [pendingRestore, setPendingRestore] = useState(null); // 백업 복원 확인 모달용 (파싱된 데이터)
   const [lastBackupDate, setLastBackupDate] = useState(null); // 마지막 백업 날짜 (YYYY-MM-DD), 없으면 null
   const [lastNudgeDate, setLastNudgeDate] = useState(null); // 마지막으로 백업 권유를 띄운 날짜 (YYYY-MM-DD), 없으면 null
@@ -1063,6 +1064,7 @@ export default function App() {
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
       { const ps=await load("v6_petshop_hint"); setPetShopSeen(ps&&typeof ps==="object"?ps:{}); }
+      { const rs=await load("v6_child_reset_on"); setChildResetOn(rs&&typeof rs==="object"?rs:{}); }
       const gGranted=await load(GROWTH_GEAR_KEY);
       setGrowthGranted(gGranted&&typeof gGranted==="object"?gGranted:{});
       const gRefund=await load(GROWTH_REFUND_KEY);
@@ -2026,7 +2028,11 @@ export default function App() {
     setDiscoveryData(prev=>({...prev,[cid]:{log:[]}}));
     setBankData(prev=>({...prev,[cid]:emptyBank()}));   // 은행에 맡긴 코인도 함께 (코인이 0이 되니까)
     setAvatarHintMap(prev=>{ if(!(cid in prev)) return prev; const n={...prev}; delete n[cid]; save("v6_avatar_hint_by_child",n); return n; });   // 꾸미기를 다 비우니 첫 구매 안내도 다시
-    showToast("게임 데이터 초기화 완료");
+    /* [사용자 확정 2026-12-04] 초기화로 지난 날짜의 완료 표시도 풀리지만(아이용 기록 초기화),
+       엄마용 '지난 미션 관리'에 예전 미션이 미처리로 되살아나 코인을 또 받는 일은 없게 —
+       초기화한 날 이전 미션은 지난 미션 목록에서 뺀다 (새 키 v6_child_reset_on) */
+    setChildResetOn(prev=>{ const n={...(prev||{}),[cid]:TODAY}; save("v6_child_reset_on",n); return n; });
+    showToast("게임 데이터를 초기화했어요");
     }, `🧹 ${nm} 데이터 초기화`);
   };
 
@@ -2048,18 +2054,23 @@ export default function App() {
     /* [버그 수정 2026-08-15] 아래 네 가지가 빠져 있었다. clearAllStorage 가 저장소는
        비우지만 화면(메모리) 값은 그대로 남아, 초기화 뒤에 발견을 하나 하거나 값이
        바뀌는 순간 예전 것이 통째로 다시 저장됐다 — 지운 도감이 되살아난다. */
-    setDiscoveryData({}); setBankData({}); setAvatarHintMap({}); setMissionRules({}); setSupplyRules({}); setRewardAgeGroup("kid");
+    setDiscoveryData({}); setBankData({}); setAvatarHintMap({}); setMissionRules({}); setSupplyRules({}); setRewardAgeFallback("kid");
+    /* [버그 수정 2026-12-04] 없는 함수(setRewardAgeGroup)를 불러 초기화 직후 화면이 하얗게 멈췄다.
+       메모·탭 순서·반복 미션·부모 성별·효과음도 화면 값이 남아 있어 함께 초기값으로 돌린다. */
+    setMemoList({}); setNavOrder(NAV_MID_DEFAULT); setRepeatMissions({}); setChildResetOn({}); setParentGender("mom"); setSfxOn(true);
     setRecoveryQuestion(""); setRecoveryAnswer("");
     setTemplates(SAMPLE_TMPL); setParentPin("1234");
     setLastBackupDate(null); setLastNudgeDate(null); // 백업·안내 기록도 초기화
     setShowDevTools(false); setShowSettingsModal(false); setAppMode("child"); setRewardUnlocked(false);
-    showToast("앱 전체가 초기화되었어요 🔄");
+    showToast("앱 전체를 초기화했어요 🔄");
+    /* [2026-12-04] 처음 설치한 것과 똑같이 — 잠깐 안내를 보여준 뒤 다시 열어 환영·초기 설정 화면부터 시작한다 */
+    setTimeout(()=>{ try{ window.location.reload(); }catch{} },1300);
     }, "💣 앱 전체 초기화");
   };
 
   const exitParentMode=()=>{
     setAppMode("child"); setPinInput(""); setRewardUnlocked(false);
-    showToast("아이용으로 전환됨 🎒");
+    showToast("아이용 화면으로 바꿨어요 🎒");
     // 아이모드 첫 진입 흐름: 모드선택 먼저 → (모드 고르면) 코치마크를 그 모드에 맞춰 노출.
     // 가이드는 봤지만 모드를 아직 안 골랐으면 모드선택만 띄운다.
     const skinPicked=!!skinByChild[childId];   // 현재 아이가 모드를 골랐는지 (동기 판단)
@@ -2189,8 +2200,10 @@ export default function App() {
   };
 
   const changeParentPin=()=>{
+    if(!oldPinInput){ showToast("기존 비밀번호를 입력해 주세요"); return; }
     if(oldPinInput!==parentPin){ showToast("기존 비밀번호가 달라요"); return; }
-    if(!newPinInput||newPinInput.length!==4){ showToast("새 비밀번호는 숫자 4자리로 해줘"); return; }
+    if(!newPinInput||newPinInput.length!==4){ showToast("새 비밀번호는 숫자 4자리로 입력해 주세요"); return; }
+    if(newPinInput===parentPin){ showToast("지금과 다른 비밀번호를 입력해 주세요"); return; }
     if(newPinInput!==newPinConfirm){ showToast("새 비밀번호 확인이 달라요"); return; }
     // 복구 질문 필수: 기존에 등록된 게 없으면 이번에 반드시 입력해야 함
     const q=newRecoveryQ.trim(), a=newRecoveryA.trim();
@@ -2251,7 +2264,7 @@ export default function App() {
 
   // 복구 성공 후 새 비밀번호만 설정 (기존 PIN 불필요)
   const submitResetPin=()=>{
-    if(!resetNewPin||resetNewPin.length!==4){ showToast("새 비밀번호는 숫자 4자리로 해줘"); return; }
+    if(!resetNewPin||resetNewPin.length!==4){ showToast("새 비밀번호는 숫자 4자리로 입력해 주세요"); return; }
     if(resetNewPin!==resetNewPinConfirm){ showToast("새 비밀번호 확인이 달라요"); return; }
     setParentPin(resetNewPin);
     setResetNewPin(""); setResetNewPinConfirm("");
@@ -2327,7 +2340,8 @@ export default function App() {
       missionRules,  // 미션 반복 설정 (2026-11-22)
       supplyRules,   // 요일 반복 준비물 (2026-11-30)
       navOrder,      // 하단 탭 순서 (2026-11-30)
-      memoList       // 날짜 메모 여러 개·반복 (2026-11-27)
+      memoList,      // 날짜 메모 여러 개·반복 (2026-11-27)
+      childResetOn   // 아이별 '현재 아이 초기화' 날짜 (2026-12-04) — 빠지면 복원 뒤 초기화 이전 지난 미션이 되살아나 코인을 또 받는다
     };
 
     const text=JSON.stringify(backup,null,2);
@@ -2396,7 +2410,7 @@ export default function App() {
         // 검증 통과 → 확인 모달 띄움 (실제 적용은 applyRestore에서)
         setPendingRestore(data);
       }catch(err){
-        showToast("복원 실패: 백업 파일을 확인해줘");
+        showToast("복원 실패: 백업 파일을 확인해 주세요");
       }
     };
 
@@ -2456,6 +2470,10 @@ export default function App() {
            맡긴 예금만 지금 것으로 남으면, 맡기느라 빠졌던 코인이 지갑에도 되살아나 두 번 생긴다. */
         setBankData(data.bankData&&typeof data.bankData==="object"?data.bankData:{});
         if(data.memoList!==undefined) setMemoList(data.memoList&&typeof data.memoList==="object"?data.memoList:{});
+        /* [2026-12-04] 아이 초기화 날짜 — 백업 내용으로 교체한다. 옛 백업(이 값 없음)은 초기화 전 기록이라 빈 값이 맞다 */
+        { const r=data.childResetOn, n={};
+          if(r&&typeof r==="object") Object.entries(r).forEach(([k,v])=>{ if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)) n[k]=v; });
+          setChildResetOn(n); save("v6_child_reset_on",n); }
         if(data.missionRules!==undefined) setMissionRules(data.missionRules&&typeof data.missionRules==="object"?data.missionRules:{});
         if(data.supplyRules!==undefined) setSupplyRules(data.supplyRules&&typeof data.supplyRules==="object"?data.supplyRules:{});
 
@@ -2476,7 +2494,7 @@ export default function App() {
         setLastBackupDate(TODAY); save("v6_last_backup_date",TODAY);
         showToast("데이터 복원 완료 📂");
       }catch(err){
-        showToast("복원 실패: 백업 파일을 확인해줘");
+        showToast("복원 실패: 백업 파일을 확인해 주세요");
       }finally{
         setPendingRestore(null);
       }
@@ -2964,7 +2982,7 @@ export default function App() {
 
   // 아이 관리 함수
   const saveChild=()=>{
-    if(!childForm.name.trim()){ showToast("이름을 입력해줘"); return; }
+    if(!childForm.name.trim()){ showToast("이름을 입력해 주세요"); return; }
     /* [사용자 확정 2026-12-03 · B13] 같은 이름의 아이가 둘이면 아이 선택 칩을 구분할 수 없다 */
     if(children.some(c=>c.id!==editingChild&&String(c.name||"").trim()===childForm.name.trim())){ showToast("같은 이름의 아이가 있어요"); return; }
     if(editingChild){
@@ -3483,6 +3501,7 @@ export default function App() {
       if(!key.startsWith(prefix)) return;
       const datePart=key.slice(-10);
       if(datePart>=date) return;
+      if(childResetOn?.[cid]&&datePart<childResetOn[cid]) return;   // 아이 초기화 이전 미션은 제외 (2026-12-04)
       const academyId=key.slice(prefix.length,key.length-11);
       const ac=getAcademyById(cid,academyId);
       if(!ac) return;
@@ -5085,7 +5104,7 @@ export default function App() {
     setSmsDraft(tmpl.body.replace(/{아이이름}/g,curChild?.name||"").replace(/{학원명}/g,ac.name).replace(/{날짜}/g,fmt(d)).replace(/{시간}/g,getClassTime(ac,dnOf(d))||getSchedules(ac)[0]?.time||""));
   };
   const saveTmpl=()=>{
-    if(!editTmpl.title.trim()||!editTmpl.body.trim()){ showToast("제목과 내용을 입력해줘"); return; }
+    if(!editTmpl.title.trim()||!editTmpl.body.trim()){ showToast("제목과 내용을 입력해 주세요"); return; }
     setTemplates(p=>showTmplEdit==="new"?[...p,{...editTmpl,id:newId()}]:p.map(t=>t.id===showTmplEdit?{...editTmpl,id:t.id}:t));
     setShowTmplEdit(null); showToast();
   };
@@ -6579,16 +6598,16 @@ export default function App() {
                       return [
                         { title:"모아둔 코인을 써봐요", items:[
                           { key:"deco", img:"st-deco.webp", name:"캐릭터 꾸미기",
-                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개`, onPress:()=>setShowDecorShop(true) },
+                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
                           { key:"item", img:"st-item.webp", name:"아이템 사기",
                             badge:getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:"", onPress:()=>setOpenRewardShop(true) },
                           { key:"bank", img:"st-bank.webp", emoji:"🏦", name:"저금해서 불리기",
-                            badge:m>0?`이자 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin}`:"",
+                            badge:m>0?`이자 받기 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin} 저금 중`:"",
                             alert:m>0, onPress:()=>setOpenBank(true) },
                         ]},
                         { title:"미션 달성 추가 선물이에요", items:[
                           { key:"box", img:"st-box.webp", name:TM.book,
-                            badge:boxCnt>0?`상자 ${boxCnt}개!`:`미션 +${ng.left}개`, alert:boxCnt>0,
+                            badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
                             badge:goal==null?(petShopSeen[childId]?"최고 단계!":"펫 구매 가능!"):`${kidSkin==="cute"?"성장":"진화"}까지 +${Math.max(1,goal-cur)}일`,
@@ -6781,7 +6800,7 @@ export default function App() {
       )}
 
       {showCoachmark&&(
-        <CoachmarkOverlay th={th} parentRole={PT.role} onFinish={()=>{
+        <CoachmarkOverlay th={th} parentRole={PT.role} pinChanged={parentPin!=="1234"} onFinish={()=>{
           setShowCoachmark(false);
           setTab("home");
           // 버튼 깜빡임 안내 비활성화 (학원 추가/미션 깜빡임 미사용)
@@ -6873,7 +6892,7 @@ export default function App() {
             <p style={{fontSize:14,fontWeight:700,color:C.sub,textAlign:"center",lineHeight:1.6,margin:"0 0 20px"}}>
               지금 기기의 데이터가<br/><b style={{color:C.red}}>모두 백업 파일 내용으로 교체</b>돼요.<br/>되돌릴 수 없어요.
             </p>
-            <button onClick={()=>applyRestore(pendingRestore)}
+            <button onClick={()=>{ const d=pendingRestore; setPendingRestore(null); askPin(()=>applyRestore(d),"📂 백업으로 복원"); }}   /* [사용자 확정 2026-12-04] 복원도 비밀번호 확인 */
               style={{width:"100%",padding:14,borderRadius:14,border:"none",background:th.grad,color:"#fff",fontSize:16,fontWeight:900,cursor:"pointer",marginBottom:8}}>
               네, 복원할게요
             </button>
@@ -7322,7 +7341,7 @@ export default function App() {
             onOpenGuide:()=>{ setShowSettingsModal(false); setTab("home"); setShowCoachmark(true); },
             onOpenModeSelect:()=>{ setShowSettingsModal(false); setShowModeSelect(true); },
             xp:{
-              addChildScore, showToast, secArrow:rewardSecArrow,
+              addChildScore, showToast, getChildCoin, coinMax:MANUAL_COIN_MAX, secArrow:rewardSecArrow,
               open:showParentXpAdjust, setOpen:setShowParentXpAdjust,
               locked:parentLocked(),
               unlock:(after)=>askPin(()=>{ setRewardUnlocked(true); after&&after(); },"수동 코인 조정"),
