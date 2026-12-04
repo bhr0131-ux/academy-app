@@ -25,22 +25,29 @@ export const BANK_KEY = "v6_bank";
 
 /* 상품 — 숫자는 여기서만 바꾼다 (화면 코드에 하드코딩 금지, CLAUDE.md 7) */
 export const BANK_PRODUCTS = [
-  { id: "short", emoji: "🐣", name: "짧은 예금", days: 3,  rate: 0.05, color: "#5FAE5A" },
-  { id: "mid",   emoji: "🐥", name: "보통 예금", days: 7,  rate: 0.15, color: "#E0A030" },
-  { id: "long",  emoji: "🦅", name: "긴 예금",   days: 14, rate: 0.35, color: "#6D88D6" },
+  /* [사용자 확정 2026-12-04] 쉽게 — 2종으로 줄이고 '저축'으로 부른다. 보통(mid 7일)은 새로 못 고른다 */
+  /* [사용자 확정 2026-12-04] 짧은 5일 10% · 긴 10일 20% (이전: 3일 5% · 14일 35%) */
+  { id: "short", emoji: "🐽", name: "짧은 저축", days: 5,  rate: 0.10, color: "#5FAE5A" },
+  { id: "long",  emoji: "🐷", name: "긴 저축",   days: 10, rate: 0.20, color: "#6D88D6" },
 ];
+/* 조건이 바뀌어도 이미 맡긴 저축은 맡긴 날의 조건을 따른다.
+   새 저축은 rate·days 를 함께 저장하고, 예전 저축(필드 없음)은 맡긴 기간으로 옛 이자율을 찾는다. */
+const LEGACY_RATE_BY_DAYS = { 3: 0.05, 7: 0.15, 14: 0.35 };
+/* 예전에 '보통 예금(mid)'으로 맡긴 저축이 남아 있을 수 있다 — 읽기 폴백 (CLAUDE.md 9) */
+const LEGACY_MID_PRODUCT = { id: "mid", emoji: "🐷", name: "보통 저축", days: 7, rate: 0.15, color: "#E0A030" };
 
 export const BANK_MAX_SLOTS  = 3;     // 동시에 맡길 수 있는 예금 수
 export const BANK_MAX_AMOUNT = 1000;  // 한 번에 맡길 수 있는 최대 코인
 export const BANK_MIN_AMOUNT = 10;    // 한 번에 맡길 수 있는 최소 코인 (이자가 0이 되지 않게)
 
-export const getBankProduct = (id) => BANK_PRODUCTS.find(p => p.id === id) || BANK_PRODUCTS[0];
+export const getBankProduct = (id) => id === "mid" ? LEGACY_MID_PRODUCT : (BANK_PRODUCTS.find(p => p.id === id) || BANK_PRODUCTS[0]);
 
-/* 이자 — 반올림, 최소 1 (10코인을 3일 맡겨도 0.5 → 1) */
-export const bankInterest = (amount, productId) => {
+/* 이자 — 반올림, 최소 1 (10코인을 맡겨도 0.5 → 1). rate 를 주면 그 이자율로 */
+export const bankInterest = (amount, productId, rate) => {
   const a = Math.max(0, Math.floor(Number(amount) || 0));
   if (!a) return 0;
-  return Math.max(1, Math.round(a * getBankProduct(productId).rate));
+  const r = Number.isFinite(rate) ? rate : getBankProduct(productId).rate;
+  return Math.max(1, Math.round(a * r));
 };
 
 /* "YYYY-MM-DD" 두 날짜의 차이(일) — b - a */
@@ -69,15 +76,30 @@ export const getChildBank = (bankData, cid) => {
     새로 맡기기·이자 받기를 막는다. 원금 찾기는 언제나 된다.) */
 export const bankClockBack = (bank, today) => !!bank.lastSeen && today < bank.lastSeen;
 
+/* 저축 한 건의 기간·이자율 — 맡긴 날의 조건 */
+export const depositDays = (dep) => {
+  if (Number(dep.days) > 0) return Number(dep.days);
+  const d = bankDaysBetween(dep.start, dep.due);
+  return d > 0 ? d : getBankProduct(dep.product).days;
+};
+export const depositRate = (dep) => {
+  if (Number.isFinite(dep.rate)) return dep.rate;
+  const r = LEGACY_RATE_BY_DAYS[depositDays(dep)];
+  return Number.isFinite(r) ? r : getBankProduct(dep.product).rate;
+};
+export const depositInterest = (dep) => bankInterest(dep.amount, dep.product, depositRate(dep));
+
 /* 예금 한 건의 상태 */
 export const depositStatus = (dep, today) => {
   const p = getBankProduct(dep.product);
-  const total = p.days;
+  const total = depositDays(dep);
   const left = Math.max(0, bankDaysBetween(today, dep.due));
   const passed = Math.min(total, Math.max(0, total - left));
   return {
     product: p,
-    interest: bankInterest(dep.amount, dep.product),
+    days: total,
+    rate: depositRate(dep),
+    interest: depositInterest(dep),
     matured: today >= dep.due,
     left,
     percent: total ? Math.round((passed / total) * 100) : 100,
