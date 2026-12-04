@@ -80,13 +80,13 @@ export const DISCOVERIES = [
   D("mushroom",      "plant", "🍄", "버섯",        "common",   "비가 와서 버섯이 자랐어!",    "비 온 뒤라 뭔가 자랐을지도!"),
   D("grass_seed",    "plant", "🌾", "풀씨",        "common",   "풀씨가 바람에 날아왔어!",     "바람이 살랑살랑 불어!"),
   D("herb",          "plant", "🌿", "허브잎",       "common",   "향긋한 허브잎을 땄어!",      "좋은 냄새가 나는 것 같아!"),
-  D("acorn",         "plant", "🌰", "도토리",       "common",   "도토리를 주웠어!",          "숲에서 바스락 소리가 나!", { kind: "친밀도", amount: 5 }),
-  D("chestnut",      "plant", "🥜", "밤",          "common",   "알밤을 하나 주웠어!",        "숲에서 바스락 소리가 나!", { kind: "먹이", amount: 1 }),
+  D("acorn",         "plant", "🌰", "밤",       "common",   "알밤을 하나 주웠어!",          "숲에서 바스락 소리가 나!", { kind: "친밀도", amount: 5 }),
+  D("chestnut",      "plant", "🥜", "땅콩",          "common",   "땅콩을 하나 주웠어!",        "숲에서 바스락 소리가 나!", { kind: "먹이", amount: 1 }),
   D("maple",         "plant", "🍂", "단풍잎",       "common",   "예쁜 단풍잎을 주웠어!",      "나뭇잎 색이 곱네!"),
-  D("branch",        "plant", "🪵", "나뭇가지",     "common",   "튼튼한 나뭇가지를 찾았어!",   "숲에서 바스락 소리가 나!"),
-  D("shiny_stone",   "plant", "🪨", "반짝이는 돌",  "common",   "반짝이는 돌을 주웠어!",      "오늘은 반짝이는 걸 찾을 것 같아!"),
+  D("branch",        "plant", "🪵", "통나무",     "common",   "튼튼한 통나무를 찾았어!",   "숲에서 바스락 소리가 나!"),
+  D("shiny_stone",   "plant", "🌵", "선인장",  "common",   "귀여운 선인장을 발견했어!",      "초록빛 친구가 기다리고 있어!"),
   D("clover",        "plant", "🍀", "네잎클로버",   "uncommon", "네잎클로버를 찾았어!",       "발밑을 잘 보고 걸어봐!"),
-  D("crystal_shard", "plant", "💎", "수정 조각",    "rare",     "땅속에서 수정 조각이 나왔어!", "땅속에 뭔가 묻혀 있는 것 같아!"),
+  D("crystal_shard", "plant", "🪷", "연꽃",    "rare",     "예쁜 연꽃이 활짝 피었어!", "물가에서 은은한 향기가 나!"),
 
   /* ── 🦋 곤충 도감 (10종) ── */
   D("ladybug",     "bug", "🐞", "무당벌레",   "common",   "무당벌레가 손에 앉았어!",      "작은 친구들이 많이 보여!"),
@@ -100,17 +100,17 @@ export const DISCOVERIES = [
   D("ant",         "bug", "🐜", "개미",       "common",   "개미가 줄지어 지나가!",         "누가 과자 부스러기를 옮기고 있어!"),
   D("butterfly",   "bug", "🦋", "파란 나비",   "uncommon", "희귀한 파란 나비를 발견했어!",   "오늘 나풀나풀 뭔가 날아다녀!"),
   D("firefly",     "bug", "✨", "반딧불이",    "uncommon", "반딧불이가 길을 밝혀 줬어!",     "밤에 뭔가 반짝일 것 같아!"),
-  D("gold_butterfly", "bug", "🦋", "황금 나비", "rare",    "황금 나비가 날아왔어!",        "오늘 나풀나풀 뭔가 날아다녀!"),
+  D("gold_butterfly", "bug", "🐌", "달팽이", "rare",    "느릿느릿 달팽이를 만났어!",        "풀잎 위에 누가 천천히 기어가!"),
 
   /* ── 🪶 깃털 도감 (8종) ── */
   D("feather_sparrow", "feather", "🪶", "참새 깃털",   "common",   "참새가 깃털을 떨어뜨렸어!",      "어디선가 새 소리가 들려!"),
-  D("feather_green",   "feather", "🦜", "초록 깃털",   "common",   "초록 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
-  D("feather_red",     "feather", "❤️", "빨간 깃털",   "common",   "빨간 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
+  D("feather_green",   "feather", "🕊️", "비둘기 깃털",   "common",   "비둘기가 깃털을 떨어뜨렸어!",           "어디선가 새 소리가 들려!"),
+  D("feather_red",     "feather", "🦩", "홍학 깃털",   "common",   "분홍빛 홍학 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
   D("feather_parrot",  "feather", "🦜", "앵무새 깃털", "uncommon", "앵무새가 깃털 하나를 선물했어!",  "어디선가 새 소리가 들려!", { kind: "친밀도", amount: 5 }),
-  D("feather_blue",    "feather", "💙", "파란 깃털",   "uncommon", "파란 깃털을 주웠어!",           "어디선가 새 소리가 들려!"),
+  D("feather_blue",    "feather", "🐦", "파랑새 깃털",   "uncommon", "파랑새가 깃털을 떨어뜨렸어!",           "어디선가 새 소리가 들려!"),
   D("feather_owl",     "feather", "🦉", "부엉이 깃털", "rare",     "부엉이가 인사하고 깃털을 줬어!",  "누가 나를 지켜보는 것 같아!"),
   D("feather_peacock", "feather", "🦚", "공작 깃털",   "rare",     "화려한 공작 깃털을 발견했어!",    "오늘 뭔가 화려한 걸 볼 것 같아!"),
-  D("feather_rainbow", "feather", "🌈", "무지개 깃털", "legend",   "무지개 깃털을 발견했어!!",       "오늘은 아주 특별한 날 같아!", { kind: "친밀도", amount: 10 }),
+  D("feather_rainbow", "feather", "🦢", "백조 깃털", "legend",   "우아한 백조 깃털을 발견했어!!",       "오늘은 아주 특별한 날 같아!", { kind: "친밀도", amount: 10 }),
 
   /* ── 🪙 보물 도감 (8종) ── */
   D("coin",      "treasure", "🪙", "동전",       "common",   "오래된 탐험가의 동전을 주웠어!", "땅속에 뭔가 묻혀 있는 것 같아!"),
@@ -118,7 +118,7 @@ export const DISCOVERIES = [
   D("old_key",   "treasure", "🗝️", "오래된 열쇠", "uncommon", "오래된 열쇠를 주웠어!",         "어딘가 잠긴 문이 있을지도!"),
   D("old_map",   "treasure", "📜", "낡은 지도",   "uncommon", "낡은 보물 지도를 발견했어!",     "오늘은 길을 잘 봐야 할 것 같아!"),
   D("ring",      "treasure", "💍", "보물 반지",   "uncommon", "반짝이는 반지를 찾았어!",       "오늘은 반짝이는 걸 찾을 것 같아!"),
-  D("gold_coin", "treasure", "💰", "금화",       "rare",     "진짜 금화를 발견했어!",         "땅속에 뭔가 묻혀 있는 것 같아!"),
+  D("gold_coin", "treasure", "💰", "금화 주머니",       "rare",     "묵직한 금화 주머니를 발견했어!",         "땅속에 뭔가 묻혀 있는 것 같아!"),
   D("gem",       "treasure", "💎", "보석",       "rare",     "커다란 보석을 발견했어!",       "오늘은 반짝이는 걸 찾을 것 같아!"),
   D("crown",     "treasure", "👑", "왕관 조각",   "legend",   "왕관 조각을 발견했어!!",        "오늘은 아주 특별한 날 같아!"),
 
@@ -133,7 +133,7 @@ export const DISCOVERIES = [
   D("honey",      "food", "🍯", "꿀단지",     "rare",     "벌집에서 꿀단지를 얻었어!",      "꽃 주변이 붕붕거려!", { kind: "친밀도", amount: 5 }),
 
   /* ── 🥚 신비 도감 (10종) ── */
-  D("stardust",     "mystery", "✨", "별가루",      "common",   "별가루가 손에 묻었어!",         "오늘 밤하늘이 예쁠 것 같아!"),
+  D("stardust",     "mystery", "💫", "별가루",      "common",   "별가루가 손에 묻었어!",         "오늘 밤하늘이 예쁠 것 같아!"),
   D("cloud",        "mystery", "☁️", "구름 조각",   "common",   "구름 조각을 붙잡았어!",        "하늘이 폭신폭신해 보여!"),
   D("small_egg",    "mystery", "🥚", "작은 알",     "common",   "작은 알을 발견했어!",          "둥지가 있을 것 같아!", { kind: "친밀도", amount: 5 }),
   D("star_piece",   "mystery", "⭐", "별조각",      "common",   "떨어진 별조각을 주웠어!",       "오늘 밤하늘이 예쁠 것 같아!"),
@@ -141,8 +141,8 @@ export const DISCOVERIES = [
   D("sun_crystal",  "mystery", "☀️", "햇살 결정",   "uncommon", "햇살이 굳어서 결정이 됐어!",    "햇볕이 유난히 좋아!"),
   D("rainbow_bit",  "mystery", "🌈", "무지개 조각", "uncommon", "무지개 조각을 발견했어!",       "비 온 뒤라 뭔가 자랐을지도!"),
   D("orb",          "mystery", "🔮", "신비한 구슬", "rare",     "신비한 구슬을 발견했어!",       "오늘 뭔가 신비한 일이 있을 것 같아!"),
-  D("fossil",       "mystery", "🦕", "공룡 화석",   "rare",     "공룡 화석을 발굴했어!",        "땅속에 뭔가 묻혀 있는 것 같아!"),
-  D("dragon_egg",   "mystery", "🐉", "드래곤 알",   "legend",   "드래곤 알을 발견했어!!",       "오늘은 아주 특별한 날 같아!", { kind: "친밀도", amount: 10 }),
+  D("fossil",       "mystery", "🦴", "공룡 화석",   "rare",     "공룡 화석을 발굴했어!",        "땅속에 뭔가 묻혀 있는 것 같아!"),
+  D("dragon_egg",   "mystery", "🐉", "초록 드래곤",   "legend",   "초록 드래곤을 발견했어!!",       "오늘은 아주 특별한 날 같아!", { kind: "친밀도", amount: 10 }),
 ];
 
 /* ── 구 id 별칭 (읽기 폴백) ──────────────────────────────────────────────
