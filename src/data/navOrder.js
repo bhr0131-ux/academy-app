@@ -10,7 +10,7 @@
 export const NAV_ORDER_KEY = "v6_nav_order";
 export const NAV_HINT_KEY = "v6_nav_hint";
 export const NAV_MID_DEFAULT = ["academy", "mission", "calendar"];
-export const NAV_LABEL = { home: "홈", academy: "학원 관리", mission: "미션", calendar: "캘린더", etc: "기타" };
+export const NAV_LABEL = { home: "홈", academy: "학원 관리", mission: "미션", calendar: "캘린더", etc: "설정" };
 export const NAV_ICON = { home: "home", academy: "academy", mission: "mission", calendar: "calendar", etc: "settings" };
 export const NAV_HINT_MIN_VISITS = 3;   // 앱을 세 번째 열 때부터
 

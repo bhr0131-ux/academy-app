@@ -96,6 +96,13 @@ export default function CalendarTab({
   const pickDate=(ds)=>{ setCalSelDate(ds); const d=parseLocal(ds||TODAY); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); };
   const goMonth=(dir)=>{ setCalDate(new Date(calDate.getFullYear(),calDate.getMonth()+dir,1)); setCalSelDate(null); };
   const isWeek=calView==="week";
+  /* [사용자 확정 2026-12-05] 주간 수업 시간은 끝나는 시각까지 — '15:00~15:40' (수업 시간이 없으면 시작만) */
+  const timeRange=(start,dur)=>{
+    const m=/^(\d{1,2}):(\d{2})/.exec(start||""); const d=Number(dur)||0;
+    if(!m||d<=0) return start||"";
+    const e=Number(m[1])*60+Number(m[2])+d, hh=Math.floor(e/60)%24, mm=e%60;
+    return `${m[1].padStart(2,"0")}:${m[2]}~${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
+  };
   /* [사용자 확정 2026-12-04] 주간에서 요일을 누르면 월간으로 넘기지 않고, 월간처럼 아래에 그날 요약 카드를 띄운다.
      요약 카드가 주간 목록 아래라 화면 밖일 수 있어 — 누른 뒤 카드가 보이게 살짝 내려 준다. */
   const summaryRef=useRef(null);
@@ -303,7 +310,7 @@ export default function CalendarTab({
                             return (
                             <div key={ac.id} style={{display:"flex",alignItems:"center",gap:9,minWidth:0}}>
                               <span style={{width:3,height:15,borderRadius:RAD.pill,background:off?mixWhite(ac.color,0.5):ac.color,flexShrink:0}}/>
-                              <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.normal,color:off?offC:C.sub}}>{ac.classTime}</span>
+                              <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.normal,color:off?offC:C.sub}}>{timeRange(ac.classTime,ac.duration)}</span>
                               <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:off?offC:C.text,
                                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
                               {onVac&&pill("vacation","방학","vac")}
@@ -317,7 +324,7 @@ export default function CalendarTab({
                       <div key={`mk${ac.id}`} style={{display:"flex",alignItems:"center",gap:9,minWidth:0}}>
                         <span style={{width:3,height:15,borderRadius:RAD.pill,background:ac.color,flexShrink:0}}/>
                         {/* [C7] 시간 자리에 '보충' 글자 대신 보충 시작 시각 (없으면 예전처럼 '보충') */}
-                        <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.bold,color:MARK_COLORS.makeup}}>{(mkOn.find(x=>String(x.academyId)===String(ac.id))||{}).makeupStart||"보충"}</span>
+                        <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.bold,color:MARK_COLORS.makeup}}>{(()=>{ const mk=mkOn.find(x=>String(x.academyId)===String(ac.id))||{}; return mk.makeupStart?(mk.makeupEnd?`${mk.makeupStart}~${mk.makeupEnd}`:mk.makeupStart):"보충"; })()}</span>
                         <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
                         {acBadges(ac.id)}
                       </div>

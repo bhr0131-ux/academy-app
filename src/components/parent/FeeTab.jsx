@@ -70,7 +70,12 @@ export default function FeeTab({
   /* [사용자 확정 2026-11-23] 낼 곳 · 납부 완료 · 미등록 세 묶음으로 나눈다.
      미등록(학원비를 안 적은 곳)은 카드를 늘어놓지 않고 'N곳'과 '＋ 학원비 추가' 하나만 —
      누르면 시트 맨 위에서 학원을 고른다. */
-  const todoAc=curAc.filter(a=>Number(a.fee||0)>0&&!isPaid(a.id)&&!isBefore(a));
+  /* [사용자 확정 2026-12-05] 낼 곳은 등록 순서가 아니라 급한 순서로 —
+       ① 납부일 지난 곳 → ② 오늘 납부일 → ③ 납부일 가까운 순 (보는 달 납부일 오름차순, 같으면 등록 순서) */
+  const feeRank=(a)=>{ const k=payStatus(a).key; return k==="late"?0:k==="today"?1:2; };
+  const todoAc=curAc.filter(a=>Number(a.fee||0)>0&&!isPaid(a.id)&&!isBefore(a))
+    .map((a,i)=>({a,i,r:feeRank(a),d:feeDueDay(a,feeYear,feeMonth-1)}))
+    .sort((x,y)=>x.r-y.r||x.d-y.d||x.i-y.i).map(x=>x.a);
   const doneAc=curAc.filter(isDone);
   const beforeAc=curAc.filter(a=>Number(a.fee||0)>0&&isBefore(a));
   const unregAc=curAc.filter(a=>!(Number(a.fee||0)>0));

@@ -6670,7 +6670,7 @@ export default function App() {
                 style={{width:"100%",boxSizing:"border-box",padding:"14px",borderRadius:14,border:`1.5px solid ${C.border}`,fontSize:20,outline:"none",marginBottom:12,textAlign:"center",letterSpacing:6}}/>
               {parentPin==="1234"&&!pinHintSeen&&(
                 <p style={{fontSize:13,fontWeight:700,color:th.main,background:`${th.main}12`,borderRadius:10,padding:"9px 12px",margin:"0 0 12px",textAlign:"center",lineHeight:1.5}}>
-                  💡 처음 비밀번호는 <b>1234</b>예요.<br/>기타 &gt; 비밀번호 변경에서 바꿀 수 있어요.
+                  💡 처음 비밀번호는 <b>1234</b>예요.<br/>설정 &gt; 비밀번호 변경에서 바꿀 수 있어요.
                 </p>
               )}
               <button onClick={submitGatePin}
@@ -6779,7 +6779,7 @@ export default function App() {
               style={{width:"100%",boxSizing:"border-box",padding:"14px",borderRadius:14,border:`1.5px solid ${C.border}`,fontSize:20,outline:"none",marginBottom:12,textAlign:"center",letterSpacing:6}}/>
             {parentPin==="1234"&&!pinHintSeen&&(
               <p style={{fontSize:13,fontWeight:700,color:th.main,background:`${th.main}12`,borderRadius:10,padding:"9px 12px",margin:"0 0 12px",textAlign:"center",lineHeight:1.5}}>
-                💡 처음 비밀번호는 <b>1234</b>예요.<br/>기타 &gt; 비밀번호 변경에서 바꿀 수 있어요.
+                💡 처음 비밀번호는 <b>1234</b>예요.<br/>설정 &gt; 비밀번호 변경에서 바꿀 수 있어요.
               </p>
             )}
             <button onClick={submitGatePin}
@@ -6955,7 +6955,8 @@ export default function App() {
           {/* [사용자 확정 2026-11-26] 가방 대신 보호자 얼굴(👩/👨) — 오른쪽 '🧭 아이용 보기'와 같은 앱 그림 */}
           <h1 style={{fontSize:17,fontWeight:900,margin:0,color:mixBlack(th.main,0.45),display:"flex",alignItems:"center",gap:6}}><img src={parentGender==="dad"?"assets/parent-face-dad.webp":"assets/parent-face-mom.webp"} alt="" aria-hidden="true" draggable={false}
             style={{width:26,height:26,objectFit:"contain",flexShrink:0}}/>{/* 아이 화면 '엄마모드/아빠모드' 동그란 버튼 속 인물만 떼어 쓴다 (사용자 확정 2026-11-26)
-            [사용자 확정 2026-11-29] '부모 관리'로 바꿨다가 되돌림 — 호칭은 엄마/아빠 선택을 그대로 따른다 */}{PT.role} 관리</h1>
+            [사용자 확정 2026-11-29] '부모 관리'로 바꿨다가 되돌림 — 호칭은 엄마/아빠 선택을 그대로 따른다
+            [사용자 확정 2026-12-05] 제목은 지금 보고 있는 탭 이름으로 (모르는 탭이면 예전처럼 '엄마/아빠 관리') */}{({home:"오늘의 일정",academy:"학원 관리",mission:"미션과 보상",reward:"미션과 보상",calendar:"일정 캘린더",absence:"일정 캘린더",etc:"설정"})[tab]||`${PT.role} 관리`}</h1>
           {/* [사용자 확정 2026-11-26] 제목 가방과 겹치지 않게 — 나침반 + '아이용 보기 ›'로 '화면 전환 버튼'임이 바로 보이게 */}
           <button onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
             style={{border:"none",background:"#fff",color:mixBlack(th.main,0.35),borderRadius:12,padding:"7px 10px 7px 11px",fontSize:12,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",boxShadow:`0 6px 16px ${th.main}22`,display:"inline-flex",alignItems:"center",gap:5}}>
@@ -7142,7 +7143,7 @@ export default function App() {
           <div ref={absSecRef} style={{marginTop:8}}>
           <ManageMenuButton label="결석·보충 관리" icon="absent" th={th} onClick={()=>setAbsMgrOpen(true)}/>
           {absMgrOpen&&(
-            <div onClick={closeAbsMgr} style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:190}}>
+            <div onClick={closeAbsMgr} style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:190}}>
               <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"22px 20px calc(26px + env(safe-area-inset-bottom))",
                 width:"100%",maxWidth:430,margin:"0 auto",boxSizing:"border-box",maxHeight:"85vh",overflowY:"auto"}}>
                 <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
@@ -7159,7 +7160,7 @@ export default function App() {
                   absMenu={absMenu} setAbsMenu={setAbsMenu}
                   absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
                   makeupPick={makeupPick} setMakeupPick={setMakeupPick}
-                  onAdd={()=>setShowAbsModal(true)}
+                  onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setNewAbs(p=>({...p,date:calSelDate||TODAY})); setShowAbsModal(true); }}
                   onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
                   onResult={(id,k)=>setMakeupResult(id,k)}
                   onDelete={(id)=>deleteAbs(id)}
@@ -7415,7 +7416,7 @@ export default function App() {
               { key:"academy",  label:"학원 관리", icon:"academy", active:tab==="academy",  onPress:()=>{ go("academy")(); window.scrollTo(0,0); } },
               { key:"calendar", label:"캘린더", icon:"calendar", active:tab==="calendar"||tab==="absence",
                 onPress:()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setTab("calendar"); window.scrollTo(0,0); } },
-              { key:"etc",      label:"기타",   icon:"settings", active:tab==="etc",      onPress:go("etc") },
+              { key:"etc",      label:"설정",   icon:"settings", active:tab==="etc",      onPress:go("etc") },
         ].map(it=>[it.key,it]));
 
         // 비활성 색은 따뜻한 갈회색 대신 중성 회청색 — 화면의 파랑 계열과 겉돌지 않게 (사용자 확정 2026-08-10)
@@ -7594,7 +7595,7 @@ export default function App() {
           .slice()
           .sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0); // 최근 날짜 먼저
         return (
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",zIndex:1000}} onClick={()=>setShowPastMissionModal(null)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:1000}} onClick={()=>setShowPastMissionModal(null)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"22px 18px 44px",width:"100%",maxWidth:430,boxSizing:"border-box",maxHeight:"82vh",overflowY:"auto"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
               <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text,display:"flex",alignItems:"center",gap:7}}>
@@ -7663,7 +7664,7 @@ export default function App() {
 
       {/* ── 보상 추가 모달 ── */}
       {showRewardModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",zIndex:1000}} onClick={()=>setShowRewardModal(false)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:1000}} onClick={()=>setShowRewardModal(false)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,maxHeight:"90vh",overflowY:"auto",boxSizing:"border-box"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
               <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text}}>🎁 {editingRewardId?"보상 수정":"보상 추가"}</h3>
@@ -7913,7 +7914,7 @@ export default function App() {
 
       {/* ── 방학 설정 모달 ── */}
       {showVacModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:300}} onClick={()=>setShowVacModal(null)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:300}} onClick={()=>setShowVacModal(null)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,maxHeight:"90vh",overflowY:"auto",boxSizing:"border-box"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
               <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text}}>🏖️ 방학 기간 설정</h3>
@@ -7989,7 +7990,7 @@ export default function App() {
 
       {/* ── 아이 관리 모달 ── */}
       {showChildMgr&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",zIndex:300}} onClick={()=>{ setShowChildMgr(false); setEditingChild(null); }}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:300}} onClick={()=>{ setShowChildMgr(false); setEditingChild(null); }}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,maxHeight:"90vh",overflowY:"auto",boxSizing:"border-box"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
               <h3 style={{margin:0,fontSize:17,fontWeight:800,color:C.text}}>{editingChild?"아이 정보 수정":"아이 추가"}</h3>
@@ -8113,7 +8114,7 @@ export default function App() {
 
       {/* ── 학원 복사 모달 ── */}
       {showAcademyCopyModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",zIndex:2000}} onClick={()=>setShowAcademyCopyModal(false)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:2000}} onClick={()=>setShowAcademyCopyModal(false)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 44px",width:"100%",maxWidth:430,maxHeight:"88vh",overflowY:"auto",boxSizing:"border-box"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
               <div>
@@ -8234,7 +8235,7 @@ export default function App() {
 
       {/* ── 학원 추가/수정 모달 ── */}
       {showAddAcModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:200}} onClick={()=>setShowAddAcModal(false)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:200}} onClick={()=>setShowAddAcModal(false)}>
           {/* [사용자 확정 2026-08-10] 제목이 브라우저 주소창에 바짝 붙어 잘려 보였다 →
               위 여백 22px, 제목과 ✕ 를 세로 중앙에, 닫기 영역은 44×44px.
               아이 이름은 괄호 대신 작은 보조 줄로 뺐다.
@@ -8443,14 +8444,30 @@ export default function App() {
             {/* (뺐음 2026-11-21 사용자 확정) 그날 미션 칸 — 미션은 옆 탭에서 따로 관리한다.
                 학원 창에는 준비물까지만 기본 정보로. (숙제 즐겨찾기는 2026-11-30 없앴다) */}
             {/* [사용자 확정 2026-11-26] 필수/선택 경계 — 얇은 선 + 초록 알약 배지 + 작은 회색 안내 */}
+            {/* [버그 수정 2026-12-05] 배지가 늘 떠 있었다 — 필수(종류 + 수업 요일 1개 이상)가 채워졌을 때만 초록 배지.
+                판단은 아래 [저장] 버튼과 같은 기준(kindOk·dayOk) */}
+            {(()=>{
+              const kindOk=!!(newAc.kind&&(newAc.kindLabel||getAcademyKind(newAc.kind)?.label));
+              const dayOk=newAc.useCustomSchedule?(newAc.schedules||[]).length>0:(newAc.days||[]).length>0;
+              const ready=kindOk&&dayOk;
+              return (
             <div style={{borderTop:`1px solid ${C.border}`,margin:"4px 0 0",padding:"16px 0 12px",textAlign:"center"}}>
+              {ready?(
               <span style={{display:"inline-flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:999,
                 background:`${C.green}1A`,color:mixBlack(C.green,0.35),fontSize:FS.sub,fontWeight:FW.bold}}>
                 <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 필수 정보 입력 완료
               </span>
+              ):(
+              <span style={{display:"inline-flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:999,
+                background:"#F3F4F6",color:"#6B7280",fontSize:FS.sub,fontWeight:FW.bold}}>
+                학원 이름과 수업 요일을 선택해 주세요
+              </span>
+              )}
               <p style={{fontSize:FS.tag,color:"#6B7280",fontWeight:FW.normal,margin:"7px 0 0"}}>나머지는 필요할 때 추가해도 돼요</p>
             </div>
+              );
+            })()}
 
             <button type="button" onClick={()=>setShowAcMore(v=>!v)} style={{width:"100%",padding:"13px",borderRadius:RAD.md,border:`1.5px dashed ${th.main}80`,background:mixWhite(th.main,0.80),color:th.main,fontSize:FS.cardTitle,fontWeight:FW.bold,cursor:"pointer",marginBottom:16}}>
               {showAcMore?"▲ 상세 정보 접기":"▼ 상세 정보 추가 (선택)"}
@@ -8825,7 +8842,7 @@ export default function App() {
           showToast("미션을 지웠어요");
         };
         return (
-          <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:300}} onClick={()=>setShowDailyModal(null)}>
+          <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:300}} onClick={()=>setShowDailyModal(null)}>
             <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,maxHeight:"88vh",overflowY:"auto",boxSizing:"border-box"}}>
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
                 <div style={{width:14,height:14,borderRadius:"50%",background:acColor}}/>
@@ -9061,7 +9078,7 @@ export default function App() {
               {hw.length===0&&todos.length===0&&(
                 <div style={{background:CT.faint,borderRadius:RAD.md,padding:"14px 14px",marginBottom:12,textAlign:"center"}}>
                   <p style={{fontSize:FS.cardTitle,fontWeight:FW.semi,color:C.text,margin:0}}>등록된 미션이 없어요</p>
-                  <p style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,margin:"3px 0 0"}}>아래에서 오늘 할 일을 추가할 수 있어요.</p>
+                  <p style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,margin:"3px 0 0"}}>위에서 오늘 할 일을 추가할 수 있어요.</p>
                 </div>
               )}
               <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:12}}>
@@ -9134,7 +9151,7 @@ export default function App() {
 
       {/* ── 문자 발송 모달 ── */}
       {showSmsModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:300}} onClick={()=>setShowSmsModal(null)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:300}} onClick={()=>setShowSmsModal(null)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 44px",width:"100%",maxWidth:430,maxHeight:"90vh",overflowY:"auto",boxSizing:"border-box"}}>
             <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
               <div style={{width:12,height:12,borderRadius:"50%",background:showSmsModal.color}}/>
@@ -9177,7 +9194,7 @@ export default function App() {
 
       {/* ── 템플릿 편집 모달 ── */}
       {showTmplManager&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:310}} onClick={()=>setShowTmplManager(false)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:310}} onClick={()=>setShowTmplManager(false)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"22px 20px 34px",width:"100%",maxWidth:430,margin:"0 auto",maxHeight:"calc(var(--am-vh, 100vh) * 0.88)",overflowY:"auto",boxSizing:"border-box"}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
               <p style={{margin:0,fontSize:FS.modalTitle,fontWeight:FW.bold,color:C.text}}>💬 문자 관리</p>
@@ -9191,7 +9208,7 @@ export default function App() {
         </div>
       )}
       {showTmplEdit&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:320}} onClick={()=>setShowTmplEdit(null)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:320}} onClick={()=>setShowTmplEdit(null)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,boxSizing:"border-box"}}>
             <h3 style={{margin:"0 0 20px",fontSize:17,fontWeight:800,color:C.text}}>{showTmplEdit==="new"?"새 템플릿 추가":"템플릿 수정"}</h3>
             <label style={lbl}>템플릿 제목</label>
@@ -9208,7 +9225,7 @@ export default function App() {
 
       {/* ── 결석 추가 모달 ── */}
       {showAbsModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",zIndex:200}} onClick={()=>setShowAbsModal(false)}>
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:200}} onClick={()=>setShowAbsModal(false)}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,boxSizing:"border-box"}}>
             {/* [사용자 확정 2026-08-10] 닫기 ✕ 가 없어 빠져나갈 방법이 안 보였다 */}
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:18}}>

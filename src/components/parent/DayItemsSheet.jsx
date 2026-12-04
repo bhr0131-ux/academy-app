@@ -42,7 +42,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
   const save = (it) => { const v = editText.trim(); if (!v) return; if (v !== it.text) onEdit && onEdit(it, v); setEditKey(null); };
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.5)", display: "flex", alignItems: "flex-end", zIndex: 300 }}>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 300 }}>
       <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: "22px 22px 0 0", padding: "22px 20px 30px",
         width: "100%", maxWidth: 430, margin: "0 auto", maxHeight: "calc(var(--am-vh, 100vh) * 0.88)", overflowY: "auto", boxSizing: "border-box" }}>
         {/* 머리 */}
