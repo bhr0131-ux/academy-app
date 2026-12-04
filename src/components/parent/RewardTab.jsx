@@ -29,7 +29,7 @@ export default function RewardTab({ D }) {
   const [ageOpen, setAgeOpen] = useState(false);
   /* [사용자 확정 2026-11-30] 미션 탭(embedded)에서는 늘 펼쳐 두고 3개만 먼저 — 넘치면 [▽ 더보기] */
   const [showAll, setShowAll] = useState(false);
-  const LIMIT = 3;
+  const LIMIT = 2;   // [사용자 확정 2026-12-04] 미션 탭 하단 보상 관리는 존재감을 줄여 2개만 먼저
   const ageOpts = [...Object.entries(REWARD_SETS_BY_AGE).map(([k, v]) => ({ k, label: v.label, emoji: v.emoji })), { k: "custom", label: "나만의 목록", emoji: "✏️" }];
   const ageNote = rewardAgeGroup === "custom" ? "나만의 목록" : (REWARD_SETS_BY_AGE[rewardAgeGroup] || REWARD_SETS_BY_AGE.kid).label;
   /* 보상 목록(+ 추가 버튼) — 탭에서는 그대로, 미션 탭(embedded)에서는 상자 안에 넣는다 */
@@ -52,26 +52,26 @@ export default function RewardTab({ D }) {
             )}
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
               {(()=>{ const all=getChildRewards().slice().sort((a,b)=>a.point-b.point); return embedded&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
-                <div key={reward.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 10px",borderRadius:RAD.md,background:"#fff",border:`1px solid ${C.border}`}}>
+                <div key={reward.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",borderRadius:RAD.md,background:"#fff",border:`1px solid ${C.border}`}}>
                   {/* [사용자 확정 2026-08-17] 잠겨 있을 때는 한 줄 — 이름 왼쪽, 값 오른쪽 끝.
                       값이 한 세로줄에 모여 보상끼리 견주기 쉽고 목록도 짧아진다(61 → 45).
                       열면 수정·삭제가 오른쪽을 차지해 값이 낄 자리가 없다 → 그때만 예전처럼
                       이름 아래 두 줄로 내린다. */}
-                  <EmojiIcon emoji={reward.emoji} size={24}/>
+                  <EmojiIcon emoji={reward.emoji} size={20}/>
                   {canEdit?(
                     <div style={{flex:1,minWidth:0}}>
-                      <p style={{fontSize:FS.title,fontWeight:FW.semi,margin:0,color:C.text,
+                      <p style={{fontSize:FS.cardTitle,fontWeight:FW.semi,margin:0,color:C.text,
                         overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{reward.title}</p>
-                      <p style={{fontSize:FS.body,color:C.sub,fontWeight:FW.normal,margin:"2px 0 0"}}>
-                        {/* 가격은 '💎 40코인'으로 짧게 (사용자 확정 2026-11-25) */}<span style={{whiteSpace:"nowrap"}}><EmojiIcon emoji={TM.coinEmoji} size={FS.body} style={{verticalAlign:"-0.18em",marginRight:3}}/>{Number(reward.point||0).toLocaleString()}{TM.coin}</span>
+                      <p style={{fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,margin:"2px 0 0"}}>
+                        {/* 가격은 '💎 40코인'으로 짧게 (사용자 확정 2026-11-25) */}<span style={{whiteSpace:"nowrap"}}><EmojiIcon emoji={TM.coinEmoji} size={FS.sub} style={{verticalAlign:"-0.18em",marginRight:3}}/>{Number(reward.point||0).toLocaleString()}{TM.coin}</span>
                       </p>
                     </div>
                   ):(
                     <>
-                      <p style={{flex:1,minWidth:0,fontSize:FS.title,fontWeight:FW.semi,margin:0,color:C.text,
+                      <p style={{flex:1,minWidth:0,fontSize:FS.cardTitle,fontWeight:FW.semi,margin:0,color:C.text,
                         overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{reward.title}</p>
-                      <span style={{flexShrink:0,fontSize:FS.body,color:C.sub,fontWeight:FW.normal,whiteSpace:"nowrap"}}>
-                        <EmojiIcon emoji={TM.coinEmoji} size={FS.body} style={{verticalAlign:"-0.18em",marginRight:3}}/> {Number(reward.point||0).toLocaleString()}{TM.coin}
+                      <span style={{flexShrink:0,fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,whiteSpace:"nowrap"}}>
+                        <EmojiIcon emoji={TM.coinEmoji} size={FS.sub} style={{verticalAlign:"-0.18em",marginRight:3}}/> {Number(reward.point||0).toLocaleString()}{TM.coin}
                       </span>
                     </>
                   )}
@@ -102,7 +102,8 @@ export default function RewardTab({ D }) {
                 잠겼을 때와 열렸을 때 자리가 같아 비밀번호를 넣어도 화면이 안 흔들린다. */}
             {canEdit?(
             <button onClick={()=>{ setEditingRewardId(null); setRewardForm({title:"",point:300,emoji:"🎁",grade:"common"}); setShowRewardModal(true); }}
-              style={{width:"100%",border:"none",background:th.grad,color:"#fff",borderRadius:RAD.sm,padding:"10px 12px",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",marginTop:10,fontFamily:"inherit"}}>
+              /* [사용자 확정 2026-12-04] 진한 채우기 → 연한 톤(지난 미션 관리 버튼과 같은 결)으로 강조를 뺀다 */
+              style={{width:"100%",border:`1px solid ${th.main}30`,background:th.light,color:th.main,borderRadius:RAD.sm,padding:"10px 12px",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",marginTop:10,fontFamily:"inherit"}}>
               + 보상 추가
             </button>
             ):(
@@ -138,7 +139,7 @@ export default function RewardTab({ D }) {
             이름 뒤 옅은 글씨로 옮긴다 ('3곳'이 붙던 자리). */}
         {embedded?(
           /* [사용자 확정 2026-11-30] 위 '등록된 미션·준비물 관리'와 같은 제목(크기·굵기·여백) — 접지 않고 늘 펼침.
-             제목 오른쪽에 연령대 글자와 [연령대 변경]. 목록은 3개 + [▽ 더보기], 그 아래 [+ 보상 추가] */
+             제목 오른쪽에 연령대 글자와 [연령대 변경]. 목록은 2개 + [▽ 더보기], 그 아래 [+ 보상 추가] */
           <div>
             {/* [사용자 확정 2026-12-03] 위 섹션들(SectionHead)과 같은 1단계 머리 — 아이콘 · 제목 · 연령대 · 가로선 · [연령대 변경] */}
             <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 15px",minWidth:0}}>
