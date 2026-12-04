@@ -3557,9 +3557,9 @@ export default function App() {
         case "level_bonus": info={icon:"✨",title:"레벨업 보너스"}; break;
         case "badge_reward": info={icon:"🏆",title:"업적 보상"}; break;
         case "manual":   info={icon:"✍️",title:"엄마 조정"}; break;   // 2026-11-24 수동 조정이 코인 전용이 되어 '점수'를 뺐다 (예전 기록은 점수였을 수 있어 중립 이름)
-        case "bank_in":  info={icon:"🏦",title:"은행에 맡김"}; break;
-        case "bank_out": info={icon:"🏦",title:"은행에서 찾음"}; break;
-        case "bank_interest": info={icon:"💰",title:"은행 이자"}; break;
+        case "bank_in":  info={icon:"🐷",title:"저축함"}; break;
+        case "bank_out": info={icon:"🐷",title:"저축 꺼냄"}; break;
+        case "bank_interest": info={icon:"💰",title:"저축 이자"}; break;
         default:         info={icon:"📜",title:"탐험 기록"};
       }
     } else {
@@ -4753,8 +4753,8 @@ export default function App() {
     const a=Math.floor(Number(amount)||0);
     const p=getBankProduct(productId);
     if(bankClockBack(bank,TODAY)){ showToast("휴대폰 날짜를 확인해 주세요"); return; }
-    if(bank.deposits.length>=BANK_MAX_SLOTS){ showToast(`예금은 ${BANK_MAX_SLOTS}개까지 맡길 수 있어요`); return; }
-    if(a<BANK_MIN_AMOUNT||a>BANK_MAX_AMOUNT){ showToast(`${BANK_MIN_AMOUNT}~${BANK_MAX_AMOUNT} ${TM.coin}까지 맡길 수 있어요`); return; }
+    if(bank.deposits.length>=BANK_MAX_SLOTS){ showToast(`저축은 ${BANK_MAX_SLOTS}개까지 할 수 있어요`); return; }
+    if(a<BANK_MIN_AMOUNT||a>BANK_MAX_AMOUNT){ showToast(`${BANK_MIN_AMOUNT}~${BANK_MAX_AMOUNT} ${TM.coin}까지 저축할 수 있어요`); return; }
     if(a>getChildCoin(cid)){ showToast(`${josa(TM.coin,"이가")} 모자라요`); return; }
     const dep={id:newId(),product:p.id,amount:a,start:TODAY,due:bankAddDays(TODAY,p.days)};
     moveBankCoin(cid,-a,"bank_in",`${p.emoji} ${p.name}에 맡김 (${p.days}일)`);
@@ -4763,7 +4763,7 @@ export default function App() {
       return {...prev,[cid]:{deposits:[...b.deposits,dep],lastSeen:touchBankDate(b)}};
     });
     playSfx("coinIn");
-    showToast(`🏦 ${a.toLocaleString()} ${josa(TM.coin,"을를")} 맡겼어요! ${p.days}일 뒤 이자 +${bankInterest(a,p.id)}`,2200);
+    showToast(`🐷 ${a.toLocaleString()} ${josa(TM.coin,"을를")} 저축했어요! ${p.days}일 뒤 이자 +${bankInterest(a,p.id)}`,2200);
   };
   /* early=true 면 원금만. 만기 전이거나 날짜가 이상하면(되돌림) early 가 아니어도 원금만 준다 */
   const bankWithdraw=(cid,depId,early)=>{
@@ -4782,10 +4782,10 @@ export default function App() {
     if(interest>0){
       moveBankCoin(cid,interest,"bank_interest",`${p.emoji} ${p.name} 이자 (${Math.round(p.rate*100)}%)`);
       playSfx("bankPayout");
-      showToast(`🎉 이자 +${interest}! ${(Number(dep.amount)+interest).toLocaleString()} ${josa(TM.coin,"을를")} 찾았어요`,2400);
+      showToast(`🎉 이자 +${interest}! ${(Number(dep.amount)+interest).toLocaleString()} ${josa(TM.coin,"을를")} 꺼냈어요`,2400);
     } else {
       playSfx("coinIn");
-      showToast(`${Number(dep.amount).toLocaleString()} ${josa(TM.coin,"을를")} 찾았어요`);
+      showToast(`${Number(dep.amount).toLocaleString()} ${josa(TM.coin,"을를")} 꺼냈어요`);
     }
   };
   // 은행을 열면 오늘 날짜를 기억해 둔다 (날짜 되돌림 감지 기준)

@@ -25,16 +25,18 @@ export const BANK_KEY = "v6_bank";
 
 /* 상품 — 숫자는 여기서만 바꾼다 (화면 코드에 하드코딩 금지, CLAUDE.md 7) */
 export const BANK_PRODUCTS = [
-  { id: "short", emoji: "🐣", name: "짧은 예금", days: 3,  rate: 0.05, color: "#5FAE5A" },
-  { id: "mid",   emoji: "🐥", name: "보통 예금", days: 7,  rate: 0.15, color: "#E0A030" },
-  { id: "long",  emoji: "🦅", name: "긴 예금",   days: 14, rate: 0.35, color: "#6D88D6" },
+  /* [사용자 확정 2026-12-04] 쉽게 — 2종으로 줄이고 '저축'으로 부른다. 보통(mid 7일)은 새로 못 고른다 */
+  { id: "short", emoji: "🪙", name: "짧은 저축", days: 3,  rate: 0.05, color: "#5FAE5A" },
+  { id: "long",  emoji: "🐷", name: "긴 저축",   days: 14, rate: 0.35, color: "#6D88D6" },
 ];
+/* 예전에 '보통 예금(mid)'으로 맡긴 저축이 남아 있을 수 있다 — 읽기 폴백 (CLAUDE.md 9) */
+const LEGACY_MID_PRODUCT = { id: "mid", emoji: "🐷", name: "보통 저축", days: 7, rate: 0.15, color: "#E0A030" };
 
 export const BANK_MAX_SLOTS  = 3;     // 동시에 맡길 수 있는 예금 수
 export const BANK_MAX_AMOUNT = 1000;  // 한 번에 맡길 수 있는 최대 코인
 export const BANK_MIN_AMOUNT = 10;    // 한 번에 맡길 수 있는 최소 코인 (이자가 0이 되지 않게)
 
-export const getBankProduct = (id) => BANK_PRODUCTS.find(p => p.id === id) || BANK_PRODUCTS[0];
+export const getBankProduct = (id) => id === "mid" ? LEGACY_MID_PRODUCT : (BANK_PRODUCTS.find(p => p.id === id) || BANK_PRODUCTS[0]);
 
 /* 이자 — 반올림, 최소 1 (10코인을 3일 맡겨도 0.5 → 1) */
 export const bankInterest = (amount, productId) => {

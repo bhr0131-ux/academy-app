@@ -9,7 +9,7 @@ import {
 /* ════════════════════════════════════════════════════════════════════════
    BankSheet — 은행 (캐릭터 탭에서 열리는 바텀시트)
    ────────────────────────────────────────────────────────────────────────
-   [사용자 확정 2026-11-20] 정기예금 3종 (짧은 3일 · 보통 7일 · 긴 14일).
+   [사용자 확정 2026-11-20] 정기예금 3종 → [2026-12-04] 저축 2종 (짧은 3일 · 긴 14일), 문구를 '저축'으로 쉽게.
    상품·이자율·한도는 data/bank.js 에서만 정한다.
 
    여기는 '그리기'와 입력만 한다 — 코인을 실제로 옮기는 일(지갑 ↔ 은행,
@@ -28,7 +28,7 @@ import {
    ════════════════════════════════════════════════════════════════════════ */
 export default function BankSheet({ open, onClose, dark, today, bank = { deposits: [] }, coin = 0,
   coinEmoji = "💎", coinName = "코인", onDeposit, onClaim, onWithdrawEarly }) {
-  const [pick, setPick] = useState("mid");
+  const [pick, setPick] = useState("short");
   const [amt, setAmt] = useState("");
   const [confirmEarly, setConfirmEarly] = useState(null);   // 중도 해지 확인을 띄운 예금 id
   // 닫았다 다시 열면 적던 금액·해지 확인을 비운다 (지난번 값이 남아 있으면 헷갈린다)
@@ -49,9 +49,9 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
   const n = Number(amt || 0);
   const prod = getBankProduct(pick);
   const interest = bankInterest(n, pick);
-  const amountErr = !amt ? "" : n < BANK_MIN_AMOUNT ? `${BANK_MIN_AMOUNT} ${coinName}부터 맡길 수 있어요`
+  const amountErr = !amt ? "" : n < BANK_MIN_AMOUNT ? `${BANK_MIN_AMOUNT} ${coinName}부터 저축할 수 있어요`
     /* [사용자 지적 2026-11-20] 최대 금액을 넘겼는데 '모자라요'가 떴다 — 한도 검사를 먼저 한다 */
-    : n > BANK_MAX_AMOUNT ? `한 번에 ${BANK_MAX_AMOUNT.toLocaleString()}까지 맡길 수 있어요`
+    : n > BANK_MAX_AMOUNT ? `한 번에 ${BANK_MAX_AMOUNT.toLocaleString()}까지 저축할 수 있어요`
     : n > coin ? `${coinI} 모자라요 (지금 ${coin.toLocaleString()})` : "";
   const canDeposit = !clockBack && !slotsFull && n >= BANK_MIN_AMOUNT && !amountErr;
 
@@ -83,10 +83,10 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
           color: dark ? CAMP_SHEET.headerText : "#6B4A5C", flexShrink: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}><EmojiIcon emoji="🏦" size={19} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />은행</p>
+              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}><EmojiIcon emoji="🐷" size={19} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />저축</p>
               <p style={{ margin: "4px 0 0", fontSize: 12.5, fontWeight: 700,
                 color: dark ? CAMP_SHEET.headerTextSub : "#8A6B7A" }}>
-                {coinEul} 맡기고 기다리면 이자가 붙어요
+                {coinEul} 저축하고 기다리면 더 불어나요!
               </p>
             </div>
             <button onClick={onClose} aria-label="닫기" style={{ border: "none", cursor: "pointer",
@@ -96,7 +96,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
           </div>
           {/* 지갑 / 맡긴 코인 */}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            {[["내 지갑", coin], [`은행에 맡긴 ${coinName}`, bankTotal(bank)]].map(([label, v]) => (
+            {[["내 지갑", coin], [`저축한 ${coinName}`, bankTotal(bank)]].map(([label, v]) => (
               <div key={label} style={{ flex: 1, borderRadius: 12, padding: "8px 10px",
                 background: dark ? CAMP_SHEET.chipBg : "rgba(255,255,255,0.65)",
                 border: `1px solid ${dark ? CAMP_SHEET.chipBorder : "rgba(255,255,255,0.9)"}` }}>
@@ -112,20 +112,20 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
             <div style={{ background: "#FFF1EC", border: "1px solid #F3C2B0", borderRadius: 12, padding: "10px 12px",
               marginBottom: 12, fontSize: 12.5, fontWeight: 800, color: "#9A4A2E", lineHeight: 1.5 }}>
               <EmojiIcon emoji="⚠️" size={13} style={{ verticalAlign: "-0.18em", marginRight: 4 }} />
-              휴대폰 날짜가 이상해요. 날짜가 맞을 때까지 새로 맡기기와 이자 받기를 쉬어요.
-              (맡긴 {coinEun} 언제든 찾을 수 있어요)
+              휴대폰 날짜가 이상해요. 날짜가 맞을 때까지 새로 저축하기와 이자 받기를 쉬어요.
+              (저축한 {coinEun} 언제든 꺼낼 수 있어요)
             </div>
           )}
 
           {/* ── 맡긴 예금 ── */}
           <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 900, color: T.text }}>
-            맡긴 예금 <span style={{ color: T.sub, fontWeight: 800 }}>{deposits.length} / {BANK_MAX_SLOTS}</span>
+            내 저축 <span style={{ color: T.sub, fontWeight: 800 }}>{deposits.length} / {BANK_MAX_SLOTS}</span>
           </p>
           {deposits.length === 0 ? (
             <div style={{ textAlign: "center", padding: "18px 10px", borderRadius: 14, background: T.soft,
               border: `1px dashed ${T.line}`, marginBottom: 16 }}>
-              <p style={{ margin: 0 }}><EmojiIcon emoji="🏦" size={34} /></p>
-              <p style={{ margin: "6px 0 0", fontSize: 13, fontWeight: 800, color: T.sub }}>아직 맡긴 {coinI} 없어요</p>
+              <p style={{ margin: 0 }}><EmojiIcon emoji="🐷" size={34} /></p>
+              <p style={{ margin: "6px 0 0", fontSize: 13, fontWeight: 800, color: T.sub }}>아직 저축한 {coinI} 없어요</p>
             </div>
           ) : deposits.map(dep => {
             const st = depositStatus(dep, today);
@@ -140,7 +140,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                   <EmojiIcon emoji={p.emoji} size={30} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: 13.5, fontWeight: 900, color: T.text }}>
-                      {p.name} <span style={{ fontSize: 11.5, color: T.sub, fontWeight: 800 }}>{p.days}일 · 이자 {Math.round(p.rate * 100)}%</span>
+                      {p.name} <span style={{ fontSize: 11.5, color: T.sub, fontWeight: 800 }}>{p.days}일 · 보너스 {Math.round(p.rate * 100)}%</span>
                     </p>
                     <p style={{ margin: "3px 0 0", fontSize: 14, fontWeight: 900, color: T.text }}>
                       <Coin />{Number(dep.amount).toLocaleString()}
@@ -157,32 +157,32 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                 </div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 9 }}>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 800, color: st.matured ? p.color : T.sub }}>
-                    {st.tampered || (clockBack && st.matured) ? "날짜가 이상해서 지금은 원금만 찾을 수 있어요"
-                      : st.matured ? "만기! 지금 찾으면 이자를 받아요"
-                      : `만기까지 ${st.left}일 남았어요`}
+                    {st.tampered || (clockBack && st.matured) ? "날짜가 이상해서 지금은 넣은 만큼만 꺼낼 수 있어요"
+                      : st.matured ? "다 모았어요! 지금 꺼내 보세요"
+                      : `${st.left}일 남았어요`}
                   </p>
                   {st.matured || st.tampered ? (
                     <button onClick={() => (noInterest ? onWithdrawEarly : onClaim)(dep.id)} style={{ border: "none", cursor: "pointer",
                       background: noInterest ? T.sub : p.color, color: "#fff", borderRadius: 999, padding: "8px 14px",
                       fontSize: 13, fontWeight: 900, flexShrink: 0, fontFamily: "inherit",
                       boxShadow: noInterest ? "none" : `0 3px 10px ${p.color}55` }}>
-                      {noInterest ? "원금 찾기" : "찾기 🎉"}
+                      {noInterest ? "넣은 만큼 꺼내기" : "꺼내기 🎉"}
                     </button>
                   ) : confirmEarly === dep.id ? (
                     <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                      <button onClick={() => setConfirmEarly(null)} style={{ ...chipBtn(false), padding: "6px 10px" }}>계속 맡기기</button>
+                      <button onClick={() => setConfirmEarly(null)} style={{ ...chipBtn(false), padding: "6px 10px" }}>계속 저축하기</button>
                       <button onClick={() => { setConfirmEarly(null); onWithdrawEarly(dep.id); }}
-                        style={{ ...chipBtn(false), padding: "6px 10px", color: T.danger, borderColor: T.danger }}>이자 없이 찾기</button>
+                        style={{ ...chipBtn(false), padding: "6px 10px", color: T.danger, borderColor: T.danger }}>보너스 없이 꺼내기</button>
                     </div>
                   ) : (
                     <button onClick={() => setConfirmEarly(dep.id)} style={{ border: `1px solid ${T.line}`, cursor: "pointer",
                       background: "transparent", color: T.sub, borderRadius: 999, padding: "6px 11px",
-                      fontSize: 12, fontWeight: 800, flexShrink: 0, fontFamily: "inherit" }}>지금 찾기</button>
+                      fontSize: 12, fontWeight: 800, flexShrink: 0, fontFamily: "inherit" }}>미리 꺼내기</button>
                   )}
                 </div>
                 {confirmEarly === dep.id && (
                   <p style={{ margin: "7px 0 0", fontSize: 11.5, fontWeight: 800, color: T.danger }}>
-                    지금 찾으면 이자 +{st.interest}을 못 받아요. {st.left}일만 더 기다리면 받을 수 있어요!
+                    지금 꺼내면 이자 +{st.interest}을 못 받아요. {st.left}일만 더 기다려 볼까요?
                   </p>
                 )}
               </div>
@@ -190,14 +190,14 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
           })}
 
           {/* ── 새로 맡기기 ── */}
-          <p style={{ margin: "18px 0 8px", fontSize: 13, fontWeight: 900, color: T.text }}>새로 맡기기</p>
+          <p style={{ margin: "18px 0 8px", fontSize: 13, fontWeight: 900, color: T.text }}>새로 저축하기</p>
           {slotsFull ? (
             <p style={{ margin: 0, padding: "12px", borderRadius: 12, background: T.soft, fontSize: 12.5, fontWeight: 800, color: T.sub, lineHeight: 1.5 }}>
-              예금은 {BANK_MAX_SLOTS}개까지 맡길 수 있어요. 하나를 찾으면 다시 맡길 수 있어요.
+              저축은 {BANK_MAX_SLOTS}개까지 할 수 있어요. 하나를 꺼내면 다시 저축할 수 있어요.
             </p>
           ) : (
             <div style={{ opacity: clockBack ? 0.5 : 1, pointerEvents: clockBack ? "none" : undefined }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 8 }}>
                 {BANK_PRODUCTS.map(pr => {
                   const on = pr.id === pick;
                   return (
@@ -207,8 +207,8 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                       boxShadow: on ? `0 4px 12px ${pr.color}33` : "none" }}>
                       <p style={{ margin: 0 }}><EmojiIcon emoji={pr.emoji} size={28} /></p>
                       <p style={{ margin: "4px 0 0", fontSize: 13, fontWeight: 900, color: T.text }}>{pr.name}</p>
-                      <p style={{ margin: "2px 0 0", fontSize: 11.5, fontWeight: 800, color: T.sub }}>{pr.days}일 맡기면</p>
-                      <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 900, color: pr.color }}>이자 {Math.round(pr.rate * 100)}%</p>
+                      <p style={{ margin: "2px 0 0", fontSize: 11.5, fontWeight: 800, color: T.sub }}>{pr.days}일 모으면</p>
+                      <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 900, color: pr.color }}>보너스 +{Math.round(pr.rate * 100)}%</p>
                     </button>
                   );
                 })}
@@ -219,7 +219,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                 <div style={{ flex: 1, minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", border: `1.5px solid ${amountErr ? T.danger : T.line}`,
                   borderRadius: 12, background: T.card, padding: "0 10px" }}>
                   <Coin size={16} />
-                  <input type="text" inputMode="numeric" value={amt} placeholder={`맡길 ${coinName}`} size={1}
+                  <input type="text" inputMode="numeric" value={amt} placeholder={`저축할 ${coinName}`} size={1}
                     onChange={e => setAmt(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 6))}
                     style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent",
                       fontSize: 16, fontWeight: 900, color: T.text, padding: "10px 4px", fontFamily: "inherit" }} />
@@ -242,7 +242,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                     {prod.days}일 뒤에 <Coin />{n.toLocaleString()} → <b style={{ color: prod.color }}>{(n + interest).toLocaleString()}</b>
                     <span style={{ color: prod.color }}> (이자 +{interest})</span>
                   </>) : <span style={{ color: T.sub }}>
-                    {coin < BANK_MIN_AMOUNT ? `${coinEul} ${BANK_MIN_AMOUNT}개 이상 모으면 맡길 수 있어요` : `얼마를 맡길지 적어 주세요 (${BANK_MIN_AMOUNT}~${maxCan.toLocaleString()})`}
+                    {coin < BANK_MIN_AMOUNT ? `${coinEul} ${BANK_MIN_AMOUNT}개 이상 모으면 저축할 수 있어요` : `얼마를 저축할지 적어 주세요 (${BANK_MIN_AMOUNT}~${maxCan.toLocaleString()})`}
                   </span>}
               </div>
 
@@ -251,15 +251,14 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
                 cursor: canDeposit ? "pointer" : "not-allowed",
                 background: canDeposit ? T.accent : (dark ? "#E6DCC4" : "#EEE"), color: canDeposit ? "#fff" : T.sub,
                 boxShadow: canDeposit ? `0 4px 14px ${T.accent}44` : "none" }}>
-                <EmojiIcon emoji="🏦" size={16} style={{ verticalAlign: "-0.18em", marginRight: 5 }} />맡기기
+                <EmojiIcon emoji="🐷" size={16} style={{ verticalAlign: "-0.18em", marginRight: 5 }} />저축하기
               </button>
             </div>
           )}
 
           <p style={{ fontSize: 11.5, color: T.sub, fontWeight: 700, margin: "14px 0 0", lineHeight: 1.55 }}>
-            · 오래 맡길수록 이자가 커져요. 만기가 되면 '찾기'를 눌러 받아요.<br />
-            · 만기 전에 찾으면 맡긴 {coinName}만 돌려받아요 (이자 없음).<br />
-            · 한 번에 {BANK_MIN_AMOUNT}~{BANK_MAX_AMOUNT.toLocaleString()}, 예금은 {BANK_MAX_SLOTS}개까지 맡길 수 있어요.
+            · 오래 저축할수록 이자가 더 많이 붙어요.<br />
+            · 중간에 꺼내면 넣은 {coinName}만 돌려받아요.
           </p>
         </div>
       </div>
