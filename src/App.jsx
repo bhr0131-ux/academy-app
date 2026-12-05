@@ -8337,7 +8337,7 @@ export default function App() {
             }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`1.5px solid ${newAc.useCustomSchedule?th.main:C.border}`,background:newAc.useCustomSchedule?`${th.main}10`:CT.faint,color:newAc.useCustomSchedule?th.main:C.sub,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
               {/* 아래 '요일별 셔틀' 토글과 짝이라 모양을 같게 둔다 — 켜지면 ✓ 자리에 check 아이콘 */}
               <CareIcon name={newAc.useCustomSchedule?"check":"calendar"} size={14}/>
-              {newAc.useCustomSchedule?"요일별 수업시간 설정 중":"요일별로 수업시간이 다르다면?"}
+              {newAc.useCustomSchedule?"요일별 시간 설정 중":"요일별 시간 설정"}
             </button>
 
             {/* 요일별 시간 개별 입력 */}
@@ -8422,21 +8422,21 @@ export default function App() {
                   ):(
                     <p style={{fontSize:FS.sub,color:C.sub,margin:"0 0 8px"}}>매일 챙겨야 할 준비물이 있다면 입력해주세요</p>
                   )}
+                  {/* [사용자 확정 2026-12-05] 체크박스 '항상' → [수업마다]/[이번만] 두 버튼. 위 줄 버튼, 아래 줄 입력칸 */}
+                  <div role="group" aria-label="준비물 챙길 때" style={{display:"flex",gap:6,marginBottom:6}}>
+                    {[[true,"수업마다"],[false,"이번만"]].map(([v,lb])=>{const on=acSupAlways===v; return (
+                      <button key={lb} onClick={()=>setAcSupAlways(v)} aria-pressed={on}
+                        style={{flex:1,padding:"8px 0",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,
+                          fontWeight:on?FW.bold:FW.semi,border:`1.5px solid ${on?th.main:C.border}`,background:on?`${th.main}14`:"#fff",color:on?th.main:"#8A90A8"}}>{lb}</button>
+                    );})}
+                  </div>
                   <div style={{display:"flex",gap:6}}>
                     <input value={supplyInput} onChange={e=>setSupplyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addAcSupply()}
-                      placeholder={acSupAlways?"항상 챙길 준비물 입력":`${dLabel} 준비물 입력`} style={{...inp,flex:1,width:"auto",minWidth:0,fontSize:FS.title}}/>
-                    <button onClick={()=>setAcSupAlways(v=>!v)} aria-pressed={acSupAlways}
-                      style={{padding:"0 11px",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.bold,flexShrink:0,
-                        border:`1.5px solid ${acSupAlways?th.main:C.border}`,background:acSupAlways?`${th.main}14`:"#fff",color:acSupAlways?th.main:"#B2B7C6",
-                        display:"flex",alignItems:"center",gap:4}}>
-                      <span style={{width:15,height:15,borderRadius:4,border:`1.5px solid ${acSupAlways?th.main:"#C9CED8"}`,background:acSupAlways?th.main:"#fff",
-                        color:"#fff",fontSize:11,lineHeight:"13px",textAlign:"center",fontWeight:900}}>{acSupAlways?"✓":""}</span>
-                      항상
-                    </button>
+                      placeholder={acSupAlways?"수업마다 챙길 준비물 입력":`${dLabel} 준비물 입력`} style={{...inp,flex:1,width:"auto",minWidth:0,fontSize:FS.title}}/>
                     <button onClick={addAcSupply} style={{padding:"0 15px",borderRadius:RAD.sm,border:"none",background:th.main,color:"#fff",fontWeight:FW.normal,fontSize:FS.cardTitle,cursor:"pointer",flexShrink:0}}>추가</button>
                   </div>
                   <p style={{fontSize:FS.tag,color:C.sub,margin:"6px 0 0",lineHeight:1.5}}>
-                    '항상'을 체크하고 추가하면 이 학원에 가는 날마다 보여요. 체크하지 않으면 {dLabel}만 보여요.
+                    수업마다 챙길 준비물인지, {dLabel}만 챙길 준비물인지 골라 추가해요.
                   </p>
                 </div>
               );

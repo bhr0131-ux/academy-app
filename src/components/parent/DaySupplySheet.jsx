@@ -148,21 +148,24 @@ export default function DaySupplySheet({ ac, dateLabel, dateText, date, isClassD
         ) : (
           <p style={{ fontSize: FS.sub, color: C.sub, margin: "0 0 8px" }}>{dateLabel} 챙길 준비물이 없어요</p>
         )}
+        {/* [사용자 확정 2026-12-05] 체크박스 '항상' → [수업마다]/[이번만] 두 버튼. 위 줄 버튼, 아래 줄 입력칸 */}
+        <div role="group" aria-label="준비물 챙길 때" style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+          {[[true, "수업마다"], [false, "이번만"]].map(([v, lb]) => {
+            const on = always === v;
+            return (
+              <button key={lb} onClick={() => setAlways(v)} aria-pressed={on}
+                style={{ flex: 1, padding: "8px 0", borderRadius: RAD.sm, cursor: "pointer", fontFamily: "inherit", fontSize: FS.body,
+                  fontWeight: on ? FW.bold : FW.semi, border: `1.5px solid ${on ? th.main : C.border}`, background: on ? `${th.main}14` : "#fff", color: on ? th.main : "#8A90A8" }}>{lb}</button>
+            );
+          })}
+        </div>
         <div style={{ display: "flex", gap: 6 }}>
           <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && add()}
-            placeholder={always ? "항상 챙길 준비물 입력" : `${dateLabel} 준비물 입력`} style={{ ...inp, flex: 1, width: "auto", minWidth: 0, fontSize: FS.title }} />
-          <button onClick={() => setAlways(v => !v)} aria-pressed={always}
-            style={{ padding: "0 11px", borderRadius: RAD.sm, cursor: "pointer", fontFamily: "inherit", fontSize: FS.body, fontWeight: FW.bold, flexShrink: 0,
-              border: `1.5px solid ${always ? th.main : C.border}`, background: always ? `${th.main}14` : "#fff", color: always ? th.main : "#B2B7C6",
-              display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 15, height: 15, borderRadius: 4, border: `1.5px solid ${always ? th.main : "#C9CED8"}`, background: always ? th.main : "#fff",
-              color: "#fff", fontSize: 11, lineHeight: "13px", textAlign: "center", fontWeight: 900 }}>{always ? "✓" : ""}</span>
-            항상
-          </button>
+            placeholder={always ? "수업마다 챙길 준비물 입력" : `${dateLabel} 준비물 입력`} style={{ ...inp, flex: 1, width: "auto", minWidth: 0, fontSize: FS.title }} />
           <button onClick={add} style={{ padding: "0 15px", borderRadius: RAD.sm, border: "none", background: th.main, color: "#fff", fontWeight: FW.normal, fontSize: FS.cardTitle, cursor: "pointer", flexShrink: 0 }}>추가</button>
         </div>
         <p style={{ fontSize: FS.tag, color: C.sub, margin: "6px 0 18px", lineHeight: 1.5 }}>
-          '항상'을 체크하고 추가하면 이 학원에 가는 날마다 보여요. 체크하지 않으면 {dateLabel}만 보여요.
+          수업마다 챙길 준비물인지, {dateLabel}만 챙길 준비물인지 골라 추가해요.
         </p>
         <button onClick={onClose} style={{ width: "100%", padding: 14, borderRadius: RAD.md, border: "none", background: th.grad || th.main, color: "#fff", fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>완료</button>{/* 넣은 내용은 바로 저장된다는 느낌으로 '완료' (사용자 확정 2026-11-26) */}
       </div>

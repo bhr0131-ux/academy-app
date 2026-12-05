@@ -22,15 +22,33 @@ import SectionHead from "./SectionHead.jsx";
 export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getAcademyTheme, kidSkin, feePanel, todayAcIds,
   onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, onSms, onCopyAccount, onOpenMap }) {
   const [open, setOpen] = useState({});
+  /* [사용자 확정 2026-12-05] 학원 목록 / 학원비 2단 탭 — 처음엔 학원 목록 */
+  const [view, setView] = useState("list");
   return (
     <div>
-      {/* ① 학원비 — 홈 '전체 학원'과 같은 카드 */}
-      {curAc.length > 0 && feePanel && (
-        <div style={{ marginBottom: 26, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 4px", boxShadow: SHADOW_PM.sm }}>
+      {/* 2단 탭 바 */}
+      <div role="tablist" aria-label="학원 관리 보기" style={{ display: "flex", gap: 4, padding: 4, marginBottom: 18, background: C.faint, borderRadius: RAD.md }}>
+        {[["list", "학원 목록"], ["fee", "학원비"]].map(([k, lb]) => {
+          const on = view === k;
+          return (
+            <button key={k} role="tab" aria-selected={on} onClick={() => setView(k)} className="jelly-tap"
+              style={{ flex: 1, padding: "9px 0", border: "none", borderRadius: RAD.sm, cursor: "pointer", fontFamily: "inherit",
+                fontSize: FS.body, fontWeight: on ? FW.bold : FW.semi, background: on ? "#fff" : "transparent",
+                color: on ? th.main : "#8A90A8", boxShadow: on ? SHADOW_PM.sm : "none" }}>{lb}</button>
+          );
+        })}
+      </div>
+
+      {view === "fee" && (curAc.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "22px 16px", background: "#fff", borderRadius: RAD.lg, border: `1.5px dashed ${th.main}40`,
+          fontSize: FS.cardTitle, ...SUB_LABEL }}>등록된 학원이 없어요</div>
+      ) : feePanel && (
+        <div style={{ background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 4px", boxShadow: SHADOW_PM.sm }}>
           {feePanel}
         </div>
-      )}
+      ))}
 
+      {view === "list" && (<>
       {/* ② 전체 학원 */}
       <SectionHead icon="school" label="전체 학원" th={th} note={curAc.length > 0 ? `${curAc.length}곳` : null} />
       {curAc.length === 0 ? (
@@ -62,6 +80,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
           </button>
         )}
       </div>
+      </>)}
     </div>
   );
 }
