@@ -5111,11 +5111,15 @@ export default function App() {
     showToast(ac&&!hasClassOnDay(ac,dn)?`저장됨 ✓ · 이 날은 ${ac.name} 수업이 없는 날이에요`:undefined);
   };
   /* [사용자 확정 2026-12-05] 보충 일정 등록 — 고른 결석 기록에 보충 날짜·시간을 넣는다. '새 결석'이면 결석 기록을 같이 만든다 */
+  /* 보충을 붙일 수 있는 결석 — 그 학원·보충 미정·결석일이 보충 날짜와 같거나 앞 (창 목록·미리 선택·저장이 같은 기준) */
+  const makeupCand=(acId,mkDate)=>(curAbs||[]).filter(x=>String(x.academyId)===String(acId)&&x.date&&!x.makeupDate&&!x.makeupDone&&!x.makeupStatus&&(!mkDate||x.date<=mkDate))
+    .sort((p,q)=>String(q.date).localeCompare(String(p.date)));
+  const makeupLinkValid=()=>!!makeupLinkId&&makeupCand(newAbs.academyId,newAbs.makeupDate).some(x=>String(x.id)===String(makeupLinkId));
   const saveMakeup=()=>{
     if(!newAbs.academyId){ showToast("학원을 선택해 주세요"); return; }
     if(!newAbs.makeupDate){ showToast("보충 날짜를 골라 주세요"); return; }
     if(newAbs.makeupStart&&newAbs.makeupEnd&&newAbs.makeupEnd<=newAbs.makeupStart){ showToast("보충 끝나는 시간이 시작보다 늦어야 해요"); return; }
-    const link=makeupLinkId&&(curAbs||[]).find(a=>String(a.id)===String(makeupLinkId)&&String(a.academyId)===String(newAbs.academyId));
+    const link=makeupLinkValid()&&(curAbs||[]).find(a=>String(a.id)===String(makeupLinkId));
     if(!link){
       if(newAbs.date){ addAbs(); return; }   // 빠진 날을 적었으면 결석 기록 + 보충 (결석일 확인·중복 막기는 addAbs 그대로)
       /* [사용자 확정 2026-12-05] 빠진 날 없이 보충 날짜만 — 결석일 빈 기록으로 보충 일정만 넣는다 ('결석일 없음'으로 보임) */
@@ -7158,8 +7162,7 @@ export default function App() {
             onDayAction={(kind,ac,ds)=>{
               if(kind==="absent"){ setAbsMakeupMode(false); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
               if(kind==="makeup"){
-                const cand=(curAbsLive||[]).filter(x=>String(x.academyId)===String(ac.id)&&!x.makeupDate&&!x.makeupDone&&!x.makeupStatus&&(x.date||"")<=ds)
-                  .sort((p,q)=>String(q.date).localeCompare(String(p.date)));
+                const cand=makeupCand(ac.id,ds);
                 setAbsMakeupMode(true); setMakeupLinkId(cand[0]?String(cand[0].id):"");
                 setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:"",makeupDate:ds}); setShowAbsModal(true); return;
               }
@@ -9059,7 +9062,7 @@ export default function App() {
                     {/* [사용자 확정 2026-12-05] 미션 내용은 가로 전체 폭 글상자(1~2줄, 길어지면 3줄까지 늘어남),
                         코인은 그 아래 줄에 '보상(코인)' 이름과 함께 — 빠른 선택 버튼은 두지 않는다 */}
                     <textarea value={val} onChange={e=>setVal(e.target.value)} rows={1}
-                      onKeyDown={e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){ e.preventDefault(); addMission(); } }}
+                      onKeyDown={e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){ e.preventDefault(); addMission(); } }}
                       ref={el=>{ if(!el) return; el.style.height="auto"; const cs=getComputedStyle(el);
                         const lh=parseFloat(cs.lineHeight)||20, extra=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
                         const min=lh*2+extra, max=lh*3+extra, h=el.scrollHeight+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
@@ -9306,10 +9309,10 @@ export default function App() {
             </select>
             {/* 보충 모드 — 보충 날짜가 정해지지 않은 그 학원 결석을 고른다. 없거나 '새 결석'이면 아래에 결석일·사유를 넣는다 */}
             {absMakeupMode&&(()=>{
-              const cand=(curAbs||[]).filter(x=>String(x.academyId)===String(newAbs.academyId)&&!x.makeupDate&&!x.makeupDone&&!x.makeupStatus)
-                .sort((p,q)=>String(q.date).localeCompare(String(p.date)));
+              const cand=makeupCand(newAbs.academyId,newAbs.makeupDate);
+              const linkOn=makeupLinkValid();
               const dLbl=(ds)=>{ const d=parseLocal(ds); return `${d.getMonth()+1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]}) 결석분`; };
-              const opt=(id,txt,sub)=>{ const on=String(makeupLinkId)===String(id); return (
+              const opt=(id,txt,sub)=>{ const on=id?linkOn&&String(makeupLinkId)===String(id):!linkOn; return (
                 <button key={id||"new"} onClick={()=>setMakeupLinkId(id)} aria-pressed={on}
                   style={{display:"flex",alignItems:"center",gap:8,width:"100%",padding:"10px 12px",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
                     border:`1.5px solid ${on?th.main:C.border}`,background:on?`${th.main}10`:"#fff",color:on?th.main:C.text,fontSize:FS.body,fontWeight:on?FW.bold:FW.semi}}>
@@ -9331,7 +9334,7 @@ export default function App() {
                 </div>
               </>);
             })()}
-            {(!absMakeupMode||!makeupLinkId)&&(<>
+            {(!absMakeupMode||!makeupLinkValid())&&(<>
             <label style={lbl}>{absMakeupMode?"빠진 날 (결석일, 선택)":"결석일"}</label>
             <input type="date" value={newAbs.date} onChange={e=>setNewAbs(p=>({...p,date:e.target.value}))} style={{...inp,marginBottom:14}}/>
             <label style={lbl}>결석 사유</label>

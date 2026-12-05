@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
@@ -60,6 +60,9 @@ const AC_ACTIONS = [
   { k: "memo", l: "메모 추가", icon: "memo" },
 ];
 function AcMenu({ ac, label, open, onToggle, onPick, main }) {
+  /* 화면 아래쪽 줄에서 열면 메뉴가 하단 탭에 가린다 → 열 때 메뉴가 다 보이게 살짝 내려 준다 */
+  const menuRef = useRef(null);
+  useEffect(() => { if (open && menuRef.current && menuRef.current.scrollIntoView) menuRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [open]);
   return (
     <span style={{ position: "relative", alignSelf: "center", display: "inline-flex" }}>
       <button onClick={onToggle} aria-label={`${label} 관리 메뉴`} aria-expanded={open} aria-haspopup="menu" className="jelly-tap"
@@ -71,7 +74,7 @@ function AcMenu({ ac, label, open, onToggle, onPick, main }) {
       {open && (<>
         {/* 바깥을 누르면 닫힌다 */}
         <span onClick={onToggle} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-        <span role="menu" style={{ position: "absolute", right: -6, top: "calc(100% + 6px)", zIndex: 41, minWidth: 150, background: "#fff",
+        <span ref={menuRef} role="menu" style={{ position: "absolute", right: -6, top: "calc(100% + 6px)", zIndex: 41, scrollMarginBottom: 96, minWidth: 150, background: "#fff",
           border: `1px solid ${C.border}`, borderRadius: RAD.md, boxShadow: "0 8px 24px rgba(20,24,60,0.14)", padding: 4, display: "flex", flexDirection: "column" }}>
           <span style={{ padding: "6px 10px 4px", fontSize: FS.tag, ...SUB_LABEL, whiteSpace: "nowrap" }}>
             <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: ac.color || main, marginRight: 5 }} />{label}
