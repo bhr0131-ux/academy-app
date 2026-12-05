@@ -23,6 +23,7 @@
      mKey, isVacationDay, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup
      onSms(ac)                             결석 학원에 문자 보내기
      onVacation()                          방학 기간 관리 열기
+     onDayAction(kind, ac, date)           [2026-12-05] 요약 카드 학원 줄 ⋮ — "absent" | "makeup" | "supply" (메모는 여기서 연다)
      isFeePaidOn(acId, month)              그 달 학원비를 냈는지 (달력의 납부일 표시용)
    ════════════════════════════════════════════════════════════════════════ */
 
@@ -39,6 +40,7 @@ import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
 import { useEffect, useRef, useState } from "react";
 import MemoSheet from "./MemoSheet.jsx";
+import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 
 
@@ -51,7 +53,7 @@ export default function CalendarTab({
   mKey, isVacationDay, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
   getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
-  openMemoReq = false, onMemoReqDone,
+  openMemoReq = false, onMemoReqDone, onDayAction,
 }) {
   /* [사용자 확정 2026-08-09] 이 화면의 핵심 흐름은 '날짜를 고른다 → 그날 일정을 본다'.
      예전엔 달력과 상세 사이에 주간 시간표가 끼어 있어 흐름이 끊겼다.
@@ -63,6 +65,7 @@ export default function CalendarTab({
      열쇠는 '날짜:카드' — 날짜를 바꾸면 다시 모두 접힌 상태로 보인다. */
   const [memoSheet, setMemoSheet] = useState(null);   // 메모 창 {memo: 고칠 메모 | null(새로)}
   const [memoList, setMemoList] = useState(false);    // [메모 관리] 목록 창 (2026-11-30)
+  const [legendAll, setLegendAll] = useState(false);  // [2026-12-05] 학원 색 안내 — 4곳 이상이면 접어 둔다
   /* 홈 '오늘 챙길 일'의 메모 줄로 들어오면 [메모 관리]를 바로 연다 (2026-12-03) */
   useEffect(()=>{ if(openMemoReq){ setMemoList(true); onMemoReqDone&&onMemoReqDone(); } },[openMemoReq]);
   const korDate=(s)=>{ const [,mm,dd]=s.split("-").map(Number); return `${mm}월 ${dd}일`; };
@@ -236,6 +239,29 @@ export default function CalendarTab({
           );
         })}
       </div>
+      {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래 한 줄. 4곳 이상이면 3곳만 보이고 [더보기]로 펼친다 */}
+      {curAc.length>0&&(()=>{
+        const LEG=3, many=curAc.length>LEG, shown=many&&!legendAll?curAc.slice(0,LEG):curAc;
+        return (
+          <div style={{marginTop:8,paddingTop:8,borderTop:`1px solid ${C.border}`,display:"flex",alignItems:"center",gap:8,minWidth:0}}>
+            <div style={{flex:1,minWidth:0,display:"flex",flexWrap:many&&!legendAll?"nowrap":"wrap",alignItems:"center",columnGap:11,rowGap:5,overflow:"hidden",padding:"0 2px"}}>
+              {shown.map(a=>(
+                <span key={a.id} style={{display:"inline-flex",alignItems:"center",gap:4,minWidth:0,fontSize:FS.tag,color:C.sub,whiteSpace:"nowrap"}}>
+                  <span aria-hidden="true" style={{width:7,height:7,borderRadius:"50%",background:a.color||th.main,flexShrink:0}}/>
+                  <span style={{overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(a)}</span>
+                </span>
+              ))}
+            </div>
+            {many&&(
+              <button onClick={()=>setLegendAll(v=>!v)} aria-expanded={legendAll} className="jelly-tap"
+                style={{flexShrink:0,alignSelf:legendAll?"flex-end":"center",border:"none",background:"none",padding:"2px 2px",cursor:"pointer",fontFamily:"inherit",
+                  fontSize:FS.tag,fontWeight:FW.semi,color:th.main,whiteSpace:"nowrap",position:"relative"}}>
+                {legendAll?"접기 ▴":`외 ${curAc.length-LEG}곳 더보기 ▾`}<HitArea/>
+              </button>
+            )}
+          </div>
+        );
+      })()}
       </>)}
 
       {/* ── 주간 보기 — 요일을 가로 7칸으로 쪼개면 글자가 두세 줄로 끊긴다.
@@ -363,7 +389,9 @@ export default function CalendarTab({
         <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
           isVacationDay={isVacationDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
-          onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}/>
+          onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}
+          onAddMemo={()=>setMemoSheet({memo:null})}
+          onAcAction={(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>
         </div>
       )}
 

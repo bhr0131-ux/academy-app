@@ -4,6 +4,7 @@ import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
+import HitArea from "./HitArea.jsx";
 import { memoRepeatLabel } from "./MemoSheet.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -20,6 +21,8 @@ import { memoRepeatLabel } from "./MemoSheet.jsx";
      date, dn, childId, curAc, curAbs, th
      isVacationDay(cid,acId,date), getDailyEntry(cid,acId,date), getMemosForDate(date)
      acKindLabel(ac), isFeePaidOn(acId,month,year), onToday(), onOpenMemos()
+     onAcAction(kind, ac, date)  [2026-12-05] 학원 줄 ⋮ 메뉴 — kind: "absent" | "makeup" | "supply" | "memo"
+     onAddMemo()                 [2026-12-05] 메모·기타 칸의 [＋ 메모 추가] — 학원이 없는 날에도 바로 메모
 
    MemoManageSheet — [메모 관리 >] : 그날 메모 목록(누르면 수정) + [＋ 메모 추가]
      props: open, date, dn, memos, onAdd(), onEdit(memo), onClose, th
@@ -31,10 +34,10 @@ const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${St
 const md = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
 
 /* [사용자 확정 2026-11-30] 요약 칸 3개는 학원 관리 탭 '총 학원비' 박스와 같은 테마 연한 틴트(아주 옅은 파스텔 + 은은한 테마 테두리) */
-const Box = ({ children, main = "#E8669A" }) => (
-  <div style={{ border: `1px solid ${main}2A`, borderRadius: RAD.md, padding: "11px 13px",
+const Box = ({ children, main = "#E8669A", cols = "max-content minmax(0,1fr)", pad = "11px 13px", rowGap = 8 }) => (
+  <div style={{ border: `1px solid ${main}2A`, borderRadius: RAD.md, padding: pad,
     background: `linear-gradient(165deg, ${mixWhite(main, 0.96)} 0%, ${mixWhite(main, 0.88)} 100%)`,
-    display: "grid", gridTemplateColumns: "max-content minmax(0,1fr)", columnGap: 12, rowGap: 8, alignItems: "baseline" }}>
+    display: "grid", gridTemplateColumns: cols, columnGap: 12, rowGap, alignItems: "baseline" }}>
     {children}
   </div>
 );
@@ -49,9 +52,48 @@ const Badge = ({ children, color }) => (
 );
 const Dot = " · ";
 
+/* [사용자 확정 2026-12-05] 스케줄 학원 줄 오른쪽 ⋮ — 그 학원·그 날짜로 바로 관리 */
+const AC_ACTIONS = [
+  { k: "absent", l: "결석 등록", icon: "absent" },
+  { k: "makeup", l: "보충 일정 등록", icon: "repeat" },
+  { k: "supply", l: "준비물 추가", icon: "bag" },
+  { k: "memo", l: "메모 추가", icon: "memo" },
+];
+function AcMenu({ ac, label, open, onToggle, onPick, main }) {
+  return (
+    <span style={{ position: "relative", alignSelf: "center", display: "inline-flex" }}>
+      <button onClick={onToggle} aria-label={`${label} 관리 메뉴`} aria-expanded={open} aria-haspopup="menu" className="jelly-tap"
+        style={{ width: 28, height: 28, margin: "-4px -6px -4px 0", border: "none", borderRadius: RAD.sm, background: open ? `${main}18` : "transparent",
+          color: open ? main : SUBD, fontSize: 17, fontWeight: FW.bold, lineHeight: 1, cursor: "pointer", fontFamily: "inherit",
+          display: "flex", alignItems: "center", justifyContent: "center", position: "relative", padding: 0 }}>
+        ⋮<HitArea />
+      </button>
+      {open && (<>
+        {/* 바깥을 누르면 닫힌다 */}
+        <span onClick={onToggle} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
+        <span role="menu" style={{ position: "absolute", right: -6, top: "calc(100% + 6px)", zIndex: 41, minWidth: 150, background: "#fff",
+          border: `1px solid ${C.border}`, borderRadius: RAD.md, boxShadow: "0 8px 24px rgba(20,24,60,0.14)", padding: 4, display: "flex", flexDirection: "column" }}>
+          <span style={{ padding: "6px 10px 4px", fontSize: FS.tag, ...SUB_LABEL, whiteSpace: "nowrap" }}>
+            <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: ac.color || main, marginRight: 5 }} />{label}
+          </span>
+          {AC_ACTIONS.map(a => (
+            <button key={a.k} role="menuitem" onClick={() => onPick(a.k)}
+              style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 10px", border: "none", borderRadius: RAD.sm, background: "transparent",
+                cursor: "pointer", fontFamily: "inherit", fontSize: FS.body, fontWeight: FW.semi, color: C.text, textAlign: "left", whiteSpace: "nowrap" }}>
+              <span style={{ color: main, display: "flex" }}><CareIcon name={a.icon} size={14} /></span>{a.l}
+            </button>
+          ))}
+        </span>
+      </>)}
+    </span>
+  );
+}
+
 export default function CalendarDaySummary({ date, dn, childId, curAc = [], curAbs = [], th,
-  isVacationDay, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos }) {
+  isVacationDay, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
   const main = th?.main || "#E8669A";
+  const [menuKey, setMenuKey] = useState(null);   // ⋮ 메뉴를 연 줄
+  useEffect(() => { setMenuKey(null); }, [date]);
   const isToday = date === TODAY;
   const d = parseLocal(date), y = d.getFullYear(), m0 = d.getMonth(), day = d.getDate();
   const kind = (a) => (acKindLabel ? acKindLabel(a) : a.name);
@@ -131,14 +173,17 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {/* ① 스케줄 */}
-        <Box main={main}>
+        <Box main={main} cols={onAcAction && sched.length ? "max-content minmax(0,1fr) auto" : undefined} rowGap={onAcAction && sched.length ? 14 : 8}>
           {sched.length === 0 ? (
             <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>예정된 학원이 없어요</span>
           ) : sched.map(r => (
             [<span key={r.key + "n"} style={{ display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: FS.body, fontWeight: FW.bold, color: r.off ? OFF : C.text, whiteSpace: "nowrap" }}>
               <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.ac.color || main, opacity: r.off ? 0.45 : 1, flexShrink: 0, alignSelf: "center" }} />{r.name}
             </span>,
-            <Val key={r.key + "v"} color={r.off ? OFF : C.text}>{r.val}</Val>]
+            <Val key={r.key + "v"} color={r.off ? OFF : C.text}>{r.val}</Val>,
+            ...(onAcAction ? [<AcMenu key={r.key + "m"} ac={r.ac} label={r.name} main={main} open={menuKey === r.key}
+              onToggle={() => setMenuKey(k => k === r.key ? null : r.key)}
+              onPick={(k) => { setMenuKey(null); onAcAction(k, r.ac, date); }} />] : [])]
           ))}
         </Box>
 
@@ -154,12 +199,24 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
         </Box>
 
         {/* ③ 메모·기타 — 둘 다 없으면 숨김 */}
-        {(memos.length > 0 || etc.length > 0) && (
+        {/* [사용자 확정 2026-12-05] 메모 줄은 늘 둔다 — 학원이 없는 날에도 [＋ 메모 추가]로 바로 쓴다 */}
+        {(memos.length > 0 || etc.length > 0 || onAddMemo) && (
           <Box main={main}>
-            {memos.length > 0 && [<Lbl key="ml">메모</Lbl>,
-              <button key="mv" onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
-                <Val>{memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}</Val>
-              </button>]}
+            {(memos.length > 0 || onAddMemo) && [<Lbl key="ml">메모</Lbl>,
+              <span key="mv" style={{ minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 4 }}>
+                {memos.length > 0 && (
+                  <button onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
+                    <Val>{memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}</Val>
+                  </button>
+                )}
+                {onAddMemo && (
+                  <button onClick={onAddMemo} className="jelly-tap"
+                    style={{ border: "none", background: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit", fontSize: FS.sub, fontWeight: FW.semi,
+                      color: main, whiteSpace: "nowrap", position: "relative" }}>
+                    ＋ 메모 추가<HitArea />
+                  </button>
+                )}
+              </span>]}
             {etc.length > 0 && [<Lbl key="el">기타</Lbl>, <Val key="ev">{etc.map((x, i) => <span key={i}>{i ? Dot : ""}{x}</span>)}</Val>]}
           </Box>
         )}
