@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { C } from "../../data/tokens.js";
+import { C, FS, FW, RAD } from "../../data/tokens.js";
+import EmojiIcon from "../EmojiIcon.jsx";
 import CareIcon from "./CareIcons.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -14,6 +15,10 @@ import CareIcon from "./CareIcons.jsx";
 
    잠긴 동안에는 제목 앞에 자물쇠가 붙고, 눌러도 펼쳐지지 않고 비밀번호부터 묻는다.
    통과하면 그 자리에서 바로 펼쳐진다.
+
+   [사용자 확정 2026-12-05] 설정 탭에서 미션 탭 '보상' 서브탭으로 옮겼다 (alwaysOpen).
+   미션 탭은 이미 비밀번호로 들어오므로 접지 않고 늘 펼쳐 두고, 제목 줄에 지금 가진 코인을 보여 준다.
+   버튼은 '+ 코인 지급' / '- 코인 차감'. 지급·차감 계산(addChildScore)은 예전 그대로다.
    ════════════════════════════════════════════════════════════════════════ */
 export default function XpAdjustCard({ D }) {
   const {
@@ -21,7 +26,10 @@ export default function XpAdjustCard({ D }) {
     open, setOpen, locked, unlock,
     childId, addChildScore, showToast, getChildCoin, coinMax = 1000,
     sign, setSign, label, setLabel, input, setInput,
+    alwaysOpen = false,
   } = D;
+  const isOpen = alwaysOpen ? !locked : open;
+  const balance = getChildCoin ? Math.max(0, Number(getChildCoin(childId)) || 0) : null;
 
   /* [버그 수정 2026-12-04] 연타하면 여러 번 지급되던 것을 막는다 (한 번 처리 후 잠깐 잠금) */
   const busyRef = useRef(false);
@@ -57,6 +65,25 @@ export default function XpAdjustCard({ D }) {
 
   return (
     <div style={card}>
+      {alwaysOpen ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p className="pm-title" style={{ ...secTitle, display: "flex", alignItems: "center", gap: 6 }}>
+              {locked && <span style={{ color: th.main, display: "flex" }}><CareIcon name="lock" size={14} /></span>}
+              수동 {TM.coin} 조정
+            </p>
+            <p style={secSub}>{`보너스 ${TM.coin}을 지급하거나 차감해요.`}</p>
+          </div>
+          {balance != null && (
+            <div style={{ flexShrink: 0, textAlign: "right" }}>
+              <p style={{ margin: 0, fontSize: FS.tag, color: C.sub }}>지금 가진 {TM.coin}</p>
+              <p style={{ margin: "1px 0 0", fontSize: FS.title, fontWeight: FW.bold, color: C.text, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+                {TM.coinEmoji && <EmojiIcon emoji={TM.coinEmoji} size={15} />}{balance.toLocaleString()}
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
       <button onClick={onHead}
         style={{ width: "100%", border: "none", background: "transparent", padding: 0, display: "flex",
           alignItems: "center", justifyContent: "space-between", cursor: "pointer", fontFamily: "inherit" }}>
@@ -72,21 +99,27 @@ export default function XpAdjustCard({ D }) {
           <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      )}
 
-      {!locked && open && (
+      {alwaysOpen && locked && (
+        <button onClick={() => unlock && unlock()} style={{ marginTop: 10, width: "100%", padding: "9px 12px", borderRadius: RAD.md, border: `1px solid ${th.main}33`,
+          background: `${th.main}0E`, color: th.main, fontSize: FS.sub, fontWeight: FW.semi, cursor: "pointer", fontFamily: "inherit" }}>잠금 풀고 조정하기</button>
+      )}
+
+      {!locked && isOpen && (
         <div style={{ marginTop: 12 }}>
           <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
             <button onClick={() => setSign("+")}
               style={{ flex: 1, padding: "8px 0", borderRadius: 10, border: `1.5px solid ${sign === "+" ? C.green : C.border}`,
                 background: sign === "+" ? `${C.green}15` : "#fff", color: sign === "+" ? C.green : C.sub,
                 fontSize: 13, fontWeight: 900, cursor: "pointer" }}>
-              + 지급
+              {alwaysOpen ? `+ ${TM.coin} 지급` : "+ 지급"}
             </button>
             <button onClick={() => setSign("-")}
               style={{ flex: 1, padding: "8px 0", borderRadius: 10, border: `1.5px solid ${sign === "-" ? C.red : C.border}`,
                 background: sign === "-" ? `${C.red}10` : "#fff", color: sign === "-" ? C.red : C.sub,
                 fontSize: 13, fontWeight: 900, cursor: "pointer" }}>
-              - 차감
+              {alwaysOpen ? `- ${TM.coin} 차감` : "- 차감"}
             </button>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>

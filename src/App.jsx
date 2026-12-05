@@ -7350,6 +7350,17 @@ export default function App() {
                               onReject={(req)=>setPendingReject(req)} />
                           </div>
                         )}
+                        {/* [사용자 확정 2026-12-05] 수동 코인 조정 — 설정 탭에서 옮겨 와 보상 관리 위에 늘 펼쳐 둔다 (지급·차감 로직은 그대로) */}
+                        <XpAdjustCard D={{ TM, th, childId, addChildScore, showToast, getChildCoin, coinMax:MANUAL_COIN_MAX,
+                          alwaysOpen:true, open:true, setOpen:()=>{},
+                          locked:parentLocked(),
+                          unlock:(after)=>askPin(()=>{ setRewardUnlocked(true); after&&after(); },"수동 코인 조정"),
+                          sign:xpAdjustSign, setSign:setXpAdjustSign,
+                          label:xpAdjustLabel, setLabel:setXpAdjustLabel,
+                          input:xpAdjustInput, setInput:setXpAdjustInput,
+                          card:{background:"#fff",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 14px",marginBottom:22,boxShadow:SHADOW_PM.sm},
+                          secTitle:{fontSize:FS.title,fontWeight:FW.bold,margin:"0 0 3px",color:C.text},
+                          secSub:{fontSize:FS.sub,color:C.sub,margin:0,lineHeight:1.45} }}/>
                         <RewardTab D={{
                           CT, TM, PT, approveRewardRequest, childId, children, curChild, deleteReward:askDeleteReward,
                           getChildRewardRequests, getChildRewards, openEditReward, rewardAgeGroup,
@@ -7406,15 +7417,7 @@ export default function App() {
             bakeryEnabled:BAKERY_ENABLED, skinChosen:!!skinByChild[childId],
             onOpenGuide:()=>{ setShowSettingsModal(false); setTab("home"); setShowCoachmark(true); },
             onOpenModeSelect:()=>{ setShowSettingsModal(false); setShowModeSelect(true); },
-            xp:{
-              addChildScore, showToast, getChildCoin, coinMax:MANUAL_COIN_MAX, secArrow:rewardSecArrow,
-              open:showParentXpAdjust, setOpen:setShowParentXpAdjust,
-              locked:parentLocked(),
-              unlock:(after)=>askPin(()=>{ setRewardUnlocked(true); after&&after(); },"수동 코인 조정"),
-              sign:xpAdjustSign, setSign:setXpAdjustSign,
-              label:xpAdjustLabel, setLabel:setXpAdjustLabel,
-              input:xpAdjustInput, setInput:setXpAdjustInput,
-            },
+            /* (옮김 2026-12-05 사용자 확정) 수동 코인 조정 → 미션 탭 보상 서브탭 */
             smsOpen:openSmsManage, setSmsOpen:setOpenSmsManage,
             templates,
             onNewTmpl:()=>{ setShowTmplEdit("new"); setEditTmpl({title:"",body:""}); },

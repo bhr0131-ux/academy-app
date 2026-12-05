@@ -235,6 +235,13 @@ export default function CareIcon({ name, size = 14 }) {
           <circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none" />
         </svg>
       );
+    case "setting":  // 설정 톱니바퀴 — 하단 메뉴 '설정'과 같은 그림 (2026-12-05)
+      return (
+        <svg {...common}>
+          <path d="M10.3 3.6h3.4l.5 2.3 1.6.9 2.2-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.2-.8-1.6.9-.5 2.3h-3.4l-.5-2.3-1.6-.9-2.2.8-1.7-2.9 1.8-1.6v-1.9L4.3 8.9 6 6l2.2.8 1.6-.9z" {...P} />
+          <circle cx="12" cy="12" r="2.8" {...P} />
+        </svg>
+      );
     case "info":     // 앱 정보
       return (
         <svg {...common}>

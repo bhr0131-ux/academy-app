@@ -20,7 +20,6 @@
      childId, children, kidSkin, getSkin, bakeryEnabled, skinChosen
      onOpenGuide()     : 사용 가이드 다시 보기
      onOpenModeSelect(): 게임 디자인 선택 (베이커리 출시 전에는 안 보임)
-     xp                : XpAdjustCard 에 그대로 넘길 값 묶음
      smsOpen, setSmsOpen, templates, onNewTmpl(), onEditTmpl(t), onDeleteTmpl(id)
      onPinChange(), onOpenExternal(url) — 앱 밖 링크(PIN 확인 후 연다), onRecoverySetup(), recoveryQuestion
      backup            : {lastDate, daysSince, daysSinceInstall, nudgeDays, nudgeFirstDays,
@@ -34,13 +33,12 @@ import { useState } from "react";
 import { C, FS, FW, RAD, gameCard, SHADOW, SHADOW_PM, mixWhite, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
-import XpAdjustCard from "./XpAdjustCard.jsx";
 import SmsTemplateList from "./SmsTemplateList.jsx";
 
 export default function EtcTab({ D }) {
   const {
     th, CT, TM, childId, children = [], kidSkin, getSkin, bakeryEnabled, skinChosen,
-    onOpenGuide, onOpenModeSelect, xp,
+    onOpenGuide, onOpenModeSelect,
     smsOpen, setSmsOpen, templates = [], onNewTmpl, onEditTmpl, onDeleteTmpl,
     onPinChange, onOpenNavOrder, navOrderCustom = false, onOpenExternal, onRecoverySetup, recoveryQuestion, sfx,
     backup = {}, onResetChild, onResetAll,
@@ -72,85 +70,66 @@ export default function EtcTab({ D }) {
   const { lastDate=null, daysSince=null, daysSinceInstall=null,
           nudgeDays=30, nudgeFirstDays=15, onExport, onShare, isNative=false, onImport } = backup;
 
+  /* [사용자 확정 2026-12-05] 설정을 6개 묶음 카드로 — 사용 설정 · 보호자 설정 · 데이터 관리 · 도움말 · 데이터 초기화 · 앱 정보.
+     묶음 안 항목은 얇은 선으로 나눈 목록 줄(오른쪽에 버튼·토글·›). */
+  const groupTitle = (icon, label, extra) => (
+    <p className="pm-title" style={{...title,margin:"0 0 4px",...extra}}>{icon}{label}</p>
+  );
+  const Row = ({ label, desc, right, onClick, first }) => {
+    const inner = (<>
+      <span style={{flex:1,minWidth:0}}>
+        <span style={{display:"block",fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>{label}</span>
+        {desc && <span style={{display:"block",fontSize:FS.tag,...SUB_LABEL,marginTop:2,lineHeight:1.45}}>{desc}</span>}
+      </span>
+      {right}
+    </>);
+    const st = {width:"100%",display:"flex",alignItems:"center",gap:10,padding:"11px 2px",background:"none",border:"none",
+      borderTop:first?"none":`1px solid ${C.border}`,fontFamily:"inherit",textAlign:"left",minHeight:46,boxSizing:"border-box"};
+    return onClick
+      ? <button onClick={onClick} className="jelly-tap" style={{...st,cursor:"pointer"}}>{inner}</button>
+      : <div style={st}>{inner}</div>;
+  };
+  const chev = <span aria-hidden="true" style={{flexShrink:0,color:C.sub,fontSize:FS.body}}>›</span>;
+
   return (
     <div>
-      {/* 사용 가이드 */}
-      <div style={card}>
-        <button onClick={onOpenGuide} style={rowBtn}>
-          <div>
-            <p className="pm-title" style={title}>{ico("guide")}사용 가이드 다시 보기</p>
-            {/* (뺐음 2026-11-25 사용자 확정) 설명 줄 '홈부터 각 탭이 어떤 기능인지 다시 안내해요' */}
-          </div>
-          <span style={pill}>보기</span>
-        </button>
-      </div>
-
-      {/* [사용자 확정 2026-11-30] 하단 탭 순서 변경 — 홈·기타는 고정, 가운데 셋만 */}
-      {onOpenNavOrder && (
+      {/* ① 사용 설정 — 효과음 · 하단 탭 순서 · (게임 디자인 선택: 베이커리 출시 후, 아직 안 고른 아이만) */}
+      {(sfx || onOpenNavOrder || (bakeryEnabled && !skinChosen)) && (
         <div style={card}>
-          <button onClick={onOpenNavOrder} style={rowBtn}>
-            <div>
-              <p className="pm-title" style={title}>{ico("repeat")}하단 탭 순서 변경</p>
-            </div>
-            <span style={pill}>{navOrderCustom ? "바꿈" : "변경"}</span>
-          </button>
+          {groupTitle(ico("setting"),"사용 설정")}
+          {sfx && (
+            <Row first label="효과음 켜기/끄기"
+              right={
+                <button type="button" role="switch" aria-label="효과음" aria-checked={sfx.on} onClick={sfx.toggle}
+                  style={{flexShrink:0,width:52,height:30,borderRadius:999,border:"none",cursor:"pointer",position:"relative",
+                    background:sfx.on?th.main:"#CBD5E1",transition:"background .2s"}}>
+                  <span style={{position:"absolute",top:3,left:sfx.on?25:3,width:24,height:24,borderRadius:"50%",background:"#fff",
+                    boxShadow:"0 1px 3px rgba(0,0,0,0.25)",transition:"left .2s"}}/>
+                </button>}/>
+          )}
+          {/* [사용자 확정 2026-11-30] 하단 탭 순서 변경 — 홈·설정은 고정, 가운데 셋만 */}
+          {onOpenNavOrder && <Row first={!sfx} label="하단 탭 순서 변경" onClick={onOpenNavOrder} right={<span style={pill}>{navOrderCustom ? "바꿈" : "변경"}</span>}/>}
+          {/* [사용자 확정 2026-08-17] '보상 연령대'는 아이 추가·수정 화면에서 고른다 */}
+          {bakeryEnabled && !skinChosen && (
+            <Row first={!sfx && !onOpenNavOrder} label={`${children.find(c=>c.id===childId)?.name||"아이"} 게임 디자인 선택`}
+              desc={`현재: ${getSkin(kidSkin).name} · 한 번 선택하면 변경할 수 없어요`} onClick={onOpenModeSelect} right={<span style={pill}>선택</span>}/>
+          )}
         </div>
       )}
 
-      {/* [사용자 확정 2026-08-17] '보상 연령대' 카드를 뺐다 — 아이 추가·수정 화면에서
-          같은 일을 하게 되어 두 군데가 됐다. 고르는 자리는 하나여야 한다. */}
-
-      {/* 게임 디자인 선택 — 베이커리 미출시 동안 숨김 */}
-      {bakeryEnabled && !skinChosen && (
-        <div style={card}>
-          <button onClick={onOpenModeSelect} style={rowBtn}>
-            <div>
-              <p className="pm-title" style={title}>{ico("star")}{children.find(c=>c.id===childId)?.name||"아이"} 게임 디자인 선택</p>
-              <p style={sub}>현재: {getSkin(kidSkin).name} · 한 번 선택하면 변경할 수 없어요</p>
-            </div>
-            <span style={pill}>선택</span>
-          </button>
-        </div>
-      )}
-
-      {/* [사용자 확정 2026-08-16] 보상 탭에 있던 '수동 점수 조정'을 여기로 옮기고 잠갔다.
-          점수를 직접 더하고 빼는 자리라, 잠금이 없으면 아이가 🎒 버튼으로 엄마 관리에
-          넘어와 자기 점수를 올릴 수 있다. 잠금은 미션·보상과 같은 스위치를 쓴다. */}
-      <XpAdjustCard D={{ TM, th, childId, ...xp, card, secTitle:title, secSub:sub }}/>
-
+      {/* (옮김 2026-12-05 사용자 확정) 수동 코인 조정 → 미션 탭 '보상' 서브탭 (그곳은 비밀번호로 들어온다) */}
       {/* (뺐음 2026-11-25 사용자 확정) '문자관리' 칸 — 학원 문자 창의 '문자 관리' 버튼과 겹친다 */}
 
-      {/* 보안 */}
+      {/* ② 보호자 설정 (예전 '보안') */}
       <div style={card}>
-        <p className="pm-title" style={{...title,margin:"0 0 4px"}}>{ico("lock")}보안</p>
-        {/* [사용자 확정 2026-12-05] 카드 속 연한 버튼 박스 두 개 → 얇은 선으로 나눈 목록 줄 (오른쪽 ›) */}
+        {groupTitle(ico("lock"),"보호자 설정")}
         {[{label:"비밀번호 변경",on:onPinChange},
           {label:recoveryQuestion?"비밀번호 찾기 질문/답 변경":"비밀번호 찾기 질문/답 설정",on:onRecoverySetup}].map((r,i)=>(
-          <button key={i} onClick={r.on} className="jelly-tap"
-            style={{width:"100%",display:"flex",alignItems:"center",gap:8,padding:"12px 2px",background:"none",border:"none",
-              borderTop:`1px solid ${C.border}`,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
-              fontSize:FS.body,fontWeight:FW.semi,color:C.text,minHeight:44,boxSizing:"border-box"}}>
-            <span style={{flex:1,minWidth:0}}>{r.label}</span>
-            <span aria-hidden="true" style={{flexShrink:0,color:C.sub,fontSize:FS.body}}>›</span>
-          </button>
+          <Row key={i} first={i===0} label={r.label} onClick={r.on} right={chev}/>
         ))}
       </div>
 
-      {/* [사용자 확정 2026-11-18] 효과음 켜기/끄기 — 학원·밤에 쓸 때. 끄면 모든 효과음이 안 난다 */}
-      {sfx && (
-        <div style={{...card,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
-          {/* [사용자 확정 2026-11-19] 제목은 '효과음 켜기/끄기' 한 줄, 아래 설명 문구는 뺐다 */}
-          <p className="pm-title" style={{...title,margin:0}}>{ico(sfx.on?"sound":"mute")}효과음 켜기/끄기</p>
-          <button type="button" role="switch" aria-label="효과음" aria-checked={sfx.on} onClick={sfx.toggle}
-            style={{flexShrink:0,width:52,height:30,borderRadius:999,border:"none",cursor:"pointer",position:"relative",
-              background:sfx.on?th.main:"#CBD5E1",transition:"background .2s"}}>
-            <span style={{position:"absolute",top:3,left:sfx.on?25:3,width:24,height:24,borderRadius:"50%",background:"#fff",
-              boxShadow:"0 1px 3px rgba(0,0,0,0.25)",transition:"left .2s"}}/>
-          </button>
-        </div>
-      )}
-
-      {/* 데이터 관리 */}
+      {/* ③ 데이터 관리 */}
       <div style={card}>
         <p className="pm-title" style={{...title,margin:"0 0 10px"}}>{ico("save")}데이터 관리</p>
 
@@ -208,26 +187,30 @@ export default function EtcTab({ D }) {
         </p>
       </div>
 
-      {/* [사용자 확정 2026-08-16] '학부모 오픈채팅' → '버그 신고'.
-          들어가는 곳은 같은 카카오톡 오픈채팅방이고, 무엇을 하러 가는 자리인지를 이름으로 쓴다. */}
+      {/* ④ 도움말 — 사용 가이드 다시 보기 · 버그 신고 & 개선 제안(오픈채팅방)
+          [사용자 확정 2026-08-16] '학부모 오픈채팅' → '버그 신고'. 들어가는 곳은 같은 카카오톡 오픈채팅방 */}
       <div style={card}>
-        <p className="pm-title" style={title}>{ico("bug")}버그 신고 & 개선 제안</p>
-        {/* 문구 사용자 확정 2026-11-25 */}
-        <p style={{...sub,margin:"0 0 12px",lineHeight:1.55}}>여러분의 제보로 더 나은 서비스를 만들 수 있어요.<br/>불편함을 느끼셨다면 잠시만 시간을 내주세요<EmojiIcon emoji="🙏" size={14} style={{verticalAlign:"-0.15em",marginLeft:3}}/></p>
-        <button
-          onClick={()=>onOpenExternal("https://open.kakao.com/o/g6H6WgFi",{noPin:true})}   /* 오픈채팅은 비밀번호 없이 (사용자 확정 2026-11-26) */
-          style={{...btnMain,border:`1px solid ${C.border}`,background:mixWhite("#FEE500",0.45),color:"#3C1E1E",
-            display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>
-          <CareIcon name="sms" size={15}/> 오픈채팅방 입장하기
-        </button>
+        {groupTitle(ico("guide"),"도움말")}
+        <Row first label="사용 가이드 다시 보기" onClick={onOpenGuide} right={<span style={pill}>보기</span>}/>
+        <div style={{borderTop:`1px solid ${C.border}`,padding:"11px 2px 2px"}}>
+          <p style={{margin:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>버그 신고 & 개선 제안</p>
+          {/* 문구 사용자 확정 2026-11-25 */}
+          <p style={{...sub,fontSize:FS.tag,margin:"2px 0 10px",lineHeight:1.55}}>여러분의 제보로 더 나은 서비스를 만들 수 있어요.<br/>불편함을 느끼셨다면 잠시만 시간을 내주세요<EmojiIcon emoji="🙏" size={14} style={{verticalAlign:"-0.15em",marginLeft:3}}/></p>
+          <button
+            onClick={()=>onOpenExternal("https://open.kakao.com/o/g6H6WgFi",{noPin:true})}   /* 오픈채팅은 비밀번호 없이 (사용자 확정 2026-11-26) */
+            style={{...btnMain,border:`1px solid ${C.border}`,background:mixWhite("#FEE500",0.45),color:"#3C1E1E",
+              display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>
+            <CareIcon name="sms" size={15}/> 오픈채팅방 입장하기
+          </button>
+        </div>
       </div>
 
-      {/* 위험구역 — [사용자 확정 2026-08-18] 생 hex 8개를 쓰던 것을 C.red 한 계열로.
+      {/* ⑤ 데이터 초기화 (예전 '위험 구역', 이름 바꿈 2026-12-05) — [사용자 확정 2026-08-18] 생 hex 8개를 쓰던 것을 C.red 한 계열로.
           되돌릴 수 없는 자리라 빨강은 그대로 두되, 앱이 쓰는 빨강 하나만 쓴다.
           두 버튼은 '이 아이만'(연함) / '전부'(진함) 로 무게를 나눈다. */}
       <div style={{...card,border:`1px solid ${C.red}40`,background:`${C.red}06`}}>
         <p className="pm-title" style={{...title,color:C.red,margin:"0 0 4px"}}>
-          <span style={{color:C.red,display:"flex",flexShrink:0}}><CareIcon name="warn" size={15}/></span>위험 구역
+          <span style={{color:C.red,display:"flex",flexShrink:0}}><CareIcon name="warn" size={15}/></span>데이터 초기화
         </p>
         <p style={{...sub,color:C.red,margin:"0 0 12px",opacity:0.85}}>
           초기화는 되돌릴 수 없어요. 미리 데이터 백업을 권장해요.
@@ -242,7 +225,7 @@ export default function EtcTab({ D }) {
         </button>
       </div>
 
-      {/* 앱 정보 — 다른 카드와 같은 패딩·테두리 (사용자 점검: 이 카드만 달랐다) */}
+      {/* ⑥ 앱 정보 — 다른 카드와 같은 패딩·테두리 (사용자 점검: 이 카드만 달랐다) */}
       <div style={{...card,marginBottom:0,textAlign:"center"}}>
         <p className="pm-title" style={{...title,justifyContent:"center",margin:"0 0 6px"}}>{ico("info")}앱 정보</p>
         <p className="pm-title" style={{fontSize:19,fontWeight:FW.bold,color:C.text,margin:"2px 0 4px",letterSpacing:-0.3}}>미션팡</p>{/* 앱 이름은 '앱 정보' 제목보다 한 단계 크게 (2026-11-27) */}
