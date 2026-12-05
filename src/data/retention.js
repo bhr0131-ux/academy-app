@@ -74,7 +74,8 @@ export const pruneAbsences = (absences, cut) => {
   if (!absences || !cut) return absences;
   let changed = false; const next = {};
   for (const [cid, arr] of Object.entries(absences)) {
-    const keep = (arr || []).filter(a => !(a && a.date && a.date < cut && (!a.makeupDate || a.makeupDate < cut)));
+    /* [2026-12-05] 결석일 없이 보충만 넣은 기록은 보충 날짜로 판단한다 (예전 기록은 결석일이 늘 있어 결과가 같다) */
+    const keep = (arr || []).filter(a => { const d = a && (a.date || a.makeupDate); return !(d && d < cut && (!a.makeupDate || a.makeupDate < cut)); });
     if (keep.length !== (arr || []).length) changed = true;
     next[cid] = keep;
   }
