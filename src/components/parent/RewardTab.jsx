@@ -27,6 +27,7 @@ export default function RewardTab({ D }) {
        승인 대기는 미션 탭 위쪽에 따로 그리므로 여기선 뺀다. 머리 오른쪽 끝에 작은 '연령대 변경'. */
     embedded = false, onPickAge,   // (open·setOpen 는 2026-11-30 부터 안 쓴다 — 늘 펼침)
     manageMissionCount = 0,        // 미션 탭 '미션 전체 보기' 줄 수 (사용자 확정 2026-12-04)
+    fullList = false,              // [사용자 확정 2026-12-05] 미션 탭 '보상' 서브탭 — 접지도 자르지도 않고 전체 목록
   } = D;
   const [ageOpen, setAgeOpen] = useState(false);
   /* [사용자 확정 2026-11-30] 미션 탭(embedded)에서는 늘 펼쳐 두고 3개만 먼저 — 넘치면 [▽ 더보기] */
@@ -34,7 +35,7 @@ export default function RewardTab({ D }) {
   const LIMIT = 2;   // [사용자 확정 2026-12-04] 미션 탭 하단 보상 관리는 존재감을 줄여 2개만 먼저
   /* [사용자 확정 2026-12-04] 위 미션 목록이 4줄 이상이면 보상 미리보기를 아예 접어 둔다 —
      [▽ 보상 목록 보기 (N개)] 로 전체를 펼치고 다시 접는다. 4줄 미만이면 예전처럼 2개 + [▽ 더보기] */
-  const folded = embedded && manageMissionCount >= 4;
+  const folded = embedded && !fullList && manageMissionCount >= 4;
   const ageOpts = [...Object.entries(REWARD_SETS_BY_AGE).map(([k, v]) => ({ k, label: v.label, emoji: v.emoji })), { k: "custom", label: "나만의 목록", emoji: "✏️" }];
   const ageNote = rewardAgeGroup === "custom" ? "나만의 목록" : (REWARD_SETS_BY_AGE[rewardAgeGroup] || REWARD_SETS_BY_AGE.kid).label;
   /* 보상 목록(+ 추가 버튼) — 탭에서는 그대로, 미션 탭(embedded)에서는 상자 안에 넣는다 */
@@ -64,7 +65,7 @@ export default function RewardTab({ D }) {
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
               {(()=>{ const all=getChildRewards().slice().sort((a,b)=>a.point-b.point);
                 if(folded) return showAll?all:[];
-                return embedded&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
+                return embedded&&!fullList&&!showAll?all.slice(0,LIMIT):all; })().map(reward=>(
                 <div key={reward.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",borderRadius:RAD.md,background:"#fff",border:`1px solid ${C.border}`}}>
                   {/* [사용자 확정 2026-08-17] 잠겨 있을 때는 한 줄 — 이름 왼쪽, 값 오른쪽 끝.
                       값이 한 세로줄에 모여 보상끼리 견주기 쉽고 목록도 짧아진다(61 → 45).
@@ -104,7 +105,7 @@ export default function RewardTab({ D }) {
                 </div>
               ))}
             </div>
-            {embedded&&!folded&&getChildRewards().length>LIMIT&&(
+            {embedded&&!fullList&&!folded&&getChildRewards().length>LIMIT&&(
               <button onClick={()=>setShowAll(v=>!v)}
                 style={{width:"100%",marginTop:8,padding:"8px",borderRadius:10,border:`1px solid ${C.border}`,background:"#F7F8FB",color:C.sub,fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
                 {showAll?"△ 접기":`▽ 더보기 (${getChildRewards().length-LIMIT}개 더)`}
@@ -155,7 +156,7 @@ export default function RewardTab({ D }) {
              제목 오른쪽에 연령대 글자와 [연령대 변경]. 목록은 2개 + [▽ 더보기], 그 아래 [+ 보상 추가] */
           <div>
             {/* [사용자 확정 2026-12-04] 위 미션 영역과 나누는 얇은 테마색 선 — 선 위에 여백을 두고, 아래는 제목과 붙지 않게 조금 */}
-            <div aria-hidden style={{height:1,background:`${th.main}55`,margin:"12px 0 18px"}}/>
+            {!fullList&&<div aria-hidden style={{height:1,background:`${th.main}55`,margin:"12px 0 18px"}}/>}
             {/* [사용자 확정 2026-12-03] 위 섹션들(SectionHead)과 같은 1단계 머리 — 아이콘 · 제목 · 연령대 · 가로선 · [연령대 변경] */}
             <div style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 15px",minWidth:0}}>
               <span className="pm-title" style={{flexShrink:0,padding:"5px 0",fontSize:FS.title,fontWeight:FW.bold,letterSpacing:0.2,color:C.text,display:"inline-flex",alignItems:"center",gap:5}}>
@@ -164,10 +165,15 @@ export default function RewardTab({ D }) {
               </span>
               <div style={{flex:1,minWidth:8,height:1,background:C.border}}/>
               <button onClick={()=>setAgeOpen(v=>!v)} aria-expanded={ageOpen} className="jelly-tap"
-                style={{flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"3px 8px",fontSize:11,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",position:"relative"}}>
+                style={{flexShrink:0,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,borderRadius:8,padding:"4px 9px",fontSize:FS.sub,fontWeight:FW.semi,lineHeight:1.3,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",position:"relative"}}>
                 연령대 변경<HitArea/>
               </button>
             </div>
+            {ageOpen&&(
+              <p style={{margin:"-6px 0 9px",fontSize:FS.sub,color:C.sub,lineHeight:1.5}}>
+                연령대를 바꾸면 직접 추가한 보상을 포함해 목록이 새 목록으로 교체돼요.
+              </p>
+            )}
             {ageOpen&&(
               <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:7,marginBottom:4}}>
                 {ageOpts.map(o=>{ const on=rewardAgeGroup===o.k; return (

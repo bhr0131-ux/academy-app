@@ -78,10 +78,10 @@ export default function MissionOverview({ dayItems = [], rules = [], th, TM, onS
                   style={{ width: "100%", boxSizing: "border-box", ...editInp, padding: "8px 10px", fontWeight: 700 }} />
                 {/* [사용자 확정 2026-11-24] 코인 옆에 저장 · 삭제 · 취소 를 한 줄로 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: FS.sub, color: C.sub, fontWeight: FW.semi, flexShrink: 0 }}>보상({coinU})</span>
                   <input type="number" min="0" value={edit.coin} onChange={e => setEdit(p => ({ ...p, coin: e.target.value }))}
                     onKeyDown={e => e.key === "Enter" && save(row)} aria-label={coinU}
                     style={{ width: 50, flexShrink: 0, boxSizing: "border-box", ...editInp, padding: "7px 4px", fontWeight: 800, textAlign: "center" }} />
-                  <span style={{ fontSize: FS.sub, color: C.sub, fontWeight: FW.semi, flexShrink: 0 }}>{coinU}</span>
                   <span style={{ marginLeft: "auto", display: "flex", gap: 5, flexShrink: 0 }}>
                     <button onClick={() => save(row)} className="jelly-tap"
                       style={{ background: th.main, border: "none", color: "#fff", borderRadius: RAD.sm, padding: "7px 11px", fontSize: FS.sub, fontWeight: FW.semi, cursor: "pointer", fontFamily: "inherit" }}>저장</button>
@@ -94,8 +94,9 @@ export default function MissionOverview({ dayItems = [], rules = [], th, TM, onS
                 {/* 반복 미션은 반복 주기도 바꾼다 — 매일 · 특정 요일 · 학원 가는 날(학원 미션만) */}
                 {row.kind === "rule" && (
                   <div>
+                    <p style={{ margin: "2px 0 6px", fontSize: FS.sub, fontWeight: FW.bold, color: C.text }}>반복 설정</p>
                     <div data-date-pick="" style={{ display: "flex", flexWrap: "wrap", gap: 6, position: "relative" }}>
-                      {[{ k: "daily", l: "매일" }, { k: "days", l: "특정 요일" }, { k: "dates", l: "특정 날짜" }, ...(row.allowClass ? [{ k: "class", l: "학원 가는 날" }] : [])].map(o => {
+                      {[{ k: "daily", l: "매일" }, { k: "days", l: "매주 요일 선택" }, { k: "dates", l: "날짜 선택" }, ...(row.allowClass ? [{ k: "class", l: "수업일마다" }] : [])].map(o => {
                         const on = edit.type === o.k;
                         return (
                           <button key={o.k} onClick={(e) => { setEdit(p => ({ ...p, type: o.k })); if (o.k === "dates") openDatePicker(e.currentTarget); }} aria-pressed={on}
