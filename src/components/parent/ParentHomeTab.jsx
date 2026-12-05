@@ -28,6 +28,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import HitArea from "./HitArea.jsx";
+import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
 import { Fragment, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
@@ -276,9 +277,20 @@ export default function ParentHomeTab({
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
       <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:24}}>
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
-          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
+          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
-          <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap"}}>{fullLabel}</span>
+          {/* [사용자 확정 2026-12-04] 날짜를 누르면 곧바로 휴대폰 달력이 뜬다 */}
+          <span data-date-pick style={{position:"relative",display:"inline-flex",minWidth:0}}>
+            <button onClick={e=>openDatePicker(e.currentTarget)} className="jelly-tap" aria-label={`${fullLabel}, 날짜 고르기`}
+              style={{background:"none",border:"none",padding:"4px 6px",margin:"-4px -6px",borderRadius:RAD.sm,cursor:"pointer",
+                display:"inline-flex",alignItems:"center",gap:4,fontFamily:"inherit",position:"relative",minWidth:0}}>
+              <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap"}}>{fullLabel}</span>
+              <span aria-hidden="true" style={{fontSize:14,color:C.textSoft,lineHeight:1,marginTop:2}}>▾</span>
+              <HitArea/>
+            </button>
+            <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
+              onChange={e=>{ if(e.target.value) setHomeDate(e.target.value); }} style={HIDDEN_DATE_INPUT}/>
+          </span>
           {dayTag&&<span style={{fontSize:FS.tag,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"2px 7px",fontWeight:FW.semi,flexShrink:0}}>{dayTag}</span>}
           {!isToday&&(
             <button onClick={()=>setHomeDate(TODAY)}
@@ -288,7 +300,7 @@ export default function ParentHomeTab({
           )}
         </div>
         <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
-          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.sub,fontSize:18,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
+          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
       </div>
 
       {/* [사용자 확정 2026-08-10] '오늘 할 일' 3칸 요약으로 바꿨다가 원래의
@@ -443,8 +455,8 @@ export default function ParentHomeTab({
                 <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:ac.color,minWidth:0,
                   overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(ac)}</span>
                 {/* 시간은 한 단계 진하게 — 접힌 줄에서 가장 자주 읽는 값이다 (사용자 확정) */}
-                <span style={{fontSize:FS.cardTitle,fontWeight:FW.normal,flexShrink:0,
-                  color:ac._absent?C.red:ac._makeup?C.orange:SUBD}}>{timeText}</span>
+                <span style={{fontSize:FS.cardTitle,fontWeight:FW.semi,flexShrink:0,
+                  color:ac._absent?C.red:ac._makeup?C.orange:C.text}}>{timeText}</span>
               </span>
               {/* [사용자 확정 2026-08-10] '✓'와 '0/1'이 섞여 기준이 달라 보였다.
                   무엇의 상태인지까지 적어 한 벌로 맞춘다. 미션이 없으면 배지 자체를 안 그린다. */}
