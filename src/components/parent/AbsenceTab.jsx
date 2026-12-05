@@ -67,13 +67,15 @@ export default function AbsenceTab({
   /* [사용자 확정 2026-08-18] '끝난 것'은 출석/불참을 누른 건만이 아니다 —
      보충을 안 잡았는데 결석일까지 지난 건은 그냥 결석으로 끝난 것이라 더 할 일이 없다.
      그래서 이 판정을 makeupDone 대신 쓴다 (묶음·개수·이월 모두 같은 기준). */
+  /* [사용자 확정 2026-12-05] 결석일 없이 보충만 넣은 기록도 있다 — 그런 건은 보충 날짜를 기준 날짜로 쓴다 */
+  const refDate=(a)=>a.date||a.makeupDate||"";
   const isSettled=(a)=>!!a.makeupDone||(!a.makeupDate&&(a.date||"")<TODAY);
-  const inMonth=(a)=>(a.date||"").slice(0,7)===absMonth;                       // 이번 달에 결석한 건
+  const inMonth=(a)=>refDate(a).slice(0,7)===absMonth;                         // 이번 달에 결석한 건
   /* 이월 규칙: 지난달 이전 결석 중 미처리(출석/불참 안 누름)인 것만.
       - 보충일정 있으면 → 그 보충일이 속한 달까지만 이월(보충월 ≥ 현재 보는 달)
       - 보충일정이 없고 결석일도 안 지났으면(미리 적어 둔 건) → 계속 이월 */
   const isCarry=(a)=>{
-    if((a.date||"").slice(0,7)>=absMonth) return false;   // 이번 달 이후 결석은 이월 대상 아님
+    if(refDate(a).slice(0,7)>=absMonth) return false;     // 이번 달 이후 결석은 이월 대상 아님
     if(isSettled(a)) return false;                         // 이미 끝난 건은 따라오지 않는다
     if(a.makeupDate) return a.makeupDate.slice(0,7)>=absMonth; // 보충월이 현재 달 이상일 때만 따라옴
     return true;                                           // 보충 미정 → 항상 이월
@@ -114,8 +116,8 @@ export default function AbsenceTab({
 
   // 정렬: 이월 건 먼저(결석일 최신순) → 이번 달 건(결석일 최신순)
   const byDate=[
-    ...carryAbs.slice().sort((a,b)=>b.date.localeCompare(a.date)),
-    ...thisMonthAbs.slice().sort((a,b)=>b.date.localeCompare(a.date)),
+    ...carryAbs.slice().sort((a,b)=>refDate(b).localeCompare(refDate(a))),
+    ...thisMonthAbs.slice().sort((a,b)=>refDate(b).localeCompare(refDate(a))),
   ];
   /* [사용자 확정 2026-08-18] 미처리 건은 날짜순이 아니라 '지금 해야 할 일' 순으로.
      확인 필요(보충일이 지났다) → 보충 없음(아직 안 잡았다) → 보충 예정(기다리면 된다).
@@ -207,7 +209,7 @@ export default function AbsenceTab({
               위계를 색으로 준다. */}
           {/* [사용자 확정 2026-11-30] 결석과 보충을 두 줄로 — '보충' 글자만 떨어져 내려가지 않게 앞말은 칩으로 묶는다 */}
           <p style={{margin:"4px 0 0",fontSize:12.5,fontWeight:FW.normal,color:C.sub,lineHeight:1.45}}>
-            <span style={{color:AB_MID}}>{shortD(ab.date)}</span> 결석{ab.reason&&<span> · {ab.reason}</span>}
+            {ab.date?<><span style={{color:AB_MID}}>{shortD(ab.date)}</span> 결석</>:<span>결석일 없음</span>}{ab.reason&&<span> · {ab.reason}</span>}
           </p>
           <p style={{margin:"4px 0 0",display:"flex",alignItems:"center",flexWrap:"wrap",gap:6,fontSize:12.5,lineHeight:1.45}}>
             <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,color:compact?C.sub:C.orange,background:compact?"#F3F4F6":`${C.orange}14`,borderRadius:RAD.sm,padding:"1px 7px",whiteSpace:"nowrap"}}>보충</span>

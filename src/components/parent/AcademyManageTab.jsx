@@ -2,6 +2,7 @@ import { useState } from "react";
 import { C, FS, FW, RAD, SHADOW, SHADOW_PM, SUB_LABEL } from "../../data/tokens.js";
 import RegisteredAcademyList from "./RegisteredAcademyList.jsx";
 import SectionHead from "./SectionHead.jsx";
+import SegmentTabs from "./SegmentTabs.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
    AcademyManageTab — 엄마용 하단 [학원 관리] 탭 (사용자 확정 2026-11-30, 1단계)
@@ -27,17 +28,8 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
   return (
     <div>
       {/* 2단 탭 바 */}
-      <div role="tablist" aria-label="학원 관리 보기" style={{ display: "flex", gap: 4, padding: 4, marginBottom: 18, background: C.faint, borderRadius: RAD.md }}>
-        {[["list", "학원 목록"], ["fee", "학원비"]].map(([k, lb]) => {
-          const on = view === k;
-          return (
-            <button key={k} role="tab" aria-selected={on} onClick={() => setView(k)} className="jelly-tap"
-              style={{ flex: 1, padding: "9px 0", border: "none", borderRadius: RAD.sm, cursor: "pointer", fontFamily: "inherit",
-                fontSize: FS.body, fontWeight: on ? FW.bold : FW.semi, background: on ? "#fff" : "transparent",
-                color: on ? th.main : "#8A90A8", boxShadow: on ? SHADOW_PM.sm : "none" }}>{lb}</button>
-          );
-        })}
-      </div>
+      <SegmentTabs label="학원 관리 보기" th={th} value={view} onChange={setView}
+        items={[{ key: "list", label: "학원 목록" }, { key: "fee", label: "학원비" }]} />
 
       {view === "fee" && (curAc.length === 0 ? (
         <div style={{ textAlign: "center", padding: "22px 16px", background: "#fff", borderRadius: RAD.lg, border: `1.5px dashed ${th.main}40`,

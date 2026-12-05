@@ -24,6 +24,7 @@ import HomeMemoPopup from "./components/parent/HomeMemoPopup.jsx";
 import AcademyManageTab from "./components/parent/AcademyManageTab.jsx";
 import ManageItemModal from "./components/parent/ManageItemModal.jsx";
 import MissionSupplyManage from "./components/parent/MissionSupplyManage.jsx";
+import SegmentTabs from "./components/parent/SegmentTabs.jsx";
 import SmsTemplateList from "./components/parent/SmsTemplateList.jsx";
 import RepeatMissionSheet, { RepeatMissionChips } from "./components/parent/RepeatMissionSheet.jsx";
 import DiscoveryBook from "./components/DiscoveryBook.jsx";
@@ -545,7 +546,8 @@ export default function App() {
      저장은 새 키(v6_repeat_missions)로만. 기존 미션 저장(일별 entry)은 안 건드린다. */
   const [repeatMissions,        setRepeatMissions]         = useState({});
   const [showRepeatSheet,       setShowRepeatSheet]        = useState(false);
-  const [dailyAcListOpen,       setDailyAcListOpen]        = useState(false);   // 미션 팝업 제목에서 학원 목록 펼침 (학원별 미션 추가)
+  const [dailyAcListOpen,       setDailyAcListOpen]        = useState(false);
+  const [missionSub,            setMissionSub]             = useState("mission"); // [사용자 확정 2026-12-05] 미션 탭 서브탭: mission | supply | reward (화면 상태만, 저장 안 함)   // 미션 팝업 제목에서 학원 목록 펼침 (학원별 미션 추가)
   const [openDiscoveryBook,     setOpenDiscoveryBook]      = useState(false);
   /* (삭제됨) discoveryPop — 머리 위 말풍선 전용 상태였는데 말풍선을 빼며 같이 제거 (사용자 확정) */
   // 탐험일지 자동 선택: 아직 안 끝난 첫 수업(진행 중 포함) = 이번에 갈 학원. 다 끝났으면 마지막, 오늘이 아니면 첫 학원.
@@ -662,6 +664,10 @@ export default function App() {
   const [showAddAcModal,         setShowAddAcModal]         = useState(initUi.showAddAcModal);
   const [showDetailModal,        setShowDetailModal]        = useState(initUi.showDetailModal);
   const [showAbsModal,           setShowAbsModal]           = useState(initUi.showAbsModal);
+  /* [사용자 확정 2026-12-05] 결석 창을 '보충 일정 등록'으로도 쓴다 — 보충은 결석 기록에 붙는 값이라
+     기존 결석(보충 미정)을 골라 보충 날짜를 넣거나, 새 결석 기록과 함께 넣는다. (화면 상태만, 저장 키 없음) */
+  const [absMakeupMode,          setAbsMakeupMode]          = useState(false);
+  const [makeupLinkId,           setMakeupLinkId]           = useState("");      // "" = 새 결석 기록
   const [newAbs,                 setNewAbs]                 = useState(initUi.newAbs);
   const [toast,                  setToast]                  = useState(initUi.toast);
 
@@ -5104,6 +5110,26 @@ export default function App() {
     setNewAbs({...EMPTY_ABS}); setShowAbsModal(false);
     showToast(ac&&!hasClassOnDay(ac,dn)?`저장됨 ✓ · 이 날은 ${ac.name} 수업이 없는 날이에요`:undefined);
   };
+  /* [사용자 확정 2026-12-05] 보충 일정 등록 — 고른 결석 기록에 보충 날짜·시간을 넣는다. '새 결석'이면 결석 기록을 같이 만든다 */
+  const saveMakeup=()=>{
+    if(!newAbs.academyId){ showToast("학원을 선택해 주세요"); return; }
+    if(!newAbs.makeupDate){ showToast("보충 날짜를 골라 주세요"); return; }
+    if(newAbs.makeupStart&&newAbs.makeupEnd&&newAbs.makeupEnd<=newAbs.makeupStart){ showToast("보충 끝나는 시간이 시작보다 늦어야 해요"); return; }
+    const link=makeupLinkId&&(curAbs||[]).find(a=>String(a.id)===String(makeupLinkId)&&String(a.academyId)===String(newAbs.academyId));
+    if(!link){
+      if(newAbs.date){ addAbs(); return; }   // 빠진 날을 적었으면 결석 기록 + 보충 (결석일 확인·중복 막기는 addAbs 그대로)
+      /* [사용자 확정 2026-12-05] 빠진 날 없이 보충 날짜만 — 결석일 빈 기록으로 보충 일정만 넣는다 ('결석일 없음'으로 보임) */
+      const sameMk=(a)=>String(a.academyId)===String(newAbs.academyId)&&!a.date&&a.makeupDate===newAbs.makeupDate;
+      if((curAbs||[]).some(sameMk)){ showToast("이미 같은 날 보충 일정이 있어요"); return; }
+      setAbsences(p=>{ const list=p[childId]||[]; return list.some(sameMk)?p:{...p,[childId]:[...list,{...newAbs,date:"",id:newId()}]}; });
+      setNewAbs({...EMPTY_ABS}); setShowAbsModal(false); setAbsMakeupMode(false);
+      showToast("보충 일정을 넣었어요"); return;
+    }
+    if(newAbs.makeupDate<link.date){ showToast("보충일은 결석일과 같거나 그 뒤로 골라 주세요"); return; }
+    setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(a=>a.id===link.id?{...a,makeupDate:newAbs.makeupDate,makeupStart:newAbs.makeupStart||"",makeupEnd:newAbs.makeupEnd||""}:a)}));
+    setNewAbs({...EMPTY_ABS}); setShowAbsModal(false); setAbsMakeupMode(false);
+    showToast("보충 일정을 넣었어요");
+  };
   const deleteAbs=(id)=>{ setAbsences(p=>({...p,[childId]:(p[childId]||[]).filter(a=>a.id!==id)})); showToast("삭제됨"); };
   const toggleMakeup=(id)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(a=>a.id===id?{...a,makeupDone:!a.makeupDone}:a)}));
   // 보충 결과를 출석/불참으로 설정 (같은 값을 다시 누르면 미처리로 토글)
@@ -7127,7 +7153,18 @@ export default function App() {
             getWeeklySchedule={getWeeklySchedule} acKindLabel={acKindLabel} toggleMakeup={toggleMakeup}
             isFeePaidOn={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
-            onVacation={()=>{ setVacPastN(10); setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }} />
+            onVacation={()=>{ setVacPastN(10); setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }}
+            /* [사용자 확정 2026-12-05] 요약 카드 학원 줄 ⋮ — 그 학원·그 날짜를 미리 넣고 연다 */
+            onDayAction={(kind,ac,ds)=>{
+              if(kind==="absent"){ setAbsMakeupMode(false); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
+              if(kind==="makeup"){
+                const cand=(curAbsLive||[]).filter(x=>String(x.academyId)===String(ac.id)&&!x.makeupDate&&!x.makeupDone&&!x.makeupStatus&&(x.date||"")<=ds)
+                  .sort((p,q)=>String(q.date).localeCompare(String(p.date)));
+                setAbsMakeupMode(true); setMakeupLinkId(cand[0]?String(cand[0].id):"");
+                setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:"",makeupDate:ds}); setShowAbsModal(true); return;
+              }
+              if(kind==="supply"){ setDaySupplyEdit({acId:ac.id,date:ds}); return; }
+            }} />
         )}
 
         {/* ════ 학원비 탭 — 없앰 (사용자 확정 2026-11-23) ════
@@ -7161,7 +7198,7 @@ export default function App() {
                   absMenu={absMenu} setAbsMenu={setAbsMenu}
                   absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
                   makeupPick={makeupPick} setMakeupPick={setMakeupPick}
-                  onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setNewAbs(p=>({...p,date:calSelDate||TODAY})); setShowAbsModal(true); }}
+                  onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setAbsMakeupMode(false); setNewAbs(p=>({...p,date:calSelDate||TODAY})); setShowAbsModal(true); }}
                   onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
                   onResult={(id,k)=>setMakeupResult(id,k)}
                   onDelete={(id)=>deleteAbs(id)}
@@ -7193,18 +7230,12 @@ export default function App() {
                       {/* (뺐음 2026-11-30 사용자 확정) 날짜 이동 줄 — 이 탭은 등록·관리만 한다(그날 체크는 홈). 추가는 오늘 기준 */}
                       {/* [사용자 확정 2026-08-09] 두 버튼은 미션 목록 아래로 —
                           위에 있으면 미션보다 버튼이 먼저 눈에 들어왔다 */}
+                      {/* [사용자 확정 2026-12-05] 맨 위 3단 서브탭 — 미션 | 준비물 | 보상. 보상에는 승인 대기 개수 배지 */}
+                      <SegmentTabs label="미션 탭 보기" th={th} value={missionSub} onChange={setMissionSub}
+                        items={[{key:"mission",label:"미션"},{key:"supply",label:"준비물"},
+                          {key:"reward",label:"보상",badge:getChildRewardRequests(childId).filter(r=>r.status==="pending").length}]}/>
+                      {missionSub!=="reward"&&(
                       <div style={{display:"flex",flexDirection:"column",gap:8}}>
-                        {/* ── 구매 승인 대기 — 생겼을 때만. [사용자 확정 2026-12-03] 미션 탭 맨 위로 올렸다 (아이가 기다리는 일이라 먼저 보이게) ── */}
-                        {getChildRewardRequests(childId).some(r=>r.status==="pending")&&(
-                          <div style={{marginBottom:10}}>
-                            <RewardApprovals
-                              requests={getChildRewardRequests(childId).filter(r=>r.status==="pending")}
-                              childName={curChild?.name||""} showWho={false} /* 선택된 아이 요청만 보이므로 이름 배지 뺌 (사용자 확정 2026-11-26) */
-                              coinLabel={TM.coin} th={th} CT={CT}
-                              onApprove={approveRewardRequest}
-                              onReject={(req)=>setPendingReject(req)} />
-                          </div>
-                        )}
                         {/* [사용자 확정 2026-08-11] 연분홍 버튼이라 일반 영역과 구분이 안 됐다 →
                             핵심 행동이므로 진한 테마색으로 채운다. 문구도 상태에 따라 바꾼다 —
                             미션이 없으면 '오늘 미션 추가', 있으면 '미션 추가·관리'.
@@ -7215,7 +7246,7 @@ export default function App() {
                             상자 하나를 아래로 늘리는 모양이라 같은 컴포넌트로 읽힌다. */}
                         {/* [사용자 확정 2026-11-25] 홈 카드와 같은 톤 — 흰 카드 + 연라벤더 머리(진한 그라데이션 대신) */}
                         {/* [사용자 확정 2026-12-03] 카드 위 색 띠 머리를 걷고, 아래 섹션들과 같은 1단계 머리(SectionHead)를 카드 바깥 위에 */}
-                        <SectionHead icon="mission" label="미션·준비물 추가" th={th} style={{margin:"0 0 2px"}}/>
+                        <SectionHead icon={missionSub==="supply"?"bag":"mission"} label={missionSub==="supply"?"준비물 추가":"미션 추가"} th={th} style={{margin:"0 0 2px"}}/>
                         <div style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW_PM.sm,
                           border:`1px solid ${C.border}`,background:"#fff"}}>
 
@@ -7243,15 +7274,18 @@ export default function App() {
                             {/* [사용자 확정 2026-11-22] 세 줄만 — 학원별 숙제 / 생활 습관 미션 / 지난 미션 관리.
                                 '반복 미션 추가'는 뺐다(반복은 미션 창 안 '반복 설정'으로). 줄마다 아래에 설명 한 줄. */}
                             {[
-                              {key:"ac",icon:"🏫",label:"학원별 숙제",desc:"학원에서 내준 숙제를 관리해요.",n:(()=>{ const m=buildManageRows().missions; return m.acadRepeat.length+m.acad.length; })(),   /* [2026-12-04] 아래 '학원 미션 N개'와 같은 기준 */
+                              /* [사용자 확정 2026-12-05] 버튼 이름은 할 일 그대로 — 개수(n)는 아래 목록에 있으므로 뺐다 */
+                              {key:"ac",icon:"🏫",label:"＋ 학원 숙제 추가",desc:"학원에서 내준 숙제를 관리해요.",tab:"mission",
                                 onClick:()=>{ if(!curAc.length){ showToast("등록된 학원이 없어요"); return; }
-                                  openEdit(null,"","#C9CED8",[],true); }},
-                              {key:"life",icon:"🌱",label:"생활 습관 미션",desc:"반복 연습으로 생활 습관을 잡아요.",n:(()=>{ const m=buildManageRows().missions; return m.lifeRepeat.length+m.life.length; })(),
+                                  /* [사용자 확정 2026-12-05] 학원이 1곳이면 그 학원으로 바로, 2곳 이상이면 학원 목록을 펼친 채로 연다 */
+                                  if(curAc.length===1){ const a=curAc[0]; openEdit(a.id,a.name,a.color,a.baseSupplies||[]); return; }
+                                  openEdit(null,"","#C9CED8",[],true); setDailyAcListOpen(true); }},
+                              {key:"life",icon:"🌱",label:"＋ 생활 미션 추가",desc:"반복 연습으로 생활 습관을 잡아요.",tab:"mission",
                                 onClick:()=>openEdit(EXTRA_QUEST_ID,"생활 습관 미션",th.main,[])},
                               /* [사용자 확정 2026-11-30] 학원별 준비물 — 학원·이름·(학원 가는 날마다 / 요일 / 특정 날짜) */
-                              {key:"sup",icon:"🎒",label:"학원별 준비물",desc:"학원에 가져갈 준비물을 관리해요.",n:(()=>{ const m=buildManageRows().supplies; return m.repeat.length+m.dated.length; })(),
+                              {key:"sup",icon:"🎒",label:"＋ 준비물 추가",desc:"학원에 가져갈 준비물을 관리해요.",tab:"supply",
                                 onClick:openSupplyAdd},
-                            ].map((r,ri)=>(
+                            ].filter(r=>r.tab===missionSub).map((r,ri)=>(
                               <button key={r.key} onClick={r.onClick} className="jelly-tap"
                                 style={{display:"flex",alignItems:"center",gap:10,padding:"11px 2px",width:"100%",
                                   border:"none",borderTop:ri?`1px solid ${C.border}`:"none",background:"transparent",
@@ -7263,7 +7297,6 @@ export default function App() {
                                   <span style={{display:"flex",alignItems:"baseline",gap:5}}>
                                     <span style={{minWidth:0,fontSize:FS.cardTitle,fontWeight:FW.bold,color:C.text,
                                       overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.label}</span>
-                                    {r.n>0&&<span style={{flexShrink:0,fontSize:11.5,fontWeight:700,color:C.sub}}>({r.n})</span>}
                                   </span>
                                   <span style={{display:"block",fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,marginTop:2}}>{r.desc}</span>
                                 </span>
@@ -7279,20 +7312,22 @@ export default function App() {
                         </div>
                         {/* [버그 수정 2026-11-24] 9e628bf 에서 실수로 빠졌던 '지난 미션 관리'를 되살린다 — 구매 승인 대기보다 위 (사용자 확정 2026-11-24) */}
                         {/* ── 지난 미션 관리 — '미션 추가·관리' 상자와 떼어 아래에 따로 (예전 자리처럼) ── */}
-                        {(()=>{
+                        {missionSub==="mission"&&(()=>{
                           const pastCnt=getPastQuestCandidates(childId,TODAY).length;
                           return (
                             /* 예전 모양 그대로 — 테마색을 옅게 깐 작은 한 줄 버튼, 오른쪽에 남은 개수 (사용자 확정 2026-11-22) */
                             <button onClick={()=>setShowPastMissionModal(TODAY)} className="jelly-tap"
                               style={{width:"100%",padding:"9px 12px",borderRadius:RAD.md,border:`1px solid ${th.main}33`,background:`${th.main}0E`,color:mixBlack(th.main,0.25),fontSize:12.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
                               <span style={{display:"flex",alignItems:"center",gap:5}}>
-                                <span style={{color:th.main,display:"flex"}}><CareIcon name="calendar" size={14}/></span> 지난 미션 관리
+                                <span style={{color:th.main,display:"flex"}}><CareIcon name="calendar" size={14}/></span> {pastCnt>0?`확인이 필요한 지난 미션 ${pastCnt}개`:"지난 미션 관리"}
                               </span>
-                              {pastCnt>0&&<span style={{fontSize:11,fontWeight:900,color:"#fff",background:C.orange,borderRadius:20,padding:"1px 7px"}}>{pastCnt}</span>}
+                              {/* [사용자 확정 2026-12-05] 개수는 문구에 넣고, 오른쪽엔 › 만 */}
+                              <span aria-hidden="true" style={{flexShrink:0,fontSize:15,color:pastCnt>0?C.orange:"#B9B3AD",fontWeight:900,lineHeight:1}}>›</span>
                             </button>
                           );
                         })()}
                       </div>
+                      )}
                       {/* ── 등록된 미션·준비물 관리 (사용자 확정 2026-11-30) — '오늘의 미션'·'반복 미션' 목록을 대신한다.
                           [미션 전체 보기 | 준비물 전체 보기], 줄마다 [수정] → ManageItemModal ── */}
                       {(()=>{ const rows=buildManageRows();
@@ -7300,10 +7335,21 @@ export default function App() {
                            .length 가 없다 → '미션 전체 보기'에 나오는 줄 수(생활+학원)를 더해 보상 관리 미리보기 조건으로 넘긴다 */
                         const m=rows.missions, manageMissionCount=m.lifeRepeat.length+m.life.length+m.acadRepeat.length+m.acad.length;
                         return (<>
-                        <MissionSupplyManage missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th} />
-                      {/* ── 보상 관리 (사용자 확정 2026-11-24) — 보상 탭을 미션 탭 맨 아래로. 접힌 채로, 누르면 목록이 펼쳐진다.
+                        {missionSub!=="reward"&&<MissionSupplyManage view={missionSub} missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th} />}
+                      {/* ── 보상 서브탭 (사용자 확정 2026-12-05) — 구매 승인 대기(있을 때) + 보상 관리 전체 목록(접지 않음).
                           미션 탭은 비밀번호로 들어오므로 여기선 바로 고칠 수 있다(parentLocked=false). ── */}
-                      <div style={{marginTop:30}}>
+                      {missionSub==="reward"&&(
+                      <div>
+                        {getChildRewardRequests(childId).some(r=>r.status==="pending")&&(
+                          <div style={{marginBottom:18}}>
+                            <RewardApprovals
+                              requests={getChildRewardRequests(childId).filter(r=>r.status==="pending")}
+                              childName={curChild?.name||""} showWho={false} /* 선택된 아이 요청만 보이므로 이름 배지 뺌 (사용자 확정 2026-11-26) */
+                              coinLabel={TM.coin} th={th} CT={CT}
+                              onApprove={approveRewardRequest}
+                              onReject={(req)=>setPendingReject(req)} />
+                          </div>
+                        )}
                         <RewardTab D={{
                           CT, TM, PT, approveRewardRequest, childId, children, curChild, deleteReward:askDeleteReward,
                           getChildRewardRequests, getChildRewards, openEditReward, rewardAgeGroup,
@@ -7311,9 +7357,10 @@ export default function App() {
                           th, parentLocked, unlockRewardManage, rewardSecOpen,
                           embedded:true, open:rewardMgrOpen, setOpen:setRewardMgrOpen,
                           onPickAge:(age)=>setPendingAgeChange({age,cid:childId}),
-                          manageMissionCount,
+                          manageMissionCount, fullList:true,
                         }}/>
                       </div>
+                      )}
                       </>); })()}
                     </div>
                   )}
@@ -7641,14 +7688,14 @@ export default function App() {
                             <p style={{fontSize:11.5,color:C.sub,margin:"2px 0 0",fontWeight:600}}>{item.academyName}</p>
                           </div>
                           <button onClick={()=>markPastFailed(item)} className="jelly-tap"
-                            style={{flexShrink:0,height:38,padding:"0 13px",borderRadius:19,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:12.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}
-                            title="미완료로 마감">미완료</button>
+                            style={{flexShrink:0,height:38,borderRadius:19,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:12.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",padding:"0 11px"}}
+                            title="미완료로 마감">미완료로 마감</button>
                           <button onClick={()=>{
                             if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id);
                             else toggleTodoDone(childId,item.academyId,item.date,item.id);
                           }} className="jelly-tap"
-                            style={{flexShrink:0,height:38,padding:"0 13px",borderRadius:19,border:`1px solid ${C.green}`,background:`${C.green}0C`,color:mixBlack(C.green,0.28),fontSize:12.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}
-                            title="완료로 마감">완료</button>
+                            style={{flexShrink:0,height:38,borderRadius:19,border:`1px solid ${C.green}`,background:`${C.green}0C`,color:mixBlack(C.green,0.28),fontSize:12.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",padding:"0 11px"}}
+                            title="완료 처리">완료 처리</button>
                         </div>
                       ))}
                     </div>
@@ -8866,8 +8913,12 @@ export default function App() {
                 </div>
                 <button aria-label="닫기" onClick={()=>setShowDailyModal(null)} style={CLOSE_BTN}>✕</button>
               </div>
+              {/* [사용자 확정 2026-12-05] 학원을 아직 안 골랐으면 무엇을 고르는지 한 줄 */}
+              {acPick&&noAc&&dailyAcListOpen&&(
+                <p style={{margin:"-6px 0 8px",fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>어느 학원의 숙제인가요?</p>
+              )}
               {acPick&&dailyAcListOpen&&(
-                <div style={{margin:"-8px 0 16px",border:`1px solid ${C.border}`,borderRadius:RAD.md,padding:"2px 12px"}}>
+                <div style={{margin:noAc?"0 0 16px":"-8px 0 16px",border:`1px solid ${C.border}`,borderRadius:RAD.md,padding:"2px 12px"}}>
                   {curAc.map((a,i)=>(
                     <button key={a.id} onClick={()=>{
                         setDailyAcListOpen(false); setEditingDailyItem(null);
@@ -8947,7 +8998,8 @@ export default function App() {
                 const ptN=DEFAULT_HOMEWORK_SCORE;
                 const rep=missionRepeat;
                 /* 순서: 한 번(기본) · 매일 · 특정 요일 · 특정 날짜 · 학원 가는 날 (사용자 확정 2026-11-22 / 특정 날짜 2026-11-23) */
-                const opts=[{k:"once",l:"한 번"},{k:"daily",l:"매일"},{k:"days",l:"특정 요일"},{k:"dates",l:"특정 날짜"},...(isExtra?[]:[{k:"class",l:"학원 가는 날"}])];
+                /* [사용자 확정 2026-12-05] 등록·수정 창 이름 통일 — 이날만 · 매일 · 매주 요일 선택 · 날짜 선택 · 수업일마다 */
+                const opts=[{k:"once",l:"이날만"},{k:"daily",l:"매일"},{k:"days",l:"매주 요일 선택"},{k:"dates",l:"날짜 선택"},...(isExtra?[]:[{k:"class",l:"수업일마다"}])];
                 /* 특정 날짜 — 고른 날짜마다 그날 미션으로 한 번씩 넣는다(규칙은 만들지 않는다). 오늘 이전은 못 고른다 */
                 const pickedDates=[...(rep.dates||[])].sort();
                 const dLabel=(d)=>{ const x=new Date(d.replace(/-/g,"/")); return `${x.getMonth()+1}/${x.getDate()}(${"일월화수목금토"[x.getDay()]})`; };
@@ -9001,14 +9053,21 @@ export default function App() {
                   border:`1.5px solid ${on?th.main:CT.faintB}`,background:on?`${th.main}16`:"#fff",color:on?th.main:C.sub});
                 return (
                   <div style={{marginBottom:20,background:CT.faint,borderRadius:RAD.md,padding:"12px 12px 13px"}}>
-                    {/* [사용자 확정 2026-11-23] 미션 내용 옆에 코인 칸 하나 — '[15] 코인'만 (기본 15, 점수는 10 고정) */}
-                    <div style={{display:"flex",alignItems:"center",gap:6}}>
-                      <input value={val} onChange={e=>setVal(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addMission()}
-                        placeholder="미션 내용 입력" aria-label="미션 내용"
-                        style={{...inp,flex:1,width:0,minWidth:0,boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff"}}/>
+                    {/* [사용자 확정 2026-12-05] 미션 내용은 가로 전체 폭 글상자(1~2줄, 길어지면 3줄까지 늘어남),
+                        코인은 그 아래 줄에 '보상(코인)' 이름과 함께 — 빠른 선택 버튼은 두지 않는다 */}
+                    <textarea value={val} onChange={e=>setVal(e.target.value)} rows={1}
+                      onKeyDown={e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){ e.preventDefault(); addMission(); } }}
+                      ref={el=>{ if(!el) return; el.style.height="auto"; const cs=getComputedStyle(el);
+                        const lh=parseFloat(cs.lineHeight)||20, extra=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+                        const min=lh*2+extra, max=lh*3+extra, h=el.scrollHeight+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+                        el.style.height=Math.max(min,Math.min(h,max))+"px"; el.style.overflowY=h>max?"auto":"hidden"; }}
+                      placeholder="미션 내용 입력" aria-label="미션 내용"
+                      style={{...inp,display:"block",width:"100%",boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff",
+                        lineHeight:1.45,resize:"none",fontFamily:"inherit"}}/>
+                    <div style={{display:"flex",alignItems:"center",gap:8,marginTop:10}}>
+                      <span style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,flexShrink:0}}>보상({TM.coin})</span>
                       <input type="number" value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={e=>setMissionCoin(e.target.value)} aria-label={`보상 ${TM.coin}`} min="0" max={MISSION_COIN_MAX}
-                        style={{...inp,width:50,flexShrink:0,fontSize:FS.body,padding:"8px 4px",minHeight:CTRL_H,boxSizing:"border-box",textAlign:"center",marginBottom:0,background:"#fff",color:"#2E8FD6",fontWeight:FW.bold}}/>
-                      <span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,flexShrink:0}}>{TM.coin}</span>
+                        style={{...inp,width:64,flexShrink:0,fontSize:FS.body,padding:"8px 4px",minHeight:CTRL_H,boxSizing:"border-box",textAlign:"center",marginBottom:0,background:"#fff",color:"#2E8FD6",fontWeight:FW.bold}}/>
                     </div>
                     {/* 반복 설정 — 고르고 '추가'를 누르면 그 규칙으로 들어간다 */}
                     <p style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,margin:"12px 0 6px",display:"flex",alignItems:"center",gap:5}}>
@@ -9231,22 +9290,51 @@ export default function App() {
             {/* [사용자 확정 2026-08-10] 닫기 ✕ 가 없어 빠져나갈 방법이 안 보였다 */}
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:18}}>
               <div style={{minWidth:0}}>
-                <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text}}>결석 기록 추가</h3>
-                <p style={{margin:"3px 0 0",fontSize:12,fontWeight:600,color:C.sub,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{curChild?.name}의 결석을 기록해요</p>
+                <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text}}>{absMakeupMode?"보충 일정 등록":"결석 기록 추가"}</h3>
+                <p style={{margin:"3px 0 0",fontSize:12,fontWeight:600,color:C.sub,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{absMakeupMode?"어느 결석의 보충인지 골라 날짜·시간을 넣어요":`${curChild?.name}의 결석을 기록해요`}</p>
               </div>
               <button onClick={()=>setShowAbsModal(false)} aria-label="닫기" className="jelly-tap"
                 style={CLOSE_BTN}>✕</button>
             </div>
             <label style={lbl}>학원 선택</label>
-            <select value={newAbs.academyId} onChange={e=>setNewAbs(p=>({...p,academyId:e.target.value}))} style={{...inp,marginBottom:14}}>
+            <select value={newAbs.academyId} onChange={e=>{ setNewAbs(p=>({...p,academyId:e.target.value})); if(absMakeupMode) setMakeupLinkId(""); }} style={{...inp,marginBottom:14}}>
               <option value="">학원을 선택하세요</option>
               {curAc.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
-            <label style={lbl}>결석일</label>
+            {/* 보충 모드 — 보충 날짜가 정해지지 않은 그 학원 결석을 고른다. 없거나 '새 결석'이면 아래에 결석일·사유를 넣는다 */}
+            {absMakeupMode&&(()=>{
+              const cand=(curAbs||[]).filter(x=>String(x.academyId)===String(newAbs.academyId)&&!x.makeupDate&&!x.makeupDone&&!x.makeupStatus)
+                .sort((p,q)=>String(q.date).localeCompare(String(p.date)));
+              const dLbl=(ds)=>{ const d=parseLocal(ds); return `${d.getMonth()+1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]}) 결석분`; };
+              const opt=(id,txt,sub)=>{ const on=String(makeupLinkId)===String(id); return (
+                <button key={id||"new"} onClick={()=>setMakeupLinkId(id)} aria-pressed={on}
+                  style={{display:"flex",alignItems:"center",gap:8,width:"100%",padding:"10px 12px",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+                    border:`1.5px solid ${on?th.main:C.border}`,background:on?`${th.main}10`:"#fff",color:on?th.main:C.text,fontSize:FS.body,fontWeight:on?FW.bold:FW.semi}}>
+                  <span aria-hidden style={{width:14,height:14,borderRadius:"50%",flexShrink:0,border:`1.5px solid ${on?th.main:"#C9CED8"}`,boxShadow:on?`inset 0 0 0 3px #fff`:"none",background:on?th.main:"#fff"}}/>
+                  <span style={{flex:1,minWidth:0}}>{txt}{sub&&<span style={{fontSize:FS.tag,color:C.sub,fontWeight:FW.normal}}> · {sub}</span>}</span>
+                </button>); };
+              if(!newAbs.academyId) return null;
+              /* [사용자 확정 2026-12-05] 고를 결석이 없으면 라디오 대신 안내 한 줄 */
+              if(!cand.length) return (
+                <p style={{margin:"-4px 0 14px",padding:"9px 12px",borderRadius:RAD.sm,background:"#F5F7FB",fontSize:FS.sub,color:C.sub,lineHeight:1.5}}>
+                  ℹ️ 보충할 결석 기록이 없어요. 빠진 날이 있다면 아래에 같이 적어 주세요.
+                </p>
+              );
+              return (<>
+                <label style={lbl}>어느 결석의 보충인가요?</label>
+                <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
+                  {cand.map(x=>opt(String(x.id),dLbl(x.date),x.reason||""))}
+                  {opt("","목록에 없는 결석 (직접 입력)","")}
+                </div>
+              </>);
+            })()}
+            {(!absMakeupMode||!makeupLinkId)&&(<>
+            <label style={lbl}>{absMakeupMode?"빠진 날 (결석일, 선택)":"결석일"}</label>
             <input type="date" value={newAbs.date} onChange={e=>setNewAbs(p=>({...p,date:e.target.value}))} style={{...inp,marginBottom:14}}/>
             <label style={lbl}>결석 사유</label>
             <input value={newAbs.reason} onChange={e=>setNewAbs(p=>({...p,reason:e.target.value}))} placeholder="예: 감기, 가족 행사" style={{...inp,marginBottom:14}}/>
-            <label style={lbl}>보충 예정일</label>
+            </>)}
+            <label style={lbl}>{absMakeupMode?"보충 날짜":"보충 예정일"}</label>
             {/* [사용자 확정 2026-11-26] 비어 있으면 '날짜 선택 (선택사항)' 안내 — 날짜 칸은 placeholder 를 못 쓰므로 위에 글자를 얹는다.
                 PC 브라우저의 '연도-월-일' 글자는 비었을 때만 감추고, 눌러서 고를 때는 안내 글자를 숨긴다. */}
             <style>{`.abs-date-empty:not(:focus)::-webkit-datetime-edit{color:transparent}.abs-date-empty:focus+.abs-date-ph{display:none}`}</style>
@@ -9267,7 +9355,7 @@ export default function App() {
               <input type="time" value={newAbs.makeupEnd||""} onChange={e=>setNewAbs(p=>({...p,makeupEnd:e.target.value}))} aria-label="보충 종료 시간" style={{...inp,flex:1,width:0,minWidth:0,marginBottom:0}}/>
             </div>
             </>)}
-            <button onClick={addAbs} style={{width:"100%",padding:15,borderRadius:14,border:"none",background:th.grad /* 테마색 — 다른 모달 저장 버튼과 같게 (2026-11-26) */,color:"#fff",fontSize:17,fontWeight:700,cursor:"pointer"}}>기록하기</button>
+            <button onClick={absMakeupMode?saveMakeup:addAbs} style={{width:"100%",padding:15,borderRadius:14,border:"none",background:th.grad /* 테마색 — 다른 모달 저장 버튼과 같게 (2026-11-26) */,color:"#fff",fontSize:17,fontWeight:700,cursor:"pointer"}}>{absMakeupMode?"보충 일정 넣기":"기록하기"}</button>
           </div>
         </div>
       )}

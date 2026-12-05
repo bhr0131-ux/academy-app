@@ -15,6 +15,8 @@ import CareIcon from "./CareIcons.jsx";
      academies : [{id,name,color}]   고를 수 있는 학원 (미션이면 맨 앞에 '생활 미션'이 들어 있다)
      onSave(form) · onDelete() · onClose · th · inp · coinLabel
    ════════════════════════════════════════════════════════════════════════ */
+/* [사용자 확정 2026-12-05] 미션 반복 이름은 등록 창과 같게 — 이날만 · 매일 · 매주 요일 선택 · 날짜 선택 · 수업일마다 */
+const MISSION_SCHED_LABEL = { class: "수업일마다", daily: "매일", days: "매주 요일 선택", date: "이날만", dates: "날짜 선택" };
 const SCHED_LABEL = { class: "학원 가는 날마다", daily: "매일", days: "요일 고르기", date: "특정 날짜", dates: "정한 날짜들" };
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
@@ -65,10 +67,10 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
         </div>
 
         {opts.length > 0 && (<>
-          <label style={lbl}>{opts.length > 1 ? "언제" : opts[0] === "date" ? "날짜" : "반복"}</label>
+          <label style={lbl}>{isM && opts.length > 1 ? "반복 설정" : opts.length > 1 ? "언제" : opts[0] === "date" ? "날짜" : "반복"}</label>
           {opts.length > 1 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-              {opts.map(o => <button key={o} onClick={() => set("sched", o)} style={pill(f.sched === o)}>{SCHED_LABEL[o]}</button>)}
+              {opts.map(o => <button key={o} onClick={() => set("sched", o)} style={pill(f.sched === o)}>{(isM ? MISSION_SCHED_LABEL : SCHED_LABEL)[o]}</button>)}
             </div>
           )}
           {f.sched === "days" && (
@@ -89,7 +91,7 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
         </>)}
 
         {isM && (<>
-          <label style={lbl}>보상 ({coinLabel})</label>
+          <label style={lbl}>보상({coinLabel})</label>
           <input type="number" min="0" max={f.coinMax || undefined} value={f.coin} disabled={!!f.done} onChange={e => set("coin", e.target.value)}
             style={{ ...inp, width: 110, fontSize: FS.title, marginBottom: 0, color: "#2E8FD6", opacity: f.done ? 0.5 : 1 }} />
           {f.done && <p style={{ margin: "4px 0 0", fontSize: FS.tag, ...SUB_LABEL }}>완료한 미션은 {coinLabel}·학원·날짜를 바꿀 수 없어요</p>}

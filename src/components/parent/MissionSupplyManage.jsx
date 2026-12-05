@@ -67,19 +67,24 @@ function Rows({ title, icon, rows, onEdit, th, more = false }) {
   );
 }
 
-export default function MissionSupplyManage({ missions = {}, supplies = {}, onEdit, th }) {
-  const [view, setView] = useState("mission");
+export default function MissionSupplyManage({ missions = {}, supplies = {}, onEdit, th, view: viewProp }) {
+  /* [사용자 확정 2026-12-05] 미션 탭이 [미션 | 준비물 | 보상] 서브탭으로 나뉘면서 view 를 밖에서 정한다 —
+     view 를 넘기면 위 [미션 전체 보기 | 준비물 전체 보기] 전환 버튼은 그리지 않는다 */
+  const [viewSelf, setView] = useState("mission");
+  const view = viewProp || viewSelf;
   const main = th?.main || "#E8669A";
   const seg = (on) => ({ flex: 1, padding: "9px 6px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: "inherit",
     fontSize: FS.body, fontWeight: FW.bold, whiteSpace: "nowrap",
     background: on ? main : "transparent", color: on ? "#fff" : "#A8AEC0", boxShadow: on ? `0 3px 10px ${main}3A` : "none" });
   return (
-    <div style={{ marginTop: 30 }}>
-      <SectionHead icon="mission" label="등록된 미션·준비물 관리" th={th} />
+    <div style={{ marginTop: viewProp ? 26 : 30 }}>
+      <SectionHead icon={view === "supply" ? "bag" : "mission"} label={viewProp ? (view === "supply" ? "등록된 준비물" : "등록된 미션") : "등록된 미션·준비물 관리"} th={th} />
+      {!viewProp && (
       <div style={{ display: "flex", gap: 4, padding: 3, borderRadius: 13, background: `${main}12` }}>
         <button onClick={() => setView("mission")} aria-pressed={view === "mission"} style={seg(view === "mission")}>미션 전체 보기</button>
         <button onClick={() => setView("supply")} aria-pressed={view === "supply"} style={seg(view === "supply")}>준비물 전체 보기</button>
       </div>
+      )}
       {/* [사용자 확정 2026-12-03] 반복을 따로 떼지 않는다 — 섹션마다 [반복 → 날짜별] 한 목록, 개수는 합계 */}
       {view === "mission" ? (<>
         <Rows title="생활 미션" icon="mission" rows={[...(missions.lifeRepeat || []), ...(missions.life || [])]} onEdit={onEdit} th={th} more />
