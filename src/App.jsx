@@ -5116,7 +5116,15 @@ export default function App() {
     if(!newAbs.makeupDate){ showToast("보충 날짜를 골라 주세요"); return; }
     if(newAbs.makeupStart&&newAbs.makeupEnd&&newAbs.makeupEnd<=newAbs.makeupStart){ showToast("보충 끝나는 시간이 시작보다 늦어야 해요"); return; }
     const link=makeupLinkId&&(curAbs||[]).find(a=>String(a.id)===String(makeupLinkId)&&String(a.academyId)===String(newAbs.academyId));
-    if(!link){ addAbs(); return; }   // 새 결석 기록 + 보충 (결석일 확인·중복 막기는 addAbs 그대로)
+    if(!link){
+      if(newAbs.date){ addAbs(); return; }   // 빠진 날을 적었으면 결석 기록 + 보충 (결석일 확인·중복 막기는 addAbs 그대로)
+      /* [사용자 확정 2026-12-05] 빠진 날 없이 보충 날짜만 — 결석일 빈 기록으로 보충 일정만 넣는다 ('결석일 없음'으로 보임) */
+      const sameMk=(a)=>String(a.academyId)===String(newAbs.academyId)&&!a.date&&a.makeupDate===newAbs.makeupDate;
+      if((curAbs||[]).some(sameMk)){ showToast("이미 같은 날 보충 일정이 있어요"); return; }
+      setAbsences(p=>{ const list=p[childId]||[]; return list.some(sameMk)?p:{...p,[childId]:[...list,{...newAbs,date:"",id:newId()}]}; });
+      setNewAbs({...EMPTY_ABS}); setShowAbsModal(false); setAbsMakeupMode(false);
+      showToast("보충 일정을 넣었어요"); return;
+    }
     if(newAbs.makeupDate<link.date){ showToast("보충일은 결석일과 같거나 그 뒤로 골라 주세요"); return; }
     setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(a=>a.id===link.id?{...a,makeupDate:newAbs.makeupDate,makeupStart:newAbs.makeupStart||"",makeupEnd:newAbs.makeupEnd||""}:a)}));
     setNewAbs({...EMPTY_ABS}); setShowAbsModal(false); setAbsMakeupMode(false);
@@ -9305,16 +9313,23 @@ export default function App() {
                   <span aria-hidden style={{width:14,height:14,borderRadius:"50%",flexShrink:0,border:`1.5px solid ${on?th.main:"#C9CED8"}`,boxShadow:on?`inset 0 0 0 3px #fff`:"none",background:on?th.main:"#fff"}}/>
                   <span style={{flex:1,minWidth:0}}>{txt}{sub&&<span style={{fontSize:FS.tag,color:C.sub,fontWeight:FW.normal}}> · {sub}</span>}</span>
                 </button>); };
-              return newAbs.academyId?(<>
+              if(!newAbs.academyId) return null;
+              /* [사용자 확정 2026-12-05] 고를 결석이 없으면 라디오 대신 안내 한 줄 */
+              if(!cand.length) return (
+                <p style={{margin:"-4px 0 14px",padding:"9px 12px",borderRadius:RAD.sm,background:"#F5F7FB",fontSize:FS.sub,color:C.sub,lineHeight:1.5}}>
+                  ℹ️ 보충할 결석 기록이 없어요. 빠진 날이 있다면 아래에 같이 적어 주세요.
+                </p>
+              );
+              return (<>
                 <label style={lbl}>어느 결석의 보충인가요?</label>
                 <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
                   {cand.map(x=>opt(String(x.id),dLbl(x.date),x.reason||""))}
-                  {opt("","새 결석 기록과 함께 넣기",cand.length?"":"보충이 비어 있는 결석이 없어요")}
+                  {opt("","목록에 없는 결석 (직접 입력)","")}
                 </div>
-              </>):null;
+              </>);
             })()}
             {(!absMakeupMode||!makeupLinkId)&&(<>
-            <label style={lbl}>결석일</label>
+            <label style={lbl}>{absMakeupMode?"빠진 날 (결석일, 선택)":"결석일"}</label>
             <input type="date" value={newAbs.date} onChange={e=>setNewAbs(p=>({...p,date:e.target.value}))} style={{...inp,marginBottom:14}}/>
             <label style={lbl}>결석 사유</label>
             <input value={newAbs.reason} onChange={e=>setNewAbs(p=>({...p,reason:e.target.value}))} placeholder="예: 감기, 가족 행사" style={{...inp,marginBottom:14}}/>
