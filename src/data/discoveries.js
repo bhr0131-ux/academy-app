@@ -220,15 +220,20 @@ export const DISCO_EVENTS = [
   { id: "ev_rainbow", emoji: "🌈", msg: "하늘에 무지개가 떴어!" },
   /* [2026-08-13] 나비는 지도에서 뺐지만 이 줄은 남긴다 — 위 [주의]대로 목록의
      순서·개수를 바꾸면 지난 모든 날짜의 이벤트가 바뀌어 아이의 지난 추억이 뒤틀린다.
-     그래서 이벤트 문구는 그대로 두고, 그날 지도에 나비만 안 나온다(👋 말풍선도 없다). */
-  { id: "ev_butterfly", emoji: "🦋", msg: "나비들이 길 안내를 해 줬어!" },
+     [사용자 지적 2026-12-06] "나비는 없지 않아?" — 나비가 안 나오는데 무대에
+     "나비들이 길 안내를 해 줬어!"만 떴다. retiredFrom 날짜부터는 나비가 걸린 날을
+     '이벤트 없는 날'로 친다(rollEvent). 그 전 날짜의 추억(탐험일지)은 그대로 남는다. */
+  { id: "ev_butterfly", emoji: "🦋", msg: "나비들이 길 안내를 해 줬어!", retiredFrom: "2026-08-13" },
   { id: "ev_turtle",  emoji: "🐢", msg: "거북이가 느릿느릿 응원해 줬어!" },
   { id: "ev_toucan",  emoji: "🐦", msg: "큰부리새가 노래를 불러 줬어!" },
 ];
 export function rollEvent(childId, dateStr) {
   const h = hash32(`${childId}|${dateStr}|event`);
   if (h % 100 >= 15) return null;                       // 15%만 이벤트가 있는 날
-  return DISCO_EVENTS[(h >>> 8) % DISCO_EVENTS.length]; // 발견처럼 다른 비트로 종류 결정
+  const ev = DISCO_EVENTS[(h >>> 8) % DISCO_EVENTS.length]; // 발견처럼 다른 비트로 종류 결정
+  // 지도에서 빠진 손님(나비)은 빠진 날부터 '이벤트 없음' — 다른 날의 이벤트는 그대로다
+  if (ev.retiredFrom && String(dateStr) >= ev.retiredFrom) return null;
+  return ev;
 }
 
 /* ── 지도에 오늘 나오는 동물 (사용자 확정 2026-08-05) ─────────────────────
