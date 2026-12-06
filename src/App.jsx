@@ -5771,23 +5771,24 @@ export default function App() {
           {/* [사용자 확정 2026-11-27] 맨 위 상태바 — 코인 · 점수 · 연속달성을 반투명 흰 알약 한 줄로.
               아래 인사말·원형 버튼들은 이 줄 높이만큼(약 48px) 자연스럽게 내려간다. 캐릭터 발밑 Lv·상장은 그대로. */}
           {/* [사용자 확정 2026-11-27] 화면 맨 위에 바짝(위 약 9px)·양옆 14px 만 남기고 가로로 넓게 */}
-          {/* [사용자 요청 2026-12-06] 상태바 + 목표 안내 바를 반투명 유리 카드 하나로 통합 (줄 사이 얇은 구분선) */}
-          <div style={{display:"flex",flexDirection:"column",gap:5,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none",
-            borderRadius:13,background:"rgba(255,255,255,0.82)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",
-            boxShadow:"0 2px 8px rgba(0,0,0,0.06)",border:"1px solid rgba(255,255,255,0.9)",padding:"6px 12px 7px",boxSizing:"border-box"}}>
-            <div role="status" aria-label={`${TM.coin} ${getChildCoin(childId).toLocaleString()}, ${TM.xp} ${getChildXP(childId).toLocaleString()}${TM.xpUnit}, 연속 ${getQuestStreak(childId)}일`}
-              /* [사용자 확정 2026-11-27] 맑은 유리 느낌 — 둥근 네모(14px)·흐림 10px·얇은 흰 테두리·아주 옅은 그림자, 위아래 슬림 */
-              style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"5px 0",
+          {/* [사용자 요청 2026-12-06] 첫 줄 ⭐ · 💎 · 🔥 유리 알약 + 그 아래 테두리 없는 목표 줄.
+              ⭐ 아래에 레벨 진행, 🔥 아래에 펫 진행이 오도록 두 줄의 좌우 끝선을 맞춘다. */}
+          <div style={{display:"flex",flexDirection:"column",gap:4,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none"}}>
+            <div role="status" aria-label={`${TM.xp} ${getChildXP(childId).toLocaleString()}${TM.xpUnit}, ${TM.coin} ${getChildCoin(childId).toLocaleString()}, 연속 ${getQuestStreak(childId)}일`}
+              /* [사용자 확정 2026-11-27] 맑은 유리 느낌 — 둥근 네모·흐림 10px·얇은 흰 테두리·아주 옅은 그림자, 위아래 슬림.
+                 [2026-12-06] 1fr auto auto auto 1fr — ⭐는 왼쪽 끝, 💎는 가운데, 🔥는 오른쪽 끝 */
+              style={{display:"grid",gridTemplateColumns:"1fr auto auto auto 1fr",alignItems:"center",columnGap:14,padding:"5px 10px",borderRadius:11,background:"rgba(255,255,255,0.76)",
+                backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",boxShadow:"0 2px 8px rgba(0,0,0,0.06)",border:"1px solid rgba(255,255,255,0.9)",
                 fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",whiteSpace:"nowrap",maxWidth:"100%",boxSizing:"border-box",lineHeight:1.4}}>
               {[
-                {e:TM.coinEmoji,n:getChildCoin(childId).toLocaleString(),u:""},
                 {e:TM.xpEmoji,n:getChildXP(childId).toLocaleString(),u:TM.xpUnit},
+                {e:TM.coinEmoji,n:getChildCoin(childId).toLocaleString(),u:""},
                 {e:"🔥",n:String(getQuestStreak(childId)),u:"일"},
               ].map((it,i)=>(
                 <Fragment key={i}>
                   {i>0&&<span aria-hidden="true" style={{width:1,height:11,background:"rgba(0,0,0,0.08)"}}/>}
                   {/* 숫자는 진하게, 단위는 한 단계 작고 연하게 */}
-                  <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:4,justifySelf:i===0?"start":i===2?"end":"center"}}>
                     <EmojiIcon emoji={it.e} size={14}/>
                     {/* 숫자와 단위는 붙여서 '80점' (사이 띄우지 않음) */}
                     <span><span style={{fontSize:14,fontWeight:700,color:"#2F2416"}}>{it.n}</span>{it.u&&<span style={{fontSize:11,color:"#9CA3AF"}}>{it.u}</span>}</span>
@@ -5795,45 +5796,45 @@ export default function App() {
                 </Fragment>
               ))}
             </div>
-            <div aria-hidden="true" style={{height:1,background:"rgba(0,0,0,0.06)",margin:"0 2px"}}/>
-            {/* [사용자 확정 2026-11-30] 목표 안내 바 — 레벨업까지 남은 점수 · 펫 진화까지 남은 연속 일수.
-                상태바와 같은 폭·가운데 정렬, 글자는 한 단계 작게. 펫은 '최고 연속 기록'으로 진화하지만, 남은 일수는 '현재 연속' 기준으로 센다(사용자 확정 2026-12-04) */}
+            {/* [사용자 확정 2026-11-30] 목표 안내 — 레벨업까지 남은 점수 · 펫 진화까지 남은 연속 일수.
+                펫은 '최고 연속 기록'으로 진화하지만, 남은 일수는 '현재 연속' 기준으로 센다(사용자 확정 2026-12-04).
+                [2026-12-06] 알약 없이 배경 위에 바로 — 글자는 작고 연하게 + 흰 그림자로 가독성, 막대는 무지개 */}
             {(()=>{
               const nx=getNextLevel(childId), lp=getLevelProgressInfo(childId);
               const pst=getPetStage(childId), goal=nextPetStreakGoal(pst), cur=getQuestStreak(childId);
               const cuteK=kidSkin==="cute";
-              const B=({children})=><span style={{fontSize:12,fontWeight:700,color:"#2F2416"}}>{children}</span>;
-              /* [사용자 확정 2026-12-06] 문구는 짧게('+'·'레벨업/펫' 빼기) + 항목마다 얇은 진행 막대(3px).
-                 탐험 스킨은 이 바가 배경 그림 위에 겹치므로 줄 간격·세로 패딩을 줄여 전체 높이를 거의 그대로 둔다. */
+              const B=({children})=><span style={{fontSize:11.5,fontWeight:700,color:"rgba(47,36,22,0.88)"}}>{children}</span>;
               const lvPct=nx?Math.max(0,Math.min(100,Number(lp.percent)||0)):100;
               const petPct=goal==null?100:(goal>0?Math.min(100,Math.round((cur/goal)*100)):100);
-              const Bar=({pct,color,label})=>(
+              const RAINBOW="linear-gradient(90deg, #FF6B6B 0%, #FFA94D 25%, #FFD43B 50%, #69DB7C 75%, #4DABF7 90%, #B197FC 100%)";
+              const Bar=({pct,label})=>(
                 <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-                  style={{display:"block",width:"100%",height:3,marginTop:2,borderRadius:2,background:"rgba(0,0,0,0.08)",overflow:"hidden"}}>
-                  <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:color,transition:"width .4s ease"}}/>
+                  style={{display:"block",width:"100%",height:3.5,marginTop:2,borderRadius:2,background:"rgba(255,255,255,0.45)",overflow:"hidden"}}>
+                  <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:RAINBOW,transition:"width .4s ease"}}/>
                 </span>
               );
-              const Item=({children,pct,color,label})=>(
-                <span style={{display:"flex",flexDirection:"column",alignItems:"stretch",minWidth:0,width:"100%"}}>
-                  <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:3}}>{children}</span>
-                  <Bar pct={pct} color={color} label={label}/>
+              const Item=({children,pct,label,align})=>(
+                <span style={{display:"flex",flexDirection:"column",alignItems:align,minWidth:0,width:"100%"}}>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:3}}>{children}</span>
+                  <Bar pct={pct} label={label}/>
                 </span>
               );
               const petWord=cuteK?"성장":"진화";
               return (
+                /* 좌우 11px = 알약 안쪽 여백 10 + 테두리 1 → ⭐·🔥와 끝선이 맞는다 */
                 <div aria-label="다음 목표"
-                  style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",alignItems:"center",gap:10,padding:"2px 0 3px",
-                    fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:11.5,color:"#6B5B45",whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
-                  <Item pct={lvPct} color="#FFAC33" label="다음 레벨 진행률">
+                  style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,padding:"2px 11px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
+                    fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:10.5,color:"rgba(47,36,22,0.72)",textShadow:"0 1px 2px rgba(255,255,255,0.65)",
+                    whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
+                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start">
                     {nx
-                      ? <><EmojiIcon emoji={TM.xpEmoji} size={12}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
-                      : <><EmojiIcon emoji={TM.xpEmoji} size={12}/>최고 레벨 달성!</>}
+                      ? <><EmojiIcon emoji={TM.xpEmoji} size={11}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
+                      : <><EmojiIcon emoji={TM.xpEmoji} size={11}/>최고 레벨 달성!</>}
                   </Item>
-                  <span aria-hidden="true" style={{width:1,height:14,background:"rgba(0,0,0,0.10)"}}/>
-                  <Item pct={petPct} color="#FF7A45" label={`펫 ${petWord} 진행률`}>
+                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end">
                     {goal==null
-                      ? <><EmojiIcon emoji="🐾" size={12}/>{petWord} 완료!</>
-                      : <><EmojiIcon emoji="🔥" size={12}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
+                      ? <><EmojiIcon emoji="🐾" size={11}/>{petWord} 완료!</>
+                      : <><EmojiIcon emoji="🔥" size={11}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
                   </Item>
                 </div>
               );
