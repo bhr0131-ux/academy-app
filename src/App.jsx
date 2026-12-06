@@ -5800,22 +5800,39 @@ export default function App() {
               const pst=getPetStage(childId), goal=nextPetStreakGoal(pst), cur=getQuestStreak(childId);
               const cuteK=kidSkin==="cute";
               const B=({children})=><span style={{fontSize:12,fontWeight:700,color:"#2F2416"}}>{children}</span>;
+              /* [사용자 확정 2026-12-06] 문구는 짧게('+'·'레벨업/펫' 빼기) + 항목마다 얇은 진행 막대(3px).
+                 탐험 스킨은 이 바가 배경 그림 위에 겹치므로 줄 간격·세로 패딩을 줄여 전체 높이를 거의 그대로 둔다. */
+              const lvPct=nx?Math.max(0,Math.min(100,Number(lp.percent)||0)):100;
+              const petPct=goal==null?100:(goal>0?Math.min(100,Math.round((cur/goal)*100)):100);
+              const Bar=({pct,color,label})=>(
+                <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+                  style={{display:"block",width:"100%",height:3,marginTop:2,borderRadius:2,background:"rgba(0,0,0,0.08)",overflow:"hidden"}}>
+                  <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:color,transition:"width .4s ease"}}/>
+                </span>
+              );
+              const Item=({children,pct,color,label})=>(
+                <span style={{display:"inline-flex",flexDirection:"column",alignItems:"stretch",minWidth:0}}>
+                  <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:3}}>{children}</span>
+                  <Bar pct={pct} color={color} label={label}/>
+                </span>
+              );
+              const petWord=cuteK?"성장":"진화";
               return (
                 <div aria-label="다음 목표"
-                  style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,padding:"4px 10px",borderRadius:11,background:"rgba(255,255,255,0.88)",
+                  style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,padding:"2px 10px 3px",borderRadius:11,background:"rgba(255,255,255,0.88)",
                     backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",boxShadow:"0 2px 8px rgba(0,0,0,0.05)",border:"1px solid rgba(255,255,255,0.9)",
-                    fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:11.5,color:"#6B5B45",whiteSpace:"nowrap",lineHeight:1.4,boxSizing:"border-box",overflow:"hidden"}}>
-                  <span style={{display:"inline-flex",alignItems:"center",gap:3}}>
+                    fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:11.5,color:"#6B5B45",whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
+                  <Item pct={lvPct} color="#FFAC33" label="다음 레벨 진행률">
                     {nx
-                      ? <>레벨업까지 <B>+</B><EmojiIcon emoji={TM.xpEmoji} size={12}/><B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
-                      : <>최고 레벨 달성! <EmojiIcon emoji={TM.xpEmoji} size={12}/></>}
-                  </span>
-                  <span aria-hidden="true" style={{width:1,height:10,background:"rgba(0,0,0,0.10)"}}/>
-                  <span style={{display:"inline-flex",alignItems:"center",gap:3}}>
+                      ? <><EmojiIcon emoji={TM.xpEmoji} size={12}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
+                      : <><EmojiIcon emoji={TM.xpEmoji} size={12}/>최고 레벨 달성!</>}
+                  </Item>
+                  <span aria-hidden="true" style={{width:1,height:14,background:"rgba(0,0,0,0.10)"}}/>
+                  <Item pct={petPct} color="#FF7A45" label={`펫 ${petWord} 진행률`}>
                     {goal==null
-                      ? <>펫 {cuteK?"성장":"진화"} 완료! <EmojiIcon emoji="🐾" size={12}/></>
-                      : <>펫 {cuteK?"성장":"진화"}까지 <B>+</B><EmojiIcon emoji="🔥" size={12}/><B>{Math.max(1,goal-cur)}일</B></>}
-                  </span>
+                      ? <><EmojiIcon emoji="🐾" size={12}/>{petWord} 완료!</>
+                      : <><EmojiIcon emoji="🔥" size={12}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
+                  </Item>
                 </div>
               );
             })()}
