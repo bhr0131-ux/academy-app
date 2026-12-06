@@ -1694,7 +1694,7 @@ export default function App() {
     const cur=getChildTreasure(childId);
     const key=boxType==="legend"?"legendBox":boxType==="rare"?"rareBox":"normalBox";
     setTreasureData(prev=>({...prev,[childId]:{...cur,[key]:Number(cur[key]||0)+1}}));
-    showToast(boxType==="legend"?"👑 전설상자 +1":boxType==="rare"?"🎁 희귀상자 +1":"📦 일반상자 +1");
+    showToast(boxType==="legend"?"👑 전설상자 +1":boxType==="rare"?"🎁 희귀상자 +1":`${getBoxInfo("normal",kidSkin).emoji} ${getBoxInfo("normal",kidSkin).name} +1`);
   };
 
   // ── 개발자: 오늘의 발견 · 도감 테스트 ──────────────────────────────────
@@ -1930,7 +1930,7 @@ export default function App() {
     if(type==="gear"){ const g=(children.find(c=>c.id===childId)?.gender)==="girl"?"girl":"boy"; const ids=g==="girl"?["back_crossbag_girl"]:["back_xpack_boy","neck_camera"];
       showGameEvent({type:"gear",emoji:"🎉",cid:childId,gender:g,ids,held:[ids[0]],title:"4단계 진화 달성!",name:`${ids.map(id=>itemLabel(getAvatarItem(id),g)).join(" · ")}${g==="girl"?"을":"를"} 받았어요!`,desc:"지금 입은 꾸미기는 그대로 두고 옷장에 넣었어요.\n바로 갈아입어 볼까요?"}); return; }
     if(type==="pet"){ const cur=getPetStage(childId); const f=Math.min(cur,PET_STAGES.length-2); showPetEvolveEvents(children.find(x=>x.id===childId),f,f+1); return; }   // 데이터는 안 바꾸고 팝업만
-    if(type==="box"){ showGameEvent({type:"box",emoji:"📦",title:"보물상자 획득!",name:"일반상자",desc:`미션 ${TREASURE_MILESTONE.normal}개 달성 보상이에요!`,reward:"🎁 보물창고에서 열어보세요"}); return; }
+    if(type==="box"){ showGameEvent({type:"box",emoji:getBoxInfo("normal",kidSkin).emoji,title:"보물상자 획득!",name:getBoxInfo("normal",kidSkin).name,desc:`미션 ${TREASURE_MILESTONE.normal}개 달성 보상이에요!`,reward:"🎁 보물창고에서 열어보세요"}); return; }
     if(type==="treasure"){ setTreasureModal({emoji:"👑",boxName:"전설상자",rewardCoin:777,titleReward:{id:"dev_title",name:"황금 테스트러",emoji:"👑",rarity:"legendary"},headerGrad:"linear-gradient(135deg,#F59E0B,#FDE68A)"}); return; }
   };
 

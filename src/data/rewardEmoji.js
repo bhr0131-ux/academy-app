@@ -71,4 +71,10 @@ export const APP_EMOJI = [
 
 /* 앱이 그림을 갖고 있는가 (없으면 운영체제 이모지로 그린다) */
 const OWNED = new Set([...REWARD_EMOJI, ...APP_EMOJI].map(emojiFileName));
-export const hasEmojiArt = (emoji) => OWNED.has(emojiFileName(emoji));
+/* [사용자 확정 2026-12-06] 유니코드에 없는 그림 — 이모지 자리를 빌려 앱 그림을 그린다.
+   보물상자(일반상자 자리)는 '보물상자' 이모지가 없어서 🧰 자리에 직접 그린 납작한 상자 그림(Twemoji 그림체)을 쓴다.
+   EmojiIcon·EmojiText 로 그리는 곳은 모두 그림으로 나오고, 글자로만 찍히는 곳(개발 도구 등)은 🧰 로 보인다. */
+export const TREASURE_CHEST = "🧰";
+const CUSTOM_ART = { [emojiFileName(TREASURE_CHEST)]: "assets/emoji/treasure-chest.svg" };
+export const customEmojiArt = (emoji) => CUSTOM_ART[emojiFileName(emoji)] || null;
+export const hasEmojiArt = (emoji) => OWNED.has(emojiFileName(emoji)) || !!customEmojiArt(emoji);
