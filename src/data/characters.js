@@ -201,8 +201,8 @@ export const getRewardsByAge=(age)=>(REWARD_SETS_BY_AGE[age]||REWARD_SETS_BY_AGE
    '열어 보는 재미'로 남고, 보상의 중심은 미션으로 옮긴다. */
 export const TREASURE_REWARD_TABLE = {
   normal:{
-    name:"일반상자",
-    emoji:"📦",
+    name:"보물상자",          // [사용자 확정 2026-12-06] '일반상자'(📦 택배 상자) → '보물상자' + 상자 그림 (등급·수치·저장 키 normalBox 는 그대로)
+    emoji:"🧰",               // = TREASURE_CHEST — EmojiIcon 이 public/assets/emoji/treasure-chest.svg 로 그린다
     min:9,
     max:18,
     headerGrad:"linear-gradient(135deg,#94A3B8,#CBD5E1)"

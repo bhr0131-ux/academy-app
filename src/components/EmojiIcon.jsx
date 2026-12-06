@@ -22,7 +22,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
-import { emojiFileName, hasEmojiArt } from "../data/rewardEmoji.js";
+import { emojiFileName, hasEmojiArt, customEmojiArt } from "../data/rewardEmoji.js";
 
 export default function EmojiIcon({ emoji, size = 24, style }) {
   const [failed, setFailed] = useState(false);
@@ -34,9 +34,11 @@ export default function EmojiIcon({ emoji, size = 24, style }) {
   if (failed || !hasEmojiArt(emoji)) {
     return <span style={{ ...box, fontSize: len }}>{emoji}</span>;
   }
+  /* 유니코드에 없는 앱 그림(보물상자 등) — 같은 그림체 SVG 라 크기 규칙도 같다 (2026-12-06) */
+  const custom = customEmojiArt(emoji);
   return (
     <span style={box}>
-      <img src={`assets/emoji/${emojiFileName(emoji)}.svg`} alt={emoji}
+      <img src={custom || `assets/emoji/${emojiFileName(emoji)}.svg`} alt={emoji} draggable={false}
         onError={() => setFailed(true)}
         style={{ width: "115%", height: "115%", display: "block" }} />
     </span>

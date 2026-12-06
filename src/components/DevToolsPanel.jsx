@@ -110,7 +110,7 @@ export default function DevToolsPanel({ D }) {
                 <div style={devGroup}>
                   <p style={devGroupTitle}>상자 지급</p>
                   <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
-                    <button onClick={()=>giveDevBox("normal")} style={devMiniBtn("#94A3B8")}>📦 일반</button>
+                    <button onClick={()=>giveDevBox("normal")} style={devMiniBtn("#94A3B8")}>🧰 보물</button>
                     <button onClick={()=>giveDevBox("rare")} style={devMiniBtn(C.purple)}>🎁 희귀</button>
                     <button onClick={()=>giveDevBox("legend")} style={devMiniBtn(GP.gold)}>👑 전설</button>
                   </div>

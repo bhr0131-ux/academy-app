@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <!-- 보물상자 — 앱 이모지(Twemoji)와 같은 납작한 그림체로 직접 그림 (2026-12-06) -->
+  <!-- 바닥 그림자 -->
+  <ellipse cx="18" cy="33.2" rx="14" ry="1.6" fill="#000" opacity=".12"/>
+  <!-- 몸통 -->
+  <rect x="3" y="17" width="30" height="15" rx="2" fill="#C1694F"/>
+  <rect x="3" y="28.5" width="30" height="3.5" rx="1.6" fill="#A0523B"/>
+  <path d="M3 22.5h30M3 26h30" stroke="#A0523B" stroke-width="1"/>
+  <!-- 뚜껑 (둥근 지붕) -->
+  <path d="M3 17v-5.2C3 7.5 6.6 4 11 4h14c4.4 0 8 3.5 8 7.8V17z" fill="#D9805E"/>
+  <path d="M3 17v-5.2C3 7.5 6.6 4 11 4h14c4.4 0 8 3.5 8 7.8V17z" fill="none" stroke="#A0523B" stroke-width="1"/>
+  <path d="M4 10.5h28" stroke="#B9624A" stroke-width="1"/>
+  <!-- 금테 (세로 띠) -->
+  <path d="M7 5.2h4V32H7z" fill="#FFAC33"/>
+  <path d="M25 5.2h4V32h-4z" fill="#FFAC33"/>
+  <path d="M7 5.2h1.4V32H7zM25 5.2h1.4V32H25z" fill="#FFCC4D"/>
+  <!-- 뚜껑과 몸통 사이 금테 -->
+  <rect x="2" y="15.5" width="32" height="3.4" rx="1.2" fill="#FFCC4D"/>
+  <rect x="2" y="17.9" width="32" height="1" fill="#F4900C" opacity=".55"/>
+  <!-- 자물쇠 -->
+  <rect x="14" y="13" width="8" height="9.5" rx="2" fill="#FFCC4D" stroke="#F4900C" stroke-width="1"/>
+  <circle cx="18" cy="16.6" r="1.5" fill="#662113"/>
+  <path d="M17.3 17.2h1.4l.5 3h-2.4z" fill="#662113"/>
+  <!-- 반짝 -->
+  <path d="M30.5 1.2l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z" fill="#FFD24D"/>
+</svg>
