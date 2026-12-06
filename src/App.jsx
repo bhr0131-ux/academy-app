@@ -5771,11 +5771,13 @@ export default function App() {
           {/* [사용자 확정 2026-11-27] 맨 위 상태바 — 코인 · 점수 · 연속달성을 반투명 흰 알약 한 줄로.
               아래 인사말·원형 버튼들은 이 줄 높이만큼(약 48px) 자연스럽게 내려간다. 캐릭터 발밑 Lv·상장은 그대로. */}
           {/* [사용자 확정 2026-11-27] 화면 맨 위에 바짝(위 약 9px)·양옆 14px 만 남기고 가로로 넓게 */}
-          <div style={{display:"flex",flexDirection:"column",gap:6,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none"}}>
+          {/* [사용자 요청 2026-12-06] 상태바 + 목표 안내 바를 반투명 유리 카드 하나로 통합 (줄 사이 얇은 구분선) */}
+          <div style={{display:"flex",flexDirection:"column",gap:5,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none",
+            borderRadius:13,background:"rgba(255,255,255,0.82)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",
+            boxShadow:"0 2px 8px rgba(0,0,0,0.06)",border:"1px solid rgba(255,255,255,0.9)",padding:"6px 12px 7px",boxSizing:"border-box"}}>
             <div role="status" aria-label={`${TM.coin} ${getChildCoin(childId).toLocaleString()}, ${TM.xp} ${getChildXP(childId).toLocaleString()}${TM.xpUnit}, 연속 ${getQuestStreak(childId)}일`}
               /* [사용자 확정 2026-11-27] 맑은 유리 느낌 — 둥근 네모(14px)·흐림 10px·얇은 흰 테두리·아주 옅은 그림자, 위아래 슬림 */
-              style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"5px 10px",borderRadius:11,background:"rgba(255,255,255,0.76)",
-                backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",boxShadow:"0 2px 8px rgba(0,0,0,0.06)",border:"1px solid rgba(255,255,255,0.9)",
+              style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"5px 0",
                 fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",whiteSpace:"nowrap",maxWidth:"100%",boxSizing:"border-box",lineHeight:1.4}}>
               {[
                 {e:TM.coinEmoji,n:getChildCoin(childId).toLocaleString(),u:""},
@@ -5793,6 +5795,7 @@ export default function App() {
                 </Fragment>
               ))}
             </div>
+            <div aria-hidden="true" style={{height:1,background:"rgba(0,0,0,0.06)",margin:"0 2px"}}/>
             {/* [사용자 확정 2026-11-30] 목표 안내 바 — 레벨업까지 남은 점수 · 펫 진화까지 남은 연속 일수.
                 상태바와 같은 폭·가운데 정렬, 글자는 한 단계 작게. 펫은 '최고 연속 기록'으로 진화하지만, 남은 일수는 '현재 연속' 기준으로 센다(사용자 확정 2026-12-04) */}
             {(()=>{
@@ -5811,7 +5814,7 @@ export default function App() {
                 </span>
               );
               const Item=({children,pct,color,label})=>(
-                <span style={{display:"inline-flex",flexDirection:"column",alignItems:"stretch",minWidth:0}}>
+                <span style={{display:"flex",flexDirection:"column",alignItems:"stretch",minWidth:0,width:"100%"}}>
                   <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:3}}>{children}</span>
                   <Bar pct={pct} color={color} label={label}/>
                 </span>
@@ -5819,8 +5822,7 @@ export default function App() {
               const petWord=cuteK?"성장":"진화";
               return (
                 <div aria-label="다음 목표"
-                  style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,padding:"2px 10px 3px",borderRadius:11,background:"rgba(255,255,255,0.88)",
-                    backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",boxShadow:"0 2px 8px rgba(0,0,0,0.05)",border:"1px solid rgba(255,255,255,0.9)",
+                  style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",alignItems:"center",gap:10,padding:"2px 0 3px",
                     fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:11.5,color:"#6B5B45",whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
                   <Item pct={lvPct} color="#FFAC33" label="다음 레벨 진행률">
                     {nx
