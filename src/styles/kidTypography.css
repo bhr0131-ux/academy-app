@@ -29,11 +29,13 @@
   letter-spacing: -0.1px;
 }
 
-/* ── 작은 글씨 키우기: 11px 이하 → 12px (극소형 라벨 .km-keep 제외) ── */
+/* ── 작은 글씨 키우기: 11px 이하 → 12px (극소형 라벨 .km-keep 제외) ──
+   그림 위에 얹은(position: absolute) 장식·꼬리표도 제외 — 도감 희귀도 별(⭐ 8px)·반짝이(✨)·
+   카드 모서리 '보유/착용' 배지가 커지면 그림을 덮는다 (버그점검 2026-12-07) */
 .km-type :is(
   [style*="font-size: 8px"], [style*="font-size: 8.5px"], [style*="font-size: 9px"], [style*="font-size: 9.5px"],
   [style*="font-size: 10px"], [style*="font-size: 10.5px"], [style*="font-size: 11px"]
-):not(.km-keep) {
+):not(.km-keep):not([style*="position: absolute"]) {
   font-size: 12px !important;
 }
 

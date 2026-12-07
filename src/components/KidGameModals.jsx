@@ -132,7 +132,7 @@ function CertCard({ ev, cute, onClose, more }) {
           <div style={{ fontSize: 11, fontWeight: 800, color: rar.color, marginBottom: 16 }}>{rar.icon} {rar.name}</div>
           <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.75, color: cReason, marginBottom: 20, wordBreak: "keep-all", whiteSpace: "pre-line" }}>{ev.desc}</div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, marginBottom: cute ? 24 : 16 }}>
-            <div style={{ width: 50, height: 50, borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 900, flexShrink: 0, transform: "rotate(-12deg)", background: cSealBg, color: cSealTx, boxShadow: cSealSh }}>
+            <div className="km-keep" style={{ width: 50, height: 50, borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 900, flexShrink: 0, transform: "rotate(-12deg)", background: cSealBg, color: cSealTx, boxShadow: cSealSh }}>
               <span style={{ fontSize: 17, lineHeight: 1 }}>{sealMark}</span>수여
             </div>
           </div>

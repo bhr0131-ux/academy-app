@@ -1997,6 +1997,10 @@ export default function App() {
     setSpecialTitles(prev=>({...prev,[cid]:[]}));
     setSeenTitles(prev=>({...prev,[cid]:[]}));
     setEarnedTitleIds(prev=>({...prev,[cid]:[]}));
+    /* [버그점검 2026-12-07] 상장 NEW 기록·'펫 구매 가능' 안내 기록도 이 아이 것만 지운다.
+       남겨 두면 다시 받은 상장에 NEW가 안 뜬다 (기록이 빠지면 지금 상장을 기준으로 다시 잡힌다) */
+    setTitleNewSeen(prev=>{ if(!prev||!(cid in prev)) return prev; const n={...prev}; delete n[cid]; return n; });
+    setPetShopSeen(prev=>{ if(!(cid in prev)) return prev; const n={...prev}; delete n[cid]; save("v6_petshop_hint",n); return n; });
     setUnlockedBadgeIds(prev=>prev.filter(id=>!id.startsWith(`${cid}-`)));
     // 꾸미기 구매내역(보유)·장착·스킨까지 싹 초기화
     setOwnedDecor(prev=>({...prev,[cid]:[]}));
@@ -2038,6 +2042,8 @@ export default function App() {
     setUnlockedBadgeIds([]); setLastLevelByChild({});
     setSelectedTitles({}); setTreasureData({}); setSeenTitles({});
     setEarnedTitleIds({});
+    /* [버그점검 2026-12-07] 화면에 남은 값이 초기화 뒤 다시 저장되지 않게 (2026-08-15 와 같은 문제) */
+    setTitleNewSeen({}); setPetShopSeen({});
     setSpecialTitles({}); setBestStreakData({}); setShieldData({}); setVacations({});
     /* [버그 수정 2026-08-15] 아래 네 가지가 빠져 있었다. clearAllStorage 가 저장소는
        비우지만 화면(메모리) 값은 그대로 남아, 초기화 뒤에 발견을 하나 하거나 값이
@@ -5462,7 +5468,8 @@ export default function App() {
         </div>
         <div style={{display:"flex",gap:6,alignItems:"center"}}>
           {!isChildToday&&<button onClick={()=>setChildDate(TODAY)}
-            style={{background:_dn?"#FFF8EB":`linear-gradient(135deg, ${GP.gold}, ${th.main})`,border:"none",color:_dn?_dnDeep:"#fff",borderRadius:10,padding:"5px 9px",fontSize:11,cursor:"pointer",fontWeight:900}}>오늘</button>}
+            /* 옆 › 화살표의 넓힌 터치 판(44px)이 이 버튼 끝 2px를 덮지 않게 위로 올린다 (버그점검 2026-12-07) */
+            style={{position:"relative",zIndex:1,background:_dn?"#FFF8EB":`linear-gradient(135deg, ${GP.gold}, ${th.main})`,border:"none",color:_dn?_dnDeep:"#fff",borderRadius:10,padding:"5px 9px",fontSize:11,cursor:"pointer",fontWeight:900}}>오늘</button>}
           <button className="km-hit" aria-label="다음 날" onClick={()=>{const d=new Date(childDate+"T00:00:00");d.setDate(d.getDate()+1);setChildDate(toStr(d));}}
             style={{...jellyChip({background:_dn?"rgba(255,255,255,0.20)":GP.chipBg,border:_dn?"1px solid rgba(255,255,255,0.30)":`1px solid ${GP.chipBorder}`,borderRadius:10},{radius:12}),color:_dn?"#FFF8EB":GP.chipText,width:28,height:28,fontSize:16,cursor:"pointer",fontWeight:900}}>›</button>
         </div>
