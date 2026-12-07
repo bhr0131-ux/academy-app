@@ -71,6 +71,14 @@ export const DISCOVERY_CATEGORIES = [
    hint: 아직 못 끝낸 날 탐험일지에 뜨는 힌트 (기대하며 시작하게)        */
 const D = (id, c, emoji, name, rarity, msg, hint, pet = null) => ({ id, c, emoji, name, rarity, msg, hint, pet });
 
+/* [사용자 확정 2026-12-07] 발견 도감 그림 — 폰 이모지는 기기마다 그림이 달라(삼성·애플·구글) 같은 도감이 다르게 보였다.
+   → 마이크로소프트 Fluent 3D 이모지(MIT, 삼성과 가장 비슷한 입체 그림)를 앱이 직접 들고 간다: public/assets/discovery/<id>.webp (128px).
+   · 파란 나비: Fluent 나비가 주황이라 파란색으로, 노란 꽃: 연보라 꽃잎을 노란색으로 바꿔 넣었다.
+   · 거미: 사용자 원화(보라색 아기 거미) — assets/emoji/spider.webp
+   저작자 표기는 public/assets/discovery/NOTICE.txt. 그림이 없으면 부르는 쪽이 예전처럼 이모지 글자로 그린다. */
+const DISCOVERY_ART_OVERRIDE = { spider: "assets/emoji/spider.webp" };
+export const discoveryArt = (d) => (d ? (DISCOVERY_ART_OVERRIDE[d.id] || `assets/discovery/${d.id}.webp`) : null);
+
 export const DISCOVERIES = [
   /* ── 🌼 식물 도감 (15종) ── */
   D("flower_yellow", "plant", "🌼", "노란 꽃",     "common",   "노란 꽃을 발견했어!",        "오늘 꽃향기가 많이 나!"),

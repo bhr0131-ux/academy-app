@@ -1,10 +1,10 @@
 import { useState } from "react";
 import EmojiIcon from "./EmojiIcon.jsx";
-import { customEmojiArt } from "../data/rewardEmoji.js";
 import { CAMP_SHEET } from "../data/tokens.js";
 import {
   DISCOVERY_RARITY, DISCOVERY_TOTAL,
   getCollectionByCategory, getCollectedCount, getDiscoveryLog, getDiscovery, rollEvent,
+  discoveryArt,
 } from "../data/discoveries.js";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -26,6 +26,15 @@ import {
      childId   : 현재 아이
      childName : 표시용 이름
    ════════════════════════════════════════════════════════════════════════ */
+/* 도감 그림 한 장 — Fluent 3D 그림(어느 기기나 같은 그림). 파일이 없거나 못 읽으면 예전처럼 이모지 글자로 */
+function DiscoveryPic({ d, size }) {
+  const [bad, setBad] = useState(false);
+  const src = discoveryArt(d);
+  if (!src || bad) return <EmojiIcon emoji={d.emoji} size={size} />;
+  return <img src={src} alt="" draggable={false} onError={() => setBad(true)}
+    style={{ width: size, height: size, display: "inline-block", verticalAlign: "top", objectFit: "contain" }} />;
+}
+
 export default function DiscoveryBook({ open, onClose, data, childId, childName = "" }) {
   /* 기록은 길어질 수 있어 기본은 최근 12개만. 더 보고 싶을 때만 펼친다. */
   const [showAllLog, setShowAllLog] = useState(false);
@@ -106,10 +115,8 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
                           <span style={{ position: "absolute", top: 3, right: 4, fontSize: 8 }}>{rc.star}</span>
                         )}
                         <div style={{ fontSize: 24, lineHeight: 1.2, opacity: d.found ? 1 : 0.32 }}>
-                          {/* [사용자 확정 2026-12-07] 도감 칸은 폰 이모지 그대로 — 앱 전용 원화가 있는 것(거미)만 그 그림으로 */}
-                          {d.found ? (customEmojiArt(d.emoji)
-                            ? <EmojiIcon emoji={d.emoji} size={26} style={{ verticalAlign: "top", margin: "1px 0" }} />
-                            : d.emoji) : "❔"}
+                          {/* [사용자 확정 2026-12-07] 도감 칸 그림은 Fluent 3D — 어느 기기에서나 같은 그림 */}
+                          {d.found ? <span style={{ display: "inline-block", margin: "1px 0" }}><DiscoveryPic d={d} size={27} /></span> : "❔"}
                         </div>
                         <p style={{ margin: "3px 0 0", fontSize: 9.5, fontWeight: 800, lineHeight: 1.25,
                           color: d.found ? "#5A4430" : "#A2917C" }}>
@@ -152,7 +159,7 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
                     padding: "7px 10px", marginBottom: 6, borderRadius: 12,
                     background: "#fff", border: `1px solid ${rc.color}33`,
                   }}>
-                    <EmojiIcon emoji={d.emoji} size={20}/>
+                    <DiscoveryPic d={d} size={22} />
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: "block", fontSize: 12.5, fontWeight: 800, color: "#5A4430" }}>{d.name}</span>
                       {ev && <span style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#A2917C", marginTop: 1 }}><EmojiIcon emoji={ev.emoji} size={10} style={{verticalAlign:"-0.18em",marginRight:3}}/>{ev.msg}</span>}
