@@ -151,7 +151,7 @@ export default function ParentNav({ items = [], accent = "#F58BB0", dim = "#9AA0
         paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div style={{ display: "flex", height: PARENT_NAV_H }}>
           {items.map(it => (
-            <button key={it.key} type="button" onClick={it.onPress} className="nav-tap"
+            <button key={it.key} type="button" data-guide={"nav-"+it.key} onClick={it.onPress} className="nav-tap"
               aria-label={it.label} aria-current={it.active ? "page" : undefined}
               style={{ flex: 1, border: "none", background: "none", padding: 0, cursor: "pointer",
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",

@@ -9,7 +9,8 @@ import { useSyncState } from "./utils/useSyncState.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
 import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
-import { ModeSelect, CoachmarkOverlay, OnboardingFlow } from "./components/Onboarding.jsx";
+import { ModeSelect, OnboardingFlow } from "./components/Onboarding.jsx";
+import ParentGuide from "./components/parent/ParentGuide.jsx";
 import AvatarViewer from "./components/AvatarViewer.jsx";
 import EquipmentShop from "./components/EquipmentShop.jsx";
 import AvatarResetModal from "./components/AvatarResetModal.jsx";
@@ -2063,6 +2064,7 @@ export default function App() {
   };
 
   const exitParentMode=()=>{
+    setShowCoachmark(false);   // [사용자 확정 2026-12-07] 엄마 화면 가이드 3단계 끝 — 아이용 보기를 누르면 가이드를 마친다
     setAppMode("child"); setPinInput(""); setRewardUnlocked(false);
     showToast("아이용 화면으로 바꿨어요 🎒");
     // 아이모드 첫 진입 흐름: 모드선택 먼저 → (모드 고르면) 코치마크를 그 모드에 맞춰 노출.
@@ -6896,13 +6898,32 @@ export default function App() {
         <ModeSelect onPick={(skin)=>{ setKidSkin(skin); setShowModeSelect(false); showToast(skin==="cute"?"🧁 베이커리 게임으로 변경!":"🧭 탐험 게임으로 변경!"); }} />
       )}
 
-      {showCoachmark&&(
-        <CoachmarkOverlay th={th} parentRole={PT.role} pinChanged={parentPin!=="1234"} onFinish={()=>{
-          setShowCoachmark(false);
-          setTab("home");
-          // 버튼 깜빡임 안내 비활성화 (학원 추가/미션 깜빡임 미사용)
-        }} />
-      )}
+      {/* [사용자 확정 2026-12-07] 엄마 화면 첫 사용 가이드 — 실제 버튼을 짚고, 실제 행동으로 다음 단계로 넘어간다.
+            1단계 학원 등록 → 2단계 미션 등록 → 3단계 아이용 보기. 이미 해 둔 단계는 건너뛴다(샘플 아이 제외).
+            입력 창(학원 추가·미션 추가 등)이나 비밀번호 창이 떠 있는 동안은 숨는다. */}
+      {showCoachmark&&appMode==="parent"&&(()=>{
+        const real=(k)=>!String(k).startsWith(SAMPLE_CHILD_ID);
+        const gHasAc=Object.entries(academies||{}).some(([k,v])=>real(k)&&Array.isArray(v)&&v.length>0);
+        const gHasMission=Object.entries(dailyData||{}).some(([k,d])=>real(k)&&d&&(((d.homeworks||[]).length)||((d.todos||[]).length)))
+          ||Object.entries(missionRules||{}).some(([k,v])=>real(k)&&Array.isArray(v)&&v.length>0);
+        const phase=!gHasAc?1:!gHasMission?2:3;
+        const g=phase===1
+          ? (tab==="academy"
+              ? { target:"academy-add", text:"다니는 곳을 입력해 주세요!" }
+              : { target:"nav-academy", text:"첫 학원을 등록해 볼까요?" })
+          : phase===2
+          ? (tab==="mission"
+              ? { target:"mission-add", text:"오늘 아이가 할 미션을 하나 적어보세요!" }
+              : { target:"nav-mission", text:"이제 미션 탭으로 가볼까요?",
+                  /* 미션 탭은 비밀번호로 열린다 — 누르기 전에 미리 알려 준다 (사용자 요청 2026-12-07) */
+                  sub:(!rewardUnlocked&&parentPin==="1234")?"🔒 미션 탭은 비밀번호로 잠겨 있어요.\n처음 비밀번호는 1234예요.":"" })
+          : { target:"kid-view", text:"잘 하셨어요! 이제 아이용 화면을 구경해 볼까요?" };
+        return (
+          <ParentGuide target={g.target} text={g.text} sub={g.sub} stepNo={phase} total={3} accent={th.main}
+            hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal}
+            onSkip={()=>setShowCoachmark(false)}/>
+        );
+      })()}
 
       {/* 보상 구매 거절 확인 모달 — 거절하면 코인을 돌려주고 요청이 사라진다.
           되돌릴 수 없는 일이라 한 번 물어본다 (사용자 확정 2026-08-11) */}
@@ -7038,7 +7059,7 @@ export default function App() {
             [사용자 확정 2026-11-29] '부모 관리'로 바꿨다가 되돌림 — 호칭은 엄마/아빠 선택을 그대로 따른다
             [사용자 확정 2026-12-05] 제목은 지금 보고 있는 탭 이름으로 (모르는 탭이면 예전처럼 '엄마/아빠 관리') */}{({home:"오늘의 일정",academy:"학원 관리",mission:"미션과 보상",reward:"미션과 보상",calendar:"일정 캘린더",absence:"일정 캘린더",etc:"설정"})[tab]||`${PT.role} 관리`}</h1>
           {/* [사용자 확정 2026-11-26] 제목 가방과 겹치지 않게 — 나침반 + '아이용 보기 ›'로 '화면 전환 버튼'임이 바로 보이게 */}
-          <button onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
+          <button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
             style={{border:"none",background:"#fff",color:mixBlack(th.main,0.35),borderRadius:12,padding:"7px 10px 7px 11px",fontSize:12,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",boxShadow:`0 6px 16px ${th.main}22`,display:"inline-flex",alignItems:"center",gap:5}}>
             <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.8}}>›</span>
           </button>
@@ -7299,7 +7320,7 @@ export default function App() {
                         {/* [사용자 확정 2026-11-25] 홈 카드와 같은 톤 — 흰 카드 + 연라벤더 머리(진한 그라데이션 대신) */}
                         {/* [사용자 확정 2026-12-03] 카드 위 색 띠 머리를 걷고, 아래 섹션들과 같은 1단계 머리(SectionHead)를 카드 바깥 위에 */}
                         <SectionHead icon={missionSub==="supply"?"bag":"mission"} label={missionSub==="supply"?"준비물 추가":"미션 추가"} th={th} style={{margin:"0 0 2px"}}/>
-                        <div style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW_PM.sm,
+                        <div data-guide="mission-add" style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW_PM.sm,
                           border:`1px solid ${C.border}`,background:"#fff"}}>
 
                         {/* 학원 목록 — 버튼 아래로 펼친다 */}
