@@ -6686,10 +6686,10 @@ export default function App() {
                             badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
-                            /* 연속 기록 + 진화 상태를 한 줄로 (연속 달성 카드를 합쳤다) */
+                            /* [사용자 확정 2026-12-07] 진화 중: '최고기록 N일' / '진화 M일' 두 줄 (M = 다음 목표까지 남은 일수, 현재 연속 기준) */
                             badge:goal==null
                               ?(petShopSeen[childId]?`연속 ${cur}일 · 최고 단계`:"펫 구매 가능!")
-                              :`연속 ${cur}일 · ${petWord} +${Math.max(1,goal-cur)}일`,
+                              :`최고기록 ${best}일\n${petWord} ${Math.max(1,goal-cur)}일`,
                             alert:goal==null&&!petShopSeen[childId],
                             onPress:()=>{ setOpenPet(true);
                               if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },

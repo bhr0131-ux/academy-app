@@ -180,7 +180,8 @@ export default function CharacterGrid({
         const gap = Math.max(8, Math.round(S.cw * 0.03));
         const cell = Math.floor((S.cw - gap * 2) / 3);
         const icon = Math.round(cell * 0.86);
-        const tF = S.cw >= 400 ? 13 : 12.5, sF = S.cw >= 400 ? 11 : 10.5;
+        // [사용자 확정 2026-12-07] 메뉴 이름을 한 단계 키운다 (12.5/13 → 14/14.5) — 모든 구역이 2열이라 자리가 넉넉하다
+        const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
         return (
           <div style={{ paddingBottom: 8 }}>
             {sections.map((sec, si) => (
@@ -191,10 +192,10 @@ export default function CharacterGrid({
                   <span style={{ fontFamily: GOTHIC, fontSize: 12, fontWeight: 600, color: "rgba(93, 70, 51, 0.65)", letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
                   <span aria-hidden="true" style={{ flex: 1, height: 1, background: "rgba(155, 114, 74, 0.18)" }} />
                 </div>
-                {/* [사용자 확정 2026-12-07] 2개짜리 구역은 가운데로 모은다 — 칸을 gap 만큼 넓혀(그림 크기는 같음)
-                    부제가 덜 잘리게, 사이는 gap×2. 3개 구역은 예전 3열 그대로 */}
-                {(() => { const two = sec.items.length === 2; const colW = two ? cell + gap : cell; return (
-                <div style={{ display: "grid", gridTemplateColumns: `repeat(${two ? 2 : 3}, ${colW}px)`, justifyContent: two ? "center" : "space-between", columnGap: two ? gap * 2 : gap }}>
+                {/* [사용자 확정 2026-12-07] 모든 구역을 2열로 — 3개짜리 구역은 2개 + 아래 1개.
+                    그림 크기(cell)는 모든 칸이 같고, 칸 폭만 gap 만큼 넓혀 글씨 자리를 준다. 가운데로 모으고 사이는 gap×2 */}
+                {(() => { const colW = cell + gap; return (
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(2, ${colW}px)`, justifyContent: "center", columnGap: gap * 2, rowGap: 18 }}>
                   {sec.items.map(st => (
                     <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: colW, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
@@ -214,9 +215,14 @@ export default function CharacterGrid({
                         <span style={{ marginTop: 2, fontFamily: GOTHIC, fontSize: st.alert ? sF : sF + 0.5, fontWeight: st.alert ? 700 : 500,
                           color: st.alert ? "#D0662B" : "rgba(93, 70, 51, 0.68)",
                           letterSpacing: -0.3, lineHeight: 1.25, whiteSpace: "normal", wordBreak: "keep-all", maxWidth: "100%", textAlign: "center" }}>
-                          {/* ' · ' 앞뒤 덩어리는 안 쪼갠다 — 줄이 바뀌면 '연속 0일 ·' / '진화 +7일'처럼 점에서 바뀐다 */}
-                          {String(st.badge).split(" · ").map((part, i, arr) => (
-                            <Fragment key={i}><span style={{ display: "inline-block", whiteSpace: "nowrap" }}>{part}{i < arr.length - 1 ? "\u00A0·" : ""}</span>{i < arr.length - 1 ? " " : ""}</Fragment>
+                          {/* '\n'은 줄바꿈 자리(예: 나의 펫 '최고기록 N일' / '진화 M일').
+                              ' · ' 앞뒤 덩어리는 안 쪼갠다 — 좁으면 점에서 줄이 바뀐다 */}
+                          {String(st.badge).split("\n").map((line, li) => (
+                            <span key={li} style={{ display: "block" }}>
+                              {line.split(" · ").map((part, i, arr) => (
+                                <Fragment key={i}><span style={{ display: "inline-block", whiteSpace: "nowrap" }}>{part}{i < arr.length - 1 ? "\u00A0·" : ""}</span>{i < arr.length - 1 ? " " : ""}</Fragment>
+                              ))}
+                            </span>
                           ))}
                         </span>
                       )}
