@@ -47,7 +47,7 @@ export default function TitleSheet({ open, onClose, dark, titles = [], isUnlocke
           color: dark ? CAMP_SHEET.headerText : "#6B4A5C", flexShrink: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>👑 상장</p>
+              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>👑 상장 보관함</p>
               <p style={{ margin: "4px 0 0", fontSize: 12.5, fontWeight: 700,
                 color: dark ? CAMP_SHEET.headerTextSub : "#8A6B7A" }}>
                 받은 상장을 골라 캐릭터 옆에 전시할 수 있어요 · {unlockedCount}/{totalCount}개 획득

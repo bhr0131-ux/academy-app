@@ -106,7 +106,7 @@ export default function DecorShopSheet({
                 boxShadow:cute?`0 6px 16px ${th.main}22`:"0 6px 18px rgba(60,90,105,0.28)"}}>
               <span style={{fontSize:34,flexShrink:0}}>👗</span>
               <span style={{flex:1,minWidth:0}}>
-                <span style={{display:"block",fontSize:17,fontWeight:900,color:cute?C.text:"#FFFFFF"}}>캐릭터 꾸미기</span>
+                <span style={{display:"block",fontSize:17,fontWeight:900,color:cute?C.text:"#FFFFFF"}}>꾸미기 상점</span>
                 <span style={{display:"block",fontSize:12.5,fontWeight:800,color:cute?C.sub:"rgba(255,255,255,0.85)",marginTop:3}}>모자·옷·신발로 나만의 캐릭터를 꾸며요 · {avatarOwnedCount}개 보유</span>
               </span>
               <span style={{fontSize:19,color:cute?C.sub:"rgba(255,255,255,0.85)",flexShrink:0}}>›</span>

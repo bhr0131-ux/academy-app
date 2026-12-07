@@ -1751,12 +1751,12 @@ export default function App() {
         const ex=next[key]||{homeworks:[],todos:[],supplies:[]};
         next[key]={...ex,
           homeworks:(ex.homeworks||[]).map(h=>({...h,done:true,failed:false})),
-          todos:[...(ex.todos||[]).map(t=>({...t,done:true,failed:false})),{id:base+i,text:`[테스트] 연속달성 ${i+1}`,done:true,point:DEFAULT_HOMEWORK_SCORE}],
+          todos:[...(ex.todos||[]).map(t=>({...t,done:true,failed:false})),{id:base+i,text:`[테스트] 연속성공 ${i+1}`,done:true,point:DEFAULT_HOMEWORK_SCORE}],
         };
       }
       return next;
     });
-    showToast(`🔥 연속 달성 ${days}일 생성`);
+    showToast(`🔥 연속 성공 ${days}일 생성`);
   };
 
   // ── 개발자: 최고기록만 직접 설정 ──
@@ -4397,7 +4397,7 @@ export default function App() {
     } else if(snap.box>was.box){
       ev={emoji:TM.boxEmoji,title:`${TM.box}가 생겼어요!`,sub:`${TM.book}에 ${snap.box}개`,box:true};
     } else if(snap.streak>was.streak){
-      ev={emoji:"🔥",title:"연속 달성 최고기록!",sub:`${snap.streak}일 연속 달성 중`};
+      ev={emoji:"🔥",title:"연속 성공 최고기록!",sub:`${snap.streak}일 연속 성공 중`};
     } else if(snap.title!==was.title){
       const t=getSelectedTitle(childId);
       ev={emoji:t.emoji||"👑",title:"상장을 바꿨어요",sub:t.name};
@@ -5683,7 +5683,7 @@ export default function App() {
           {/* [사용자 확정 2026-12-07] 연속 기록(현재·최고) + 🧭 도우미 — '연속 달성' 시트에서 옮겨 왔다.
               펫은 연속 달성으로 진화하므로 한 시트에서 같이 본다. 보호권 구매·복구 로직은 그대로 */}
           <div style={{marginTop:20}}>
-            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🔥 연속 달성</p>
+            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🔥 연속 성공</p>
             <StreakSummary dark={kidSkin!=="cute"} streak={getQuestStreak(childId)} best={getBestStreak(childId)} faint={CT.faint} gold={GP.gold}/>
           </div>
           <div style={{marginTop:20}}>
@@ -6656,9 +6656,9 @@ export default function App() {
                       const petWord=kidSkin==="cute"?"성장":"진화";
                       return [
                         { title:"모아둔 코인을 써봐요", items:[
-                          { key:"deco", img:"st-deco.webp", name:"캐릭터 꾸미기",
+                          { key:"deco", img:"st-deco.webp", name:"꾸미기 상점",
                             badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
-                          { key:"item", img:"st-item.webp", name:"아이템 사기",
+                          { key:"item", img:"st-item.webp", name:"선물 상점",
                             /* 만기된 저축이 있으면 상점 카드에도 알린다 — 저축 칩이 상점 안에 있다 */
                             badge:m>0?"이자 받기!":getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:tot>0?`저축 ${tot.toLocaleString()}`:"",
                             alert:m>0, onPress:()=>setOpenRewardShop(true) },
@@ -6677,7 +6677,7 @@ export default function App() {
                               if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
                         ]},
                         { title:"이만큼이나 해냈어요", items:[
-                          { key:"title", img:"st-title.webp", name:"상장",
+                          { key:"title", img:"st-title.webp", name:"상장 보관함",
                             badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`,
                             onPress:()=>setOpenTitle(true) },
                           { key:"book", img:"st-book.webp", name:"발견 도감",

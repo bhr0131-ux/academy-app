@@ -50,7 +50,7 @@ export default function PetSheet({ open, onClose, dark, stage = 0, skin = "dunge
               <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>{cute ? "🦄" : "🐾"} 나의 펫</p>
               <p style={{ margin: "4px 0 0", fontSize: 12.5, fontWeight: 700,
                 color: dark ? CAMP_SHEET.headerTextSub : "#8A6B7A" }}>
-                <EmojiIcon emoji="🔥" size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>연속 달성을 이어가면 펫이 자라요
+                <EmojiIcon emoji="🔥" size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>연속 성공을 이어가면 펫이 자라요
               </p>
             </div>
             <button onClick={onClose} aria-label="닫기" style={{ border: "none", cursor: "pointer",
