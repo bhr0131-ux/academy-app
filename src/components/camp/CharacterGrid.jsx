@@ -178,12 +178,26 @@ export default function CharacterGrid({
           좁은 폰(360~390px)에서도 제목·부제가 두 줄로 꺾이지 않게 글자를 12.5/10.5px 로 두고
           칸 안쪽 여백을 없앴다(keep-all · 넘치면 말줄임). */}
       {sections ? (() => {
-        const gap = Math.max(8, Math.round(S.cw * 0.03));
-        const cell = Math.floor((S.cw - gap * 2) / 3);
-        // [사용자 확정 2026-12-07] 2열이 되며 자리가 넉넉해져 그림을 약간 키운다 (칸의 86% → 96%)
-        const icon = Math.round(cell * 0.96);
-        // [사용자 확정 2026-12-07] 메뉴 이름을 한 단계 키운다 (12.5/13 → 14/14.5) — 모든 구역이 2열이라 자리가 넉넉하다
+        /* [사용자 요청 2026-12-07] 탐험 수첩에 붙인 스티커 — 크림색 점무늬 수첩 바탕(PAD 안쪽) 위에
+           [사용자 확정 2026-12-07] 네모 카드 대신 그림·글자 모양 그대로 오려 낸 '다이컷' 스티커 (흰 윤곽 + 그림자).
+           카드가 2개인 구역은 2열 가운데 균형, 3개인 구역은 3열 한 줄(탐험 일지가 아래로 안 떨어지게). */
+        const PAD = 10;                                  // 수첩 바탕 좌우 안쪽 여백
+        const W = S.cw - PAD * 2;                        // 카드가 놓일 폭
+        const gap = Math.max(8, Math.round(W * 0.03));
+        const cell = Math.floor((W - gap * 2) / 3);      // 3열 한 칸 폭
+        const CARD_PX = 12;                              // 스티커 흰 판이 번지는 자리 (필터 부풀림 반경 + 여유)
+        // 2열: 칸 폭 = cell + gap (예전과 같은 비율), 그림은 카드 안쪽에 맞춘다
+        const colW2 = cell + gap;
+        const icon2 = Math.min(Math.round(cell * 0.96), colW2 - CARD_PX * 2);
+        // 3열: 한 칸 = cell, 그림은 카드 안쪽 폭에 맞춘다
+        const icon3 = cell - CARD_PX * 2;
         const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
+        // 스티커 기울기 — 구역을 넘어 순서대로 돌려 쓴다 (딱딱한 격자 느낌을 없앤다)
+        const TILTS = [-1.5, 1.5, -1, 1, -1.2, 0.8, 1.2];
+        /* [사용자 확정 2026-12-07] 그림·글자를 '하나로 묶은' 넉넉한 스티커 — 아래 SVG 필터(cg-sticker)가
+           그림·글자 윤곽을 크게 부풀려(dilate) 한 덩어리 흰 판으로 잇고, 모서리를 둥글게 다듬은 뒤 그림자를 깐다 */
+        const STICKER_FILTER = "url(#cg-sticker)";
+        let tiltIdx = 0;
         return (
           <div style={{ paddingBottom: 8 }}>
             {/* 받을 보상이 있는 칸의 그림 흔들림 — 3.5초 중 앞쪽 잠깐만 살랑, 나머지는 쉰다. 움직임 줄이기 설정이면 멈춘다 */}
@@ -192,23 +206,63 @@ export default function CharacterGrid({
               .cg-shake{animation:cgShake 3.5s ease-in-out 0.6s infinite;transform-origin:50% 85%}
               @media (prefers-reduced-motion: reduce){.cg-shake{animation:none}}
             `}</style>
+            {/* 스티커 필터 — 윤곽을 10px 부풀리고(dilate) 흐림→문턱으로 모서리를 둥글린 흰 판 + 아래 그림자 */}
+            <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+              <filter id="cg-sticker" x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
+                <feMorphology in="SourceAlpha" operator="dilate" radius="10" result="fat" />
+                <feGaussianBlur in="fat" stdDeviation="4" result="fatBlur" />
+                <feComponentTransfer in="fatBlur" result="blob">
+                  <feFuncA type="table" tableValues="0 0 0 1 1 1 1" />
+                </feComponentTransfer>
+                <feFlood floodColor="#FFFDF9" result="paper" />
+                <feComposite in="paper" in2="blob" operator="in" result="sticker" />
+                <feGaussianBlur in="blob" stdDeviation="3" result="sb" />
+                <feOffset in="sb" dy="3" result="so" />
+                <feFlood floodColor="rgba(120,90,50,0.22)" result="sc" />
+                <feComposite in="sc" in2="so" operator="in" result="shadow" />
+                <feMerge>
+                  <feMergeNode in="shadow" />
+                  <feMergeNode in="sticker" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </svg>
+            {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
+            <div style={{ background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
+              backgroundSize: "16px 16px", borderRadius: 18, padding: `4px ${PAD}px 18px`, marginTop: 6 }}>
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ marginTop: si ? 28 : 10 }}>
+              <div key={sec.title} style={{ marginTop: si ? 24 : 10 }}>
                 {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                   {/* [사용자 확정 2026-12-07] 글씨 위계 — 구역 제목은 일반 고딕으로 힘을 빼고, 메뉴 이름(써라운드)이 주인공 */}
                   <span style={{ fontFamily: GOTHIC, fontSize: 12, fontWeight: 600, color: "rgba(93, 70, 51, 0.65)", letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
                   <span aria-hidden="true" style={{ flex: 1, height: 1, background: "rgba(155, 114, 74, 0.18)" }} />
                 </div>
-                {/* [사용자 확정 2026-12-07] 모든 구역을 2열로 — 3개짜리 구역은 2개 + 아래 1개.
-                    그림 크기(cell)는 모든 칸이 같고, 칸 폭만 gap 만큼 넓혀 글씨 자리를 준다. 가운데로 모으고 사이는 gap×2 */}
-                {(() => { const colW = cell + gap; return (
-                <div style={{ display: "grid", gridTemplateColumns: `repeat(2, ${colW}px)`, justifyContent: "center", columnGap: gap * 2, rowGap: 18 }}>
+                {(() => {
+                  const three = sec.items.length === 3;
+                  const icon = three ? icon3 : icon2;
+                  return (
+                <div style={{ display: "grid", alignItems: "stretch",
+                  ...(three
+                    /* [사용자 요청 2026-12-07] 스티커 좌우 간격을 약간 벌린다 (3열 +6px · 2열 +10px) */
+                    ? { gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: gap + 6 }
+                    : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 + 10 }),
+                  rowGap: 14 }}>
                   {sec.items.map(st => (
-                    <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
-                      style={{ width: colW, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
-                        display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "inherit" }}>
-                      <span style={{ width: colW, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
+                    <div key={st.key} style={{ minWidth: 0, display: "flex", overflow: "visible",
+                      transform: `rotate(${TILTS[tiltIdx++ % TILTS.length]}deg)` }}>
+                    <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
+                      style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
+                        background: "none", border: "none",
+                        /* 3열은 칸이 좁아 좌우 여백을 줄여 글자 자리를 준다 — 흰 판은 필터로 칸 밖까지 번지므로 모양은 같다
+                           (360px 폰에서 '상장 보관함'이 '상장 보…'로 잘렸다) */
+                        padding: three ? `${CARD_PX}px 2px ${CARD_PX - 2}px` : `${CARD_PX}px ${CARD_PX}px ${CARD_PX - 2}px`,
+                        /* 다이컷 스티커 — 그림·글자 둘레를 따라 흰 윤곽(상하좌우로 번지게)을 두르고, 그 아래 옅은 그림자.
+                           그림·배지·글자를 한 덩어리로 감싸 모양 그대로 오려 낸 것처럼 보인다 */
+                        filter: STICKER_FILTER,
+                        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", fontFamily: "inherit" }}>
+                      <span style={{ width: "100%", height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {/* [사용자 확정 2026-12-07] 강조 표시 — 그림 칸(relative) 우상단에 배지 하나, shake 면 그림만 가끔 살랑.
                             배지 우선순위: 숫자 > NEW > 빨간 점 (한 칸에 하나만) */}
                         <span style={{ position: "relative", width: icon, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -216,8 +270,7 @@ export default function CharacterGrid({
                             style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
                             {st.img ? (
                               <img src={`assets/camp/${st.img}`} alt="" draggable={false}
-                                style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center",
-                                  filter: "drop-shadow(0 2px 4px rgba(120,90,50,0.14))" }} />
+                                style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center" }} />
                             ) : <EmojiIcon emoji={st.emoji} size={Math.round(icon * 0.6)} />}
                           </span>
                           {st.countBadge > 0 ? (
@@ -258,11 +311,13 @@ export default function CharacterGrid({
                         </span>
                       )}
                     </button>
+                    </div>
                   ))}
                 </div>
                 ); })()}
               </div>
             ))}
+            </div>
           </div>
         );
       })() : (
