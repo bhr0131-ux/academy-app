@@ -8473,9 +8473,10 @@ export default function App() {
             {/* [사용자 확정 2026-12-07] 시작 시간 + 수업 시간으로 끝나는 시각을 바로 보여 준다 (화면 표시만) */}
             {!newAc.useCustomSchedule&&(()=>{
               const mt=/^(\d{1,2}):(\d{2})$/.exec(newAc.time||""); const du=Number(newAc.duration);
-              if(!mt||!(du>0)) return null;
-              const t=(Number(mt[1])*60+Number(mt[2])+du)%(24*60), h=Math.floor(t/60), mi=t%60;
-              const txt=`${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
+              /* 저장이 막히는 길이(10시간 초과)면 보여 주지 않는다 · 자정을 넘기면 '다음 날'을 붙인다 */
+              if(!mt||!(du>0)||du>MAX_CLASS_MIN) return null;
+              const tt=Number(mt[1])*60+Number(mt[2])+du, t=tt%(24*60), h=Math.floor(t/60), mi=t%60;
+              const txt=`${tt>=24*60?"다음 날 ":""}${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
               return <p style={{margin:"-4px 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>{txt}에 끝나요</p>;
             })()}
 
