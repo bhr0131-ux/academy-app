@@ -1,5 +1,6 @@
 import { useState } from "react";
 import EmojiIcon from "./EmojiIcon.jsx";
+import { customEmojiArt } from "../data/rewardEmoji.js";
 import { CAMP_SHEET } from "../data/tokens.js";
 import {
   DISCOVERY_RARITY, DISCOVERY_TOTAL,
@@ -105,7 +106,10 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
                           <span style={{ position: "absolute", top: 3, right: 4, fontSize: 8 }}>{rc.star}</span>
                         )}
                         <div style={{ fontSize: 24, lineHeight: 1.2, opacity: d.found ? 1 : 0.32 }}>
-                          {d.found ? d.emoji : "❔"}
+                          {/* [사용자 확정 2026-12-07] 도감 칸은 폰 이모지 그대로 — 앱 전용 원화가 있는 것(거미)만 그 그림으로 */}
+                          {d.found ? (customEmojiArt(d.emoji)
+                            ? <EmojiIcon emoji={d.emoji} size={26} style={{ verticalAlign: "top", margin: "1px 0" }} />
+                            : d.emoji) : "❔"}
                         </div>
                         <p style={{ margin: "3px 0 0", fontSize: 9.5, fontWeight: 800, lineHeight: 1.25,
                           color: d.found ? "#5A4430" : "#A2917C" }}>
