@@ -41,6 +41,9 @@ import {
                 있으면 레벨 화면 대신 이걸 보여 준다 — 언제 뜨고 언제 사라지는지는
                 App이 정한다(1분). 여기는 받은 대로 그릴 뿐이다.
    ════════════════════════════════════════════════════════════════════════ */
+/* 보조 글씨(구역 제목·부제)용 일반 고딕 — 메뉴 이름의 써라운드와 대비시켜 위계를 만든다 (2026-12-07) */
+const GOTHIC = "'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+
 export default function CharacterGrid({
   stations = [],
   level = { emoji: "🌱", level: 1, name: "새싹 탐험가" }, nextLevel = null,
@@ -184,7 +187,8 @@ export default function CharacterGrid({
               <div key={sec.title} style={{ marginTop: si ? 28 : 10 }}>
                 {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: INK_SUB, letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
+                  {/* [사용자 확정 2026-12-07] 글씨 위계 — 구역 제목은 일반 고딕으로 힘을 빼고, 메뉴 이름(써라운드)이 주인공 */}
+                  <span style={{ fontFamily: GOTHIC, fontSize: 12, fontWeight: 600, color: "rgba(93, 70, 51, 0.65)", letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
                   <span aria-hidden="true" style={{ flex: 1, height: 1, background: "rgba(155, 114, 74, 0.18)" }} />
                 </div>
                 {/* [사용자 확정 2026-12-07] 2개짜리 구역은 가운데로 모은다 — 칸을 gap 만큼 넓혀(그림 크기는 같음)
@@ -205,7 +209,8 @@ export default function CharacterGrid({
                       <span style={{ marginTop: 6, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,
                         whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.name}</span>
                       {st.badge && (
-                        <span style={{ marginTop: 2, fontSize: sF, fontWeight: st.alert ? 900 : 800, color: st.alert ? "#D0662B" : INK_SUB,
+                        <span style={{ marginTop: 2, fontFamily: GOTHIC, fontSize: st.alert ? sF : sF + 0.5, fontWeight: st.alert ? 700 : 500,
+                          color: st.alert ? "#D0662B" : "rgba(93, 70, 51, 0.68)",
                           letterSpacing: -0.3, lineHeight: 1.25, whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.badge}</span>
                       )}
                     </button>
