@@ -6305,9 +6305,10 @@ export default function App() {
                       <AdventureJournalCard
                         onPrev={()=>goJournal(-1)} onNext={()=>goJournal(1)}
                         icon={dungeon.icon} title={dungeon.label} name={ac._makeup?`${acKindLabel(ac)} (보충)`:acKindLabel(ac)}
-                        time={sc?.time?toKoreanTime(sc.time):"-"}
+                        /* [사용자 확정 2026-12-07] 수업·차량 시간을 라벨로 구분하고, 차량 문구 속 '16:00'도 '오후 4시'로 통일 */
+                        time={sc?.time?`수업 ${toKoreanTime(sc.time)}`:"-"}
                         remain={rl?rl.text:""} remainTone={rl?rl.tone:""}
-                        shuttle={shuttleText||"없음"}
+                        shuttle={shuttleText?`차량 ${shuttleText.replace(/\b(\d{1,2}:\d{2})\b/g,m=>toKoreanTime(m))}`:"없음"}
                         /* [사용자 확정 2026-08-11] '미션 없음'은 빠진 것처럼 읽힌다 →
                            없는 게 정상인 날도 있으니 편안한 말로. 클리어의 🎉 도 뺀다. */
                         missionText={totalTodoCnt===0?"추가 미션은 없어!":allDone?"미션 클리어!":`미션 ${totalTodoCnt-doneCnt}개 남음`}
@@ -6322,6 +6323,11 @@ export default function App() {
                             return <button key={`s${i}`} onClick={()=>toggleSupplyChecked(childId,ac.id,childDate,key)} style={chipSty(checked)}>{chipMark(checked)}{s}</button>;
                           })}
                           {baseSup.length===0&&sup.length===0&&<span style={{fontSize:13,color:"#8A7458",fontWeight:700,alignSelf:"center"}}>없음</span>}
+                          {/* 준비물을 전부 챙겼으면 끝에 작은 초록 '준비 완료!' (2026-12-07) */}
+                          {baseSup.length+sup.length>0
+                            &&baseSup.every(x=>(entry.checkedSupplies||[]).includes(x))
+                            &&sup.every(x=>(entry.checkedSupplies||[]).includes("+"+x))
+                            &&<span style={{fontSize:11.5,fontWeight:800,color:"#4E7B3A",alignSelf:"center",whiteSpace:"nowrap"}}>준비 완료!</span>}
                         </>}
                       />
                     </PageFlip>
