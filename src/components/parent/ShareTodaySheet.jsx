@@ -59,7 +59,7 @@ const emptyChip = { fontSize: FS.sub, fontWeight: FW.normal, padding: "3px 9px",
 
 /* 이미지로 찍히는 카드 — 화면 밖에 그린다 */
 function ShareCard({ data, th }) {
-  const { childName, dateText, listLabel, missionLabel = "오늘 미션", alerts = [], academies = [] } = data;
+  const { childName, dateText, listLabel, missionLabel = "오늘 미션", alerts = [], academies = [], lifeMissions = [] } = data;
   return (
     <div style={{ width: CARD_W, boxSizing: "border-box", padding: "18px 14px 14px", background: PAGE_BG, fontFamily: F, color: C.text }}>
       {/* 맨 위 — [사용자 확정 2026-11-27] 슬림한 한 줄: 왼쪽 흰 원 안 아이 얼굴 + '○○의 일정', 오른쪽 날짜 알약 */}
@@ -161,6 +161,30 @@ function ShareCard({ data, th }) {
           </div>
         </div>
       ))}
+
+      {/* 생활 미션 — [사용자 요청 2026-12-07] 홈처럼 학원 카드 아래 (세로선은 홈과 같은 짙은 회청색) */}
+      {lifeMissions.length > 0 && (() => {
+        const done = lifeMissions.filter(m => m.done).length, all = done === lifeMissions.length;
+        return (
+          <div style={{ background: "#fff", borderRadius: RAD.md, marginTop: 2, marginBottom: 10, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, overflow: "hidden", display: "flex" }}>
+            <div style={{ width: 4, background: SUBD, flexShrink: 0 }} />
+            <div style={{ flex: 1, minWidth: 0, padding: "11px 13px 12px 12px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 10 }}>
+                <span className="pm-title" style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <EmojiIcon emoji="🌱" size={16} />생활 미션
+                </span>
+                <span style={{ flexShrink: 0, fontSize: FS.tag, fontWeight: FW.semi, padding: "3px 8px", borderRadius: RAD.sm,
+                  background: all ? `${C.green}14` : `${C.orange}14`, color: all ? C.green : C.orange }}>
+                  {all ? "완료 ✓" : `미션 ${done}/${lifeMissions.length}`}
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5 }}>
+                {lifeMissions.map((m, i) => <StaticChip key={i} label={m.text} on={!!m.done} failed={!!m.failed} />)}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <p style={{ margin: "12px 0 0", textAlign: "center", fontSize: 11, fontWeight: FW.semi, color: "#A6ADBD" }}>미션팡</p>
     </div>

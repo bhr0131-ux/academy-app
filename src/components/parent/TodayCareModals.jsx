@@ -28,6 +28,7 @@
                  (기본 준비물은 이름 그대로, 그날 추가분은 앞에 '+')
    ════════════════════════════════════════════════════════════════════════ */
 
+import { useState } from "react";
 import { CLOSE_BTN, mixWhite, RAD, FW, FS } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
@@ -156,12 +157,35 @@ export function SupplyCheckModal({ dateLabel = "오늘", groups = [], tone, onCl
 }
 
 /* ── 🎯 미완료 미션 ───────────────────────────────────────────────────────
-   groups : { remain:[학원묶음], done:[학원묶음] }
+   groups : { remain:[학원묶음], done:[학원묶음], all:[학원묶음 — 실패 뺀 전체, 넣은 순서] }
             학원묶음 = { acId, name, icon, color, items:[{ key, label, kind, failed }] }
-            kind: "homework" | "todo"  (표시만 다르고 취급은 같다)                */
-export function MissionCheckModal({ dateLabel = "오늘", groups = { remain: [], done: [] }, tone, onClose }) {
+            kind: "homework" | "todo"  (표시만 다르고 취급은 같다)
+            onToggle(item) : 주면 줄을 눌러 체크 (App 의 toggleHomeworkDone / toggleTodoDone)  */
+export function MissionCheckModal({ dateLabel = "오늘", groups = { remain: [], done: [] }, tone, onClose, onToggle }) {
   const cnt = (list) => list.reduce((n, g) => n + g.items.length, 0);
   const nRemain = cnt(groups.remain), nDone = cnt(groups.done);
+  /* [사용자 요청 2026-12-07] 준비물 확인처럼 눌러서 체크 — 완료 처리·보상(XP·코인)은 홈 체크와 같다(App 의 toggle).
+     이 창을 연 뒤 체크한 미션은 바로 사라지지 않고 체크된 채 남는다 — 잘못 눌렀을 때 다시 눌러 풀 수 있게.
+     (창을 다시 열면 남은 미션만 보인다) */
+  const [touched, setTouched] = useState(() => new Set());
+  const merged = (groups.all || [])
+    .map(g => ({ ...g, items: g.items.filter(it => !it.done || touched.has(it.key)) }))
+    .filter(g => g.items.length > 0);
+  const press = (it) => { if (!onToggle) return; setTouched(prev => new Set(prev).add(it.key)); onToggle(it); };
+
+  /* 체크할 수 있는 줄 — 준비물 확인 칩과 같은 체크 아이콘·초록 */
+  const CheckRow = ({ it }) => (
+    <button type="button" onClick={() => press(it)} className="jelly-tap"
+      aria-label={`${it.label} ${it.done ? "체크 해제" : "체크"}`}
+      style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", width: "100%", border: "none", background: "transparent",
+        cursor: onToggle ? "pointer" : "default", textAlign: "left", fontFamily: F }}>
+      <span style={{ flexShrink: 0, display: "flex", color: it.done ? tone.green : tone.sub }}>
+        <CareIcon name={it.done ? "check" : "checkEmpty"} size={18} />
+      </span>
+      <span style={{ margin: 0, fontSize: FS.body, fontWeight: FW.semi, minWidth: 0, flex: 1,
+        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: it.done ? tone.green : tone.text }}>{it.label}</span>
+    </button>
+  );
 
   const Row = ({ it, faded }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0" }}>
@@ -194,10 +218,11 @@ export function MissionCheckModal({ dateLabel = "오늘", groups = { remain: [],
           {/* [사용자 확정 2026-08-16] 학원 이름은 한 톤 낮춘 진회색으로 —
               미션 이름과 같은 검정이라 어느 쪽이 묶음 제목인지 한눈에 안 잡혔다. */}
           <AcHead icon={g.icon} name={g.name} tone={tone} color={g.color}
-            nameColor={mixWhite(tone.text, 0.34)} right={`${g.items.length}개`} />
+            nameColor={mixWhite(tone.text, 0.34)}
+            right={onToggle ? `${g.items.filter(i => i.done).length} / ${g.items.length}` : `${g.items.length}개`} />
           {/* 아래 미션들은 들여써서 학원에 딸린 것으로 읽히게 한다 (사용자 확정 2026-08-16) */}
           <div style={{ borderTop: `1px solid ${tone.border}`, paddingTop: 1, paddingLeft: 14 }}>
-            {g.items.map(it => <Row key={it.key} it={it} faded={faded} />)}
+            {g.items.map(it => onToggle ? <CheckRow key={it.key} it={it} /> : <Row key={it.key} it={it} faded={faded} />)}
           </div>
         </div>
       ))}
@@ -206,7 +231,7 @@ export function MissionCheckModal({ dateLabel = "오늘", groups = { remain: [],
 
   return (
     <Sheet title="미션 확인" icon="mission" tone={tone} onClose={onClose}
-      desc={`${dateLabel} 남은 미션을 확인해 주세요.`}>
+      desc={onToggle ? "눌러서 체크할 수 있고, 아이 탐험일지에도 똑같이 반영됩니다." : `${dateLabel} 남은 미션을 확인해 주세요.`}>
       {nRemain + nDone === 0 ? (
         <Empty icon="memo" title="이 날은 미션이 없어요" sub="학원별로 숙제나 미션을 넣으면 여기에 보여요" tone={tone} />
       ) : (
@@ -220,7 +245,7 @@ export function MissionCheckModal({ dateLabel = "오늘", groups = { remain: [],
               ? <>아직 남은 미션 <b style={{ fontWeight: FW.bold, color: tone.orange }}>{nRemain}개</b></>
               : "남은 미션 없음 — 다 끝냈어요!"}
           </p>
-          {nRemain > 0 && <Section list={groups.remain} faded={false} />}
+          {merged.length > 0 && <Section list={merged} faded={false} />}
 
           {/* [삭제 2026-08-16] 아래에 붙던 '끝낸 미션 N개' 구역을 뺐다 (사용자 확정) —
               이 팝업은 '아직 남은 것'을 확인하러 여는 자리다. 끝낸 것은 미션 탭에서 본다.

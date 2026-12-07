@@ -262,6 +262,9 @@ export default function ParentHomeTab({
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed})),
         badge:d.totalTodoCnt>0?{done:d.allDone,text:d.allDone?"완료 ✓":`미션 ${d.doneCnt}/${d.totalTodoCnt}`}:null };
     }),
+    /* [사용자 요청 2026-12-07] 홈 학원 카드 아래 '생활 미션' 카드도 공유 이미지에 넣는다 */
+    lifeMissions:homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID))
+      .map(it=>({text:it.label,done:!!it.done,failed:!!it.failed})),
   });
   const shareBtn=(
     <button onClick={()=>setShareData(buildShareData())} aria-label="일정 이미지로 공유하기" className="jelly-tap"
