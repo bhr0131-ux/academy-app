@@ -8631,6 +8631,9 @@ export default function App() {
               {/* [사용자 확정 2026-08-17] 한 줄 자유 메모 → '장소 · 시간' 두 칸.
                   저장은 여전히 shuttleInfo 한 줄이라 기존 학원 데이터가 그대로 살아 있다. */}
               {/* [사용자 확정 2026-12-07 보충] 셔틀 시간도 위 '시작 시간'과 같은 시간 선택기·같은 크기(두 칸 반반, 높이 48)로 */}
+              {/* [사용자 확정 2026-12-07] 요일별 셔틀을 켜면 기본 탑승 칸은 숨긴다 — 두 겹으로 보여 헷갈렸다.
+                  값은 지우지 않는다: 요일별을 끄면 다시 보이고 그대로 쓰인다. */}
+              {!newAc.useCustomShuttle&&(
               <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
                 <div style={{flex:1,minWidth:0}}><label style={acLbl}>탑승 장소</label>
                   <input value={parseShuttle(newAc.shuttleInfo||"").place} placeholder="예: 아파트 정문"
@@ -8642,7 +8645,7 @@ export default function App() {
                     hint="시간 선택" hintLeft={15} hintColor={AC_PH} boxStyle={{width:"100%"}}
                     style={{...acInp,display:"block",minWidth:0,height:48,marginBottom:0,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
               </div>
-
+              )}
               <button type="button" onClick={()=>{
                 /* [사용자 확정 2026-08-17] 요일별로 켤 때 빈 칸이 아니라 위에 적은 기본
                    장소·시간을 미리 채워 준다 — 요일별 수업시간과 같은 방식으로,
