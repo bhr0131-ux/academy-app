@@ -308,10 +308,12 @@ export default function CalendarTab({
                   {/* 날짜 칸 폭 — 글자 눈금을 FS.tag(11.5)로 올리면서 '8월 16일'이 두 줄로
                       접혔다. 한 줄에 들어가는 폭으로 넓힌다. */}
                   <div style={{flexShrink:0,width:58,textAlign:"center"}}>
-                    <p style={{margin:0,fontSize:FS.body,fontWeight:FW.bold,color:isTodayRow?th.main:C.text}}>{day}요일</p>
-                    <p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:C.sub}}>
-                      {isTodayRow?"오늘":korDate(dayDate)}
+                    {/* [사용자 확정 2026-12-08] 'N요일 / M월 D일' 두 줄 → 'D일 (요)' 한 줄. 달은 위 머리('12월 13~19일')에 있다.
+                        요일 글자는 월간 달력처럼 일=빨강·토=파랑. 오늘은 아래에 '오늘' */}
+                    <p style={{margin:0,fontSize:FS.body,fontWeight:FW.bold,color:isTodayRow?th.main:C.text,whiteSpace:"nowrap"}}>
+                      {dd}일 <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:day==="일"?"#E74C3C":day==="토"?"#3498DB":C.sub}}>({day})</span>
                     </p>
+                    {isTodayRow&&<p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.semi,color:th.main}}>오늘</p>}
                   </div>
                   <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
                     {/* [C7] 정규 수업은 없어도 보충이 있으면 '일정 없음'을 쓰지 않는다 */}
