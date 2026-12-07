@@ -5086,7 +5086,8 @@ export default function App() {
          · 다 냈다 (납부 완료)            → 진회색, 더 할 일이 없다
        그전에는 다 낸 것이 초록으로 제일 눈에 띄고 아직 안 낸 것이 회색이라,
        화면에서 제일 도드라지는 게 '더 할 일이 없는 건'이었다. */
-    if(isPaid(a.id)) return {key:"paid",label:"납부 완료",color:C.sub};
+    /* [사용자 확정 2026-12-07] 상태마다 색을 나눈다 — 예정(회색) · D-3 이내(주황) · 오늘(테마 분홍) · 지남(빨강) · 완료(민트) */
+    if(isPaid(a.id)) return {key:"paid",label:"✓ 납부 완료",color:C.green};
     /* [사용자 확정 2026-12-03 A6] 학원을 등록하기 전 달까지 '납부일 1094일 지남'으로 끝없이 미납이었다.
        시작 달 = 등록일(createdAt) 달. 등록일이 없는 예전 학원은 가장 이른 납부 기록 달.
        둘 다 없으면 예전처럼 제한 없이 본다 (기존 사용자 화면이 갑자기 비지 않게). */
@@ -5096,9 +5097,9 @@ export default function App() {
     const d=new Date(feeYear,feeMonth-1,feeDueDay(a,feeYear,feeMonth-1));   // 31일 납부일도 그 달 안으로 (보는 해 기준)
     const diff=Math.round((d-now)/86400000);
     if(diff<0)   return {key:"late", label:`납부일 ${Math.abs(diff)}일 지남`,color:C.red};
-    if(diff===0) return {key:"today",label:"오늘 납부일",color:C.red};
-    if(diff<=3)  return {key:"soon", label:`D-${diff}`,color:C.text};
-    return {key:"wait",label:"납부 예정",color:C.text};
+    if(diff===0) return {key:"today",label:"오늘 납부일",color:th.main};
+    if(diff<=3)  return {key:"soon", label:`D-${diff}`,color:C.orange};
+    return {key:"wait",label:"납부 예정",color:C.sub};
   };
 
   // 결석
