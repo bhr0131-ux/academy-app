@@ -117,7 +117,7 @@ export default function DevToolsPanel({ D }) {
                 </div>
 
                 <div style={devGroup}>
-                  <p style={devGroupTitle}>🔥 연속 달성 (현재 {getQuestStreak(childId)}일 · 최고 {getBestStreak(childId)}일)</p>
+                  <p style={devGroupTitle}>🔥 연속 성공 (현재 {getQuestStreak(childId)}일 · 최고 {getBestStreak(childId)}일)</p>
                   <p style={{fontSize:11,color:C.sub,margin:"0 0 8px",fontWeight:600,lineHeight:1.4}}>오늘부터 거꾸로 과거 날짜에 완료된 미션을 심어 실제 연속 기록을 만듭니다 (첫 번째 학원 기준)</p>
                   <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8}}>
                     <button onClick={()=>setDevStreak(3)} style={devMiniBtn(C.streak||"#FF6B6B")}>3일</button>

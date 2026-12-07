@@ -77,7 +77,7 @@ export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0,
           color: dark ? CAMP_SHEET.headerText : "#6B4A5C", flexShrink: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>🔥 연속 달성</p>
+              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>🔥 연속 성공</p>
               <p style={{ margin: "4px 0 0", fontSize: 12.5, fontWeight: 700,
                 color: dark ? CAMP_SHEET.headerTextSub : "#8A6B7A" }}>
                 매일 미션을 해내면 며칠 연속인지 쌓여요

@@ -29,6 +29,7 @@ import {
 
    props
      stations : [{key,img,name,badge,onPress, emoji?, alert?}] — 배열 순서가 화면 순서
+     sections 의 칸은 강조 표시도 받는다 (2026-12-07): shake(그림 살랑) · countBadge(주황 숫자) · newBadge('NEW') · dotBadge(빨간 점)
                 img 이 없으면 emoji 를 그린다(원화 오기 전 임시). alert 면 뱃지 글자를 주황으로 강조
      level    : {emoji,level,name}
      nextLevel: {emoji,level,name} | null
@@ -185,6 +186,12 @@ export default function CharacterGrid({
         const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
         return (
           <div style={{ paddingBottom: 8 }}>
+            {/* 받을 보상이 있는 칸의 그림 흔들림 — 3.5초 중 앞쪽 잠깐만 살랑, 나머지는 쉰다. 움직임 줄이기 설정이면 멈춘다 */}
+            <style>{`
+              @keyframes cgShake{0%,100%{transform:rotate(0)}3%{transform:rotate(-7deg)}6%{transform:rotate(6deg)}9%{transform:rotate(-5deg)}12%{transform:rotate(3deg)}15%{transform:rotate(-1deg)}18%{transform:rotate(0)}}
+              .cg-shake{animation:cgShake 3.5s ease-in-out 0.6s infinite;transform-origin:50% 85%}
+              @media (prefers-reduced-motion: reduce){.cg-shake{animation:none}}
+            `}</style>
             {sections.map((sec, si) => (
               <div key={sec.title} style={{ marginTop: si ? 28 : 10 }}>
                 {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
@@ -202,11 +209,34 @@ export default function CharacterGrid({
                       style={{ width: colW, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
                         display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "inherit" }}>
                       <span style={{ width: colW, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        {st.img ? (
-                          <img src={`assets/camp/${st.img}`} alt="" draggable={false}
-                            style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center",
-                              filter: "drop-shadow(0 2px 4px rgba(120,90,50,0.14))" }} />
-                        ) : <EmojiIcon emoji={st.emoji} size={Math.round(icon * 0.6)} />}
+                        {/* [사용자 확정 2026-12-07] 강조 표시 — 그림 칸(relative) 우상단에 배지 하나, shake 면 그림만 가끔 살랑.
+                            배지 우선순위: 숫자 > NEW > 빨간 점 (한 칸에 하나만) */}
+                        <span style={{ position: "relative", width: icon, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <span className={st.shake ? "cg-shake" : undefined}
+                            style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
+                            {st.img ? (
+                              <img src={`assets/camp/${st.img}`} alt="" draggable={false}
+                                style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center",
+                                  filter: "drop-shadow(0 2px 4px rgba(120,90,50,0.14))" }} />
+                            ) : <EmojiIcon emoji={st.emoji} size={Math.round(icon * 0.6)} />}
+                          </span>
+                          {st.countBadge > 0 ? (
+                            <span aria-label={`${st.countBadge}개`} style={{ position: "absolute", top: Math.round(icon * 0.04), right: Math.round(icon * 0.04),
+                              minWidth: 22, height: 22, padding: "0 6px", boxSizing: "border-box", borderRadius: 999,
+                              background: "#F07A2E", color: "#fff", border: "2px solid #FFFDF8", boxShadow: "0 2px 5px rgba(208,102,43,0.35)",
+                              fontFamily: GOTHIC, fontSize: 12, fontWeight: 900, lineHeight: "18px", textAlign: "center", pointerEvents: "none" }}>
+                              {st.countBadge > 99 ? "99+" : st.countBadge}</span>
+                          ) : st.newBadge ? (
+                            <span aria-label="새로 받음" style={{ position: "absolute", top: Math.round(icon * 0.05), right: Math.round(icon * 0.02),
+                              padding: "2px 5px", borderRadius: 999, background: "#F07A2E", color: "#fff", border: "1.5px solid #FFFDF8",
+                              boxShadow: "0 2px 5px rgba(208,102,43,0.35)", fontFamily: GOTHIC, fontSize: 9.5, fontWeight: 900,
+                              lineHeight: 1.1, letterSpacing: 0.2, pointerEvents: "none" }}>NEW</span>
+                          ) : st.dotBadge ? (
+                            <span aria-label="확인할 것 있음" style={{ position: "absolute", top: Math.round(icon * 0.08), right: Math.round(icon * 0.08),
+                              width: 8, height: 8, borderRadius: "50%", background: "#E5484D", boxShadow: "0 0 0 2px #FFFDF8",
+                              pointerEvents: "none" }} />
+                          ) : null}
+                        </span>
                       </span>
                       <span style={{ marginTop: 6, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,
                         whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.name}</span>

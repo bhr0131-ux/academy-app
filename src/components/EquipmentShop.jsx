@@ -284,9 +284,12 @@ export default function EquipmentShop({
     bar = { label: `🔒 Lv.${selGrowthLv} 달성 선물`, tone: "mute", onPress: null,
             note: `🎁 Lv.${selGrowthLv} 달성하면 자동으로 받아요 (지금 Lv.${level})` };
   } else if (!selOwned) {
+    /* [사용자 확정 2026-12-07] 살 수 있으면 사고 난 뒤 남는 코인을 초록 글씨로 미리 알려 준다 (noteTone "ok").
+       버튼도 '…에 구매' → '…코인으로 구매' 로 자연스럽게 */
     bar = selAfford
-      ? { label: `${coinEmoji} ${sel.price}에 구매`, tone: "go", onPress: () => onBuy && onBuy(sel.id) }
-      : { label: `🔒 ${coinEmoji} ${sel.price}에 구매`, tone: "lock",
+      ? { label: `${coinEmoji} ${sel.price}코인으로 구매`, tone: "go", onPress: () => onBuy && onBuy(sel.id),
+          note: `구매하면 ${(coins - sel.price).toLocaleString()}코인이 남아요`, noteTone: "ok" }
+      : { label: `🔒 ${coinEmoji} ${sel.price}코인으로 구매`, tone: "lock",
           note: `${coinEmoji} ${selNeed}개 더 모으면 살 수 있어요`,
           onPress: () => { bumpShort(); onBuy && onBuy(sel.id); } };
   } else if (!selEquipped) {
@@ -458,6 +461,7 @@ export default function EquipmentShop({
             const isOwned = owned.includes(item.id);
             const isEquipped = equipped[item.slot] === item.id;
             const isSel = !!sel && sel.id === item.id;
+            const isPreview = preview[item.slot] === item.id;
             const canAfford = coins >= item.price;
             const growthLv = isGrowthGear(item.id, gender) ? getGrowthGearLevel(item.id, gender) : null;
             const rar = AVATAR_RARITY[item.rarity] || AVATAR_RARITY.common;
@@ -477,10 +481,13 @@ export default function EquipmentShop({
                 key={item.id}
                 onClick={() => pick(item)}
                 style={{
-                  border: isSel ? `2.5px solid ${G.deep}` : `2px solid ${rar.color}44`,
+                  /* [사용자 확정 2026-12-07] 테두리 우선순위 — 미리 입어보는 중·고른 것(금색) > 실제 입는 중(초록) > 등급색.
+                     예전엔 고른 칸만 초록이라 '지금 입은 옷'과 '입어보는 옷'이 구분되지 않았다 */
+                  border: isPreview || isSel ? "2.5px solid #E69B28"
+                    : isEquipped ? `2px solid ${G.deep}` : `2px solid ${rar.color}44`,
                   borderRadius: 14, padding: "9px 6px 8px", textAlign: "center", cursor: "pointer",
-                  background: isSel ? G.soft : "#fff",
-                  boxShadow: isSel ? "0 4px 12px rgba(76,148,80,0.22)" : "none",
+                  background: isPreview || isSel ? "#FFF9EC" : isEquipped ? G.soft : "#fff",
+                  boxShadow: isPreview || isSel ? "0 4px 12px rgba(230,155,40,0.22)" : "none",
                   display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
                   position: "relative",
                 }}
@@ -509,10 +516,14 @@ export default function EquipmentShop({
         }}>
           {/* 안내 줄은 늘 자리를 잡아 둔다 — 떴다 사라질 때마다 하단 바 높이가 바뀌면 위 무대 크기가 흔들린다 */}
           {(() => {
-            const note = bar.note || (showBulk && !bulkAfford
-              ? `${coinEmoji} ${bulkTotal - coins}개 더 모으면 한번에 살 수 있어요` : "");
+            /* 모자람 안내(주황)가 남는 코인 안내(초록)보다 먼저 — 한번에 구매가 모자라면 그 안내를 띄운다 */
+            const bulkShort = showBulk && !bulkAfford
+              ? `${coinEmoji} ${bulkTotal - coins}개 더 모으면 한번에 살 수 있어요` : "";
+            const okNote = bar.noteTone === "ok";
+            const note = (!okNote && bar.note) || bulkShort || bar.note || "";
+            const noteColor = okNote && note === bar.note ? G.text : C.orange;
             return (
-              <p style={{ margin: "0 0 7px", minHeight: 16, lineHeight: "16px", textAlign: "center", fontSize: 12, fontWeight: 900, color: C.orange,
+              <p style={{ margin: "0 0 7px", minHeight: 16, lineHeight: "16px", textAlign: "center", fontSize: 12, fontWeight: 900, color: noteColor,
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {note ? <EmojiText>{note}</EmojiText> : null}
               </p>

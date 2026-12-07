@@ -81,7 +81,7 @@ export default function ItemShopSheet({ open, onClose, dark, skin = "dungeon", c
           color: dark ? CAMP_SHEET.headerText : "#6B4A5C", flexShrink: 0, boxShadow: dark ? `0 4px 16px ${themeMain}22` : "none" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>🛒 아이템 상점</p>
+              <p style={{ margin: 0, fontSize: 19, fontWeight: 900 }}>🛒 선물 상점</p>
               <p style={{ margin: "4px 0 0", fontSize: 12.5, fontWeight: 700,
                 color: dark ? CAMP_SHEET.headerTextSub : "#8A6B7A" }}>
                 {coinName}으로 원하는 보상을 살 수 있어요
