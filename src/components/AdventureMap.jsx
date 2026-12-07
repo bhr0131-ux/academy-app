@@ -904,16 +904,17 @@ export default function AdventureMap({ items = [], mode = "today", charEmoji = "
         );
       })()}
 
-      {/* ── 캐릭터 — 항상 길 위 (폴리라인 보간 위치) ── */}
+      {/* ── 캐릭터 — 항상 길 위 (폴리라인 보간 위치) ──
+          [사용자 확정 2026-12-07] 지도 위 캐릭터가 작아 보였다 → 높이 68 → 88px (약 1.3배), 발밑 그림자도 같은 비율로 */}
       <div style={{ position: "absolute", left: `${cx}%`, top: `${cy}%`, transform: "translate(-50%,-86%)", animation: "amBob 2.4s ease-in-out infinite", pointerEvents: "none", zIndex: 3 }}>
         {isImg(charEmoji)
           /* charPlain: 성장 캐릭터 원화 — 테두리 빛·그림자 필터 없이 캐릭터만, 그림자는 발밑 타원 하나 (2026-11-27) */
-          ? <img src={charEmoji} alt="" draggable={false} style={{ height: 68, width: "auto", display: "block",
+          ? <img src={charEmoji} alt="" draggable={false} style={{ height: 88, width: "auto", display: "block",
               filter: charPlain ? "none" : "drop-shadow(0 0 2px rgba(255,251,240,0.9)) drop-shadow(0 4px 5px rgba(60,80,40,0.35))" }} />
-          : <span style={{ fontSize: 32, lineHeight: 1, display: "block", filter: "drop-shadow(0 0 2px rgba(255,251,240,0.9)) drop-shadow(0 4px 5px rgba(60,80,40,0.35))" }}>{charEmoji || "🦸"}</span>}
+          : <span style={{ fontSize: 42, lineHeight: 1, display: "block", filter: "drop-shadow(0 0 2px rgba(255,251,240,0.9)) drop-shadow(0 4px 5px rgba(60,80,40,0.35))" }}>{charEmoji || "🦸"}</span>}
         <div style={charPlain
-          ? { width: 30, height: 7, borderRadius: "50%", background: "rgba(60,80,40,0.2)", filter: "blur(3px)", margin: "-4px auto 0" }
-          : { width: 22, height: 6, borderRadius: "50%", background: "rgba(60,80,40,0.3)", filter: "blur(2.5px)", margin: "-2px auto 0" }} />
+          ? { width: 39, height: 9, borderRadius: "50%", background: "rgba(60,80,40,0.2)", filter: "blur(3px)", margin: "-5px auto 0" }
+          : { width: 28, height: 8, borderRadius: "50%", background: "rgba(60,80,40,0.3)", filter: "blur(2.5px)", margin: "-3px auto 0" }} />
       </div>
     </div>
   );
