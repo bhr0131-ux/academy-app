@@ -7395,17 +7395,6 @@ export default function App() {
                               onReject={(req)=>setPendingReject(req)} />
                           </div>
                         )}
-                        {/* [사용자 확정 2026-12-05] 수동 코인 조정 — 설정 탭에서 옮겨 와 보상 관리 위에 늘 펼쳐 둔다 (지급·차감 로직은 그대로) */}
-                        <XpAdjustCard D={{ TM, th, childId, addChildScore, showToast, getChildCoin, coinMax:MANUAL_COIN_MAX,
-                          alwaysOpen:true, open:true, setOpen:()=>{},
-                          locked:parentLocked(),
-                          unlock:(after)=>askPin(()=>{ setRewardUnlocked(true); after&&after(); },"수동 코인 조정"),
-                          sign:xpAdjustSign, setSign:setXpAdjustSign,
-                          label:xpAdjustLabel, setLabel:setXpAdjustLabel,
-                          input:xpAdjustInput, setInput:setXpAdjustInput,
-                          card:{background:"#fff",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 14px",marginBottom:22,boxShadow:SHADOW_PM.sm},
-                          secTitle:{fontSize:FS.title,fontWeight:FW.bold,margin:"0 0 3px",color:C.text},
-                          secSub:{fontSize:FS.sub,color:C.sub,margin:0,lineHeight:1.45} }}/>
                         <RewardTab D={{
                           CT, TM, PT, approveRewardRequest, childId, children, curChild, deleteReward:askDeleteReward,
                           getChildRewardRequests, getChildRewards, openEditReward, rewardAgeGroup,
@@ -7415,6 +7404,18 @@ export default function App() {
                           onPickAge:(age)=>setPendingAgeChange({age,cid:childId}),
                           manageMissionCount, fullList:true,
                         }}/>
+                        {/* [사용자 확정 2026-12-05] 수동 코인 조정 — 설정 탭에서 옮겨 와 늘 펼쳐 둔다 (지급·차감 로직은 그대로).
+                            [사용자 확정 2026-12-07] 보상 관리 위 → 맨 아래 '+ 보상 추가' 버튼 아래로 */}
+                        <XpAdjustCard D={{ TM, th, childId, addChildScore, showToast, getChildCoin, coinMax:MANUAL_COIN_MAX,
+                          alwaysOpen:true, open:true, setOpen:()=>{},
+                          locked:parentLocked(),
+                          unlock:(after)=>askPin(()=>{ setRewardUnlocked(true); after&&after(); },"수동 코인 조정"),
+                          sign:xpAdjustSign, setSign:setXpAdjustSign,
+                          label:xpAdjustLabel, setLabel:setXpAdjustLabel,
+                          input:xpAdjustInput, setInput:setXpAdjustInput,
+                          card:{background:"#fff",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 14px",marginTop:22,boxShadow:SHADOW_PM.sm},
+                          secTitle:{fontSize:FS.title,fontWeight:FW.bold,margin:"0 0 3px",color:C.text},
+                          secSub:{fontSize:FS.sub,color:C.sub,margin:0,lineHeight:1.45} }}/>
                       </div>
                       )}
                       </>); })()}
