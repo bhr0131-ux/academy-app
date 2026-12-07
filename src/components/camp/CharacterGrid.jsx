@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
-import { NotebookFrame, Doodle, Tape, NOTEBOOK_RADIUS } from "./NotebookDoodles.jsx";
+import { Doodle } from "./NotebookDoodles.jsx";
 import {
   gridSizes, CARD_PANEL, PAPER, INK, INK_SUB, BAR_FILL, BAR_TRACK,
 } from "./gridLayout.js";
@@ -199,8 +199,7 @@ export default function CharacterGrid({
            그림·글자 윤곽을 크게 부풀려(dilate) 한 덩어리 흰 판으로 잇고, 모서리를 둥글게 다듬은 뒤 그림자를 깐다 */
         const STICKER_FILTER = "url(#cg-sticker)";
         let tiltIdx = 0;
-        /* [사용자 요청 2026-12-07] 일러스트 메뉴판 꾸밈 — 테이프는 몇 장에만 (숫자 배지가 붙는 보물창고는 피한다) */
-        const TAPE_AT = { 0: { rotate: -7 }, 3: { rotate: 5 }, 5: { rotate: -4 } };
+        /* [사용자 요청 2026-12-07] 일러스트 메뉴판 꾸밈 — 여백 낙서만 남긴다 (테두리 프레임·마스킹테이프는 뺐다, 위 가방과 자연스럽게 이어지게) */
         // 2열 구역의 좌우 빈 자리 폭 — 낙서는 여기에만 둔다 (스티커·글씨와 안 겹치게)
         const sideM = Math.floor((W - colW2 * 2 - (gap * 2 + 10)) / 2);
         const SIDE_DOODLES = [
@@ -238,9 +237,8 @@ export default function CharacterGrid({
             </svg>
             {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
             <div style={{ position: "relative", background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
-              backgroundSize: "16px 16px", borderRadius: NOTEBOOK_RADIUS, padding: `10px ${PAD}px 28px`, marginTop: 6 }}>
-            {/* 손그림 이중 테두리 + 모서리 낙서 (바닥 층) */}
-            <NotebookFrame />
+              backgroundSize: "16px 16px", borderRadius: 20, padding: `10px ${PAD}px 28px`, marginTop: 6 }}>
+            {/* 모서리 낙서 (바닥 층) */}
             <Doodle kind="sparkle" size={14} rotate={-10} opacity={0.32} style={{ top: 12, right: 14 }} />
             <Doodle kind="paws" size={22} rotate={-18} opacity={0.26} style={{ bottom: 6, right: 16 }} />
             {sections.map((sec, si) => (
@@ -271,7 +269,6 @@ export default function CharacterGrid({
                     /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
                     <div key={st.key} style={{ position: "relative", minWidth: 0, display: "flex", overflow: "visible",
                       transform: `rotate(${TILTS[ti % TILTS.length]}deg)` }}>
-                    {TAPE_AT[ti] && <Tape rotate={TAPE_AT[ti].rotate} top={4} />}
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
                         background: "none", border: "none",
