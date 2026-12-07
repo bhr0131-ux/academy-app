@@ -94,7 +94,7 @@ function AcMenu({ ac, label, open, onToggle, onPick, main }) {
 }
 
 export default function CalendarDaySummary({ date, dn, childId, curAc = [], curAbs = [], th,
-  isVacationDay, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
+  isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
   const main = th?.main || "#E8669A";
   const [menuKey, setMenuKey] = useState(null);   // ⋮ 메뉴를 연 줄
   useEffect(() => { setMenuKey(null); }, [date]);
@@ -119,7 +119,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     return { key: a._key, ac: a, name: a.name, sort: s, val: `${fmt(s)}~${fmt(s + Number(a._duration || 0))}` };
   });
   curAc.filter(a => isVac(a.id) && (getScheduleForDay(a, dn))).forEach(a => {
-    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: <Badge color="#E65100">방학</Badge> });
+    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: <Badge color="#E65100">{isHolidayRestDay(childId, a.id, date) ? "쉬는 날" : "방학"}</Badge> });
   });
   sched.sort((p, q) => p.sort - q.sort);
 

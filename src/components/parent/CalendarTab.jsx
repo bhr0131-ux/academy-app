@@ -52,7 +52,7 @@ export default function CalendarTab({
   calDate, setCalDate, calDays = [], calSelDate, setCalSelDate,
   calView, setCalView,
   dayMemos = {}, setDayMemos, memoEdit, setMemoEdit, memoDraft, setMemoDraft,
-  mKey, isVacationDay, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
+  mKey, isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
   getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
   openMemoReq = false, onMemoReqDone, onDayAction,
@@ -184,7 +184,8 @@ export default function CalendarTab({
           if(curAbs.some(a=>a.date===dateStr)) marks.push("absent");
           if(curAbs.some(a=>a.makeupDate===dateStr&&!a.makeupDone)) marks.push("makeup");
           if(curAbs.some(a=>a.makeupDate===dateStr&&a.makeupDone)) marks.push("makeupDone");
-          if(onVac) marks.push("vacation");
+          /* 공휴일에 고른 '쉬는 학원'만이면 '쉬는 날' — 진짜 방학이 하나라도 있으면 '방학' (2026-12-08) */
+          if(onVac) marks.push(acList.some(a=>isVacationDay(childId,a.id,dateStr)&&!isHolidayRestDay(childId,a.id,dateStr))?"vacation":"rest");
           if(curAc.some(a=>Number(a.fee||0)>0&&feeDueDay(a,calDate.getFullYear(),calDate.getMonth())===day)) marks.push("fee");
           /* 준비물은 '평소와 다른 것'만 — 그날 따로 넣은 준비물이 있거나
              늘 챙기던 걸 뺀 날에만 찍는다. 매번 같은 기본 준비물로는 찍지 않는다. */
@@ -351,7 +352,7 @@ export default function CalendarTab({
                               <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.normal,color:off?offC:C.sub}}>{timeRange(ac.classTime,ac.duration)}</span>
                               <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:off?offC:C.text,
                                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
-                              {onVac&&pill("vacation","방학","vac")}
+                              {onVac&&(isHolidayRestDay(childId,ac.id,dayDate)?pill("rest","쉬는 날","vac"):pill("vacation","방학","vac"))}
                               {acBadges(ac.id)}
                             </div>
                             ); })()
@@ -400,7 +401,7 @@ export default function CalendarTab({
       {(
         <div ref={summaryRef} style={{scrollMarginBottom:90}}>
         <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
-          isVacationDay={isVacationDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
+          isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
           onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}
           onAddMemo={()=>setMemoSheet({memo:null})}
