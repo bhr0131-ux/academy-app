@@ -440,6 +440,9 @@ export default function App() {
   const [sampleHintSeen,   setSampleHintSeen]  = useState(true);
   /* [사용자 확정 2026-11-30] 펫 만렙 뒤 보상 탭 '나의 펫' 카드에 '펫 구매 가능!' — 한 번 열어 보면 끝 (새 키 v6_petshop_hint {cid:true}) */
   const [petShopSeen,      setPetShopSeen]     = useState({});
+  /* [사용자 확정 2026-12-07] 새 상장을 받으면 보상 탭 '상장' 카드에 주황 '상장을 바꿔요' — 상장 시트를 열면 끝.
+     새 키 v6_title_seen {cid: 마지막으로 본 '받은 상장 수'}. 기록이 없는 아이는 지금 수를 기준으로 잡는다(기존 상장엔 안 뜸). */
+  const [titleSeen,        setTitleSeen]       = useState(null);
   const [guideHold,        setGuideHold]       = useState(false);   // 아이 첫 안내를 띄울지 확인하는 중 — 게임 팝업 잠시 대기
   /* 성장 장비 1회 환불 표식 (새 키 v6_growth_gear_refund) — { [childId]: true }, null = 불러오기 전 */
   const [growthRefund,     setGrowthRefund, growthRefundRef]  = useSyncState(null);
@@ -1066,6 +1069,7 @@ export default function App() {
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
       { const ps=await load("v6_petshop_hint"); setPetShopSeen(ps&&typeof ps==="object"?ps:{}); }
+      { const ts=await load("v6_title_seen"); setTitleSeen(ts&&typeof ts==="object"?ts:{}); }
       { const rs=await load("v6_child_reset_on"); setChildResetOn(rs&&typeof rs==="object"?rs:{}); }
       const gGranted=await load(GROWTH_GEAR_KEY);
       setGrowthGranted(gGranted&&typeof gGranted==="object"?gGranted:{});
@@ -3655,6 +3659,18 @@ export default function App() {
     return [...DEFAULT_TITLES,...legendUnlocked].map(t=>titleView(t,kidSkin));
   };
   const getUnlockedTitles=(cid)=>getAllTitles(cid).filter(t=>isTitleUnlocked(cid,t.id));
+  // 새 상장 알림 — 처음 보는 아이는 지금 받은 수를 기준으로 잡는다 (업데이트 직후 기존 상장에 알림이 뜨지 않게)
+  useEffect(()=>{
+    if(!loaded||!titleSeen) return;
+    const miss=(children||[]).filter(c=>titleSeen[c.id]==null);
+    if(!miss.length) return;
+    const n={...titleSeen}; miss.forEach(c=>{ n[c.id]=getUnlockedTitles(c.id).length; });
+    setTitleSeen(n); save("v6_title_seen",n);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded,titleSeen,children]);
+  const hasNewTitle=(cid)=>!!titleSeen&&titleSeen[cid]!=null&&getUnlockedTitles(cid).length>titleSeen[cid];
+  const markTitlesSeen=(cid)=>{ if(!titleSeen) return; const c=getUnlockedTitles(cid).length; if(titleSeen[cid]===c) return;
+    const n={...titleSeen,[cid]:c}; setTitleSeen(n); save("v6_title_seen",n); };
   const getSelectedTitle=(cid)=>{
     const selectedId=selectedTitles[cid]||"rookie";
     return getAllTitles(cid).find(t=>t.id===selectedId)||titleView(DEFAULT_TITLES[0],kidSkin);
@@ -6665,14 +6681,17 @@ export default function App() {
                             /* [사용자 확정 2026-12-07] 진화 중: '최고기록 N일' / '진화 M일' 두 줄 (M = 다음 목표까지 남은 일수, 현재 연속 기준) */
                             badge:goal==null
                               ?(petShopSeen[childId]?`연속 ${cur}일 · 최고 단계`:"펫 구매 가능!")
-                              :`최고기록 ${best}일\n${petWord} ${Math.max(1,goal-cur)}일`,
+                              :`최고기록 ${best}일\n${petWord} +${Math.max(1,goal-cur)}일`,
                             alert:goal==null&&!petShopSeen[childId],
                             onPress:()=>{ setOpenPet(true);
                               if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
                         ]},
                         { title:"이만큼이나 해냈어요", items:[
                           { key:"title", img:"st-title.webp", name:"상장",
-                            badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`, onPress:()=>setOpenTitle(true) },
+                            /* 새 상장을 받았으면 주황 '상장을 바꿔요' — 시트를 열면 사라진다 */
+                            badge:hasNewTitle(childId)?"상장을 바꿔요":`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`,
+                            alert:hasNewTitle(childId),
+                            onPress:()=>{ setOpenTitle(true); markTitlesSeen(childId); } },
                           { key:"book", img:"st-book.webp", name:"발견 도감",
                             badge:`${found}/${DISCOVERIES.length}`, onPress:()=>setOpenDiscoveryBook(true) },
                           { key:"history", img:"st-history.webp", name:T.logName||"탐험 기록",
