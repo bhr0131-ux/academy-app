@@ -145,14 +145,24 @@ export default function FeeTab({
       <p style={{fontSize:FS.tag,...SUB_LABEL,margin:0,textAlign:"center"}}>{feeMonth}월 총 학원비</p>
       {/* 총액 21→19→18 (학원비 제목과 비슷하거나 살짝 큰 정도), 박스 위아래 여백도 한 번 더 줄임 (사용자 확정 2026-11-26) */}
       <p style={{fontSize:18,fontWeight:FW.bold,color:C.text,margin:"1px 0 0",textAlign:"center",letterSpacing:-0.3}}>{won(total)}</p>
-      {/* [사용자 확정 2026-12-07] 총액 아래 작은 보조 줄 — 납부 완료(민트) · 남은 학원비(테마색) */}
-      {total>0&&(
-        <p style={{margin:"2px 0 1px",textAlign:"center",fontSize:FS.tag,fontWeight:FW.semi,display:"flex",justifyContent:"center",flexWrap:"wrap",columnGap:10,rowGap:2}}>
-          <span style={{color:"#149A79",whiteSpace:"nowrap"}}>납부 완료 {won(paidSum)}</span>
-          <span aria-hidden="true" style={{color:C.border}}>|</span>
-          <span style={{color:mixBlack(th.main,0.1),whiteSpace:"nowrap"}}>남은 학원비 {won(restSum)}</span>
-        </p>
+      {/* [사용자 확정 2026-12-07] 납부 완료 · 남은 금액 — 예전(2026-08) 두 칸 모양으로 되살림.
+          총액 아래 얇은 선, 왼쪽 납부 완료(민트) | 오른쪽 남은 금액(남았으면 빨강, 다 냈으면 회색) */}
+      {total>0&&(<>
+      <div style={{display:"flex",alignItems:"stretch",marginTop:7,paddingTop:7,borderTop:`1px solid ${th.main}1F`}}>
+        <div style={{flex:1,minWidth:0,textAlign:"center"}}>
+          <p style={{fontSize:FS.tag,...SUB_LABEL,margin:0}}>납부 완료</p>
+          <p style={{fontSize:FS.title,fontWeight:FW.semi,color:C.green,margin:"2px 0 0",whiteSpace:"nowrap"}}>{won(paidSum)}</p>
+        </div>
+        <div style={{width:1,background:`${th.main}1F`}}/>
+        <div style={{flex:1,minWidth:0,textAlign:"center"}}>
+          <p style={{fontSize:FS.tag,...SUB_LABEL,margin:0}}>남은 금액</p>
+          <p style={{fontSize:FS.title,fontWeight:FW.bold,color:restSum>0?C.red:C.sub,margin:"2px 0 0",whiteSpace:"nowrap"}}>{won(restSum)}</p>
+        </div>
+      </div>
+      {billed.length>0&&restSum===0&&(
+        <p style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,margin:"6px 0 0",textAlign:"center",opacity:0.9}}>{billed.length}곳 모두 납부했어요</p>
       )}
+      </>)}
     </div>
 
     {groups.map((g,gi)=>{
