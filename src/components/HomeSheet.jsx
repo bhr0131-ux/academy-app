@@ -155,6 +155,15 @@ export default function HomeSheet({ dateNav, tiles = [], activeTab, onSelect }) 
                 background:on?ac.bg:KID_PAPER.chip,
                 boxShadow:"0 3px 11px rgba(155,114,74,0.10)"}}>
                 <b style={{fontFamily:F,fontSize:15,fontWeight:400,color:on?ac.text:"#4B3A2F",lineHeight:1.2,whiteSpace:"nowrap"}}>{t.title}</b>
+                {/* 할 일 알림 (사용자 확정 2026-12-07) — 미션: 남은 개수 배지 / 보상: 빨간 점. 없으면 아무것도 안 그린다.
+                    배지 높이 18px = 글자 줄 높이(15×1.2) → 탭 버튼 높이는 그대로 */}
+                {t.badge>0&&(
+                  <span aria-label={`남은 미션 ${t.badge}개`} style={{marginLeft:5,minWidth:18,height:18,padding:"0 5px",borderRadius:999,background:"#E87A3D",color:"#fff",
+                    fontSize:11,fontWeight:700,lineHeight:1,display:"inline-flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",fontFamily:"inherit"}}>{t.badge}</span>
+                )}
+                {t.dot&&(
+                  <span aria-label="받을 보상이 있어요" style={{width:7,height:7,borderRadius:"50%",background:"#EF4444",marginLeft:4,alignSelf:"flex-start",marginTop:2,flexShrink:0}}/>
+                )}
               </button>
             );
           })}

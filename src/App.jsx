@@ -6050,10 +6050,16 @@ export default function App() {
           // 탐험: 하단 시트(레벨바+3타일) — 표시부는 HomeSheet 컴포넌트로 분리(CLAUDE.md 3번 점진 분리)
           const _cur=getChildLevel(childId);
           const _qp=getTodayQuestProgress(childId,childDate||TODAY);
+          /* [사용자 확정 2026-12-07] 할 일이 있을 때만 탭에 알림 — 미션: 남은 개수 배지, 보상: 빨간 점
+             (열 수 있는 보물상자가 있거나 만기된 저축이 있을 때. 휴대폰 날짜를 되돌린 경우 만기는 안 센다) */
+          const _b=getChildBank(bankData,childId);
+          const _matured=bankClockBack(_b,TODAY)?0:bankMaturedCount(_b,TODAY);
           const _tiles=[
             {k:"area",title:"탐험",sub:`${childTodayAc.length}곳`,icon:"🗺️"},
-            {k:"today",title:"미션",sub:_qp.total>0?`${_qp.total-Math.round(_qp.total*_qp.percent/100)}개 남음`:"지금 주세요",icon:"🎯"},
-            {k:"growth",title:"보상",sub:`레벨 ${_cur.level}`,icon:getGenderEmoji(curChild)},
+            {k:"today",title:"미션",sub:_qp.total>0?`${_qp.total-Math.round(_qp.total*_qp.percent/100)}개 남음`:"지금 주세요",icon:"🎯",
+              badge:Math.max(0,_qp.total-_qp.done)},
+            {k:"growth",title:"보상",sub:`레벨 ${_cur.level}`,icon:getGenderEmoji(curChild),
+              dot:getTotalTreasureCount(childId)>0||_matured>0},
           ];
           return (
             /* [사용자 확정 2026-08-08] 캐릭터 탭에는 날짜바를 안 쓴다 —
