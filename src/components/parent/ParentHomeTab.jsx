@@ -158,12 +158,20 @@ export default function ParentHomeTab({
   })():[];
   const tomorrowSupplyCount=tomorrowSupplyList.length;
   /* [사용자 요청 2026-12-07] 학원 카드 목록·생활 미션 카드 접기/펼치기 (화면 상태만, 저장 안 함 — 기본 펼침) */
-  const [acListOpen, setAcListOpen] = useState(true);
+  /* [사용자 확정 2026-12-07] 알약은 목록을 통째로 숨기지 않는다 — 학원 카드(와 생활 미션)를 모두 '머리 줄만' 남게 접거나 모두 펼친다.
+     학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
   const [lifeOpen, setLifeOpen] = useState(true);
+  const acKeyOf=(ac)=>ac._key||ac.id;
+  const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
+  const allCardsOpen=homeAc.every(ac=>homeAcOpen[acKeyOf(ac)]!==false)&&(!hasLife||lifeOpen);
+  const setAllCards=(open)=>{
+    setHomeAcOpen&&setHomeAcOpen(p=>{ const n={...p}; homeAc.forEach(ac=>{ n[acKeyOf(ac)]=open; }); return n; });
+    setLifeOpen(open);
+  };
   const acListRef = useRef(null);
   /* '학원 일정' 줄 → 접혀 있으면 펼치고 아래 학원 목록으로 부드럽게 */
   const goAcList=()=>{
-    setAcListOpen(true);
+    setAllCards(true);
     setTimeout(()=>{ acListRef.current?.scrollIntoView({behavior:"smooth",block:"start"}); },60);
   };
   /* ── '오늘 챙길 일' 목록 — 화면 카드와 공유 이미지가 같은 값을 쓴다 (2026-11-26 함수로 뺌) ── */
@@ -406,9 +414,9 @@ export default function ParentHomeTab({
       {/* ── 학원 칸 머리 — '{날짜} 가는 학원 N곳' 하나만 (사용자 확정 2026-11-30)
              예전 '오늘 가는 학원 / 전체 학원' 토글에서 '전체 학원'은 하단 [학원 관리] 탭으로 옮겼다.
              모양은 그때 고른 쪽 알약 그대로(연한 그라데이션 + 흰 글자). 학원이 없는 날에도 머리는 늘 나온다. */}
-      {/* [사용자 요청 2026-12-07] 누르면 아래 학원 카드 목록 전체를 접고 펼친다 (기본 펼침) */}
-      <button type="button" ref={acListRef} onClick={()=>setAcListOpen(v=>!v)} className="jelly-tap"
-        aria-expanded={acListOpen} aria-label={`${shortDayLabel} 학원 일정 ${acListOpen?"접기":"펼치기"}`}
+      {/* [사용자 확정 2026-12-07] 누르면 아래 학원 카드·생활 미션을 모두 머리 줄만 남게 접고, 다시 누르면 모두 펼친다 (기본 펼침) */}
+      <button type="button" ref={acListRef} onClick={()=>setAllCards(!allCardsOpen)} className="jelly-tap"
+        aria-expanded={allCardsOpen} aria-label={`${shortDayLabel} 학원 일정 ${allCardsOpen?"모두 접기":"모두 펼치기"}`}
         style={{width:"100%",cursor:"pointer",fontFamily:"inherit",scrollMarginTop:12,position:"relative",
         display:"flex",alignItems:"center",justifyContent:"center",gap:4,margin:"0 0 12px",padding:"9px 10px",borderRadius:RAD.md+2,
         /* [사용자 확정 2026-12-02] 진한 그라데이션이 버튼처럼 보였다 → 연한 테마 틴트 + 진한 글자, 그림자 없이 (섹션 머리 느낌) */
@@ -421,7 +429,7 @@ export default function ParentHomeTab({
           ?<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{n}곳</span>
           :<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub}}>없음</span>; })()}
         <span aria-hidden="true" style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:15,lineHeight:1,
-          color:mixBlack(th.main,0.15),opacity:0.75}}>{acListOpen?"⌃":"⌄"}</span>
+          color:mixBlack(th.main,0.15),opacity:0.75}}>{allCardsOpen?"⌃":"⌄"}</span>
       </button>
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
@@ -429,7 +437,6 @@ export default function ParentHomeTab({
              달라지지 않고 앱의 수채화 톤과도 이어진다. 그림은 그대로 쓰고 자리만
              학원 칸 안으로 옮겼다. 학원을 하나도 등록 안 했으면 문구를 바꿔
              [학원 관리] 탭으로 넘어가야 한다는 걸 알려 준다. */}
-      {acListOpen&&(<>
       {homeAc.length===0&&(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
@@ -603,7 +610,6 @@ export default function ParentHomeTab({
           </div>
         );
       })}
-      </>)}
 
       {/* ── 생활 미션 (사용자 확정 2026-11-28) — 학원 카드 아래, 학원과 상관없는 할 일(세수하기·장난감 정리 …).
              [사용자 확정 2026-12-02] 위의 그라데이션 띠는 걷고, 미션이 있든 없든 같은 흰 카드(왼쪽 테마 세로선) 하나로.
