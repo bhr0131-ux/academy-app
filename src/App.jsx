@@ -5817,7 +5817,8 @@ export default function App() {
                  문구가 115px보다 길어도 글자는 잘리지 않고 막대만 끝선에 붙는다. */
               const Item=({children,pct,label,align})=>(
                 <span style={{display:"inline-flex",flexDirection:"column",alignItems:align,flexShrink:0}}>
-                  <span style={{display:"inline-flex",alignItems:"center",gap:3}}>{children}</span>
+                  {/* 글자 줄도 막대와 같은 쪽 끝에 붙인다 — 오른쪽 항목은 '7일' 끝과 막대 끝이 한 선 (2026-12-07) */}
+                  <span style={{display:"flex",alignItems:"center",justifyContent:align,alignSelf:"stretch",gap:3}}>{children}</span>
                   <Bar pct={pct} label={label}/>
                 </span>
               );
