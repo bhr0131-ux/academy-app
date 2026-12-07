@@ -7700,20 +7700,26 @@ export default function App() {
         const pack=(list)=>{
           const by=new Map();
           list.forEach(it=>{
+            /* [2026-12-07] 생활 미션 묶음은 홈과 같은 이름·그림으로 ('🎯 할일'로 나왔다) */
+            const isLife=String(it.academyId)===String(EXTRA_QUEST_ID);
             if(!by.has(it.academyId)) by.set(it.academyId,
-              {acId:it.academyId,name:it.academyName,icon:acIconOf(it.academyId,it.academyName),
+              {acId:it.academyId,name:isLife?"생활 미션":it.academyName,icon:isLife?"🌱":acIconOf(it.academyId,it.academyName),
                color:it.academyColor,items:[]});
             by.get(it.academyId).items.push(
-              {key:`${it.kind}-${it.academyId}-${it.id}`,label:it.label,kind:it.kind,failed:!!it.failed});
+              {key:`${it.kind}-${it.academyId}-${it.id}`,label:it.label,kind:it.kind,failed:!!it.failed,done:!!it.done,
+               id:it.id,academyId:it.academyId,date:it.date});
           });
           return [...by.values()];
         };
         const groups={
           remain: pack(items.filter(it=>!it.done&&!it.failed)),
           done:   pack(items.filter(it=>it.done||it.failed)),
+          all:    pack(items.filter(it=>!it.failed)),   // 체크 목록 — 넣은 순서 그대로 (체크해도 자리가 안 바뀌게)
         };
+        /* [사용자 요청 2026-12-07] 준비물 확인처럼 여기서 바로 체크 — 홈 카드 체크와 같은 처리(완료·XP·코인) */
         return <MissionCheckModal dateLabel={dateLabelOf(date)} groups={groups}
-          tone={careTone} onClose={()=>setShowMissionCheck(null)} />;
+          tone={careTone} onClose={()=>setShowMissionCheck(null)}
+          onToggle={(it)=>{ if(it.kind==="homework") toggleHomeworkDone(childId,it.academyId,it.date,it.id); else toggleTodoDone(childId,it.academyId,it.date,it.id); }} />;
       })()}
 
       {showPastMissionModal&&(()=>{

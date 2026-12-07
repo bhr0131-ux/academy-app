@@ -29,7 +29,7 @@
 
 import HitArea from "./HitArea.jsx";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
@@ -54,8 +54,9 @@ const editChip=(color)=>({position:"relative",background:"transparent",border:"n
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
-function CheckChip({ label, on, failed = false, onPress }){
-  const G=C.green;
+/* accent — 체크된 칩 색. [사용자 요청 2026-12-07] 준비물은 차분한 파랑(#3B82F6), 미션은 초록(C.green) 그대로 */
+function CheckChip({ label, on, failed = false, onPress, accent = C.green }){
+  const G=accent;
   return (
     <button onClick={onPress||undefined} disabled={!onPress} className="jelly-tap"
       aria-label={`${label} ${failed?"미완료":on?"체크 해제":"체크"}`} aria-pressed={on}
@@ -156,6 +157,15 @@ export default function ParentHomeTab({
     });
   })():[];
   const tomorrowSupplyCount=tomorrowSupplyList.length;
+  /* [사용자 요청 2026-12-07] 학원 카드 목록·생활 미션 카드 접기/펼치기 (화면 상태만, 저장 안 함 — 기본 펼침) */
+  const [acListOpen, setAcListOpen] = useState(true);
+  const [lifeOpen, setLifeOpen] = useState(true);
+  const acListRef = useRef(null);
+  /* '학원 일정' 줄 → 접혀 있으면 펼치고 아래 학원 목록으로 부드럽게 */
+  const goAcList=()=>{
+    setAcListOpen(true);
+    setTimeout(()=>{ acListRef.current?.scrollIntoView({behavior:"smooth",block:"start"}); },60);
+  };
   /* ── '오늘 챙길 일' 목록 — 화면 카드와 공유 이미지가 같은 값을 쓴다 (2026-11-26 함수로 뺌) ── */
   const homeAlerts=(()=>{
           const pendingRewardCnt=getChildRewardRequests(childId).filter(r=>r.status==="pending").length;
@@ -173,6 +183,11 @@ export default function ParentHomeTab({
           });
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
           const alerts=[];
+          /* [사용자 요청 2026-12-07] 맨 위 '학원 일정' — 그날 실제로 가는 학원을 '16:00 피아노'처럼 (보충은 '보충 14:00 피아노' · 시간 없으면 '보충 피아노') */
+          const goingAc=homeAc.filter(a=>!a._absent);
+          if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",
+            items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
+            label:`학원 일정 ${goingAc.length}곳`,color:th.main,go:goAcList});
           if(todaySupplies.length>0) alerts.push({icon:"bag",name:"준비물",items:todaySupplies,label:`준비물 ${todaySupplies.length}개`,color:th.main,
             go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
@@ -262,6 +277,9 @@ export default function ParentHomeTab({
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed})),
         badge:d.totalTodoCnt>0?{done:d.allDone,text:d.allDone?"완료 ✓":`미션 ${d.doneCnt}/${d.totalTodoCnt}`}:null };
     }),
+    /* [사용자 요청 2026-12-07] 홈 학원 카드 아래 '생활 미션' 카드도 공유 이미지에 넣는다 */
+    lifeMissions:homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID))
+      .map(it=>({text:it.label,done:!!it.done,failed:!!it.failed})),
   });
   const shareBtn=(
     <button onClick={()=>setShareData(buildShareData())} aria-label="일정 이미지로 공유하기" className="jelly-tap"
@@ -275,7 +293,7 @@ export default function ParentHomeTab({
     <div>
       {/* 날짜 이동 — [사용자 확정 2026-08-10] 좌우 큰 네모 버튼을 없애고 화살표만 남긴다.
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
-      <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:24}}>
+      <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:14}}>{/* 24→14 (사용자 요청 2026-12-07) */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
@@ -310,7 +328,7 @@ export default function ParentHomeTab({
           보충수업)을 빼고, 감싸던 파스텔 카드도 없앴다. 이름·레벨은 바로 위 아이 선택
           줄에 이미 있고, 요약 3칸의 결석·보충수업은 '오늘 챙길 일' 칩과 겹쳤다.
           이제 이 자리에는 '오늘 챙길 일' 한 칸만 남는다. */}
-      <div style={{marginBottom:20}}>{/* 여백 22→32→24→20 (사용자 확정 2026-12-02: '가는 학원' 띠 위를 4px 줄여 카드가 한 화면에 더 들어오게) */}
+      <div style={{marginBottom:14}}>{/* 여백 22→32→24→20→14(2026-12-07) (사용자 확정 2026-12-02: '가는 학원' 띠 위를 4px 줄여 카드가 한 화면에 더 들어오게) */}
         {/* 오늘 챙길 일 알림 */}
         {(()=>{
           const alerts=homeAlerts;   // 계산은 위 homeAlerts (공유 이미지도 같은 값을 쓴다)
@@ -341,7 +359,7 @@ export default function ParentHomeTab({
           );
           /* 한 항목 = 한 줄: [아이콘 이름] 가방 · 문제집 · 악보 … ›  (길면 말줄임) */
           return (
-            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"16px 15px 12px",boxShadow:SHADOW_PM.sm}}>
+            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"12px 15px 8px",boxShadow:SHADOW_PM.sm}}>
               {/* 오른쪽 위 공유 아이콘 — 오늘 일정을 이미지로 (사용자 요청 2026-11-26) */}
               <div style={{display:"flex",alignItems:"center",gap:8,margin:"-4px 0 4px"}}>
                 <p style={{fontSize:FS.sub,fontWeight:FW.semi,margin:0,color:C.sub}}>{label}</p>
@@ -349,7 +367,7 @@ export default function ParentHomeTab({
               </div>
               {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"flex-start",gap:10,padding:"11px 0",border:"none",
+                  style={{width:"100%",display:"flex",alignItems:"flex-start",gap:10,padding:"8px 0",border:"none",
                     borderTop:i?`1px solid ${C.border}`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
                   <span style={{flexShrink:0,width:84,display:"inline-flex",alignItems:"center",gap:5,fontSize:FS.sub,fontWeight:FW.bold,color:mixBlack(a.color,0.45),lineHeight:1.45,paddingTop:1}}>
                     <CareIcon name={a.icon} size={13}/>{a.name}
@@ -381,7 +399,11 @@ export default function ParentHomeTab({
       {/* ── 학원 칸 머리 — '{날짜} 가는 학원 N곳' 하나만 (사용자 확정 2026-11-30)
              예전 '오늘 가는 학원 / 전체 학원' 토글에서 '전체 학원'은 하단 [학원 관리] 탭으로 옮겼다.
              모양은 그때 고른 쪽 알약 그대로(연한 그라데이션 + 흰 글자). 학원이 없는 날에도 머리는 늘 나온다. */}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:4,margin:"0 0 20px",padding:"9px 10px",borderRadius:RAD.md+2,
+      {/* [사용자 요청 2026-12-07] 누르면 아래 학원 카드 목록 전체를 접고 펼친다 (기본 펼침) */}
+      <button type="button" ref={acListRef} onClick={()=>setAcListOpen(v=>!v)} className="jelly-tap"
+        aria-expanded={acListOpen} aria-label={`${shortDayLabel} 학원 일정 ${acListOpen?"접기":"펼치기"}`}
+        style={{width:"100%",cursor:"pointer",fontFamily:"inherit",scrollMarginTop:12,position:"relative",
+        display:"flex",alignItems:"center",justifyContent:"center",gap:4,margin:"0 0 12px",padding:"9px 10px",borderRadius:RAD.md+2,
         /* [사용자 확정 2026-12-02] 진한 그라데이션이 버튼처럼 보였다 → 연한 테마 틴트 + 진한 글자, 그림자 없이 (섹션 머리 느낌) */
         background:mixWhite(th.main,0.88),color:mixBlack(th.main,0.15),border:`1px solid ${th.main}22`,boxShadow:"none",
         fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
@@ -391,13 +413,16 @@ export default function ParentHomeTab({
         {(()=>{ const n=homeAc.filter(a=>!a._absent).length; return n>0
           ?<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{n}곳</span>
           :<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub}}>없음</span>; })()}
-      </div>
+        <span aria-hidden="true" style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:15,lineHeight:1,
+          color:mixBlack(th.main,0.15),opacity:0.75}}>{acListOpen?"⌃":"⌄"}</span>
+      </button>
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
              [사용자 확정 2026-08-09] 이모지(😴) 대신 앱 캐릭터로 — 기기마다 모양이
              달라지지 않고 앱의 수채화 톤과도 이어진다. 그림은 그대로 쓰고 자리만
              학원 칸 안으로 옮겼다. 학원을 하나도 등록 안 했으면 문구를 바꿔
              [학원 관리] 탭으로 넘어가야 한다는 걸 알려 준다. */}
+      {acListOpen&&(<>
       {homeAc.length===0&&(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
@@ -507,7 +532,7 @@ export default function ParentHomeTab({
                   <p style={{margin:"0 0 16px",display:"flex",alignItems:"flex-start",gap:5,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,lineHeight:1.35}}>
                     <span style={{marginTop:1,flexShrink:0}}><CareIcon name="shuttle" size={13}/></span>
                     <span style={{minWidth:0,whiteSpace:"pre-wrap"}}>
-                      {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]}</span>{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:shuttleText}
+                      {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]} 탑승</span>{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:shuttleText}
                     </span>
                   </p>
                 );
@@ -525,9 +550,9 @@ export default function ParentHomeTab({
                     <span style={{fontSize:FS.tag,...SUB_LABEL}}>준비물</span>
                   </span>
                   <div style={chipWrap}>
-                  {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} on={checkedSup.includes(x)}
+                  {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
                     onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
-                  {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} on={checkedSup.includes("+"+x)}
+                  {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)}
                     onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,"+"+x):null}/>)}
                   {baseSup.length===0&&sup.length===0&&<span style={{...chip,background:CT.faint,color:SUBD}}>없음</span>}
                   </div>
@@ -571,6 +596,7 @@ export default function ParentHomeTab({
           </div>
         );
       })}
+      </>)}
 
       {/* ── 생활 미션 (사용자 확정 2026-11-28) — 학원 카드 아래, 학원과 상관없는 할 일(세수하기·장난감 정리 …).
              [사용자 확정 2026-12-02] 위의 그라데이션 띠는 걷고, 미션이 있든 없든 같은 흰 카드(왼쪽 테마 세로선) 하나로.
@@ -604,14 +630,20 @@ export default function ParentHomeTab({
             {/* [사용자 확정 2026-12-02] 세로선은 짙은 회청색(SUBD) — 아이 테마색이면 같은 색 학원 카드와 헷갈렸다 */}
             <div style={{width:4,background:SUBD,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0,padding:"12px 14px 12px 12px"}}>
-              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+              {/* [사용자 요청 2026-12-07] 제목 줄을 누르면 아래 미션·수정 버튼을 접고 펼친다 (기본 펼침) */}
+              <div role="button" tabIndex={0} onClick={()=>setLifeOpen(v=>!v)}
+                onKeyDown={e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); setLifeOpen(v=>!v); } }}
+                aria-expanded={lifeOpen} aria-label={`생활 미션 ${lifeOpen?"접기":"펼치기"}`}
+                style={{display:"flex",alignItems:"center",gap:8,marginBottom:lifeOpen?10:0,cursor:"pointer"}}>
                 <span className="pm-title" style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
                 <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
                   ...(empty?{background:"#F1F5F9",color:"#64748B"}
                     :{background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?C.green:C.orange})}}>
                   {empty?"없음":done===life.length?"완료 ✓":`미션 ${done}/${life.length}`}
                 </span>
+                <span aria-hidden="true" style={{flexShrink:0,width:16,textAlign:"center",fontSize:15,lineHeight:1,color:SUBD,opacity:0.75}}>{lifeOpen?"⌃":"⌄"}</span>
               </div>
+              {lifeOpen&&(<>
               {empty?(
                 <p style={{margin:"0 0 2px",fontSize:FS.sub,...SUB_LABEL,color:SUBD}}>등록된 생활 미션이 없어요</p>
               ):(
@@ -629,6 +661,7 @@ export default function ParentHomeTab({
               <div style={{display:"flex",justifyContent:"flex-end",marginTop:onEditMission?8:0}}>
                 {empty?editBtn("＋ 미션 추가","mission"):editBtn("미션 수정","mission")}
               </div>
+              </>)}
             </div>
           </div>
         );
