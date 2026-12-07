@@ -516,11 +516,11 @@ export default function AdventureMap({ items = [], mode = "today", charEmoji = "
     chestWasOpen.current = chestParty;
   }, [chestParty, mode]);
   // (삭제됨) 아이 머리 위 발견 말풍선 — 무대의 발견 한 줄과 중복이라 뺐다 (사용자 확정).
-  // 대신 발견 지점의 "{이모지} 발견!" 칩이 사라지지 않고 계속 남는다.
+  // 대신 발견 지점의 "발견!" 칩이 사라지지 않고 계속 남는다.
 
   // ── 길 위 '오늘의 발견' 지점 (사용자 확정 ②) ──────────────────────────
   // 발견 전엔 ✨만 깜빡인다(예고 — 뭐가 나올지는 안 보여준다). 아이가 그 위를
-  // 지나는 순간 발견이 기록되고, "{이모지} 발견!" 팝(2초) 후 이모지가 남는다.
+  // 지나는 순간 발견이 기록되고, "발견!" 팝(2초) 후 그림이 남는다.
   //
   // [사용자 확정] 발견은 미션과 무관하다 — '이전 학원을 마치고 이동하며 그 지점을
   // 지나갔는가'(시간 기준)로만 정한다. 그래서 판정은 눈에 보이는 트윈 t가 아니라
@@ -862,13 +862,14 @@ export default function AdventureMap({ items = [], mode = "today", charEmoji = "
         const base = { position: "absolute", left: `${sx}%`, top: `${sy}%`, pointerEvents: "none", zIndex: 2 };
         if (sparkDone) return (
           <div style={{ ...base, transform: "translate(-50%,-50%)" }}>
-            {/* "{이모지} 발견!" 칩 — 한 번 뜨면 사라지지 않고 그날 내내 남는다 (사용자 확정:
+            {/* [사용자 확정 2026-12-08] 칩은 글자 "발견!"만 — 바로 아래 길 위 그림과 겹쳐 그림을 뺐다.
+                "발견!" 칩 — 한 번 뜨면 사라지지 않고 그날 내내 남는다 (사용자 확정:
                 머리 위 말풍선을 뺀 대신 이 칩이 발견 표시를 맡는다). 등장만 팝(amFound). */}
             <div style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 3,
               background: "rgba(255,251,240,0.95)", border: "1px solid rgba(212,160,60,0.65)", borderRadius: 999,
               padding: "2px 8px", fontSize: 10.5, fontWeight: 900, color: "#5D4633", whiteSpace: "nowrap",
               boxShadow: "0 2px 6px rgba(60,80,40,0.25)", animation: "amFound .55s ease-out both" }}>
-              <DiscoveryIcon d={{ id: spark.id, emoji: spark.emoji }} size={10.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>발견!
+              발견!
             </div>
             {/* 펫 연결 발견 — 지나가는 순간에만 "🍖 펫 먹이"가 물건 위로 떠오르다 사라진다
                 (사용자 확정: 펫은 화면에 안 보일 때가 많아 무대가 아니라 여기서. 칩 없이 글자만)
