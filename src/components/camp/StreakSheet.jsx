@@ -22,9 +22,9 @@ import { C, CAMP_SHEET } from "../../data/tokens.js";
      faint  : 베이커리 스킨에서 쓰는 옅은 배경색 (CT.faint)
      gold   : 베이커리 스킨 최고기록 숫자색 (GP.gold)
    ════════════════════════════════════════════════════════════════════════ */
-export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0, faint, gold, children }) {
-  if (!open) return null;
-
+/* [사용자 확정 2026-12-07] 현재·최고기록 두 칸 + 안내 한 줄 — '나의 펫' 시트 안에서도 쓴다
+   (보상 탭의 '연속 달성' 카드를 '나의 펫'으로 합쳤다). */
+export function StreakSummary({ dark, streak = 0, best = 0, faint, gold }) {
   /* 아코디언에 있던 두 칸을 그대로 옮긴 것 — 값만 크게 보여 준다 */
   const box = (on) => on
     ? { background: on === "now" ? "linear-gradient(135deg, #FFF3E4 0%, #FFE4C2 100%)" : "linear-gradient(135deg, #FFF9E4 0%, #FCEBB8 100%)",
@@ -37,6 +37,31 @@ export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0,
     { k: "now",  label: "🔥 현재",   value: streak, labelColor: "#A8622A", numColor: "#C2661C" },
     { k: "best", label: "🏆 최고기록", value: best,   labelColor: "#9C7A0E", numColor: "#B4880A" },
   ];
+
+  return (
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        {cards.map(c => (
+          <div key={c.k} style={box(dark ? c.k : null)}>
+            <p style={{ fontSize: 12.5, fontWeight: 800, margin: "0 0 6px",
+              color: dark ? c.labelColor : C.sub }}>{c.label}</p>
+            <p style={{ fontSize: dark ? 34 : 28, fontWeight: 900, margin: 0, lineHeight: 1,
+              color: dark ? c.numColor : (c.k === "best" ? gold : C.text) }}>
+              {c.value}<span style={{ fontSize: 15, marginLeft: 3 }}>일</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      <p style={{ margin: "12px 2px 0", fontSize: 12.5, fontWeight: 700, lineHeight: 1.6,
+        color: dark ? CAMP_SHEET.textSub : C.sub }}>
+        하루라도 미션을 다 못 하면 현재 기록은 0일로 돌아가요. 최고기록은 그대로 남아요.
+      </p>
+    </>
+  );
+}
+
+export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0, faint, gold, children }) {
+  if (!open) return null;
 
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 4000,
@@ -67,22 +92,7 @@ export default function StreakSheet({ open, onClose, dark, streak = 0, best = 0,
 
         {/* 내용 */}
         <div style={{ padding: "18px 18px 26px", overflowY: "auto", background: dark ? CAMP_SHEET.bodyBg : "#fff" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            {cards.map(c => (
-              <div key={c.k} style={box(dark ? c.k : null)}>
-                <p style={{ fontSize: 12.5, fontWeight: 800, margin: "0 0 6px",
-                  color: dark ? c.labelColor : C.sub }}>{c.label}</p>
-                <p style={{ fontSize: dark ? 34 : 28, fontWeight: 900, margin: 0, lineHeight: 1,
-                  color: dark ? c.numColor : (c.k === "best" ? gold : C.text) }}>
-                  {c.value}<span style={{ fontSize: 15, marginLeft: 3 }}>일</span>
-                </p>
-              </div>
-            ))}
-          </div>
-          <p style={{ margin: "16px 2px 0", fontSize: 12.5, fontWeight: 700, lineHeight: 1.6,
-            color: dark ? CAMP_SHEET.textSub : C.sub }}>
-            하루라도 미션을 다 못 하면 현재 기록은 0일로 돌아가요. 최고기록은 그대로 남아요.
-          </p>
+          <StreakSummary dark={dark} streak={streak} best={best} faint={faint} gold={gold} />
           {/* [사용자 확정 2026-11-30] 도우미(연속 보호권) — 꾸미기 상점에서 옮겨 왔다 (App 이 그려 넘긴다) */}
           {children}
         </div>

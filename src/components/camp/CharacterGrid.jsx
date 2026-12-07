@@ -169,7 +169,7 @@ export default function CharacterGrid({
         </div>
       </button>
 
-      {/* ── [사용자 확정 2026-11-30] 보상 탭 — 3섹션 × 3열 격자 ──
+      {/* ── [사용자 확정 2026-11-30] 보상 탭 — 3섹션 격자 (2026-12-07: 2 / 2 / 3개) ──
           sections 가 오면 섹션 제목 아래 3열 카드로, 없으면 예전 2열 격자(stations)로 그린다.
           좁은 폰(360~390px)에서도 제목·부제가 두 줄로 꺾이지 않게 글자를 12.5/10.5px 로 두고
           칸 안쪽 여백을 없앴다(keep-all · 넘치면 말줄임). */}
@@ -187,10 +187,13 @@ export default function CharacterGrid({
                   <span style={{ fontSize: 13, fontWeight: 800, color: INK_SUB, letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
                   <span aria-hidden="true" style={{ flex: 1, height: 1, background: "rgba(155, 114, 74, 0.18)" }} />
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: `repeat(3, ${cell}px)`, justifyContent: "space-between", columnGap: gap }}>
+                {/* [사용자 확정 2026-12-07] 2개짜리 구역은 가운데로 모은다 — 칸을 gap 만큼 넓혀(그림 크기는 같음)
+                    부제가 덜 잘리게, 사이는 gap×2. 3개 구역은 예전 3열 그대로 */}
+                {(() => { const two = sec.items.length === 2; const colW = two ? cell + gap : cell; return (
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${two ? 2 : 3}, ${colW}px)`, justifyContent: two ? "center" : "space-between", columnGap: two ? gap * 2 : gap }}>
                   {sec.items.map(st => (
                     <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
-                      style={{ width: cell, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
+                      style={{ width: colW, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
                         display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "inherit" }}>
                       <span style={{ width: cell, height: cell, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {st.img ? (
@@ -208,6 +211,7 @@ export default function CharacterGrid({
                     </button>
                   ))}
                 </div>
+                ); })()}
               </div>
             ))}
           </div>
