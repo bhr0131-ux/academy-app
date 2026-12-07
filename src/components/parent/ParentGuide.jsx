@@ -25,7 +25,7 @@ function readRect(target) {
   return { top: r.top, left: r.left, width: r.width, height: r.height, el };
 }
 
-export default function ParentGuide({ target, text, stepNo, total = 3, hidden, onSkip, accent = "#3B7ECD" }) {
+export default function ParentGuide({ target, text, sub, stepNo, total = 3, hidden, onSkip, accent = "#3B7ECD" }) {
   const [rect, setRect] = useState(null);
   const scrolledFor = useRef("");
 
@@ -138,6 +138,12 @@ export default function ParentGuide({ target, text, stepNo, total = 3, hidden, o
         <p style={{ margin: 0, fontSize: 15.5, fontWeight: 900, color: "#1A1A35", lineHeight: 1.45, whiteSpace: "pre-line", position: "relative" }}>
           {text}
         </p>
+        {sub && (
+          <p style={{ margin: "8px 0 0", padding: "8px 10px", borderRadius: 10, background: `${accent}12`, fontSize: 13, fontWeight: 700,
+            color: "#3A4058", lineHeight: 1.5, whiteSpace: "pre-line", position: "relative" }}>
+            {sub}
+          </p>
+        )}
       </div>
 
       <style>{`

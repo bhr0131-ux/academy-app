@@ -6909,15 +6909,17 @@ export default function App() {
         const phase=!gHasAc?1:!gHasMission?2:3;
         const g=phase===1
           ? (tab==="academy"
-              ? { target:"academy-add", text:"눌러서 다니는 곳을 입력해 주세요!" }
-              : { target:"nav-academy", text:"여기를 눌러 첫 학원을 등록해 볼까요?" })
+              ? { target:"academy-add", text:"다니는 곳을 입력해 주세요!" }
+              : { target:"nav-academy", text:"첫 학원을 등록해 볼까요?" })
           : phase===2
           ? (tab==="mission"
               ? { target:"mission-add", text:"오늘 아이가 할 미션을 하나 적어보세요!" }
-              : { target:"nav-mission", text:"이제 미션 탭으로 가볼까요?" })
+              : { target:"nav-mission", text:"이제 미션 탭으로 가볼까요?",
+                  /* 미션 탭은 비밀번호로 열린다 — 누르기 전에 미리 알려 준다 (사용자 요청 2026-12-07) */
+                  sub:(!rewardUnlocked&&parentPin==="1234")?"🔒 미션 탭은 비밀번호로 잠겨 있어요.\n처음 비밀번호는 1234예요.":"" })
           : { target:"kid-view", text:"잘 하셨어요! 이제 아이용 화면을 구경해 볼까요?" };
         return (
-          <ParentGuide target={g.target} text={g.text} stepNo={phase} total={3} accent={th.main}
+          <ParentGuide target={g.target} text={g.text} sub={g.sub} stepNo={phase} total={3} accent={th.main}
             hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal}
             onSkip={()=>setShowCoachmark(false)}/>
         );
