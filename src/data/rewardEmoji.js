@@ -80,6 +80,11 @@ const OWNED = new Set([...REWARD_EMOJI, ...APP_EMOJI].map(emojiFileName));
    보물상자(일반상자 자리)는 '보물상자' 이모지가 없어서 🧰 자리에 직접 그린 납작한 상자 그림(Twemoji 그림체)을 쓴다.
    EmojiIcon·EmojiText 로 그리는 곳은 모두 그림으로 나오고, 글자로만 찍히는 곳(개발 도구 등)은 🧰 로 보인다. */
 export const TREASURE_CHEST = "🧰";
-const CUSTOM_ART = { [emojiFileName(TREASURE_CHEST)]: "assets/emoji/treasure-chest.svg" };
+/* [사용자 확정 2026-12-07] 거미(🕷️) — Twemoji 거미가 징그럽다는 의견으로 사용자가 준 보라색 아기 거미 원화로 바꿨다
+   (원본: art-src/spider-src.webp, 탑재본 256×256 webp). 예전 1f577.svg 는 지웠다 — 되돌릴 일은 git 히스토리에서. */
+const CUSTOM_ART = {
+  [emojiFileName(TREASURE_CHEST)]: "assets/emoji/treasure-chest.svg",
+  [emojiFileName("🕷️")]: "assets/emoji/spider.webp",
+};
 export const customEmojiArt = (emoji) => CUSTOM_ART[emojiFileName(emoji)] || null;
 export const hasEmojiArt = (emoji) => OWNED.has(emojiFileName(emoji)) || !!customEmojiArt(emoji);

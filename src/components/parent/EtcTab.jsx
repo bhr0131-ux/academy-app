@@ -239,6 +239,8 @@ export default function EtcTab({ D }) {
             [2026-09-27] 보상 말고 학원 종류·재화 그림에도 쓰게 되어 '보상 그림' → '이모지 그림'. */}
         <p style={{fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,opacity:0.7,margin:"8px 0 0",lineHeight:1.5}}>
           이모지 그림: Twemoji © Twitter, Inc and other contributors · CC-BY 4.0
+          {/* [2026-12-07] 발견 도감 그림 — MIT 는 저작권 표시를 요구한다 (자세한 건 public/assets/discovery/NOTICE.txt) */}
+          <br/>발견 도감 그림: Fluent Emoji © Microsoft Corporation · MIT
         </p>
         <button onClick={()=>setPrivacyOpen(true)}
           style={{...btnSmall,marginTop:10,border:`1px solid ${th.main}35`,background:th.light,color:th.main}}>

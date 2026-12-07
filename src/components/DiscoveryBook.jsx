@@ -1,5 +1,6 @@
 import { useState } from "react";
 import EmojiIcon from "./EmojiIcon.jsx";
+import DiscoveryPic from "./DiscoveryIcon.jsx";
 import { CAMP_SHEET } from "../data/tokens.js";
 import {
   DISCOVERY_RARITY, DISCOVERY_TOTAL,
@@ -76,7 +77,7 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
             return (
               <div key={cat.key} style={{ marginBottom: 18 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 8 }}>
-                  <EmojiIcon emoji={cat.emoji} size={15}/>
+                  <DiscoveryPic d={{ id: cat.art, emoji: cat.emoji }} size={16}/>
                   <span style={{ fontSize: 13, fontWeight: 900, color: "#6B523A" }}>{cat.label}</span>
                   <span style={{ fontSize: 11.5, fontWeight: 800, color: done ? "#4E7B3A" : "#A2917C" }}>
                     {cat.found}/{cat.total}
@@ -105,7 +106,8 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
                           <span style={{ position: "absolute", top: 3, right: 4, fontSize: 8 }}>{rc.star}</span>
                         )}
                         <div style={{ fontSize: 24, lineHeight: 1.2, opacity: d.found ? 1 : 0.32 }}>
-                          {d.found ? d.emoji : "❔"}
+                          {/* [사용자 확정 2026-12-07] 도감 칸 그림은 Fluent 3D — 어느 기기에서나 같은 그림 */}
+                          {d.found ? <span style={{ display: "inline-block", margin: "1px 0" }}><DiscoveryPic d={d} size={27} /></span> : "❔"}
                         </div>
                         <p style={{ margin: "3px 0 0", fontSize: 9.5, fontWeight: 800, lineHeight: 1.25,
                           color: d.found ? "#5A4430" : "#A2917C" }}>
@@ -148,7 +150,7 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
                     padding: "7px 10px", marginBottom: 6, borderRadius: 12,
                     background: "#fff", border: `1px solid ${rc.color}33`,
                   }}>
-                    <EmojiIcon emoji={d.emoji} size={20}/>
+                    <DiscoveryPic d={d} size={22} />
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: "block", fontSize: 12.5, fontWeight: 800, color: "#5A4430" }}>{d.name}</span>
                       {ev && <span style={{ display: "block", fontSize: 10, fontWeight: 700, color: "#A2917C", marginTop: 1 }}><EmojiIcon emoji={ev.emoji} size={10} style={{verticalAlign:"-0.18em",marginRight:3}}/>{ev.msg}</span>}
