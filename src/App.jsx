@@ -5322,6 +5322,7 @@ export default function App() {
   const acInp={ ...inp,background:"#fff",border:`1px solid ${AC_LINE}`,color:AC_VAL };
   const acLbl={ ...lbl,color:AC_LBL,fontWeight:FW.semi };
   const acLblIcon={ ...acLbl,fontSize:FS.cardTitle,display:"flex",alignItems:"center",gap:6 };
+  const acSubLbl={ ...acLblIcon,fontSize:13 };   /* 아코디언 안 소제목 — 헤더(15px·Bold)보다 한 단 아래 (2026-12-07) */
   const acSideBtn={ ...sideBtn,border:`1px solid ${AC_LINE}`,color:AC_LBL };
   /* (이동됨) devBtn·devMiniBtn·devGroup·devGroupTitle — DevToolsPanel.jsx 로 분리 */
   /* ── 보상 탭 관리 카드 ───────────────────────────────────────────────
@@ -8473,9 +8474,10 @@ export default function App() {
             {/* [사용자 확정 2026-12-07] 시작 시간 + 수업 시간으로 끝나는 시각을 바로 보여 준다 (화면 표시만) */}
             {!newAc.useCustomSchedule&&(()=>{
               const mt=/^(\d{1,2}):(\d{2})$/.exec(newAc.time||""); const du=Number(newAc.duration);
-              if(!mt||!(du>0)) return null;
-              const t=(Number(mt[1])*60+Number(mt[2])+du)%(24*60), h=Math.floor(t/60), mi=t%60;
-              const txt=`${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
+              /* 저장이 막히는 길이(10시간 초과)면 보여 주지 않는다 · 자정을 넘기면 '다음 날'을 붙인다 */
+              if(!mt||!(du>0)||du>MAX_CLASS_MIN) return null;
+              const tt=Number(mt[1])*60+Number(mt[2])+du, t=tt%(24*60), h=Math.floor(t/60), mi=t%60;
+              const txt=`${tt>=24*60?"다음 날 ":""}${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
               return <p style={{margin:"-4px 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>{txt}에 끝나요</p>;
             })()}
 
@@ -8655,7 +8657,7 @@ export default function App() {
                   });
                   return {...p,useCustomShuttle:true,shuttleSchedules};
                 });
-              }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`${newAc.useCustomShuttle?1.5:1}px solid ${newAc.useCustomShuttle?th.main:AC_LINE}`,background:newAc.useCustomShuttle?`${th.main}10`:"#fff",color:newAc.useCustomShuttle?th.main:AC_LBL,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
+              }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`${newAc.useCustomShuttle?1.5:1}px solid ${newAc.useCustomShuttle?th.main:AC_LINE}`,background:newAc.useCustomShuttle?`${th.main}10`:"#fff",color:newAc.useCustomShuttle?th.main:AC_LBL,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:newAc.useCustomShuttle?10:0,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
                 {/* 켜진 상태는 예전의 ✓ 자리에 같은 뜻의 선 아이콘을 둔다 */}
                 <CareIcon name={newAc.useCustomShuttle?"check":"shuttle"} size={14}/>
                 {newAc.useCustomShuttle?"요일별 셔틀 설정 중":"요일별 셔틀 정보가 달라요"}
@@ -8667,7 +8669,8 @@ export default function App() {
                   메모 칸은 사용자 요청으로 뺀다 (이미 적어 둔 메모는 지우지 않고 그대로 둔다 —
                   학원 카드에서는 예전처럼 시각·장소 뒤에 이어 보인다). */}
               {newAc.useCustomShuttle&&(
-                <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:12,background:`${th.main}06`,borderRadius:RAD.md,padding:"12px"}}>
+                <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:0}}>
+                {/* (2026-12-07) 회색 본문 상자 안이라 감싸는 상자는 빼고 요일 줄만 흰색으로 — 시각 칸 폭을 확보 */}
                   {/* 요일별 셔틀도 늘 월화수목금토일 순으로 */}
                   {[...(newAc.days||[])].sort((a,b)=>DAYS.indexOf(a)-DAYS.indexOf(b)).map(day=>{
                     /* 요일을 나중에 추가하면 항목이 없다 → 기본 장소·시간을 미리 보여 준다
@@ -8683,7 +8686,7 @@ export default function App() {
                           style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box"}}/>
                         <TimeField value={shuttle.time||""}
                           onChange={e=>setShuttleDay(day,{time:e.target.value})}
-                          hint="시간" hintLeft={11} hintColor={AC_PH} boxStyle={{flex:1}}
+                          hint="시간" hintLeft={11} hintColor={AC_PH} boxStyle={{flex:"0 0 128px"}}
                           style={{...acInp,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
                       </div>
                     );
@@ -8696,11 +8699,11 @@ export default function App() {
               <div style={{display:"flex",gap:10,marginBottom:12}}>
                 {/* [사용자 확정 2026-08-10] 150000 보다 150,000 이 읽기 쉽다 — 치는 동안에도 콤마를 찍는다.
                     숫자 키패드는 inputMode 로 그대로 뜬다. */}
-                <div style={{flex:1,minWidth:0}}><label style={acLblIcon}><CareIcon name="fee" size={14}/>월 학원비(원)</label>
+                <div style={{flex:1,minWidth:0}}><label style={acSubLbl}><CareIcon name="fee" size={14}/>월 학원비(원)</label>
                   <input inputMode="numeric" value={Number(newAc.fee||0)>0?Number(newAc.fee).toLocaleString():""}
                     onChange={e=>{ const n=Number(String(e.target.value).replace(/[^0-9]/g,"")); setNewAc(p=>({...p,fee:Number.isNaN(n)?0:n})); }}
                     placeholder="예: 150,000" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/></div>
-                <div style={{flex:1,minWidth:0}}><label style={acLblIcon}><CareIcon name="calendar" size={14}/>납부일</label>
+                <div style={{flex:1,minWidth:0}}><label style={acSubLbl}><CareIcon name="calendar" size={14}/>납부일</label>
                   <div style={{position:"relative"}}>
                     <input inputMode="numeric" value={newAc.payDay===""?"":String(newAc.payDay)}
                       onFocus={e=>e.target.select&&e.target.select()}
@@ -8713,14 +8716,14 @@ export default function App() {
               </div>
               {/* [사용자 확정 2026-08-10] 이체할 때마다 문자를 찾아 헤매지 않게 계좌를 여기 적어 둔다.
                   선택 입력이고, 적어 두면 학원 카드에서 눌러 복사할 수 있다. */}
-              <label style={acLblIcon}><CareIcon name="bank" size={14}/>입금 계좌 <span style={{...hintSpan,color:AC_HELP,opacity:1}}>(선택)</span></label>
+              <label style={acSubLbl}><CareIcon name="bank" size={14}/>입금 계좌 <span style={{...hintSpan,color:AC_HELP,opacity:1}}>(선택)</span></label>
               <input value={newAc.account||""} onChange={e=>setNewAc(p=>({...p,account:e.target.value}))}
                 placeholder="예: 국민 123456-01-234567 (홍길동)" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
               </AcAccordion>
               <AcAccordion icon={ic("teacher")} title="선생님 · 연락처 · 주소" summary={tSum} open={acSecInfo} onToggle={()=>setAcSecInfo(v=>!v)}>
-              <label style={acLblIcon}><CareIcon name="teacher" size={14}/>담당 선생님</label>
+              <label style={acSubLbl}><CareIcon name="teacher" size={14}/>담당 선생님</label>
               <input value={newAc.teacher} onChange={e=>setNewAc(p=>({...p,teacher:e.target.value}))} placeholder="예: 김민준 선생님" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:12}}/>
-              <label style={acLblIcon}><CareIcon name="phone" size={14}/>연락처</label>
+              <label style={acSubLbl}><CareIcon name="phone" size={14}/>연락처</label>
               <div style={{display:"flex",gap:8,marginBottom:12}}>
                 <input value={newAc.phone} onChange={e=>setNewAc(p=>({...p,phone:e.target.value}))}
                   placeholder="예: 010-1234-5678" style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
@@ -8728,7 +8731,7 @@ export default function App() {
                   <CareIcon name="contacts" size={14}/>주소록
                 </button>
               </div>
-              <label style={acLblIcon}><CareIcon name="pin" size={14}/>주소</label>
+              <label style={acSubLbl}><CareIcon name="pin" size={14}/>주소</label>
               <div style={{display:"flex",gap:8,marginBottom:0}}>
                 <input value={newAc.address} onChange={e=>setNewAc(p=>({...p,address:e.target.value}))}
                   placeholder="예: 서울시 강남구" style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
