@@ -178,13 +178,14 @@ export default function CharacterGrid({
           좁은 폰(360~390px)에서도 제목·부제가 두 줄로 꺾이지 않게 글자를 12.5/10.5px 로 두고
           칸 안쪽 여백을 없앴다(keep-all · 넘치면 말줄임). */}
       {sections ? (() => {
-        /* [사용자 요청 2026-12-07] 탐험 수첩에 붙인 스티커 — 크림색 점무늬 수첩 바탕(PAD 안쪽) 위에 흰 스티커 카드.
+        /* [사용자 요청 2026-12-07] 탐험 수첩에 붙인 스티커 — 크림색 점무늬 수첩 바탕(PAD 안쪽) 위에
+           [사용자 확정 2026-12-07] 네모 카드 대신 그림·글자 모양 그대로 오려 낸 '다이컷' 스티커 (흰 윤곽 + 그림자).
            카드가 2개인 구역은 2열 가운데 균형, 3개인 구역은 3열 한 줄(탐험 일지가 아래로 안 떨어지게). */
         const PAD = 10;                                  // 수첩 바탕 좌우 안쪽 여백
         const W = S.cw - PAD * 2;                        // 카드가 놓일 폭
         const gap = Math.max(8, Math.round(W * 0.03));
         const cell = Math.floor((W - gap * 2) / 3);      // 3열 한 칸 폭
-        const CARD_PX = 8;                               // 카드 좌우 안쪽 여백 (padding 12px 8px 10px)
+        const CARD_PX = 4;                               // 스티커 테두리(흰 윤곽) 자리
         // 2열: 칸 폭 = cell + gap (예전과 같은 비율), 그림은 카드 안쪽에 맞춘다
         const colW2 = cell + gap;
         const icon2 = Math.min(Math.round(cell * 0.96), colW2 - CARD_PX * 2);
@@ -193,6 +194,8 @@ export default function CharacterGrid({
         const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
         // 스티커 기울기 — 구역을 넘어 순서대로 돌려 쓴다 (딱딱한 격자 느낌을 없앤다)
         const TILTS = [-1.5, 1.5, -1, 1, -1.2, 0.8, 1.2];
+        const O = 2.5, WH = "#FFFFFF";
+        const STICKER_FILTER = `drop-shadow(${O}px 0 0 ${WH}) drop-shadow(-${O}px 0 0 ${WH}) drop-shadow(0 ${O}px 0 ${WH}) drop-shadow(0 -${O}px 0 ${WH}) drop-shadow(0 3px 3px rgba(120,90,50,0.22))`;
         let tiltIdx = 0;
         return (
           <div style={{ paddingBottom: 8 }}>
@@ -228,8 +231,10 @@ export default function CharacterGrid({
                       transform: `rotate(${TILTS[tiltIdx++ % TILTS.length]}deg)` }}>
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
-                        background: "#FFFDF9", border: "2.5px solid #FFFFFF", borderRadius: 18, padding: "12px 8px 10px",
-                        boxShadow: "0 4px 10px rgba(120,90,50,0.12), 0 2px 0 rgba(155,114,74,0.12)",
+                        background: "none", border: "none", padding: `6px ${CARD_PX}px 4px`,
+                        /* 다이컷 스티커 — 그림·글자 둘레를 따라 흰 윤곽(상하좌우로 번지게)을 두르고, 그 아래 옅은 그림자.
+                           그림·배지·글자를 한 덩어리로 감싸 모양 그대로 오려 낸 것처럼 보인다 */
+                        filter: STICKER_FILTER,
                         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", fontFamily: "inherit" }}>
                       <span style={{ width: "100%", height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {/* [사용자 확정 2026-12-07] 강조 표시 — 그림 칸(relative) 우상단에 배지 하나, shake 면 그림만 가끔 살랑.
@@ -239,8 +244,7 @@ export default function CharacterGrid({
                             style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
                             {st.img ? (
                               <img src={`assets/camp/${st.img}`} alt="" draggable={false}
-                                style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center",
-                                  filter: "drop-shadow(0 2px 4px rgba(120,90,50,0.14))" }} />
+                                style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center" }} />
                             ) : <EmojiIcon emoji={st.emoji} size={Math.round(icon * 0.6)} />}
                           </span>
                           {st.countBadge > 0 ? (
