@@ -33,6 +33,8 @@ import { C, FS, FW, RAD, mixWhite, SHADOW, SHADOW_PM } from "../../data/tokens.j
    앱의 공용 DAYS 는 월요일부터라(학원 등록의 요일 고르기 등이 그 순서를 쓴다)
    달력에서만 쓰는 순서를 여기에 따로 둔다. */
 const CAL_DAYS = ["일","월","화","수","목","금","토"];
+/* [사용자 확정 2026-12-08] 주간 보기만 월요일부터 (월간 달력은 그대로 일요일부터) */
+const WEEK_DAYS = ["월","화","수","목","금","토","일"];
 import { TODAY, getDN, toStr, addDays, parseLocal } from "../../utils/dates.js";
 import { hasClassOnDay, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
@@ -84,8 +86,9 @@ export default function CalendarTab({
      주간은 effSelDate가 속한 주를 그리는데, 화살표는 calDate(달)만 바꿨기 때문이다.
      월간은 달 단위, 주간은 주 단위로 넘긴다. 주를 옮기면 calDate도 같이 맞춰 둬서
      월간으로 돌아갔을 때 그 달이 열린다. */
-  const weekMon=(()=>{ const d=parseLocal(effSelDate); return addDays(effSelDate,-d.getDay()); })();   // 그 주의 일요일
-  const weekSun=addDays(weekMon,6);                                                                    // 그 주의 토요일
+  /* [사용자 확정 2026-12-08] 주간은 월요일부터 일요일까지 (예전: 일~토) */
+  const weekMon=(()=>{ const d=parseLocal(effSelDate); return addDays(effSelDate,-((d.getDay()+6)%7)); })();   // 그 주의 월요일
+  const weekSun=addDays(weekMon,6);                                                                              // 그 주의 일요일
   /* 주간 머리 — '11월 22~28일' (달이 바뀌면 '11/29~12/5') (사용자 확정 2026-11-27) */
   const weekTitle=(()=>{ const [,m1,d1]=weekMon.split("-").map(Number), [,m2,d2]=weekSun.split("-").map(Number); return m1===m2?`${m1}월 ${d1}~${d2}일`:`${m1}/${d1}~${m2}/${d2}`; /* 달이 바뀌는 주는 '11/29~12/5' — 360px 폰에서 '↩ 이번 주로'까지 한 줄에 */ })();
   const goWeek=(dir)=>{
@@ -268,12 +271,12 @@ export default function CalendarTab({
              세로 목록으로 두면 시간과 학원을 한 줄에 읽을 수 있다 (사용자 확정). ── */}
       {calView==="week"&&(()=>{
         const weekDates={};
-        CAL_DAYS.forEach((d,i)=>{ weekDates[d]=addDays(weekMon,i); });
-        // getWeeklySchedule 은 월~일 순으로 주므로 달력 순서(일~토)로 다시 늘어놓는다
+        WEEK_DAYS.forEach((d,i)=>{ weekDates[d]=addDays(weekMon,i); });
+        // getWeeklySchedule 은 요일별로 주므로 주간 순서(월~일)로 다시 늘어놓는다
         const byDay={}; getWeeklySchedule(childId).forEach(r=>{ byDay[r.day]=r.items; });
         return (
           <div style={{display:"flex",flexDirection:"column",gap:7}}>
-            {CAL_DAYS.map(day=>{
+            {WEEK_DAYS.map(day=>{
               const items=byDay[day]||[];
               const dayDate=weekDates[day];
               const isTodayRow=dayDate===TODAY;
@@ -287,6 +290,7 @@ export default function CalendarTab({
               // 정규 수업이 없는 학원의 보충은 줄을 하나 더 만든다
               const extraMk=mkOn.filter(x=>!itemIds.has(String(x.academyId))).map(x=>curAc.find(a=>String(a.id)===String(x.academyId))).filter(Boolean);
               const [yy,mm,dd]=dayDate.split("-").map(Number);
+              const holidayOn=getHolidayName(dayDate);   // 공휴일 — 월간 달력처럼 (2026-12-08)
               const feeOn=curAc.filter(a=>Number(a.fee||0)>0&&feeDueDay(a,yy,mm-1)===dd);
               const supOn=items.some(a=>{ if(isVacationDay(childId,a.id,dayDate)||absOn.some(x=>String(x.academyId)===String(a.id))) return false;
                 const e=getDailyEntry(childId,a.id,dayDate); return (e.supplies||[]).length>0||(e.hiddenBase||[]).length>0; });
@@ -309,10 +313,13 @@ export default function CalendarTab({
                       접혔다. 한 줄에 들어가는 폭으로 넓힌다. */}
                   <div style={{flexShrink:0,width:58,textAlign:"center"}}>
                     {/* [사용자 확정 2026-12-08] 'N요일 / M월 D일' 두 줄 → 'D일 (요)' 한 줄. 달은 위 머리('12월 13~19일')에 있다.
-                        요일 글자는 월간 달력처럼 일=빨강·토=파랑. 오늘은 아래에 '오늘' */}
-                    <p style={{margin:0,fontSize:FS.body,fontWeight:FW.bold,color:isTodayRow?th.main:C.text,whiteSpace:"nowrap"}}>
-                      {dd}일 <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:day==="일"?"#E74C3C":day==="토"?"#3498DB":C.sub}}>({day})</span>
+                        두 달에 걸친 주도 똑같이 'D일 (요)' (사용자 확정 — 달은 머리 '11/30~12/6' 에). 색은 월간 달력과 같게 — 일요일·공휴일 빨강, 토요일 파랑.
+                        공휴일 이름·'오늘'은 아래 줄에 */}
+                    <p style={{margin:0,fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap",
+                      color:isTodayRow?th.main:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.text}}>
+                      {dd}일 <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.sub}}>({day})</span>
                     </p>
+                    {holidayOn&&<p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:"#E74C3C",lineHeight:1.25,overflowWrap:"anywhere"}}>{holidayOn}</p>}
                     {isTodayRow&&<p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.semi,color:th.main}}>오늘</p>}
                   </div>
                   <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
