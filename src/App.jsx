@@ -74,6 +74,7 @@ import HeroStage from "./components/HeroStage.jsx";
 import AdventureJournalCard from "./components/AdventureJournalCard.jsx";
 import AdventureSpotPicker from "./components/AdventureSpotPicker.jsx";
 import DiscoveryMemo from "./components/DiscoveryMemo.jsx";
+import DiscoveryIcon from "./components/DiscoveryIcon.jsx";
 import PageFlip from "./components/PageFlip.jsx";
 import KidGuide from "./components/KidGuide.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
@@ -5939,7 +5940,7 @@ export default function App() {
                   {_lines.map((ln,i)=><Fragment key={i}>{i>0&&<>{" "}<br/></>}{ln}</Fragment>)}
                   {_emoji&&<EmojiIcon emoji={_emoji} size="0.64em" style={{verticalAlign:"-0.08em",marginLeft:3}}/>}
                   {/* 발견·만남 줄은 응원 문구에서 한 뼘 떨어뜨린다 (사용자 조정: 9→18px) */}
-                  {_ddi&&<span style={{display:"block",fontSize:13.5,marginTop:18,opacity:0.96}}><EmojiIcon emoji={_ddi.emoji} size={13.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{_ddi.msg}</span>}
+                  {_ddi&&<span style={{display:"block",fontSize:13.5,marginTop:18,opacity:0.96}}><DiscoveryIcon d={_ddi} size={13.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{_ddi.msg}</span>}
                   {_dev&&<span style={{display:"block",fontSize:13.5,marginTop:_ddi?4:18,opacity:0.9}}><EmojiIcon emoji={_dev.emoji} size={13.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{_dev.msg}</span>}
                   {_rainLine&&<span style={{display:"block",fontSize:13.5,marginTop:(_ddi||_dev)?4:18,opacity:0.9}}><EmojiIcon emoji={_rainLine.emoji} size={13.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{_rainLine.msg}</span>}
                 </h1>
@@ -6161,7 +6162,7 @@ export default function App() {
                              같은 이유로 아래 '오늘의 발견' 힌트 줄도 0곳인 날엔 숨긴다
                              (2026-08-09 확정). 이미 받아 둔 날(_d)은 기록이라 계속 보여 준다. */
                           if(!_d && childTodayAc.length===0) return null;
-                          return {t:rollSparkT(childId,_dd),emoji:_d?.emoji||null,found:!!_d,gain:_d?.pet||null};
+                          return {t:rollSparkT(childId,_dd),id:_d?.id||null,emoji:_d?.emoji||null,found:!!_d,gain:_d?.pet||null};   /* id: 도감 그림(DiscoveryIcon)용 (2026-12-07) */
                         })()}
                         onSparkPass={()=>handleSparkPass(childDate||TODAY)}
                         /* 발견 팝("🍖 펫 먹이")을 '그날 한 번'으로 묶는 열쇠 — 날짜를 넘겨도
@@ -6277,7 +6278,7 @@ export default function App() {
                    힌트를 띄우면 지나가도 아무 일이 없어 아이가 헛기다린다. */
                 if(!canDiscoverOn(childId,_dd)&&!_d) return null;
                 return (
-                  <DiscoveryMemo found={!!_d} emoji={_d?.emoji}
+                  <DiscoveryMemo found={!!_d} emoji={_d?.emoji} disc={_d}
                     text={_d?_d.name:getTodayHint(childId,_dd)}
                     count={getCollectedCount(discoveryData,childId)}
                     onOpenBook={()=>setOpenDiscoveryBook(true)}/>

@@ -3,6 +3,8 @@
    테두리는 긋지 않고 그림자와 살짝 거친 가장자리로만 종이처럼 보이게 한다.
    폭은 수첩보다 살짝 좁게, 높이는 두 줄. */
 
+import DiscoveryIcon from "./DiscoveryIcon.jsx";
+
 const FONT = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 
 /* 손으로 뜯은 듯한 가장자리 — 몇 px만 들쭉날쭉해서 눈에 띄지 않게 */
@@ -10,7 +12,7 @@ const TORN_EDGE = "polygon(0% 3px, 6% 0%, 14% 2px, 23% 0%, 34% 3px, 47% 1px, 58%
   "99.6% 30%, 100% 62%, 99.5% 100%, 90% calc(100% - 2px), 78% 100%, 66% calc(100% - 3px), 52% calc(100% - 1px), " +
   "40% 100%, 28% calc(100% - 3px), 15% calc(100% - 1px), 5% 100%, 0% calc(100% - 3px), 0.4% 60%, 0% 28%)";
 
-export default function DiscoveryMemo({ found, emoji, text, count, onOpenBook }) {
+export default function DiscoveryMemo({ found, emoji, disc, text, count, onOpenBook }) {
   return (
     <div style={{ position: "relative", margin: "10px 10px 16px",
       filter: "drop-shadow(0 2px 3px rgba(110,84,50,0.16)) drop-shadow(0 6px 10px rgba(110,84,50,0.08))" }}>
@@ -21,7 +23,9 @@ export default function DiscoveryMemo({ found, emoji, text, count, onOpenBook })
         backgroundBlendMode: "multiply" }}>
         {/* [사용자 확정 2026-10-02] 힌트 날의 🐾는 뺐다 — 그 자리만큼 힌트가 한 줄에 더 들어간다.
             찾은 날은 무엇을 찾았는지가 중요해 그 발견 이모지는 남긴다 */}
-        {found && <span style={{ fontSize: 25, lineHeight: 1, flexShrink: 0, width: 32, textAlign: "center" }}>{emoji}</span>}
+        {/* [사용자 확정 2026-12-07] 도감과 같은 그림(DiscoveryIcon) — 예전엔 폰 이모지 글자였다 */}
+        {found && <span style={{ fontSize: 25, lineHeight: 1, flexShrink: 0, width: 32, textAlign: "center", display: "flex", justifyContent: "center" }}>
+          {disc ? <DiscoveryIcon d={disc} size={26} /> : emoji}</span>}
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ margin: 0, fontFamily: FONT, fontSize: 10.5, fontWeight: 400, color: "#9C8A6E", letterSpacing: 0.3 }}>
             오늘의 발견

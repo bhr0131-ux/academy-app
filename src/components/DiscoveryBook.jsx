@@ -1,10 +1,10 @@
 import { useState } from "react";
 import EmojiIcon from "./EmojiIcon.jsx";
+import DiscoveryPic from "./DiscoveryIcon.jsx";
 import { CAMP_SHEET } from "../data/tokens.js";
 import {
   DISCOVERY_RARITY, DISCOVERY_TOTAL,
   getCollectionByCategory, getCollectedCount, getDiscoveryLog, getDiscovery, rollEvent,
-  discoveryArt,
 } from "../data/discoveries.js";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -26,15 +26,6 @@ import {
      childId   : 현재 아이
      childName : 표시용 이름
    ════════════════════════════════════════════════════════════════════════ */
-/* 도감 그림 한 장 — Fluent 3D 그림(어느 기기나 같은 그림). 파일이 없거나 못 읽으면 예전처럼 이모지 글자로 */
-function DiscoveryPic({ d, size }) {
-  const [bad, setBad] = useState(false);
-  const src = discoveryArt(d);
-  if (!src || bad) return <EmojiIcon emoji={d.emoji} size={size} />;
-  return <img src={src} alt="" draggable={false} onError={() => setBad(true)}
-    style={{ width: size, height: size, display: "inline-block", verticalAlign: "top", objectFit: "contain" }} />;
-}
-
 export default function DiscoveryBook({ open, onClose, data, childId, childName = "" }) {
   /* 기록은 길어질 수 있어 기본은 최근 12개만. 더 보고 싶을 때만 펼친다. */
   const [showAllLog, setShowAllLog] = useState(false);
@@ -86,7 +77,7 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
             return (
               <div key={cat.key} style={{ marginBottom: 18 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 8 }}>
-                  <EmojiIcon emoji={cat.emoji} size={15}/>
+                  <DiscoveryPic d={{ id: cat.art, emoji: cat.emoji }} size={16}/>
                   <span style={{ fontSize: 13, fontWeight: 900, color: "#6B523A" }}>{cat.label}</span>
                   <span style={{ fontSize: 11.5, fontWeight: 800, color: done ? "#4E7B3A" : "#A2917C" }}>
                     {cat.found}/{cat.total}

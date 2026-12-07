@@ -53,12 +53,13 @@ export const DISCOVERY_RARITY = {
 /* ── 도감 분류 ───────────────────────────────────────────────────────────
    "오늘은 새로운 도감이 열릴까?"를 만들기 위해 종류를 나눠 둔다.        */
 export const DISCOVERY_CATEGORIES = [
-  { key: "plant",    label: "식물 도감", emoji: "🌼" },
-  { key: "bug",      label: "곤충 도감", emoji: "🦋" },
-  { key: "feather",  label: "깃털 도감", emoji: "🪶" },
-  { key: "treasure", label: "보물 도감", emoji: "🪙" },
-  { key: "food",     label: "먹거리 도감", emoji: "🍎" },
-  { key: "mystery",  label: "신비 도감", emoji: "🥚" },
+  /* art: 분류 제목 옆 그림으로 쓸 발견 id — 도감 그림(Fluent 3D)과 같은 그림으로 (2026-12-07) */
+  { key: "plant",    label: "식물 도감", emoji: "🌼", art: "flower_yellow" },
+  { key: "bug",      label: "곤충 도감", emoji: "🦋", art: "butterfly" },
+  { key: "feather",  label: "깃털 도감", emoji: "🪶", art: "feather_sparrow" },
+  { key: "treasure", label: "보물 도감", emoji: "🪙", art: "coin" },
+  { key: "food",     label: "먹거리 도감", emoji: "🍎", art: "apple" },
+  { key: "mystery",  label: "신비 도감", emoji: "🥚", art: "small_egg" },
 ];
 
 /* ── 발견 목록 (58종 · 2026-12-04 파랑새 깃털 삭제 전 59종) ────────────────────────────────────────────────────
