@@ -179,7 +179,8 @@ export default function CharacterGrid({
       {sections ? (() => {
         const gap = Math.max(8, Math.round(S.cw * 0.03));
         const cell = Math.floor((S.cw - gap * 2) / 3);
-        const icon = Math.round(cell * 0.86);
+        // [사용자 확정 2026-12-07] 2열이 되며 자리가 넉넉해져 그림을 약간 키운다 (칸의 86% → 96%)
+        const icon = Math.round(cell * 0.96);
         // [사용자 확정 2026-12-07] 메뉴 이름을 한 단계 키운다 (12.5/13 → 14/14.5) — 모든 구역이 2열이라 자리가 넉넉하다
         const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
         return (
@@ -200,7 +201,7 @@ export default function CharacterGrid({
                     <button key={st.key} type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: colW, minWidth: 0, border: "none", background: "none", padding: 0, cursor: "pointer",
                         display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "inherit" }}>
-                      <span style={{ width: cell, height: cell, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <span style={{ width: colW, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {st.img ? (
                           <img src={`assets/camp/${st.img}`} alt="" draggable={false}
                             style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center",
