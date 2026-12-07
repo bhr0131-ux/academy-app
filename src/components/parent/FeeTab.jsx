@@ -18,7 +18,7 @@
      isPaid(id)  : 그 달 납부 여부         payRec(id) : 납부 기록 {date,amount,method,memo}|null
      payStatus(a): {key,label,color}      상태 배지에 쓰는 색·이름
      feeMenu     : ⋮ 를 연 학원 id        setFeeMenu
-     onPay(id)      : 납부 완료 처리 / 내역 보기 시트 열기
+     onPay(id)      : 납부 기록 / 내역 보기 시트 열기
      onEditFee(a)   : 학원비 입력 팝업 열기 ({id,fee,payDay})
      onDeleteFee(id): 학원비 지우기
      onCopyAccount(s): 입금 계좌 복사
@@ -65,7 +65,8 @@ export default function FeeTab({
      결석 탭과 같은 규칙이다. 이 화면 자리는 '아직 낼 곳'에 쓰는 게 맞다.
      학원비를 아직 안 적은 곳은 '낼 곳' 쪽에 둔다 — 그것도 손이 가야 하는 일이다. */
   const [doneOpen, setDoneOpen] = useState(false);
-  const [beforeOpen, setBeforeOpen] = useState(false);   // '등록 전 · 기록 없음' 묶음 (2026-12-03 A6)
+  const [beforeOpen, setBeforeOpen] = useState(false);
+  const [unregOpen, setUnregOpen] = useState(false);     // '학원비 미등록 N곳' 펼치기 (2026-12-07)   // '등록 전 · 기록 없음' 묶음 (2026-12-03 A6)
   const isDone=(a)=>Number(a.fee||0)>0&&isPaid(a.id);
   /* [사용자 확정 2026-11-23] 낼 곳 · 납부 완료 · 미등록 세 묶음으로 나눈다.
      미등록(학원비를 안 적은 곳)은 카드를 늘어놓지 않고 'N곳'과 '＋ 학원비 추가' 하나만 —
@@ -80,12 +81,12 @@ export default function FeeTab({
   const beforeAc=curAc.filter(a=>Number(a.fee||0)>0&&isBefore(a));
   const unregAc=curAc.filter(a=>!(Number(a.fee||0)>0));
   const groups=[
-    {key:"todo",head:`낼 곳 ${todoAc.length}곳`,items:todoAc,fold:false},
+    {key:"todo",head:`납부 예정 ${todoAc.length}곳`,items:todoAc,fold:false},
     {key:"done",head:`납부 완료 ${doneAc.length}곳`,items:doneAc,fold:true},
     {key:"before",head:`등록 전 · 기록 없음 ${beforeAc.length}곳`,items:beforeAc,fold:true},
   ].filter(g=>g.items.length>0);
   const headRow={ display:"flex",alignItems:"center",gap:8,margin:"0 0 10px" };
-  const headTxt={ fontSize:FS.sub,fontWeight:FW.semi,color:C.sub,flexShrink:0 };
+  const headTxt={ fontSize:FS.sub,fontWeight:FW.semi,color:"#4B5563",flexShrink:0 };   /* C.sub 보다 한 단 진하게 (2026-12-07) */
   return (
   <div>
     {/* 월 이동 — 화살표를 제목 양옆에 모아 하나의 조작 영역으로 (사용자 지적).
@@ -144,7 +145,14 @@ export default function FeeTab({
       <p style={{fontSize:FS.tag,...SUB_LABEL,margin:0,textAlign:"center"}}>{feeMonth}월 총 학원비</p>
       {/* 총액 21→19→18 (학원비 제목과 비슷하거나 살짝 큰 정도), 박스 위아래 여백도 한 번 더 줄임 (사용자 확정 2026-11-26) */}
       <p style={{fontSize:18,fontWeight:FW.bold,color:C.text,margin:"1px 0 0",textAlign:"center",letterSpacing:-0.3}}>{won(total)}</p>
-      {/* [사용자 확정 2026-11-23] 총 학원비만 남긴다 — 납부·남은 금액은 아래 '낼 곳/납부 완료'가 말해 준다 */}
+      {/* [사용자 확정 2026-12-07] 총액 아래 작은 보조 줄 — 납부 완료(민트) · 남은 학원비(테마색) */}
+      {total>0&&(
+        <p style={{margin:"2px 0 1px",textAlign:"center",fontSize:FS.tag,fontWeight:FW.semi,display:"flex",justifyContent:"center",flexWrap:"wrap",columnGap:10,rowGap:2}}>
+          <span style={{color:"#149A79",whiteSpace:"nowrap"}}>납부 완료 {won(paidSum)}</span>
+          <span aria-hidden="true" style={{color:C.border}}>|</span>
+          <span style={{color:mixBlack(th.main,0.1),whiteSpace:"nowrap"}}>남은 학원비 {won(restSum)}</span>
+        </p>
+      )}
     </div>
 
     {groups.map((g,gi)=>{
@@ -276,7 +284,7 @@ export default function FeeTab({
                 </span>
                 {/* [사용자 확정 2026-11-25] 밑줄 글자 대신 작은 알약 버튼 */}
                 <button onClick={()=>onPay(a.id)} className="jelly-tap" style={{...payPill,marginLeft:"auto"}}>
-                  납부 처리
+                  납부 기록
                 </button>
               </div>
             )}
@@ -325,16 +333,39 @@ export default function FeeTab({
     })}
     {unregAc.length>0&&(
       <div style={{marginTop:groups.length?10:0}}>
-        <div style={headRow}>
-          <span style={headTxt}>미등록 {unregAc.length}곳</span>
+        {/* [사용자 확정 2026-12-07] '납부 완료'처럼 눌러 접고 편다. 펼치면 학원마다 [+ 등록] */}
+        <button onClick={()=>setUnregOpen(v=>!v)} className="jelly-tap" aria-expanded={unregOpen}
+          style={{...headRow,width:"100%",background:"none",border:"none",padding:"4px 0",cursor:"pointer",fontFamily:"inherit"}}>
+          <span style={headTxt}>학원비 미등록 {unregAc.length}곳</span>
+          <span style={{flexShrink:0,fontSize:FS.tag,color:C.sub,fontWeight:FW.bold,display:"inline-block",
+            transition:"transform .2s",transform:unregOpen?"rotate(180deg)":"none"}}>⌄</span>
           <div style={{flex:1,height:1,background:C.border}}/>
-        </div>
-        {/* [사용자 확정 2026-11-26] 밑줄 글자 대신 연한 테마색 둥근 버튼 — 크기·자리(왼쪽, 글자 크기)는 예전 그대로 */}
+        </button>
+        {unregOpen?(
+          <div style={{display:"flex",flexDirection:"column",gap:embedded?0:8,marginBottom:4}}>
+            {unregAc.map((a,i)=>(
+              <div key={a.id} style={{display:"flex",alignItems:"center",gap:10,
+                ...(embedded
+                  ?{padding:"8px 0",borderTop:i?`1px solid ${C.border}`:"none"}
+                  :{background:CT.card,border:`1px solid ${C.border}`,borderRadius:RAD.md,padding:"9px 12px",boxShadow:SHADOW_PM.sm})}}>
+                <span aria-hidden="true" style={{width:3,alignSelf:"stretch",minHeight:20,borderRadius:RAD.pill,background:a.color,flexShrink:0}}/>
+                <span className="pm-title" style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{nameOf(a)}</span>
+                <button onClick={()=>onEditFee({id:a.id,fee:"",payDay:String(a.payDay||1)})} className="jelly-tap" aria-label={`${nameOf(a)} 학원비 등록`}
+                  style={{flexShrink:0,padding:"4px 11px",borderRadius:999,border:`1px solid ${th.main}40`,background:mixWhite(th.main,0.9),
+                    color:mixBlack(th.main,0.3),fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
+                  + 등록
+                </button>
+              </div>
+            ))}
+          </div>
+        ):(
+        /* 접혀 있을 때는 예전처럼 '＋ 학원비 추가' 하나 (시트 맨 위에서 학원을 고른다) */
         <button onClick={()=>onAddFee&&onAddFee(unregAc[0].id)} className="jelly-tap"
           style={{display:"inline-block",margin:"0 0 8px",padding:"4px 10px",borderRadius:999,border:`1px solid ${th.main}40`,
             background:mixWhite(th.main,0.9),  /* '＋ 결석 기록 추가'와 같은 색 (2026-11-26) */color:mixBlack(th.main,0.3),fontSize:FS.sub,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
           ＋ 학원비 추가
         </button>
+        )}
       </div>
     )}
     {curAc.length===0&&<div style={{textAlign:"center",padding:"40px",color:C.sub,fontSize:FS.body,background:mixWhite(th.main,0.93),borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>등록된 학원이 없어요</div>}
