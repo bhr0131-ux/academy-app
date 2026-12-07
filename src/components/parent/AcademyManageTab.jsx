@@ -58,7 +58,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
 
       {/* ③ 학원 추가 · 복사 — 홈과 같은 치수 */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
-        <button onClick={onAddAcademy} className="jelly-tap"
+        <button data-guide="academy-add" onClick={onAddAcademy} className="jelly-tap"
           style={{ flexShrink: 0, fontSize: FS.sub, padding: "7px 12px", borderRadius: RAD.sm, border: "none",
             background: th.grad, color: "#fff", fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>
           ＋ 학원 추가

@@ -1,9 +1,4 @@
 import { useState } from "react";
-import { DAYS } from "../data/tokens.js";
-import { getAcademyKind, ACADEMY_KIND_CUSTOM } from "../data/gameData.jsx";
-import AcademyKindPicker from "./parent/AcademyKindPicker.jsx";
-import CareIcon from "./parent/CareIcons.jsx";
-import { NAV_ICONS } from "./parent/ParentNav.jsx";
 
 // 코치마크 직후 1회, 또는 설정에서 호출. onPick(skinId) 으로 선택 전달.
 /* ════════════════════════════════════════════════════════════════════════
@@ -54,90 +49,12 @@ export function ModeSelect({ onPick }){
   );
 }
 
-export function CoachmarkOverlay({ th, onFinish, parentRole="엄마", pinChanged=false }){
-  const TH=th||{ main:"#3B7ECD", grad:"linear-gradient(135deg,#3B7ECD,#80A9DA)" };
-  /* [2026-08-09] 하단 고정 메뉴 5칸으로 개편 — 안내도 같은 순서·같은 이름으로 맞췄다.
-     [2026-08-16] 학원 칸이 빠져 하단은 네 칸, 안내는 여섯 장이 됐다.
-     [사용자 확정 2026-08-11] 일곱 장은 그대로 두고 설명만 한 줄로 줄였다 —
-     두 줄씩 읽어야 해서 일곱 번 넘기기 전에 지친다. 문구는 사용자가 정한 그대로 쓴다.
-     (잠금만 두 줄 — 비밀번호를 왜 묻는지까지 말해야 뜻이 통한다) */
-  /* [사용자 확정 2026-08-11] 안내 카드의 이모지(🏠 🎓 🎯 🎁 ☰ 🔒 🎒)는 기기마다 그림체가
-     달라지고, 정작 아이 어머니가 화면에서 보게 될 그림과도 달랐다 →
-     탭 다섯은 하단 메뉴에 실제로 그려지는 아이콘(NAV_ICONS)을 그대로 쓴다.
-     '이 그림을 찾으면 된다'가 바로 통한다. 잠금·아이용은 같은 결의 선 아이콘. */
-  /* [2026-08-16] '학원' 칸을 빼서 여섯 장이 됐다 — 학원 탭이 홈의 '등록 학원'
-     토글로 합쳐지면서 하단 메뉴에서 사라졌다(사용자 확정). 없는 탭을 안내하던 장이다.
-     같은 이유로 홈 설명도 '학원도 여기서 등록해요'를 덧붙였다 — 학원 등록 자리를
-     못 찾는 일이 없어야 한다. */
-  /* [사용자 확정 2026-11-21] 일곱 장 → 두 장. 아이 화면을 보기 전에 넘길 화면을 줄인다.
-       1장: 아래 메뉴 다섯 칸을 한 장에 (아이콘은 하단 메뉴 그림 그대로)
-       2장: 잠금(비밀번호 1234) + "아이용 버튼을 눌러보세요" */
-  /* [사용자 확정 2026-11-24] 하단 메뉴를 홈·미션·캘린더·기타 넷으로 줄인 것에 맞춘다.
-     보상은 미션 탭 안으로, 학원비는 홈 '전체 학원' 아래로, 결석·보충은 캘린더 아래로 들어갔다. */
-  /* [사용자 확정 2026-11-30] 하단 다섯 칸 — 가운데 [학원 관리](학원비·전체 학원·추가)가 새로 생겼다 */
-  const menus=[
-    { icon:NAV_ICONS.home,     name:"홈",     desc:"오늘 챙길 일 · 오늘 가는 학원 · 생활 미션" },
-    { icon:NAV_ICONS.mission,  name:"미션",   desc:"미션 관리 · 보상 관리·승인" },
-    { icon:NAV_ICONS.academy,  name:"학원 관리", desc:"학원비 · 전체 학원 · 학원 추가·복사" },
-    { icon:NAV_ICONS.calendar, name:"캘린더", desc:"일정 · 메모 · 방학 · 결석·보충" },
-    { icon:NAV_ICONS.settings, name:"설정",   desc:"코인 조정 · 비밀번호 · 백업 · 버그 신고" },
-  ];
-  const pages=[
-    { head:"화면 아래 메뉴 다섯 칸이에요" },
-    { head:"마지막으로 두 가지만!" },
-  ];
-  const [i,setI]=useState(0);
-  const last=i===pages.length-1;
-  const row=(icon,name,desc,key)=>(
-    <div key={key} style={{display:"flex",alignItems:"center",gap:12,padding:"8px 0"}}>
-      <div style={{width:36,height:36,borderRadius:11,background:`${TH.main}15`,color:TH.main,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>{icon}</div>
-      <div style={{minWidth:0}}>
-        <p style={{fontSize:14.5,fontWeight:900,color:"#1A1A35",margin:0}}>{name}</p>
-        <p style={{fontSize:12.5,fontWeight:600,color:"#5A6072",margin:"2px 0 0",lineHeight:1.45,whiteSpace:"pre-line"}}>{desc}</p>
-      </div>
-    </div>
-  );
-  return (
-    <div style={{position:"fixed",inset:0,zIndex:9998,background:"rgba(15,16,30,0.78)",display:"flex",flexDirection:"column",justifyContent:"flex-end",padding:"24px",wordBreak:"keep-all"}}>
-      <div style={{textAlign:"center",marginBottom:"auto",marginTop:"14vh"}}>
-        <p style={{color:"rgba(255,255,255,0.85)",fontSize:13,fontWeight:700,margin:0}}>{pages[i].head}</p>
-        <p style={{color:"#fff",fontSize:20,fontWeight:900,margin:"6px 0 0"}}>{i+1} / {pages.length}</p>
-      </div>
-      <div style={{background:"#fff",borderRadius:22,padding:"18px 20px 22px",boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
-        <div style={{marginBottom:16}}>
-          {i===0
-            ? menus.map((m,k)=>row(m.icon,m.name,m.desc,k))
-            : [row(<CareIcon name="lock" size={21}/>,`${parentRole} 권한은 잠금`,pinChanged?"비밀번호를 꼭 기억해두세요.":"비밀번호를 꼭 기억해두세요.\n(초기 비밀번호 1234)","lock"),
-               row(<CareIcon name="bag" size={19}/>,"아이용 보기","이제 아이용 화면을 살펴볼까요?\n오른쪽 위 '🧭 아이용 보기' 버튼을 눌러보세요!","kid")]}
-        </div>
-        <div style={{display:"flex",gap:5,justifyContent:"center",marginBottom:16}}>
-          {pages.map((_,idx)=>(<span key={idx} style={{width:idx===i?20:7,height:7,borderRadius:99,background:idx===i?TH.main:"#D9DEE8",transition:"all .25s"}}/>))}
-        </div>
-        <div style={{display:"flex",gap:10}}>
-          {!last&&<button onClick={onFinish} style={{flex:1,padding:15,borderRadius:14,border:"1.5px solid #E3E8F0",background:"#fff",color:"#8890B0",fontSize:15,fontWeight:800,cursor:"pointer"}}>건너뛰기</button>}
-          <button onClick={()=>last?onFinish():setI(i+1)} style={{flex:2,padding:15,borderRadius:14,border:"none",background:TH.grad,color:"#fff",fontSize:16,fontWeight:900,cursor:"pointer",boxShadow:`0 6px 18px ${TH.main}40`}}>
-            {last?"시작하기 🎉":"다음"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* '수학' + 로/으로 → '수학으로', '피아노' → '피아노로'.
-   받침이 없거나 ㄹ 받침이면 '로', 그 밖에는 '으로' (사용자 지적: "비우면 수학로" 가 어색했다) */
-function withRo(word){
-  const w=String(word||"").trim();
-  if(!w) return "";
-  const c=w.charCodeAt(w.length-1)-0xAC00;
-  if(c<0||c>11171) return `${w}로`;          // 한글이 아니면 그냥 '로'
-  const jong=c%28;                            // 0 = 받침 없음, 8 = ㄹ
-  return `${w}${jong===0||jong===8?"로":"으로"}`;
-}
+/* [사용자 확정 2026-12-07] 두 장짜리 설명 팝업(CoachmarkOverlay)을 뺐다 —
+   엄마 화면 위에서 실제 버튼을 짚어 주는 가이드(parent/ParentGuide.jsx)로 바꿨다.
+   되돌릴 일은 git 히스토리에서 꺼낸다. */
 
 export function OnboardingFlow({ onFinish }){
   const TH={ main:"#3B7ECD", grad:"linear-gradient(135deg,#3B7ECD,#80A9DA)", faint:"#EEF4FB" };
-  const DAYS=["월","화","수","목","금","토","일"];
   const [step,setStep]=useState(0);
   const [celebrating,setCelebrating]=useState(false);   // 마지막 '준비 완료' 잠깐 보여 주기
   /* [사용자 확정 2026-09-28] 아이 이름 넣기 전에 보호자가 엄마인지 아빠인지 먼저 고른다.
@@ -146,44 +63,11 @@ export function OnboardingFlow({ onFinish }){
   const [childName,setChildName]=useState("");
   const [gender,setGender]=useState("boy");
   const [age,setAge]=useState("");  // kid | elem | teen
-  const [acKind,setAcKind]=useState("");            // 학원 종류 (필수)
-  const [acKindLabel,setAcKindLabel]=useState("");
-  const [kindOpen,setKindOpen]=useState(false);
-  const [acName,setAcName]=useState("");            // 학원 이름 (선택)
-  const [acDays,setAcDays]=useState([]);
-  const [acTime,setAcTime]=useState("16:00");
-  /* [사용자 확정 2026-10-05] 학교·어린이집은 시간이 길어 '수업 시간(분)' 대신 종료 시간을 받는다.
-     저장은 예전처럼 분(acDuration)으로 — 종료 − 시작으로 바꿔 넘긴다. */
-  const [acEnd,setAcEnd]=useState("16:40");
-  const toMin=(hm)=>{ const [h,m]=String(hm||"").split(":").map(Number); return Number.isFinite(h)&&Number.isFinite(m)?h*60+m:NaN; };
-  const acDuration=toMin(acEnd)-toMin(acTime);
-  const acTimeOk=acDuration>0;
-  const [supply,setSupply]=useState("");          // 항상 챙길 준비물 (선택)
-  const [mission,setMission]=useState("");        // 오늘 미션 하나 (선택)
-  const [missionKind,setMissionKind]=useState("hw");   // hw | todo
-
   const inp={width:"100%",padding:"15px 16px",borderRadius:14,border:"1.5px solid #E3E8F0",fontSize:17,boxSizing:"border-box",outline:"none",fontWeight:600};
-  /* 시간 칸은 반 폭이라 기기 표시("오후 04:00")가 잘렸다 — 글씨·좌우 여백을 줄여 다 보이게 (사용자 요청 2026-10-05) */
-  const timeInp={minWidth:0,fontSize:14,padding:"15px 10px"};
   const lbl={fontSize:22,fontWeight:900,color:"#1A1A35",margin:"0 0 6px",lineHeight:1.3};
   /* whiteSpace:pre-line — 안내 문장에 \n 을 넣어 문장 단위로 줄을 나눈다 (사용자 확정 2026-08-11) */
-  const MISSION_GAP=40;
-  const ACADEMY_GAP=32;
   const sub={fontSize:14,color:"#8890B0",margin:"0 0 24px",fontWeight:600,lineHeight:1.5,whiteSpace:"pre-line"};
-  /* '(선택)'과 '필수' 가 괄호 유무·굵기까지 달라 서로 다른 것처럼 보였다 →
-     모양은 하나로 두고 색만 다르게 (사용자 확정 2026-08-11) */
-  const tagBase={fontSize:11.5,fontWeight:800,borderRadius:8,padding:"2px 8px",marginLeft:6,verticalAlign:"middle"};
-  const tagOpt={...tagBase,color:"#8890B0",background:"#EEF1F6"};
-  const tagReq={...tagBase,color:"#E5484D",background:"#FDECEC"};
 
-  const toggleDay=(d)=>setAcDays(p=>p.includes(d)?p.filter(x=>x!==d):[...p,d]);
-
-  /* [사용자 확정 2026-08-11] 앱이 커지면서 첫 등록이 지금 화면과 어긋나 있었다.
-     · '오늘의 숙제'와 '오늘의 미션(할 일)'을 따로 물으면서 둘 다 필수라 건너뛸 수 없었다
-       → 미션 화면과 같은 방식(종류 고르기 + 내용 하나)으로 합치고 선택으로 바꾼다.
-     · 학원 카드가 '수업 40분 · 준비물 · 반복 숙제'까지 보여 주는데 첫 등록에는 없었다
-       → 수업 시간(시작·종료)과 준비물·반복 숙제를 넣는다. 둘 다 선택이다.
-     · 마지막에 '이제 어디서 무엇을 하면 되는지' 한 장을 둔다. */
   const steps=[
     { kind:"welcome" },
     /* [사용자 확정 2026-09-28] 기본값 mom 이 이미 골라져 있어 그냥 넘어가도 되고,
@@ -192,17 +76,8 @@ export function OnboardingFlow({ onFinish }){
        같은 크기의 질문으로 합쳤다 (화면 7 → 6). */
     { kind:"input", title:"아이의 이름이 무엇인가요?", sub:"아이 화면과 미션에 표시돼요.", canNext:()=>childName.trim().length>0 },
     { kind:"age", title:"아이의 연령대를 골라주세요", sub:"연령대에 맞는 보상 목록을 자동으로 준비해드려요. 나중에 바꿀 수 있어요.", canNext:()=>age!=="" },
-    /* [사용자 지적 2026-08-11] 앱의 학원 등록은 '종류'가 필수고 '이름'이 선택이다.
-       첫 등록만 이름을 필수로 받고 있어 규칙이 어긋났다 → 같은 순서·같은 규칙으로 맞춘다.
-       이름을 비우면 종류 이름을 그대로 학원 이름으로 쓴다(앱의 saveAcademy 와 같은 규칙). */
-    { kind:"academy", title:"아이가 다니는 곳은 어디인가요?", sub:"우선 하나만 등록해요. 나중에 더 추가할 수 있어요.", canNext:()=>!!acKind&&acDays.length>0&&acTimeOk },   // 수업 요일은 1개 이상 (2026-11-26)
-    { kind:"routine", title:"갈 때마다 챙기는 준비물이 있나요?", sub:"한 번 넣어 두면 그곳에 가는 날마다 보여요." },
-    /* [사용자 확정 2026-08-11] 반복 숙제를 준비물과 떼어 미션 단계로 옮겼다 — 둘 다 '숙제'라
-       미션 이야기를 할 때 같이 보는 게 자연스럽다.
-       [2026-08-11] 필수는 '오늘 미션' 하나로 정했다(사용자 확정) — 아무 미션도 없이 시작하면
-       첫 화면이 텅 비어 무엇을 할지 모른다. 반복 숙제는 없는 학원도 많아 선택으로 둔다. */
-    { kind:"mission", title:"오늘 할 미션을 정해볼까요?", sub:"거의 다 왔어요!",
-      canNext:()=>mission.trim().length>0 },
+    /* [사용자 확정 2026-12-07] 학원·준비물·미션 입력 단계를 뺐다 — 첫 등록은 실제 화면 위
+       인터랙티브 가이드(ParentGuide)가 학원 관리 탭·미션 탭을 짚어 가며 함께 한다. */
   ];
   const cur=steps[step];
   const isLast=step===steps.length-1;
@@ -215,8 +90,7 @@ export function OnboardingFlow({ onFinish }){
     else setStep(s=>s+1);
   };
   const prev=()=>setStep(s=>Math.max(0,s-1));
-  const finish=()=>onFinish({ childName, gender, parentGender, age, acKind, acKindLabel, acName, acDays, acTime,
-    acDuration:acTimeOk?acDuration:40, supply, mission, missionKind });
+  const finish=()=>onFinish({ childName, gender, parentGender, age });
 
   if(celebrating) return (
     <div style={{position:"fixed",inset:0,zIndex:9999,background:"#fff",display:"flex",flexDirection:"column",
@@ -303,110 +177,7 @@ export function OnboardingFlow({ onFinish }){
             </div>
           </div>
         )}
-
-        {cur.kind==="academy"&&(
-          <div>
-            <p style={lbl}>{cur.title}</p>
-            {/* [사용자 확정 2026-10-02] 안내문·항목 사이 간격을 같은 값(ACADEMY_GAP)으로 조금 넓혔다 */}
-            <p style={{...sub,marginBottom:ACADEMY_GAP}}>{cur.sub}</p>
-            {/* '*' 하나로만 필수를 표시하던 자리 — 미션 단계의 '필수' 배지와 같은 모양으로 (사용자 확정) */}
-            <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:"0 0 10px"}}>다니는 곳 종류 <span style={tagReq}>필수</span></p>
-            {(()=>{
-              const k=getAcademyKind(acKind);
-              const lab=acKindLabel||k?.label||"";
-              const ic=acKind===ACADEMY_KIND_CUSTOM?"✏️":(k?.icon||"🏫");
-              return (
-                <button onClick={()=>setKindOpen(true)}
-                  style={{...inp,display:"flex",alignItems:"center",gap:10,cursor:"pointer",textAlign:"left",
-                    border:`2px solid ${lab?TH.main:"#E3E8F0"}`,background:lab?`${TH.main}0E`:"#fff"}}>
-                  <span style={{fontSize:21,flexShrink:0}}>{ic}</span>
-                  <span style={{flex:1,minWidth:0,fontWeight:lab?900:600,color:lab?"#1A1A35":"#8890B0",
-                    overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                    {lab||"눌러서 골라 주세요"}
-                  </span>
-                  <span style={{flexShrink:0,color:"#8890B0",fontSize:15}}>›</span>
-                </button>
-              );
-            })()}
-            <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:`${ACADEMY_GAP}px 0 10px`}}>
-              이름 <span style={tagOpt}>선택</span>
-            </p>
-            <input value={acName} onChange={e=>setAcName(e.target.value)}
-              placeholder={acKindLabel?`비우면 '${acKindLabel}'${withRo(acKindLabel).slice(acKindLabel.length)} 저장돼요`:"예: 노아피아노"} style={inp}/>
-            <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:`${ACADEMY_GAP}px 0 10px`}}>수업 요일 <span style={{fontSize:12,fontWeight:700,color:acDays.length?"#8890B0":"#E5484D"}}>{acDays.length?"":"1개 이상 골라 주세요"}</span></p>
-            {/* 일곱 칸이 한 줄에 들어가게 폭을 나눠 갖는다 — 고정 폭이면 좁은 기기에서 두 줄로 접혔다 */}
-            <div style={{display:"flex",gap:5}}>
-              {DAYS.map(d=>(
-                <button key={d} onClick={()=>toggleDay(d)} style={{flex:1,minWidth:0,height:42,borderRadius:12,border:`2px solid ${acDays.includes(d)?TH.main:"#E3E8F0"}`,background:acDays.includes(d)?TH.main:"#fff",color:acDays.includes(d)?"#fff":"#8890B0",fontSize:15,fontWeight:800,cursor:"pointer",padding:0}}>{d}</button>
-              ))}
-            </div>
-            <div style={{display:"flex",gap:10,marginTop:ACADEMY_GAP}}>
-              <div style={{flex:1,minWidth:0}}>
-                <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:"0 0 10px"}}>시작 시간</p>
-                <input type="time" value={acTime} onChange={e=>{
-                  /* 시작을 옮기면 종료도 같은 간격만큼 따라간다 — 시작만 늦췄다가 '종료가 더 이르다'가 바로 뜨지 않게 */
-                  const v=e.target.value, d=toMin(v)-toMin(acTime), en=toMin(acEnd)+d;
-                  if(Number.isFinite(d)&&Number.isFinite(en)&&en>0&&en<24*60){
-                    const pad=n=>String(n).padStart(2,"0"); setAcEnd(`${pad(Math.floor(en/60))}:${pad(en%60)}`);
-                  }
-                  setAcTime(v);
-                }} style={{...inp,...timeInp}}/>
-              </div>
-              <div style={{flex:1,minWidth:0}}>
-                <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:"0 0 10px"}}>종료 시간</p>
-                <input type="time" value={acEnd} onChange={e=>setAcEnd(e.target.value)}
-                  style={{...inp,...timeInp,...(acTimeOk?null:{border:"2px solid #FF6B6B"})}}/>
-              </div>
-            </div>
-            {!acTimeOk&&<p style={{fontSize:12.5,fontWeight:700,color:"#FF6B6B",margin:"8px 0 0"}}>종료 시간은 시작 시간보다 늦어야 해요.</p>}
-          </div>
-        )}
-
-        {cur.kind==="routine"&&(
-          <div>
-            <p style={lbl}>{cur.title}</p>
-            {/* [사용자 확정 2026-10-02] 미션 화면과 같은 간격(MISSION_GAP)으로 넓혔다 */}
-            <p style={{...sub,marginBottom:MISSION_GAP}}>{cur.sub}</p>
-            <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:"0 0 8px"}}>항상 챙길 준비물 <span style={tagOpt}>선택</span></p>
-            <input autoFocus value={supply} onChange={e=>setSupply(e.target.value)} placeholder="예: 교재, 악보" style={inp}
-              onKeyDown={e=>e.key==="Enter"&&next()}/>
-            <p style={{fontSize:12.5,fontWeight:600,color:"#8890B0",margin:"14px 2px 0",lineHeight:1.6}}>
-              학원 카드와 홈 화면에 그날 준비물로 나와요.
-            </p>
-          </div>
-        )}
-
-        {cur.kind==="mission"&&(
-          <div>
-            <p style={lbl}>{cur.title}</p>
-            <p style={{...sub,marginBottom:MISSION_GAP}}>{cur.sub}</p>
-            {/* [사용자 확정 2026-10-02] 오늘 미션(필수)을 위로, 반복 숙제(선택)를 아래로.
-                안내문↔오늘 미션, 오늘 미션↔반복 숙제 간격을 같은 값(MISSION_GAP)으로 넓혔다. */}
-            <p style={{fontSize:14,fontWeight:800,color:"#1A1A35",margin:"0 0 4px"}}>
-              오늘 미션 <span style={tagReq}>필수</span>
-            </p>
-            <p style={{fontSize:12.5,fontWeight:600,color:"#8890B0",margin:"0 0 8px"}}>오늘 하루만 하는 숙제/생활습관 미션이에요.</p>
-            {/* 종류 고르기는 앱의 미션 편집 화면과 같은 모양으로 (사용자 확정) */}
-            <div style={{display:"flex",gap:8,marginBottom:10}}>
-              {/* 앱의 미션 편집 팝업은 '숙제' '할 일' 글자만 쓴다 — 여기만 이모지가 붙어 있었다 */}
-              {[{k:"hw",t:"숙제"},{k:"todo",t:"할 일"}].map(o=>(
-                <button key={o.k} onClick={()=>setMissionKind(o.k)} aria-pressed={missionKind===o.k}
-                  style={{flex:1,padding:12,borderRadius:14,border:`2px solid ${missionKind===o.k?TH.main:"#E3E8F0"}`,
-                    background:missionKind===o.k?`${TH.main}12`:"#fff",color:missionKind===o.k?TH.main:"#8890B0",
-                    fontSize:14.5,fontWeight:800,cursor:"pointer"}}>{o.t}</button>
-              ))}
-            </div>
-            <input autoFocus value={mission} onChange={e=>setMission(e.target.value)}
-              placeholder={missionKind==="hw"?"예: 문제집 5쪽":"예: 책가방 스스로 챙기기"} style={inp}
-              onKeyDown={e=>e.key==="Enter"&&cur.canNext()&&next()}/>
-            {/* (뺐음 2026-11-30 사용자 확정) '숙제 즐겨찾기' 입력 — 개념을 앱에서 없앴다 */}
-          </div>
-        )}
       </div>
-
-      <AcademyKindPicker open={kindOpen} value={acKind} customLabel={acKind===ACADEMY_KIND_CUSTOM?acKindLabel:""}
-        accent={TH.main} onClose={()=>setKindOpen(false)}
-        onPick={(k,label)=>{ setAcKind(k); setAcKindLabel(label); setKindOpen(false); }}/>
 
       <div style={{padding:"16px 24px 28px",display:"flex",gap:10}}>
         {step>0&&(
