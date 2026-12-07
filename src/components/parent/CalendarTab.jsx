@@ -352,7 +352,7 @@ export default function CalendarTab({
                               <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.normal,color:off?offC:C.sub}}>{timeRange(ac.classTime,ac.duration)}</span>
                               <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:off?offC:C.text,
                                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
-                              {onVac&&(isHolidayRestDay(childId,ac.id,dayDate)?pill("rest","쉬는 날","vac"):pill("vacation","방학","vac"))}
+                              {onVac&&(isHolidayRestDay(childId,ac.id,dayDate)?pill("rest","휴원","vac"):pill("vacation","방학","vac"))}
                               {acBadges(ac.id)}
                             </div>
                             ); })()

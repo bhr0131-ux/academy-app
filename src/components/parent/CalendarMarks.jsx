@@ -21,10 +21,10 @@
    찍히는 순서(=중요도)는 CalendarTab 의 marks 배열이 정한다.
    ════════════════════════════════════════════════════════════════════════ */
 
-/* [사용자 확정 2026-12-08] 방학 = 진노랑 #C79A00 (예전 진주황 — 공휴일 '쉬는 날'은 진주황 그대로) */
+/* [사용자 확정 2026-12-08] 방학·휴원(공휴일에 고른 쉬는 학원) 모두 진노랑 #C79A00 (예전 진주황) */
 export const MARK_COLORS = {
   absent: "#E5484D", makeup: "#F5A524", makeupDone: "#2FB67C",
-  vacation: "#C79A00", rest: "#E65100", supply: "#E0619B", memo: "#8E949B", fee: "#4A7BE0",
+  vacation: "#C79A00", rest: "#C79A00", supply: "#E0619B", memo: "#8E949B", fee: "#4A7BE0",
 };
 
 /* [사용자 확정 2026-08-10] 도형 셋만 찍으니 정보가 너무 없었다 → 일곱 가지를 다 찍되
@@ -33,7 +33,7 @@ export const MARK_COLORS = {
    칸이 좁아 (360px 기준 한 칸 약 44px) 두세 글자로 줄인다. */
 export const MARK_TEXT = {
   absent: "결석", makeup: "보충", makeupDone: "보충",
-  vacation: "방학", rest: "쉬는날", fee: "학원비", supply: "준비물", memo: "메모",
+  vacation: "방학", rest: "휴원", fee: "학원비", supply: "준비물", memo: "메모",
 };
 
 /* 달력 칸에 찍는 글자 한 조각.
