@@ -39,10 +39,29 @@ import { getRewardGrade, UI_TEXT } from "../../data/characters.js";
      goldDark  : GP.dark (베이커리 지갑 글자) · gold : GP.gold
      approvedCount : 총 구매 수 (머리줄)
    ════════════════════════════════════════════════════════════════════════ */
+/* [사용자 확정 2026-12-07] 저축 칩 — 보상 탭의 '저축' 카드를 상점 머리로 옮겼다.
+   코인·총 구매 칩과 같은 모양의 버튼. 만기된 저축이 있으면 '이자 받기!' + 빨간 점.
+   누르면 App이 상점을 닫고 저축 창을 연다 (chip.onPress). */
+function BankChip({ chip }) {
+  if (!chip) return null;
+  return (
+    <button type="button" onClick={chip.onPress} className="jelly-tap" aria-label={chip.alert ? "저축 이자 받기" : "저축 열기"}
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, background: CAMP_SHEET.chipBg,
+        border: `1px solid ${CAMP_SHEET.chipBorder}`, borderRadius: 14, padding: "5px 12px", cursor: "pointer", fontFamily: "inherit" }}>
+      <EmojiIcon emoji="🏦" size={16}/>
+      <span style={{ fontSize: 14, fontWeight: 900, color: CAMP_SHEET.chipText, whiteSpace: "nowrap" }}>{chip.label}</span>
+      {chip.alert && (
+        <span aria-hidden="true" style={{ position: "absolute", top: -2, right: -2, width: 8, height: 8, borderRadius: "50%",
+          background: "#EF4444", boxShadow: "0 0 0 2px #fff" }} />
+      )}
+    </button>
+  );
+}
+
 export default function ItemShopSheet({ open, onClose, dark, skin = "dungeon", coin = 0,
   rewards = [], hasPending, onRequest, themeMain = "#60A8FF",
   coinName = "코인", coinEmoji = "💎", goldDark = "#5A4A2A", gold = "#F5B942", approvedCount = 0,
-  parentLabel = "엄마" }) {
+  parentLabel = "엄마", bankChip = null }) {
   /* 행 펼침 — 아코디언 시절 App의 openRewardId 였던 것. 시트 전용 상태로 옮김 */
   const [openId, setOpenId] = useState(null);
   if (!open) return null;
@@ -84,7 +103,12 @@ export default function ItemShopSheet({ open, onClose, dark, skin = "dungeon", c
                 <span style={{ fontSize: 16 }}>🧾</span>
                 <span style={{ fontSize: 14, fontWeight: 900, color: CAMP_SHEET.chipText }}>총 구매 {approvedCount}개</span>
               </div>
+              <BankChip chip={bankChip} />
             </div>
+          )}
+          {/* 베이커리는 지갑 카드가 아래에 따로 있어 머리에는 저축 칩만 둔다 */}
+          {!dark && bankChip && (
+            <div style={{ display: "flex", marginTop: 8 }}><BankChip chip={bankChip} /></div>
           )}
         </div>
 
