@@ -98,7 +98,8 @@ export default function TitleSheet({ open, onClose, dark, titles = [], isUnlocke
                   <p style={{ fontSize: 24, margin: "0 0 5px" }}>{unlocked ? <EmojiIcon emoji={title.emoji} size={24}/> : "🔒"}</p>
                   <p style={{ fontSize: 11, fontWeight: 900, color: rrClr, margin: "0 0 3px",
                     background: dark ? dr.badgeBg : "transparent", display: "inline-block", padding: dark ? "1px 7px" : 0, borderRadius: 8 }}>{rarity.icon} {rarity.name}</p>
-                  <p style={{ fontSize: 13, fontWeight: 900, margin: "3px 0 3px", color: nameClr }}>{title.name}</p>
+                  {/* 상장 이름은 작아도 써라운드 (아이 모드 글씨 규칙 — kidTypography.css .km-title) */}
+                  <p className="km-title" style={{ fontSize: 13, fontWeight: 900, margin: "3px 0 3px", color: nameClr }}>{title.name}</p>
                   <p style={{ fontSize: 11, color: condClr, margin: 0, fontWeight: 700, lineHeight: 1.3 }}>{title.condition}</p>
                   {selected
                     ? <p style={{ fontSize: 11, fontWeight: 900, color: "#fff", background: dark ? "#E0A106" : rarity.color, borderRadius: 20, padding: "3px 9px", display: "inline-block", margin: "7px 0 0" }}>✓ 선택됨</p>
