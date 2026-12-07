@@ -5806,20 +5806,22 @@ export default function App() {
               const B=({children})=><span style={{fontSize:11.5,fontWeight:700,color:"rgba(47,36,22,0.88)"}}>{children}</span>;
               const lvPct=nx?Math.max(0,Math.min(100,Number(lp.percent)||0)):100;
               const petPct=goal==null?100:(goal>0?Math.min(100,Math.round((cur/goal)*100)):100);
-              const RAINBOW="linear-gradient(90deg, #FF6B6B 0%, #FFA94D 25%, #FFD43B 50%, #69DB7C 75%, #4DABF7 90%, #B197FC 100%)";
-              const Bar=({pct,label})=>(
+              /* [사용자 확정 2026-12-07] 무지개 대신 아이콘에 맞춘 2색 — 레벨 ⭐ 노랑→주황, 펫 🔥 주황→코랄 */
+              const GRAD_LV="linear-gradient(90deg, #FFD43B 0%, #FF922B 100%)";
+              const GRAD_PET="linear-gradient(90deg, #FFA94D 0%, #FF6B6B 100%)";
+              const Bar=({pct,label,fill})=>(
                 <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
                   style={{display:"block",width:115,flexShrink:0,height:3.5,marginTop:2,borderRadius:2,background:"rgba(255,255,255,0.45)",overflow:"hidden"}}>
-                  <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:RAINBOW,transition:"width .4s ease"}}/>
+                  <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:fill,transition:"width .4s ease"}}/>
                 </span>
               );
               /* 막대는 양쪽 모두 115px로 같은 길이 (2026-12-07) — 왼쪽은 왼끝, 오른쪽은 오른끝에 맞춰 대칭.
                  문구가 115px보다 길어도 글자는 잘리지 않고 막대만 끝선에 붙는다. */
-              const Item=({children,pct,label,align,textAlign=align})=>(
+              const Item=({children,pct,label,align,textAlign=align,fill})=>(
                 <span style={{display:"inline-flex",flexDirection:"column",alignItems:align,flexShrink:0}}>
                   {/* 왼쪽 항목은 글자도 막대 왼끝에, 오른쪽 항목(진화까지 N일)은 글자를 막대 가운데에 (사용자 요청 2026-12-07) */}
                   <span style={{display:"flex",alignItems:"center",justifyContent:textAlign,alignSelf:"stretch",gap:3}}>{children}</span>
-                  <Bar pct={pct} label={label}/>
+                  <Bar pct={pct} label={label} fill={fill}/>
                 </span>
               );
               const petWord=cuteK?"성장":"진화";
@@ -5828,12 +5830,12 @@ export default function App() {
                   style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"2px 18px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
                     fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:10.5,color:"rgba(47,36,22,0.72)",textShadow:"0 1px 2px rgba(255,255,255,0.65)",
                     whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
-                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start">
+                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start" fill={GRAD_LV}>
                     {nx
                       ? <><EmojiIcon emoji={TM.xpEmoji} size={11}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
                       : <><EmojiIcon emoji={TM.xpEmoji} size={11}/>최고 레벨 달성!</>}
                   </Item>
-                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end" textAlign="center">
+                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end" textAlign="center" fill={GRAD_PET}>
                     {goal==null
                       ? <><EmojiIcon emoji="🐾" size={11}/>{petWord} 완료!</>
                       : <><EmojiIcon emoji="🔥" size={11}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
