@@ -1,32 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
-  <!-- 거미 — 징그럽다는 의견(2026-12-07)으로 앱 이모지(Twemoji)와 같은 납작한 그림체로 귀엽게 다시 그림.
-       통통한 몸 · 큰 눈 · 볼터치 · 짧고 둥근 다리 · 위에서 내려오는 거미줄 한 가닥 -->
-  <!-- 거미줄 -->
-  <path d="M18 0v9" stroke="#C9CFDB" stroke-width="1.2" stroke-linecap="round"/>
-  <!-- 다리 (양쪽 4개씩, 짧고 둥글게) -->
-  <g fill="none" stroke="#4A4458" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M9.5 16.5c-2.5-1.2-4.6-1-6 .6"/>
-    <path d="M9 20.5c-2.6-.4-4.6.2-5.8 1.8"/>
-    <path d="M9.6 24.2c-2.2.4-3.8 1.4-4.6 3"/>
-    <path d="M11.4 27.2c-1.6 1-2.6 2.3-2.8 3.8"/>
-    <path d="M26.5 16.5c2.5-1.2 4.6-1 6 .6"/>
-    <path d="M27 20.5c2.6-.4 4.6.2 5.8 1.8"/>
-    <path d="M26.4 24.2c2.2.4 3.8 1.4 4.6 3"/>
-    <path d="M24.6 27.2c1.6 1 2.6 2.3 2.8 3.8"/>
+  <!-- 거미 — 징그럽다는 의견(2026-12-07)으로 다시 그림. 다른 도감 그림(Twemoji)과 같은 납작한 단색 그림체:
+       같은 먹색(#31373D/#292F33), 광택·볼터치 없이. 통통한 몸 · 큰 머리 · 짧고 둥근 다리 · 큰 흰 눈만 -->
+  <!-- 다리 (양쪽 4개씩 — 짧고 끝이 둥글게) -->
+  <g fill="none" stroke="#31373D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 17.5 7 13.5 4.5 15"/>
+    <path d="M11.5 21 6 19.5 3.5 21.5"/>
+    <path d="M12 24.5 7 25.5 5.5 28.5"/>
+    <path d="M13.5 27.5 10.5 30.5 10.5 33"/>
+    <path d="M24 17.5 29 13.5 31.5 15"/>
+    <path d="M24.5 21 30 19.5 32.5 21.5"/>
+    <path d="M24 24.5 29 25.5 30.5 28.5"/>
+    <path d="M22.5 27.5 25.5 30.5 25.5 33"/>
   </g>
-  <!-- 몸통 (동그랗고 통통하게) -->
-  <circle cx="18" cy="20.5" r="10" fill="#5B5470"/>
-  <ellipse cx="14.6" cy="14.6" rx="3.6" ry="2" fill="#7A7390" transform="rotate(-25 14.6 14.6)"/>
+  <!-- 배 (통통하게) -->
+  <ellipse cx="18" cy="23.5" rx="7.5" ry="7" fill="#31373D"/>
+  <!-- 머리 -->
+  <circle cx="18" cy="13.5" r="6" fill="#292F33"/>
   <!-- 큰 눈 -->
-  <circle cx="14.2" cy="19.6" r="3.2" fill="#fff"/>
-  <circle cx="21.8" cy="19.6" r="3.2" fill="#fff"/>
-  <circle cx="14.7" cy="20.1" r="1.9" fill="#292F33"/>
-  <circle cx="21.3" cy="20.1" r="1.9" fill="#292F33"/>
-  <circle cx="15.3" cy="19.3" r=".75" fill="#fff"/>
-  <circle cx="21.9" cy="19.3" r=".75" fill="#fff"/>
-  <!-- 볼터치 -->
-  <ellipse cx="11.6" cy="24" rx="1.7" ry="1.1" fill="#F4A6B8"/>
-  <ellipse cx="24.4" cy="24" rx="1.7" ry="1.1" fill="#F4A6B8"/>
-  <!-- 웃는 입 -->
-  <path d="M16.3 24.3c.9 1.1 2.5 1.1 3.4 0" fill="none" stroke="#292F33" stroke-width="1" stroke-linecap="round"/>
+  <circle cx="15.4" cy="13" r="2.3" fill="#FFF"/>
+  <circle cx="20.6" cy="13" r="2.3" fill="#FFF"/>
+  <circle cx="15.8" cy="13.4" r="1.2" fill="#292F33"/>
+  <circle cx="20.2" cy="13.4" r="1.2" fill="#292F33"/>
 </svg>
