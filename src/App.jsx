@@ -5909,10 +5909,10 @@ export default function App() {
               // 써라운드는 그 자체가 Bold(700) 폰트라 예전의 0.4px 스트로크 보정은 제거 (겹치면 뭉개진다)
               return (
                 /* [사용자 확정 2026-12-07] 인사말을 누르면 바로 미션 탭으로 */
-                <h1 role="button" tabIndex={0} aria-label={`${_msg.replace(/\n/g," ")} — 미션 보러 가기`}
+                <h1 data-kid-greet="" role="button" tabIndex={0} aria-label={`${_msg.replace(/\n/g," ")} — 미션 보러 가기`}
                   onClick={goKidMissionTab}
                   onKeyDown={e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); goKidMissionTab(); } }}
-                  style={{cursor:"pointer",fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:22,fontWeight:400,margin:"30px 0 0 30px",position:"relative",top:20,left:7,lineHeight:1.3,letterSpacing:"0.01em",maxWidth:"62%",
+                  style={{cursor:"pointer",fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:22,fontWeight:400,margin:"14px 0 0 24px",position:"relative",top:6,left:7,lineHeight:1.3,letterSpacing:"0.01em",maxWidth:"62%",
                   /* '내아바타' 안내가 떠 있는 동안은 인사말을 잠깐 숨긴다 — 같은 자리에 겹친다 (2026-11-21) */
                   color:_onDark?"#FFF3D9":"#3F2D1C",
                   // 밝은 무대: 흰 글로우 대신 옅은 웜브라운 그림자 — 흰 구름 위에서도 글자가 묻히지 않게
