@@ -4901,19 +4901,6 @@ export default function App() {
     }
   };
 
-  const failHomeworkQuest=(cid,academyId,date,homeworkId)=>{
-    const entry=getDailyEntry(cid,academyId,date);
-    const homeworks=entry.homeworks||[];
-    const target=homeworks.find(h=>h.id===homeworkId);
-    const willFail=target?!target.failed:true;
-    setDailyEntry(cid,academyId,date,{...entry,homeworks:homeworks.map(h=>h.id===homeworkId?{...h,done:false,failed:!h.failed}:h)});
-    if(willFail){
-      showQuestResult({type:"failed",xp:0,title:target?.text||"미션"});
-    } else {
-      showToast("미완료를 취소했어요");
-    }
-  };
-
   /* [사용자 확정 2026-12-04] 지난 미션 '미완료' — 켜고 끄는 토글이 아니라 한 번 마감만 한다.
      두 번 눌러도 다시 풀리지 않고(예전엔 '실패 취소'가 됐다), 무엇을 정리했는지 알린다. */
   const markPastFailed=(item)=>{
@@ -4922,18 +4909,6 @@ export default function App() {
     const t=L.find(x=>x.id===item.id); if(!t||t.failed||t.done) return;
     setDailyEntry(childId,item.academyId,item.date,{...e,[k]:L.map(x=>x.id===item.id?{...x,done:false,failed:true}:x)});
     showToast(`'${t.text}' 미완료로 정리했어요`);
-  };
-  const failTodoQuest=(cid,academyId,date,todoId)=>{
-    const entry=getDailyEntry(cid,academyId,date);
-    const todos=entry.todos||[];
-    const target=todos.find(t=>t.id===todoId);
-    const willFail=target?!target.failed:true;
-    setDailyEntry(cid,academyId,date,{...entry,todos:todos.map(t=>t.id===todoId?{...t,done:false,failed:!t.failed}:t)});
-    if(willFail){
-      showQuestResult({type:"failed",xp:0,title:target?.text||"미션"});
-    } else {
-      showToast("미완료를 취소했어요");
-    }
   };
 
   
@@ -6566,7 +6541,7 @@ export default function App() {
                                 {item.academyName}
                               </p>
                             </div>
-                            {/* 본문 — 동그라미 + 미션 내용 + 보상 + 실패 */}
+                            {/* 본문 — 동그라미 + 미션 내용 + 보상 */}
                             <div style={{padding:"6px 12px 11px",display:"flex",alignItems:"center",gap:11}}>
                               <div style={{position:"relative",flexShrink:0,width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center"}}>
                                 {/* 미완료: 맥박 링 + 점선 회전 (눌러봐 유혹) */}
@@ -6590,11 +6565,11 @@ export default function App() {
                                 position:"relative",zIndex:1,width:38,height:38,borderRadius:"50%",border:`2.5px solid ${item.done?"#AEB4C2":item.failed?C.red:acCol}`,background:item.done?`linear-gradient(135deg,#B4BAC8,#C9CDD8)`:item.failed?C.red:"#fff",color:item.done||item.failed?"#fff":acCol,fontWeight:900,cursor:item.failed?"default":"pointer",flexShrink:0,padding:0,boxShadow:item.done?"0 3px 10px rgba(120,128,150,0.35)":item.failed?"none":`0 4px 12px ${acCol}44`,display:"flex",alignItems:"center",justifyContent:"center",animation:item.done||item.failed?"none":"tapNudge 1.8s ease-in-out infinite"}}>
                                 {ST.on&&item.done
                                   ? <span style={{fontSize:17,lineHeight:1}}>{ST.face}</span>
-                                  /* [사용자 확정 2026-08-11] 👆 는 크기도 크고 뜻도 모호했다 →
-                                     '누르면 체크된다'가 바로 읽히게 옅은 체크 표시로. 색은 학원색을 따른다. */
-                                  : <span style={{display:"flex",lineHeight:1,animation:item.done?"checkPop .45s cubic-bezier(.34,1.56,.64,1)":"none"}}>
+                                  /* [사용자 확정 2026-12-07] 미완료는 빈 원 — 옅은 체크가 있으면 어른도 '이미 한 것'으로 착각한다.
+                                     체크는 완료했을 때만, ✕는 (엄마가 지난 미션을 미완료로 마감한) 실패일 때만 그린다. */
+                                  : (item.done||item.failed)&&<span style={{display:"flex",lineHeight:1,animation:item.done?"checkPop .45s cubic-bezier(.34,1.56,.64,1)":"none"}}>
                                       <svg viewBox="0 0 24 24" width={item.done||item.failed?18:19} height={item.done||item.failed?18:19} aria-hidden="true"
-                                        style={{opacity:item.done||item.failed?1:0.42}}>
+                                        style={{opacity:1}}>
                                         {item.failed
                                           ? <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
                                           : <path d="m5.4 12.4 4.3 4.3 8.9-9.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>}
@@ -6617,15 +6592,8 @@ export default function App() {
                                         </div>
                                       );})()}
                               </div>
-                              {!item.done&&(
-                                <button onClick={()=>{
-                                  if(item.date<TODAY){ setPastQuestBlockModal({label:item.label,date:item.date}); return; }
-                                  if(item.kind==="homework") failHomeworkQuest(childId,item.academyId,item.date,item.id);
-                                  else failTodoQuest(childId,item.academyId,item.date,item.id);
-                                }} style={{border:"none",background:item.failed?`${C.red}16`:"rgba(120,110,95,0.10)",color:item.failed?C.red:"#8A8072",borderRadius:9,padding:"6px 9px",fontSize:11,fontWeight:900,cursor:"pointer",flexShrink:0,fontFamily:"inherit"}}>
-                                  {item.failed?UI_TEXT.button.cancelFail:UI_TEXT.button.fail}
-                                </button>
-                              )}
+                              {/* [사용자 확정 2026-12-07] 아이 화면의 '실패' 버튼은 뺐다 — 표현이 강하고,
+                                  끝내지 못한 미션은 엄마 모드 '지난 미션'에서 미완료로 마감한다 (markPastFailed). */}
                             </div>
                             </div>
                           </div>
