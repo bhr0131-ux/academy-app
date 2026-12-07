@@ -5815,10 +5815,10 @@ export default function App() {
               );
               /* 막대는 양쪽 모두 115px로 같은 길이 (2026-12-07) — 왼쪽은 왼끝, 오른쪽은 오른끝에 맞춰 대칭.
                  문구가 115px보다 길어도 글자는 잘리지 않고 막대만 끝선에 붙는다. */
-              const Item=({children,pct,label,align})=>(
+              const Item=({children,pct,label,align,textAlign=align})=>(
                 <span style={{display:"inline-flex",flexDirection:"column",alignItems:align,flexShrink:0}}>
-                  {/* 글자 줄도 막대와 같은 쪽 끝에 붙인다 — 오른쪽 항목은 '7일' 끝과 막대 끝이 한 선 (2026-12-07) */}
-                  <span style={{display:"flex",alignItems:"center",justifyContent:align,alignSelf:"stretch",gap:3}}>{children}</span>
+                  {/* 왼쪽 항목은 글자도 막대 왼끝에, 오른쪽 항목(진화까지 N일)은 글자를 막대 가운데에 (사용자 요청 2026-12-07) */}
+                  <span style={{display:"flex",alignItems:"center",justifyContent:textAlign,alignSelf:"stretch",gap:3}}>{children}</span>
                   <Bar pct={pct} label={label}/>
                 </span>
               );
@@ -5833,7 +5833,7 @@ export default function App() {
                       ? <><EmojiIcon emoji={TM.xpEmoji} size={11}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
                       : <><EmojiIcon emoji={TM.xpEmoji} size={11}/>최고 레벨 달성!</>}
                   </Item>
-                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end">
+                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end" textAlign="center">
                     {goal==null
                       ? <><EmojiIcon emoji="🐾" size={11}/>{petWord} 완료!</>
                       : <><EmojiIcon emoji="🔥" size={11}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
