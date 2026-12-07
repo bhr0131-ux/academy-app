@@ -3612,7 +3612,7 @@ export default function App() {
     if(q.total===0) return g.rest;
     if(q.done===0) return fill(g.start);
     if(remain===1) return g.last;
-    if(remain>=2) return fill(g.mid);
+    if(remain>=2) return fill(q.percent<50?g.low:g.high);   // 절반 미만 / 절반 이상
     return boxCount>0?g.doneBox:g.done;
   };
 
