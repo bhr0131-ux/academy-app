@@ -54,8 +54,9 @@ const editChip=(color)=>({position:"relative",background:"transparent",border:"n
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
-function CheckChip({ label, on, failed = false, onPress }){
-  const G=C.green;
+/* accent — 체크된 칩 색. [사용자 요청 2026-12-07] 준비물은 차분한 파랑(#3B82F6), 미션은 초록(C.green) 그대로 */
+function CheckChip({ label, on, failed = false, onPress, accent = C.green }){
+  const G=accent;
   return (
     <button onClick={onPress||undefined} disabled={!onPress} className="jelly-tap"
       aria-label={`${label} ${failed?"미완료":on?"체크 해제":"체크"}`} aria-pressed={on}
@@ -549,9 +550,9 @@ export default function ParentHomeTab({
                     <span style={{fontSize:FS.tag,...SUB_LABEL}}>준비물</span>
                   </span>
                   <div style={chipWrap}>
-                  {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} on={checkedSup.includes(x)}
+                  {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
                     onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
-                  {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} on={checkedSup.includes("+"+x)}
+                  {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)}
                     onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,"+"+x):null}/>)}
                   {baseSup.length===0&&sup.length===0&&<span style={{...chip,background:CT.faint,color:SUBD}}>없음</span>}
                   </div>
