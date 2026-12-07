@@ -92,7 +92,7 @@ export default function CharacterGrid({
       <button type="button" onClick={onOpenLevel} className="card-tap"
         aria-label={`내 레벨 Lv.${level.level} ${level.name} 자세히 보기`}
         style={{ display: "block", width: S.cardW, height: S.cardH,
-          margin: `${S.cardTop}px auto ${S.cardBottom}px`, position: "relative",
+          margin: `${S.cardTop}px auto ${sections ? 8 : S.cardBottom}px`, position: "relative",   /* [사용자 확정 2026-12-08] 보상 탭은 가방↔수첩 간격을 좁힌다 (31→8px) */
           border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: "inherit" }}>
         <img src="assets/camp/bag.webp" alt="" draggable={false}
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }} />
@@ -237,7 +237,7 @@ export default function CharacterGrid({
             </svg>
             {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
             <div style={{ position: "relative", background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
-              backgroundSize: "16px 16px", borderRadius: 20, padding: `10px ${PAD}px 28px`, marginTop: 6 }}>
+              backgroundSize: "16px 16px", borderRadius: 20, padding: `10px ${PAD}px 28px`, marginTop: 0 }}>
             {/* 모서리 낙서 (바닥 층) */}
             <Doodle kind="sparkle" size={14} rotate={-10} opacity={0.32} style={{ top: 12, right: 14 }} />
             <Doodle kind="paws" size={22} rotate={-18} opacity={0.26} style={{ bottom: 6, right: 16 }} />
