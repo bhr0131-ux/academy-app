@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
 import {
   gridSizes, CARD_PANEL, PAPER, INK, INK_SUB, BAR_FILL, BAR_TRACK,
@@ -208,10 +208,17 @@ export default function CharacterGrid({
                       </span>
                       <span style={{ marginTop: 6, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,
                         whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.name}</span>
+                      {/* [사용자 요청 2026-12-07] 부제는 자르지 않는다 — 칸보다 길면 낱말 단위로 줄을 바꿔 다 보여 준다
+                          (예: '연속 0일 · 진화 +7일'이 좁은 폰·큰 글씨 설정에서 '…'로 잘렸다) */}
                       {st.badge && (
                         <span style={{ marginTop: 2, fontFamily: GOTHIC, fontSize: st.alert ? sF : sF + 0.5, fontWeight: st.alert ? 700 : 500,
                           color: st.alert ? "#D0662B" : "rgba(93, 70, 51, 0.68)",
-                          letterSpacing: -0.3, lineHeight: 1.25, whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.badge}</span>
+                          letterSpacing: -0.3, lineHeight: 1.25, whiteSpace: "normal", wordBreak: "keep-all", maxWidth: "100%", textAlign: "center" }}>
+                          {/* ' · ' 앞뒤 덩어리는 안 쪼갠다 — 줄이 바뀌면 '연속 0일 ·' / '진화 +7일'처럼 점에서 바뀐다 */}
+                          {String(st.badge).split(" · ").map((part, i, arr) => (
+                            <Fragment key={i}><span style={{ display: "inline-block", whiteSpace: "nowrap" }}>{part}{i < arr.length - 1 ? "\u00A0·" : ""}</span>{i < arr.length - 1 ? " " : ""}</Fragment>
+                          ))}
+                        </span>
                       )}
                     </button>
                   ))}
