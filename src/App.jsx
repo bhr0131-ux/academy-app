@@ -8109,7 +8109,7 @@ export default function App() {
                 <div key={v.id} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 11px",borderRadius:10,background:old?"#F9FAFB":"#FFF8E1",border:old?"1px solid #E5E7EB":"1px solid #F0A50055",marginBottom:6,minWidth:0}}>
                   <span style={{width:8,height:8,borderRadius:"50%",background:ac.color,flexShrink:0,opacity:old?0.5:1}}/>
                   <div style={{flex:1,minWidth:0}}>
-                    <p style={{fontSize:12,...SUB_LABEL,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ac.name}{v.start<=TODAY&&TODAY<=v.end&&<span style={{marginLeft:6,color:"#E65100",fontWeight:700}}>방학 중</span>}</p>
+                    <p style={{fontSize:12,...SUB_LABEL,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ac.name}{v.start<=TODAY&&TODAY<=v.end&&<span style={{marginLeft:6,color:"#C79A00",fontWeight:700}}>방학 중</span>}</p>
                     <p style={{fontSize:13,fontWeight:800,color:old?C.sub:C.text,margin:"2px 0 0"}}>{kor(v.start)} ~ {kor(v.end)}
                       <span style={{fontSize:11.5,...SUB_LABEL,marginLeft:6}}>{Math.ceil((new Date(v.end)-new Date(v.start))/86400000)+1}일간</span></p>
                   </div>
