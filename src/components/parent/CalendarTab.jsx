@@ -303,7 +303,11 @@ export default function CalendarTab({
                 mkOn.filter(x=>String(x.academyId)===String(acId)).forEach(x=>out.push(x.makeupDone?pill("makeupDone","보충 ✓",`m${x.id}`):pill("makeup","보충",`m${x.id}`)));
                 return out;
               };
-              const hasChips=holidayOn||feeOn.length||supOn||memosOn.length;
+              /* [사용자 확정 2026-12-08] 공휴일 칩 — 학원이 없는 날은 '일정 없음' 앞 같은 줄, 학원이 있으면 아래 칩 줄 맨 앞 */
+              const noSched=items.length===0&&extraMk.length===0;
+              const holidayPill=holidayOn?(<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
+                color:"#E74C3C",background:"#E74C3C14",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{holidayOn}</span>):null;
+              const hasChips=(holidayOn&&!noSched)||feeOn.length||supOn||memosOn.length;
               return (
                 <div key={day} onClick={()=>pickWeekDay(dayDate)} aria-pressed={isSelRow}
                   style={{background:isSelRow?`${th.main}0F`:CT.card,borderRadius:RAD.md,
@@ -324,7 +328,7 @@ export default function CalendarTab({
                   <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
                     {/* [C7] 정규 수업은 없어도 보충이 있으면 '일정 없음'을 쓰지 않는다 */}
                     {items.length===0
-                      ? (extraMk.length?null:<p style={{margin:0,fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,opacity:0.7}}>일정 없음</p>)
+                      ? (extraMk.length?null:<p style={{margin:0,display:"flex",alignItems:"center",gap:6,fontSize:FS.sub,fontWeight:FW.normal,color:C.sub}}>{holidayPill}<span style={{opacity:0.7}}>일정 없음</span></p>)
                       : items.map(ac=>{
                           const onVac=isVacationDay(childId,ac.id,dayDate);
                           return (
@@ -366,8 +370,7 @@ export default function CalendarTab({
                     {/* 날짜 단위 알림 — 공휴일(맨 앞) · 학원비 · 준비물 · 메모(내용 한 줄) */}
                     {hasChips?(
                       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:5,marginTop:items.length||extraMk.length?-2:0,minWidth:0}}>
-                        {holidayOn&&<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
-                          color:"#E74C3C",background:"#E74C3C14",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{holidayOn}</span>}
+                        {holidayOn&&!noSched&&holidayPill}
                         {feeOn.length>0&&pill("fee",`학원비 ${feeOn.map(a=>acKindLabel(a)).join("·")}`)}
                         {supOn&&pill("supply","준비물")}
                         {memosOn.length>0&&(
