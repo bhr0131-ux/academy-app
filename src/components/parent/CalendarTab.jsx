@@ -311,7 +311,7 @@ export default function CalendarTab({
                     padding:"10px 12px",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start"}}>
                   {/* 날짜 칸 폭 — 글자 눈금을 FS.tag(11.5)로 올리면서 '8월 16일'이 두 줄로
                       접혔다. 한 줄에 들어가는 폭으로 넓힌다. */}
-                  <div style={{flexShrink:0,width:58,textAlign:"center"}}>
+                  <div style={{flexShrink:0,width:58,textAlign:"left"}}>{/* [사용자 확정 2026-12-08] 왼쪽 정렬 — 가운데면 '6일'·'10일' 자릿수 따라 어긋났다 */}
                     {/* [사용자 확정 2026-12-08] 'N요일 / M월 D일' 두 줄 → 'D일 (요)' 한 줄. 달은 위 머리('12월 13~19일')에 있다.
                         두 달에 걸친 주도 똑같이 'D일 (요)' (사용자 확정 — 달은 머리 '11/30~12/6' 에). 색은 월간 달력과 같게 — 일요일·공휴일 빨강, 토요일 파랑.
                         공휴일 이름·'오늘'은 아래 줄에 */}
