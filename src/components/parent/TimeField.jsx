@@ -17,7 +17,7 @@
 
 import { useState } from "react";
 
-export default function TimeField({ value, onChange, hint, hintLeft = 11, style, boxStyle }) {
+export default function TimeField({ value, onChange, hint, hintLeft = 11, style, boxStyle, hintColor = "#757575" }) {
   const [focused, setFocused] = useState(false);
   const showHint = !value && !focused;
   return (
@@ -27,7 +27,7 @@ export default function TimeField({ value, onChange, hint, hintLeft = 11, style,
         style={{ ...style, width: "100%", color: showHint ? "transparent" : undefined }} />
       {showHint && (
         <span style={{ position: "absolute", left: hintLeft, top: "50%", transform: "translateY(-50%)",
-          pointerEvents: "none", fontSize: style?.fontSize, color: "#757575", whiteSpace: "nowrap" }}>
+          pointerEvents: "none", fontSize: style?.fontSize, color: hintColor, whiteSpace: "nowrap" }}>
           {hint}
         </span>
       )}

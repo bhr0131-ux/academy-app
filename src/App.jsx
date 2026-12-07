@@ -20,6 +20,7 @@ import { KEEP_MONTHS_MEMO_VAC_ABS, retentionCutoff, pruneMemoList, pruneDayMemos
 import NavOrderSheet, { NavOrderHint } from "./components/parent/NavOrderSheet.jsx";
 import { NAV_ORDER_KEY, NAV_HINT_KEY, NAV_MID_DEFAULT, NAV_HINT_MIN_VISITS, normalizeNavOrder, isDefaultNavOrder, fullNavOrder } from "./data/navOrder.js";
 import TimeField from "./components/parent/TimeField.jsx";
+import AcAccordion from "./components/parent/AcAccordion.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
 import HomeMemoPopup from "./components/parent/HomeMemoPopup.jsx";
@@ -301,6 +302,8 @@ export default function App() {
   const [acSecFee,    setAcSecFee]    = useState(false); // 상세: 학원비·납부
   const [acSecInfo,   setAcSecInfo]   = useState(false); // 상세: 학원정보
   const [acSecMemo,   setAcSecMemo]   = useState(false); // 상세: 메모
+  const [acSecSup,    setAcSecSup]    = useState(false); // 추가 정보: 준비물 (화면 상태만, 2026-12-07)
+  const [acSecShuttle,setAcSecShuttle]= useState(false); // 추가 정보: 셔틀버스 (화면 상태만, 2026-12-07)
   const [vacForm,     setVacForm]     = useState(initAcademy.vacForm);
   const [showVacModal,setShowVacModal]= useState(initAcademy.showVacModal);
 
@@ -4925,7 +4928,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -4933,7 +4936,7 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); setAcSecFee(!!ac.fee); setAcSecInfo(!!(ac.teacher||ac.phone||ac.address||ac.shuttleInfo)); setAcSecMemo(!!ac.memo); setShowDetailModal(null); setShowAddAcModal(true); };
+    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setShowDetailModal(null); setShowAddAcModal(true); };
   /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
      → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
   const acSavingRef=useRef(false);
@@ -5312,6 +5315,14 @@ export default function App() {
   const sideBtn={ padding:"0 16px",borderRadius:RAD.sm,border:`1px solid ${C.border}`,background:"#fff",color:C.text,
     fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0,
     display:"flex",alignItems:"center",gap:5,fontFamily:"inherit" };
+  /* [사용자 확정 2026-12-07] 학원 추가/수정 창 전용 — 연분홍 바탕이 화면 전체를 흐리게 만들었다.
+     입력칸은 흰 바탕 + 연회색 테두리, 라벨 #394052 · 값 #202338 · 안내 글자 #858B99.
+     공용 inp/lbl 은 다른 11개 모달이 함께 쓰므로 건드리지 않고 이 창만 따로 둔다. */
+  const AC_LINE="#E5E7EB", AC_LBL="#394052", AC_VAL="#202338", AC_PH="#858B99", AC_OFF="#F5F6F8", AC_HELP="#727888"; /* AC_HELP = 안내·부가 설명 글자 (2026-12-07 보충) */
+  const acInp={ ...inp,background:"#fff",border:`1px solid ${AC_LINE}`,color:AC_VAL };
+  const acLbl={ ...lbl,color:AC_LBL,fontWeight:FW.semi };
+  const acLblIcon={ ...acLbl,fontSize:FS.cardTitle,display:"flex",alignItems:"center",gap:6 };
+  const acSideBtn={ ...sideBtn,border:`1px solid ${AC_LINE}`,color:AC_LBL };
   /* (이동됨) devBtn·devMiniBtn·devGroup·devGroupTitle — DevToolsPanel.jsx 로 분리 */
   /* ── 보상 탭 관리 카드 ───────────────────────────────────────────────
      [사용자 확정 2026-08-11]
@@ -8384,34 +8395,39 @@ export default function App() {
               <button onClick={()=>setShowAddAcModal(false)} aria-label="닫기" className="jelly-tap"
                 style={CLOSE_BTN}>✕</button>
             </div>
-            <div style={{flex:1,minHeight:0,overflowY:"auto",padding:"18px 20px 20px"}}>
+            <div className="ac-form" style={{flex:1,minHeight:0,overflowY:"auto",padding:"16px 20px 20px"}}>
+            <style>{`.ac-form input::placeholder,.ac-form textarea::placeholder{color:${AC_PH};opacity:1}`}</style>
+            {/* [사용자 확정 2026-12-07] 맨 아래 '필수 정보 입력 완료' 안내 대신, 처음부터 위에서 알려 준다 */}
+            <div style={{display:"flex",alignItems:"center",gap:7,padding:"10px 12px",marginBottom:16,borderRadius:RAD.sm,background:AC_OFF,color:AC_HELP,fontSize:FS.sub,fontWeight:FW.semi,lineHeight:1.45}}>
+              <CareIcon name="check" size={14}/>학원 종류와 수업 요일만 선택해도 저장할 수 있어요
+            </div>
             {/* 학원 종류 * — 눌러서 목록에서 고른다 (검색·직접 입력).
                 종류를 골라 두면 지도·일지·미션에 쓰는 이모지가 이름과 상관없이 정확히 붙는다. */}
-            <label style={lbl}>학원 종류 *</label>
+            <label style={acLbl}>학원 종류 *</label>
             {(()=>{
               const k=getAcademyKind(newAc.kind);
               const lab=newAc.kindLabel||k?.label||"";
               const ic=newAc.kind===ACADEMY_KIND_CUSTOM?"✏️":(k?.icon||"🏫");
               return (
                 <button onClick={()=>setShowKindPicker(true)} className="jelly-tap"
-                  style={{...inp,marginBottom:16,display:"flex",alignItems:"center",gap:10,cursor:"pointer",textAlign:"left",
-                    border:lab?`1.5px solid ${th.main}55`:`1px solid ${CT.faintB}`,background:lab?mixWhite(th.main,0.94):CT.faint}}>
+                  style={{...acInp,marginBottom:16,display:"flex",alignItems:"center",gap:10,cursor:"pointer",textAlign:"left",
+                    border:lab?`1.5px solid ${th.main}55`:`1px solid ${AC_LINE}`,background:lab?mixWhite(th.main,0.94):"#fff"}}>
                   <span style={{fontSize:21,flexShrink:0}}>{ic}</span>
-                  <span style={{flex:1,minWidth:0,fontWeight:lab?900:600,color:lab?C.text:C.sub,
+                  <span style={{flex:1,minWidth:0,fontWeight:lab?900:600,color:lab?AC_VAL:AC_PH,
                     overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                     {lab||"다니는 곳 고르기"}{/* (사용자 확정 2026-12-02) '눌러서 골라줘 (검색·직접 입력)' → '다니는 곳 고르기' */}
                   </span>
-                  <span style={{flexShrink:0,color:C.sub,fontSize:15}}>›</span>
+                  <span style={{flexShrink:0,color:AC_HELP,fontSize:15}}>›</span>
                 </button>
               );
             })()}
 
             {/* 학원 이름 — 선택. 비우면 종류 이름이 그대로 학원 이름이 된다 */}
-            <label style={lbl}>학원 이름 <span style={{fontSize:FS.body,fontWeight:FW.normal,color:C.sub}}>(선택)</span></label>
+            <label style={acLbl}>학원 이름 <span style={{fontSize:FS.body,fontWeight:FW.normal,color:AC_HELP}}>(선택)</span></label>
             <input value={newAc.name} onChange={e=>setNewAc(p=>({...p,name:e.target.value}))}
               placeholder={newAc.kindLabel?`비우면 '${newAc.kindLabel}'${roJosa(newAc.kindLabel)} 표시돼요`:"예: 000영어학원"}
-              style={{...inp,marginBottom:16}}/>
-            <label style={lbl}>수업 요일 *</label>
+              style={{...acInp,marginBottom:16}}/>
+            <label style={acLbl}>수업 요일 *</label>
             <div style={{display:"flex",gap:5,marginBottom:12}}>
               {DAYS.map(day=>{
                 const sel=(newAc.days||[]).includes(day);
@@ -8433,9 +8449,9 @@ export default function App() {
                      무지개가 먼저 보인다. 고른 요일만 테마색으로 채우고 나머지는 회색.
                      일요일은 안 고른 상태에서도 글자만 붉게 (달력과 같은 규칙). */
                   }} style={{flex:1,minWidth:0,padding:"9px 0",borderRadius:RAD.sm,fontFamily:"inherit",
-                    border:`1.5px solid ${sel?"transparent":CT.faintB}`,
-                    background:sel?th.main:CT.faint,
-                    color:sel?"#fff":day==="일"?"#E74C3C":day==="토"?"#3498DB":C.sub,
+                    border:`1.5px solid ${sel?"transparent":AC_OFF}`,
+                    background:sel?th.main:AC_OFF,
+                    color:sel?"#fff":day==="일"?"#E74C3C":day==="토"?"#3498DB":AC_LBL,
                     fontSize:FS.title,fontWeight:sel?900:700,cursor:"pointer"}}>{day}</button>
                 );
               })}
@@ -8446,12 +8462,22 @@ export default function App() {
               /* [버그 수정 2026-12-02] 아이폰에서 시간 칸이 제 폭을 고집해 옆 '수업 시간' 칸 위로 겹쳤다 →
                  두 칸 모두 minWidth:0 · 같은 높이(48), 시간 칸은 기본 모양(appearance)을 끄고 칸 안에 가둔다 */
               <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
-                <div style={{flex:1,minWidth:0}}><label style={lbl}>시작 시간</label><input type="time" value={newAc.time||""} onChange={e=>setNewAc(p=>({...p,time:e.target.value}))}
-                  style={{...inp,display:"block",width:"100%",minWidth:0,height:48,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
-                <div style={{flex:1,minWidth:0}}><label style={lbl}>수업 시간(분)</label><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))}
-                  style={{...inp,display:"block",width:"100%",minWidth:0,height:48}}/></div>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>시작 시간</label><input type="time" value={newAc.time||""} onChange={e=>setNewAc(p=>({...p,time:e.target.value}))}
+                  style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>수업 시간</label><div style={{position:"relative"}}><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))}
+                  style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,paddingRight:38}}/>
+                  {/* [사용자 확정 2026-12-07] 단위는 라벨 '(분)' 대신 칸 안에 */}
+                  <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:FS.cardTitle,fontWeight:FW.normal,color:AC_HELP,pointerEvents:"none"}}>분</span></div></div>
               </div>
             )}
+            {/* [사용자 확정 2026-12-07] 시작 시간 + 수업 시간으로 끝나는 시각을 바로 보여 준다 (화면 표시만) */}
+            {!newAc.useCustomSchedule&&(()=>{
+              const mt=/^(\d{1,2}):(\d{2})$/.exec(newAc.time||""); const du=Number(newAc.duration);
+              if(!mt||!(du>0)) return null;
+              const t=(Number(mt[1])*60+Number(mt[2])+du)%(24*60), h=Math.floor(t/60), mi=t%60;
+              const txt=`${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
+              return <p style={{margin:"-4px 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>{txt}에 끝나요</p>;
+            })()}
 
             {/* 요일별 시간 토글 버튼 */}
             <button onClick={()=>{
@@ -8466,7 +8492,7 @@ export default function App() {
               } else {
                 setNewAc(p=>({...p,useCustomSchedule:false}));
               }
-            }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`1.5px solid ${newAc.useCustomSchedule?th.main:C.border}`,background:newAc.useCustomSchedule?`${th.main}10`:CT.faint,color:newAc.useCustomSchedule?th.main:C.sub,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
+            }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`${newAc.useCustomSchedule?1.5:1}px solid ${newAc.useCustomSchedule?th.main:AC_LINE}`,background:newAc.useCustomSchedule?`${th.main}10`:"#fff",color:newAc.useCustomSchedule?th.main:AC_LBL,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
               {/* 아래 '요일별 셔틀' 토글과 짝이라 모양을 같게 둔다 — 켜지면 ✓ 자리에 check 아이콘 */}
               <CareIcon name={newAc.useCustomSchedule?"check":"calendar"} size={14}/>
               {newAc.useCustomSchedule?"요일별 시간 설정 중":"요일별 시간 설정"}
@@ -8482,18 +8508,18 @@ export default function App() {
                     <span style={{width:28,fontSize:FS.title,fontWeight:FW.normal,color:DAY_COLORS[sc.day],flexShrink:0}}>{sc.day}</span>
                     <input type="time" value={sc.time}
                       onChange={e=>setNewAc(p=>({...p,schedules:(p.schedules||[]).map(s=>s.day===sc.day?{...s,time:e.target.value}:s)}))}
-                      style={{...inp,flex:1,width:0,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
+                      style={{...acInp,flex:1,width:0,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
                     <input type="number" min="1" value={sc.duration}
                       onChange={e=>setNewAc(p=>({...p,schedules:(p.schedules||[]).map(s=>s.day===sc.day?{...s,duration:e.target.value===""?"":Number(e.target.value)}:s)}))}  /* 비울 수 있게 — 비운 채 저장하면 40분 (아래 저장 시 정리) */
-                      style={{...inp,width:65,fontSize:FS.body,padding:"7px 8px",height:34,boxSizing:"border-box"}}/>
-                    <span style={{fontSize:FS.body,color:C.sub,flexShrink:0}}>분</span>
+                      style={{...acInp,width:65,fontSize:FS.body,padding:"7px 8px",height:34,boxSizing:"border-box"}}/>
+                    <span style={{fontSize:FS.body,color:AC_HELP,flexShrink:0}}>분</span>
                   </div>
                 ))}
-                {(newAc.schedules||[]).length===0&&<p style={{fontSize:FS.body,color:C.sub,margin:0,textAlign:"center"}}>위에서 요일을 먼저 선택해주세요</p>}
+                {(newAc.schedules||[]).length===0&&<p style={{fontSize:FS.body,color:AC_HELP,margin:0,textAlign:"center"}}>위에서 요일을 먼저 선택해주세요</p>}
               </div>
             )}
-            {/* 색상 — 필수 화면 */}
-            <label style={lbl}>색상</label>
+            {/* 일정 색상 — 필수 화면 (2026-12-07 '색상' → '일정 색상') */}
+            <label style={acLbl}>일정 색상</label>
             <div style={{display:"flex",gap:8,marginBottom:18,flexWrap:"wrap"}}>
               {(()=>{
                 const usedColors=(curAc||[]).filter(a=>!editTarget||String(a.id)!==String(editTarget)).map(a=>(a.color||"").toUpperCase());
@@ -8522,20 +8548,44 @@ export default function App() {
               })()}
             </div>
 
-            {/* ── 준비물 (상세 정보 밖, 색상 바로 아래) ── [사용자 확정 2026-11-21]
+            {/* (뺐음 2026-11-21 사용자 확정) 그날 미션 칸 — 미션은 옆 탭에서 따로 관리한다.
+                학원 창에는 준비물까지만 기본 정보로. (숙제 즐겨찾기는 2026-11-30 없앴다) */}
+            {/* (뺐음 2026-11-30 사용자 확정) ① '숙제 즐겨찾기' 칸 — 개념을 앱에서 없앴다. 저장된 학원의 baseHomeworks 값은 지우지 않고 그대로 둔다(CLAUDE.md 8) */}
+
+            {/* ── 추가 정보 (선택) ── [사용자 확정 2026-12-07]
+                '상세 정보 추가' 점선 버튼(이중 접기)을 없애고 다섯 줄을 처음부터 보여 준다.
+                줄마다 접혀 있고, 이미 적힌 내용은 접힌 줄 오른쪽에 짧게 요약한다. 저장 구조는 그대로. */}
+            {(()=>{
+              const supAll=[...(newAc.baseSupplies||[]),...acDaySup];
+              const supSum=supAll.length===0?"":supAll.length===1?supAll[0]:`${supAll[0]} 외 ${supAll.length-1}개`;
+              const sh=parseShuttle(newAc.shuttleInfo||"");
+              const shSum=newAc.useCustomShuttle?`요일별 ${(newAc.shuttleSchedules||[]).filter(x=>x.time||x.place).length}일`:[sh.time,sh.place].filter(Boolean).join(" ");
+              const feeN=Number(newAc.fee||0);
+              const feeSum=[feeN>0?`${feeN.toLocaleString()}원`:"",(feeN>0&&newAc.payDay)?`매월 ${newAc.payDay}일`:"",(!feeN&&newAc.account)?"계좌 등록됨":""].filter(Boolean).join(" · ");
+              const tSum=newAc.teacher||newAc.phone||newAc.address||"";
+              const mSum=(newAc.memo||"").split("\n")[0];
+              const ic=(n)=><span style={{color:AC_LBL,display:"flex"}}><CareIcon name={n} size={15}/></span>;
+              return (
+            <div style={{marginTop:4}}>
+              <p style={{margin:"0 0 2px",paddingTop:16,borderTop:`1px solid ${AC_LINE}`,fontSize:FS.body,fontWeight:FW.semi,color:AC_LBL}}>
+                추가 정보 <span style={{fontWeight:FW.normal,color:AC_HELP}}>(선택)</span>
+              </p>
+              <AcAccordion first icon={ic("bag")} title="준비물" summary={supSum} open={acSecSup} onToggle={()=>setAcSecSup(v=>!v)}>
+            {/* ── 준비물 ── (2026-12-07 추가 정보 첫 줄로 옮김) [사용자 확정 2026-11-21]
                 '항상' 버튼을 켜고 추가 → 항상 챙길 준비물 / 끄고 추가 → 그 날짜(홈에서 보던 날) 준비물.
                 둘 다 '수정 완료'를 눌러야 저장된다. */}
             {(()=>{
               const supD=acSupDateFor(newAc);
               const dLabel=supD===TODAY?"오늘":supD===addDays(TODAY,1)?"내일":`${Number(supD.slice(5,7))}/${Number(supD.slice(8,10))}`;
+              const dMD=`${Number(supD.slice(5,7))}/${Number(supD.slice(8,10))}(${["일","월","화","수","목","금","토"][new Date(supD.replace(/-/g,"/")).getDay()]})`;
+              const dFull=dLabel===dMD.split("(")[0]?dMD:`${dLabel} ${dMD}`;
               const chipS=(always)=>({fontSize:FS.cardTitle,padding:"5px 10px",borderRadius:RAD.lg,
                 background:always?`${th.main}18`:`${C.orange}14`,color:always?th.main:mixBlack(C.orange,0.15),
                 display:"flex",alignItems:"center",gap:5,fontWeight:FW.semi});
               const xBtn=(on)=>({background:"none",border:"none",color:"inherit",cursor:"pointer",fontSize:14,padding:0,opacity:0.8});
               const base=newAc.baseSupplies||[];
               return (
-                <div style={{marginBottom:18}}>
-                  <label style={lblIcon}><CareIcon name="bag" size={14}/>준비물</label>
+                <div>
                   {(base.length>0||acDaySup.length>0)?(
                     <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
                       {base.map((x,i)=>(
@@ -8552,138 +8602,43 @@ export default function App() {
                       ))}
                     </div>
                   ):(
-                    <p style={{fontSize:FS.sub,color:C.sub,margin:"0 0 8px"}}>매일 챙겨야 할 준비물이 있다면 입력해주세요</p>
+                    <p style={{fontSize:FS.sub,color:AC_HELP,margin:"0 0 8px"}}>매일 챙겨야 할 준비물이 있다면 입력해주세요</p>
                   )}
                   {/* [사용자 확정 2026-12-05] 체크박스 '항상' → [수업마다]/[이번만] 두 버튼. 위 줄 버튼, 아래 줄 입력칸 */}
                   <div role="group" aria-label="준비물 챙길 때" style={{display:"flex",gap:6,marginBottom:6}}>
                     {[[true,"수업마다"],[false,"이번만"]].map(([v,lb])=>{const on=acSupAlways===v; return (
                       <button key={lb} onClick={()=>setAcSupAlways(v)} aria-pressed={on}
                         style={{flex:1,padding:"8px 0",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,
-                          fontWeight:on?FW.bold:FW.semi,border:`1.5px solid ${on?th.main:C.border}`,background:on?`${th.main}14`:"#fff",color:on?th.main:"#8A90A8"}}>{lb}</button>
+                          fontWeight:on?FW.bold:FW.semi,border:`1.5px solid ${on?th.main:AC_LINE}`,background:on?`${th.main}14`:"#fff",color:on?th.main:AC_LBL}}>{lb}</button>
                     );})}
                   </div>
                   <div style={{display:"flex",gap:6}}>
                     <input value={supplyInput} onChange={e=>setSupplyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addAcSupply()}
-                      placeholder={acSupAlways?"수업마다 챙길 준비물 입력":`${dLabel} 준비물 입력`} style={{...inp,flex:1,width:"auto",minWidth:0,fontSize:FS.title}}/>
+                      placeholder={acSupAlways?"수업마다 챙길 준비물 입력":`${dLabel} 준비물 입력`} style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.title}}/>
                     <button onClick={addAcSupply} style={{padding:"0 15px",borderRadius:RAD.sm,border:"none",background:th.main,color:"#fff",fontWeight:FW.normal,fontSize:FS.cardTitle,cursor:"pointer",flexShrink:0}}>추가</button>
                   </div>
-                  <p style={{fontSize:FS.tag,color:C.sub,margin:"6px 0 0",lineHeight:1.5}}>
-                    수업마다 챙길 준비물인지, {dLabel}만 챙길 준비물인지 골라 추가해요.
+                  {/* [사용자 확정 2026-12-07] 두 줄 설명 → 한 줄. '이번만'이면 어느 날 수업인지 날짜까지 */}
+                  <p style={{fontSize:FS.tag,color:acSupAlways?AC_HELP:mixBlack(C.orange,0.15),fontWeight:FW.semi,margin:"6px 0 0",lineHeight:1.5,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+                    {acSupAlways?"수업이 있는 날마다 챙길 준비물로 추가돼요":`${dFull} 수업에만 챙길 준비물로 추가돼요`}
                   </p>
                 </div>
               );
             })()}
-
-            {/* (뺐음 2026-11-21 사용자 확정) 그날 미션 칸 — 미션은 옆 탭에서 따로 관리한다.
-                학원 창에는 준비물까지만 기본 정보로. (숙제 즐겨찾기는 2026-11-30 없앴다) */}
-            {/* [사용자 확정 2026-11-26] 필수/선택 경계 — 얇은 선 + 초록 알약 배지 + 작은 회색 안내 */}
-            {/* [버그 수정 2026-12-05] 배지가 늘 떠 있었다 — 필수(종류 + 수업 요일 1개 이상)가 채워졌을 때만 초록 배지.
-                판단은 아래 [저장] 버튼과 같은 기준(kindOk·dayOk) */}
-            {(()=>{
-              const kindOk=!!(newAc.kind&&(newAc.kindLabel||getAcademyKind(newAc.kind)?.label));
-              const dayOk=newAc.useCustomSchedule?(newAc.schedules||[]).length>0:(newAc.days||[]).length>0;
-              const ready=kindOk&&dayOk;
-              return (
-            <div style={{borderTop:`1px solid ${C.border}`,margin:"4px 0 0",padding:"16px 0 12px",textAlign:"center"}}>
-              {ready?(
-              <span style={{display:"inline-flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:999,
-                background:`${C.green}1A`,color:mixBlack(C.green,0.35),fontSize:FS.sub,fontWeight:FW.bold}}>
-                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                필수 정보 입력 완료
-              </span>
-              ):(
-              <span style={{display:"inline-flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:999,
-                background:"#F3F4F6",color:"#6B7280",fontSize:FS.sub,fontWeight:FW.bold}}>
-                학원 종류와 수업 요일을 선택해 주세요
-              </span>
-              )}
-              <p style={{fontSize:FS.tag,color:"#6B7280",fontWeight:FW.normal,margin:"7px 0 0"}}>나머지는 필요할 때 추가해도 돼요</p>
-            </div>
-              );
-            })()}
-
-            <button type="button" onClick={()=>setShowAcMore(v=>!v)} style={{width:"100%",padding:"13px",borderRadius:RAD.md,border:`1.5px dashed ${th.main}80`,background:mixWhite(th.main,0.80),color:th.main,fontSize:FS.cardTitle,fontWeight:FW.bold,cursor:"pointer",marginBottom:16}}>
-              {showAcMore?"▲ 상세 정보 접기":"▼ 상세 정보 추가 (선택)"}
-            </button>
-            {showAcMore&&(<>
-
-            {/* (뺐음 2026-11-30 사용자 확정) ① '숙제 즐겨찾기' 칸 — 개념을 앱에서 없앴다. 저장된 학원의 baseHomeworks 값은 지우지 않고 그대로 둔다(CLAUDE.md 8) */}
-
-            {/* ② 학원비·납부 묶음 */}
-            <div style={{borderTop:`1px solid ${C.border}`,background:"#fff"}}>
-            <button type="button" onClick={()=>setAcSecFee(v=>!v)} style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 2px",border:"none",background:"none",color:C.text,fontSize:FS.cardTitle,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
-              <span style={{display:"flex",alignItems:"center",gap:7}}><CareIcon name="fee" size={15}/>학원비 · 납부일 · 계좌</span><span style={{color:C.sub}}>{acSecFee?"▲":"▼"}</span>
-            </button>
-            {acSecFee&&(
-            <div style={{padding:"0 2px 16px"}}>
-              <div style={{display:"flex",gap:10,marginBottom:12}}>
-                {/* [사용자 확정 2026-08-10] 150000 보다 150,000 이 읽기 쉽다 — 치는 동안에도 콤마를 찍는다.
-                    숫자 키패드는 inputMode 로 그대로 뜬다. */}
-                <div style={{flex:1,minWidth:0}}><label style={lblIcon}><CareIcon name="fee" size={14}/>월 학원비(원)</label>
-                  <input inputMode="numeric" value={Number(newAc.fee||0)>0?Number(newAc.fee).toLocaleString():""}
-                    onChange={e=>{ const n=Number(String(e.target.value).replace(/[^0-9]/g,"")); setNewAc(p=>({...p,fee:Number.isNaN(n)?0:n})); }}
-                    placeholder="0" style={{...inp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/></div>
-                <div style={{flex:1,minWidth:0}}><label style={lblIcon}><CareIcon name="calendar" size={14}/>납부일</label>
-                  <div style={{position:"relative"}}>
-                    <input inputMode="numeric" value={newAc.payDay===""?"":String(newAc.payDay)}
-                      onFocus={e=>e.target.select&&e.target.select()}
-                      onChange={e=>{ const v=String(e.target.value).replace(/[^0-9]/g,""); setNewAc(p=>({...p,payDay:v===""?"":Math.min(31,Number(v))})); }}
-                      style={{...inp,fontSize:FS.title,padding:"10px 46px 10px 12px",marginBottom:0}}/>
-                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,pointerEvents:"none"}}>일</span>
-                  </div>
-                  <p style={{margin:"4px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,opacity:0.85}}>매월 {newAc.payDay||1}일</p>
-                </div>
-              </div>
-              {/* [사용자 확정 2026-08-10] 이체할 때마다 문자를 찾아 헤매지 않게 계좌를 여기 적어 둔다.
-                  선택 입력이고, 적어 두면 학원 카드에서 눌러 복사할 수 있다. */}
-              <label style={lblIcon}><CareIcon name="bank" size={14}/>입금 계좌 <span style={hintSpan}>(선택)</span></label>
-              <input value={newAc.account||""} onChange={e=>setNewAc(p=>({...p,account:e.target.value}))}
-                placeholder="예: 국민 123456-01-234567 (홍길동)" style={{...inp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
-            </div>
-            )}
-            </div>
-
-            {/* ③ 학원정보 묶음 */}
-            <div style={{borderTop:`1px solid ${C.border}`,background:"#fff"}}>
-            <button type="button" onClick={()=>setAcSecInfo(v=>!v)} style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 2px",border:"none",background:"none",color:C.text,fontSize:FS.cardTitle,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
-              <span style={{display:"flex",alignItems:"center",gap:7}}><CareIcon name="clipboard" size={15}/>학원 정보 (연락처·주소·셔틀)</span><span style={{color:C.sub}}>{acSecInfo?"▲":"▼"}</span>
-            </button>
-            {acSecInfo&&(
-            <div style={{padding:"0 2px 16px"}}>
-              <label style={lblIcon}><CareIcon name="teacher" size={14}/>담당 선생님</label>
-              <input value={newAc.teacher} onChange={e=>setNewAc(p=>({...p,teacher:e.target.value}))} placeholder="예: 김민준 선생님" style={{...inp,fontSize:FS.title,padding:"10px 12px",marginBottom:12}}/>
-              <label style={lblIcon}><CareIcon name="phone" size={14}/>연락처</label>
-              <div style={{display:"flex",gap:8,marginBottom:12}}>
-                <input value={newAc.phone} onChange={e=>setNewAc(p=>({...p,phone:e.target.value}))}
-                  placeholder="예: 010-1234-5678" style={{...inp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
-                <button type="button" onClick={pickTeacherContact} style={sideBtn}>
-                  <CareIcon name="contacts" size={14}/>주소록
-                </button>
-              </div>
-              <label style={lblIcon}><CareIcon name="pin" size={14}/>주소</label>
-              <div style={{display:"flex",gap:8,marginBottom:12}}>
-                <input value={newAc.address} onChange={e=>setNewAc(p=>({...p,address:e.target.value}))}
-                  placeholder="예: 서울시 강남구" style={{...inp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
-                <button type="button" onClick={openNaverMapSearch} style={sideBtn}>
-                  <CareIcon name="search" size={14}/>지도검색
-                </button>
-              </div>
-
+              </AcAccordion>
+              <AcAccordion icon={ic("shuttle")} title="셔틀버스" summary={shSum} open={acSecShuttle} onToggle={()=>setAcSecShuttle(v=>!v)}>
               {/* [사용자 확정 2026-08-17] 한 줄 자유 메모 → '장소 · 시간' 두 칸.
                   저장은 여전히 shuttleInfo 한 줄이라 기존 학원 데이터가 그대로 살아 있다. */}
-              <label style={lblIcon}><CareIcon name="shuttle" size={14}/>셔틀버스</label>
-              <div style={{display:"flex",gap:8,marginBottom:12}}>
-                <input value={parseShuttle(newAc.shuttleInfo||"").place} placeholder="장소 (예: 아파트 정문)"
-                  onChange={e=>setBaseShuttle({place:e.target.value})}
-                  style={{...inp,flex:1,width:"auto",minWidth:0,fontSize:FS.title,padding:"10px 12px",marginBottom:0,height:42,boxSizing:"border-box"}}/>
-                {/* [사용자 지적 2026-08-17] flex:1 로 나누면 한국어 시간이 '오후 4:0' 으로 잘렸다.
-                    글자 탓이 아니다 — '오후 4:00'(69px)은 '04:00 PM'(76px)보다 오히려 좁다.
-                    삼성 브라우저의 시간 선택기가 오른쪽에 화살표를 붙이고 안쪽 여백도 넓게 잡는다.
-                    → 시각 칸을 화살표까지 들어가는 너비로 고정하고, 남는 자리는 장소가 가져간다. */}
-                <TimeField value={parseShuttle(newAc.shuttleInfo||"").time}
-                  onChange={e=>setBaseShuttle({time:e.target.value})}
-                  hint="시간 (예: 15:00)" hintLeft={11} boxStyle={{flex:"0 0 136px"}}
-                  style={{...inp,fontSize:FS.title,padding:"10px 10px",marginBottom:0,height:42,boxSizing:"border-box"}}/>
+              {/* [사용자 확정 2026-12-07 보충] 셔틀 시간도 위 '시작 시간'과 같은 시간 선택기·같은 크기(두 칸 반반, 높이 48)로 */}
+              <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>탑승 장소</label>
+                  <input value={parseShuttle(newAc.shuttleInfo||"").place} placeholder="예: 아파트 정문"
+                    onChange={e=>setBaseShuttle({place:e.target.value})}
+                    style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,marginBottom:0}}/></div>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>탑승 시간</label>
+                  <TimeField value={parseShuttle(newAc.shuttleInfo||"").time}
+                    onChange={e=>setBaseShuttle({time:e.target.value})}
+                    hint="시간 선택" hintLeft={15} hintColor={AC_PH} boxStyle={{width:"100%"}}
+                    style={{...acInp,display:"block",minWidth:0,height:48,marginBottom:0,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
               </div>
 
               <button type="button" onClick={()=>{
@@ -8700,7 +8655,7 @@ export default function App() {
                   });
                   return {...p,useCustomShuttle:true,shuttleSchedules};
                 });
-              }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`1.5px solid ${newAc.useCustomShuttle?th.main:C.border}`,background:newAc.useCustomShuttle?`${th.main}10`:CT.faint,color:newAc.useCustomShuttle?th.main:C.sub,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
+              }} style={{width:"100%",height:42,boxSizing:"border-box",padding:"0 16px",borderRadius:RAD.sm,border:`${newAc.useCustomShuttle?1.5:1}px solid ${newAc.useCustomShuttle?th.main:AC_LINE}`,background:newAc.useCustomShuttle?`${th.main}10`:"#fff",color:newAc.useCustomShuttle?th.main:AC_LBL,fontSize:FS.cardTitle,fontWeight:FW.normal,cursor:"pointer",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6,fontFamily:"inherit"}}>
                 {/* 켜진 상태는 예전의 ✓ 자리에 같은 뜻의 선 아이콘을 둔다 */}
                 <CareIcon name={newAc.useCustomShuttle?"check":"shuttle"} size={14}/>
                 {newAc.useCustomShuttle?"요일별 셔틀 설정 중":"요일별 셔틀 정보가 달라요"}
@@ -8725,33 +8680,69 @@ export default function App() {
                         {/* 위 기본 칸과 같은 순서로 — 장소 먼저, 시각 나중 */}
                         <input value={shuttle.place||""} placeholder="장소"
                           onChange={e=>setShuttleDay(day,{place:e.target.value})}
-                          style={{...inp,flex:1,width:"auto",minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box"}}/>
+                          style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box"}}/>
                         <TimeField value={shuttle.time||""}
                           onChange={e=>setShuttleDay(day,{time:e.target.value})}
-                          hint="시간" hintLeft={11} boxStyle={{flex:"0 0 128px"}}
-                          style={{...inp,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box"}}/>
+                          hint="시간" hintLeft={11} hintColor={AC_PH} boxStyle={{flex:1}}
+                          style={{...acInp,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
                       </div>
                     );
                   })}
-                  {(newAc.days||[]).length===0&&<p style={{fontSize:FS.body,color:C.sub,margin:0,textAlign:"center"}}>위에서 요일을 먼저 선택해주세요</p>}
+                  {(newAc.days||[]).length===0&&<p style={{fontSize:FS.body,color:AC_HELP,margin:0,textAlign:"center"}}>위에서 요일을 먼저 선택해주세요</p>}
                 </div>
               )}
+              </AcAccordion>
+              <AcAccordion icon={ic("fee")} title="학원비 · 납부일 · 계좌" summary={feeSum} open={acSecFee} onToggle={()=>setAcSecFee(v=>!v)}>
+              <div style={{display:"flex",gap:10,marginBottom:12}}>
+                {/* [사용자 확정 2026-08-10] 150000 보다 150,000 이 읽기 쉽다 — 치는 동안에도 콤마를 찍는다.
+                    숫자 키패드는 inputMode 로 그대로 뜬다. */}
+                <div style={{flex:1,minWidth:0}}><label style={acLblIcon}><CareIcon name="fee" size={14}/>월 학원비(원)</label>
+                  <input inputMode="numeric" value={Number(newAc.fee||0)>0?Number(newAc.fee).toLocaleString():""}
+                    onChange={e=>{ const n=Number(String(e.target.value).replace(/[^0-9]/g,"")); setNewAc(p=>({...p,fee:Number.isNaN(n)?0:n})); }}
+                    placeholder="예: 150,000" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/></div>
+                <div style={{flex:1,minWidth:0}}><label style={acLblIcon}><CareIcon name="calendar" size={14}/>납부일</label>
+                  <div style={{position:"relative"}}>
+                    <input inputMode="numeric" value={newAc.payDay===""?"":String(newAc.payDay)}
+                      onFocus={e=>e.target.select&&e.target.select()}
+                      onChange={e=>{ const v=String(e.target.value).replace(/[^0-9]/g,""); setNewAc(p=>({...p,payDay:v===""?"":Math.min(31,Number(v))})); }}
+                      style={{...acInp,fontSize:FS.title,padding:"10px 46px 10px 12px",marginBottom:0}}/>
+                    <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",fontSize:FS.sub,fontWeight:FW.normal,color:AC_HELP,pointerEvents:"none"}}>일</span>
+                  </div>
+                  <p style={{margin:"4px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP}}>매월 {newAc.payDay||1}일</p>
+                </div>
+              </div>
+              {/* [사용자 확정 2026-08-10] 이체할 때마다 문자를 찾아 헤매지 않게 계좌를 여기 적어 둔다.
+                  선택 입력이고, 적어 두면 학원 카드에서 눌러 복사할 수 있다. */}
+              <label style={acLblIcon}><CareIcon name="bank" size={14}/>입금 계좌 <span style={{...hintSpan,color:AC_HELP,opacity:1}}>(선택)</span></label>
+              <input value={newAc.account||""} onChange={e=>setNewAc(p=>({...p,account:e.target.value}))}
+                placeholder="예: 국민 123456-01-234567 (홍길동)" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
+              </AcAccordion>
+              <AcAccordion icon={ic("teacher")} title="선생님 · 연락처 · 주소" summary={tSum} open={acSecInfo} onToggle={()=>setAcSecInfo(v=>!v)}>
+              <label style={acLblIcon}><CareIcon name="teacher" size={14}/>담당 선생님</label>
+              <input value={newAc.teacher} onChange={e=>setNewAc(p=>({...p,teacher:e.target.value}))} placeholder="예: 김민준 선생님" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:12}}/>
+              <label style={acLblIcon}><CareIcon name="phone" size={14}/>연락처</label>
+              <div style={{display:"flex",gap:8,marginBottom:12}}>
+                <input value={newAc.phone} onChange={e=>setNewAc(p=>({...p,phone:e.target.value}))}
+                  placeholder="예: 010-1234-5678" style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
+                <button type="button" onClick={pickTeacherContact} style={acSideBtn}>
+                  <CareIcon name="contacts" size={14}/>주소록
+                </button>
+              </div>
+              <label style={acLblIcon}><CareIcon name="pin" size={14}/>주소</label>
+              <div style={{display:"flex",gap:8,marginBottom:0}}>
+                <input value={newAc.address} onChange={e=>setNewAc(p=>({...p,address:e.target.value}))}
+                  placeholder="예: 서울시 강남구" style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/>
+                <button type="button" onClick={openNaverMapSearch} style={acSideBtn}>
+                  <CareIcon name="search" size={14}/>지도검색
+                </button>
+              </div>
+              </AcAccordion>
+              <AcAccordion icon={ic("memo")} title="메모" summary={mSum} open={acSecMemo} onToggle={()=>setAcSecMemo(v=>!v)}>
+              <textarea value={newAc.memo} onChange={e=>setNewAc(p=>({...p,memo:e.target.value}))} placeholder="특이사항, 레벨, 기타 메모 등" style={{...acInp,fontSize:FS.title,padding:"10px 12px",minHeight:70,resize:"none",marginBottom:0}}/>
+              </AcAccordion>
             </div>
-            )}
-            </div>
-
-            {/* ④ 메모 묶음 */}
-            <div style={{borderTop:`1px solid ${C.border}`,background:"#fff"}}>
-            <button type="button" onClick={()=>setAcSecMemo(v=>!v)} style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 2px",border:"none",background:"none",color:C.text,fontSize:FS.cardTitle,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>
-              <span style={{display:"flex",alignItems:"center",gap:7}}><CareIcon name="memo" size={15}/>메모</span><span style={{color:C.sub}}>{acSecMemo?"▲":"▼"}</span>
-            </button>
-            {acSecMemo&&(
-            <div style={{padding:"0 2px 16px"}}>
-              <textarea value={newAc.memo} onChange={e=>setNewAc(p=>({...p,memo:e.target.value}))} placeholder="특이사항, 레벨, 기타 메모 등" style={{...inp,fontSize:FS.title,padding:"10px 12px",minHeight:70,resize:"none",marginBottom:0}}/>
-            </div>
-            )}
-            </div>
-            </>)}
+              );
+            })()}
             {/* [사용자 확정 2026-12-03 A2] 한 번 누르면 결석·준비물·숙제·반복 미션·방학까지 바로 지워졌다 →
                 한 번 더 묻는다 (비밀번호는 받지 않는다 — 사용자 확정) */}
             {editTarget!==null&&!confirmDelAc&&(
@@ -8762,7 +8753,7 @@ export default function App() {
             {editTarget!==null&&confirmDelAc&&(
               <div role="alertdialog" style={{marginTop:16,background:`${C.red}0A`,border:`1px solid ${C.red}35`,borderRadius:RAD.md,padding:"12px 13px"}}>
                 <p style={{margin:"0 0 4px",fontSize:FS.body,fontWeight:FW.bold,color:C.text}}>{(()=>{ const nm=(curAc.find(a=>a.id===editTarget)||{}).name||"이 학원"; return `'${nm}'${eulJosa(nm)} 삭제할까요?`; })()}</p>
-                <p style={{margin:"0 0 10px",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,lineHeight:1.5}}>결석·준비물·숙제·반복 미션·방학 기록도 함께 지워지고 되돌릴 수 없어요.</p>
+                <p style={{margin:"0 0 10px",fontSize:FS.sub,fontWeight:FW.normal,color:AC_HELP,lineHeight:1.5}}>결석·준비물·숙제·반복 미션·방학 기록도 함께 지워지고 되돌릴 수 없어요.</p>
                 <div style={{display:"flex",gap:8}}>
                   <button onClick={()=>setConfirmDelAc(false)} className="jelly-tap" style={{flex:1,padding:"10px 0",borderRadius:RAD.sm,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
                   <button onClick={()=>deleteAcademy(editTarget)} className="jelly-tap" style={{flex:1,padding:"10px 0",borderRadius:RAD.sm,border:"none",background:C.red,color:"#fff",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>삭제</button>
@@ -8782,7 +8773,7 @@ export default function App() {
                     style={{flexShrink:0,padding:"14px 18px",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.cardTitle,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
                   <button onClick={saveAcademy} className="jelly-tap"
                     style={{flex:1,padding:14,borderRadius:RAD.md,border:"none",fontSize:FS.title,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit",
-                      background:ready?th.grad:CT.faint,color:ready?"#fff":C.sub,
+                      background:ready?th.grad:AC_OFF,color:ready?"#fff":AC_PH,
                       boxShadow:ready?`0 4px 16px ${th.main}40`:"none"}}>
                     {editTarget?"수정 완료":"학원 저장"}
                   </button>
