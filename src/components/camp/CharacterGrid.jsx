@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
+import { NotebookFrame, Doodle, Tape, NOTEBOOK_RADIUS } from "./NotebookDoodles.jsx";
 import {
   gridSizes, CARD_PANEL, PAPER, INK, INK_SUB, BAR_FILL, BAR_TRACK,
 } from "./gridLayout.js";
@@ -198,6 +199,14 @@ export default function CharacterGrid({
            그림·글자 윤곽을 크게 부풀려(dilate) 한 덩어리 흰 판으로 잇고, 모서리를 둥글게 다듬은 뒤 그림자를 깐다 */
         const STICKER_FILTER = "url(#cg-sticker)";
         let tiltIdx = 0;
+        /* [사용자 요청 2026-12-07] 일러스트 메뉴판 꾸밈 — 테이프는 몇 장에만 (숫자 배지가 붙는 보물창고는 피한다) */
+        const TAPE_AT = { 0: { rotate: -7 }, 3: { rotate: 5 }, 5: { rotate: -4 } };
+        // 2열 구역의 좌우 빈 자리 폭 — 낙서는 여기에만 둔다 (스티커·글씨와 안 겹치게)
+        const sideM = Math.floor((W - colW2 * 2 - (gap * 2 + 10)) / 2);
+        const SIDE_DOODLES = [
+          [{ kind: "sparkle", top: "30%", side: "left", size: 16, rotate: 8 }, { kind: "leaf", top: "62%", side: "right", size: 20, rotate: -14 }],
+          [{ kind: "trail", top: "26%", side: "left", size: 24, rotate: -6 }, { kind: "star", top: "58%", side: "right", size: 18, rotate: 10 }],
+        ];
         return (
           <div style={{ paddingBottom: 8 }}>
             {/* 받을 보상이 있는 칸의 그림 흔들림 — 3.5초 중 앞쪽 잠깐만 살랑, 나머지는 쉰다. 움직임 줄이기 설정이면 멈춘다 */}
@@ -228,30 +237,41 @@ export default function CharacterGrid({
               </filter>
             </svg>
             {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
-            <div style={{ background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
-              backgroundSize: "16px 16px", borderRadius: 18, padding: `4px ${PAD}px 18px`, marginTop: 6 }}>
+            <div style={{ position: "relative", background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
+              backgroundSize: "16px 16px", borderRadius: NOTEBOOK_RADIUS, padding: `10px ${PAD}px 28px`, marginTop: 6 }}>
+            {/* 손그림 이중 테두리 + 모서리 낙서 (바닥 층) */}
+            <NotebookFrame />
+            <Doodle kind="sparkle" size={14} rotate={-10} opacity={0.32} style={{ top: 12, right: 14 }} />
+            <Doodle kind="paws" size={22} rotate={-18} opacity={0.26} style={{ bottom: 6, right: 16 }} />
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ marginTop: si ? 24 : 10 }}>
+              <div key={sec.title} style={{ position: "relative", marginTop: si ? 24 : 10 }}>
+                {/* 2열 구역의 좌우 여백 낙서 — 빈 자리가 충분할 때만 */}
+                {sec.items.length !== 3 && sideM >= 22 && (SIDE_DOODLES[si] || []).map((d, di) => (
+                  <Doodle key={di} kind={d.kind} size={d.size} rotate={d.rotate} opacity={0.3}
+                    style={{ top: d.top, [d.side]: Math.max(0, Math.round((sideM - d.size) / 2)) }} />
+                ))}
                 {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                   {/* [사용자 확정 2026-12-07] 글씨 위계 — 구역 제목은 일반 고딕으로 힘을 빼고, 메뉴 이름(써라운드)이 주인공 */}
                   <span style={{ fontFamily: GOTHIC, fontSize: 12, fontWeight: 600, color: "rgba(93, 70, 51, 0.65)", letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
-                  <span aria-hidden="true" style={{ flex: 1, height: 1, background: "rgba(155, 114, 74, 0.18)" }} />
+                  {/* [사용자 요청 2026-12-07] 딱딱한 직선 대신 연한 점선 */}
+                  <span aria-hidden="true" style={{ flex: 1, height: 0, borderTop: "1.5px dashed rgba(155, 114, 74, 0.25)" }} />
                 </div>
                 {(() => {
                   const three = sec.items.length === 3;
                   const icon = three ? icon3 : icon2;
                   return (
-                <div style={{ display: "grid", alignItems: "stretch",
+                <div style={{ position: "relative", zIndex: 1, display: "grid", alignItems: "stretch",
                   ...(three
                     /* [사용자 요청 2026-12-07] 스티커 좌우 간격을 약간 벌린다 (3열 +6px · 2열 +10px) */
                     ? { gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: gap + 6 }
                     : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 + 10 }),
                   rowGap: 14 }}>
-                  {sec.items.map(st => (
+                  {sec.items.map(st => { const ti = tiltIdx++; return (
                     /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
-                    <div key={st.key} style={{ minWidth: 0, display: "flex", overflow: "visible",
-                      transform: `rotate(${TILTS[tiltIdx++ % TILTS.length]}deg)` }}>
+                    <div key={st.key} style={{ position: "relative", minWidth: 0, display: "flex", overflow: "visible",
+                      transform: `rotate(${TILTS[ti % TILTS.length]}deg)` }}>
+                    {TAPE_AT[ti] && <Tape rotate={TAPE_AT[ti].rotate} top={4} />}
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
                         background: "none", border: "none",
@@ -312,7 +332,7 @@ export default function CharacterGrid({
                       )}
                     </button>
                     </div>
-                  ))}
+                  ); })}
                 </div>
                 ); })()}
               </div>
