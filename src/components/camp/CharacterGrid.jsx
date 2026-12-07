@@ -185,7 +185,7 @@ export default function CharacterGrid({
         const W = S.cw - PAD * 2;                        // 카드가 놓일 폭
         const gap = Math.max(8, Math.round(W * 0.03));
         const cell = Math.floor((W - gap * 2) / 3);      // 3열 한 칸 폭
-        const CARD_PX = 4;                               // 스티커 테두리(흰 윤곽) 자리
+        const CARD_PX = 12;                              // 스티커 흰 판이 번지는 자리 (필터 부풀림 반경 + 여유)
         // 2열: 칸 폭 = cell + gap (예전과 같은 비율), 그림은 카드 안쪽에 맞춘다
         const colW2 = cell + gap;
         const icon2 = Math.min(Math.round(cell * 0.96), colW2 - CARD_PX * 2);
@@ -194,8 +194,9 @@ export default function CharacterGrid({
         const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
         // 스티커 기울기 — 구역을 넘어 순서대로 돌려 쓴다 (딱딱한 격자 느낌을 없앤다)
         const TILTS = [-1.5, 1.5, -1, 1, -1.2, 0.8, 1.2];
-        const O = 2.5, WH = "#FFFFFF";
-        const STICKER_FILTER = `drop-shadow(${O}px 0 0 ${WH}) drop-shadow(-${O}px 0 0 ${WH}) drop-shadow(0 ${O}px 0 ${WH}) drop-shadow(0 -${O}px 0 ${WH}) drop-shadow(0 3px 3px rgba(120,90,50,0.22))`;
+        /* [사용자 확정 2026-12-07] 그림·글자를 '하나로 묶은' 넉넉한 스티커 — 아래 SVG 필터(cg-sticker)가
+           그림·글자 윤곽을 크게 부풀려(dilate) 한 덩어리 흰 판으로 잇고, 모서리를 둥글게 다듬은 뒤 그림자를 깐다 */
+        const STICKER_FILTER = "url(#cg-sticker)";
         let tiltIdx = 0;
         return (
           <div style={{ paddingBottom: 8 }}>
@@ -205,6 +206,27 @@ export default function CharacterGrid({
               .cg-shake{animation:cgShake 3.5s ease-in-out 0.6s infinite;transform-origin:50% 85%}
               @media (prefers-reduced-motion: reduce){.cg-shake{animation:none}}
             `}</style>
+            {/* 스티커 필터 — 윤곽을 10px 부풀리고(dilate) 흐림→문턱으로 모서리를 둥글린 흰 판 + 아래 그림자 */}
+            <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+              <filter id="cg-sticker" x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
+                <feMorphology in="SourceAlpha" operator="dilate" radius="10" result="fat" />
+                <feGaussianBlur in="fat" stdDeviation="4" result="fatBlur" />
+                <feComponentTransfer in="fatBlur" result="blob">
+                  <feFuncA type="table" tableValues="0 0 0 1 1 1 1" />
+                </feComponentTransfer>
+                <feFlood floodColor="#FFFDF9" result="paper" />
+                <feComposite in="paper" in2="blob" operator="in" result="sticker" />
+                <feGaussianBlur in="blob" stdDeviation="3" result="sb" />
+                <feOffset in="sb" dy="3" result="so" />
+                <feFlood floodColor="rgba(120,90,50,0.22)" result="sc" />
+                <feComposite in="sc" in2="so" operator="in" result="shadow" />
+                <feMerge>
+                  <feMergeNode in="shadow" />
+                  <feMergeNode in="sticker" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </svg>
             {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
             <div style={{ background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
               backgroundSize: "16px 16px", borderRadius: 18, padding: `4px ${PAD}px 18px`, marginTop: 6 }}>
@@ -231,7 +253,7 @@ export default function CharacterGrid({
                       transform: `rotate(${TILTS[tiltIdx++ % TILTS.length]}deg)` }}>
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
-                        background: "none", border: "none", padding: `6px ${CARD_PX}px 4px`,
+                        background: "none", border: "none", padding: `${CARD_PX}px ${CARD_PX}px ${CARD_PX - 2}px`,
                         /* 다이컷 스티커 — 그림·글자 둘레를 따라 흰 윤곽(상하좌우로 번지게)을 두르고, 그 아래 옅은 그림자.
                            그림·배지·글자를 한 덩어리로 감싸 모양 그대로 오려 낸 것처럼 보인다 */
                         filter: STICKER_FILTER,
