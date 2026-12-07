@@ -440,6 +440,10 @@ export default function App() {
   const [sampleHintSeen,   setSampleHintSeen]  = useState(true);
   /* [사용자 확정 2026-11-30] 펫 만렙 뒤 보상 탭 '나의 펫' 카드에 '펫 구매 가능!' — 한 번 열어 보면 끝 (새 키 v6_petshop_hint {cid:true}) */
   const [petShopSeen,      setPetShopSeen]     = useState({});
+  /* [사용자 확정 2026-12-07] 보상 탭 '상장 보관함' NEW — 새 키 v6_title_new_seen {cid:[확인한 상장 id]}, null = 불러오기 전.
+     기존 v6_seen_titles(seenTitles)는 지금 읽는 곳이 없어 값이 오래됐을 수 있어 쓰지 않는다 (기존 키 보호).
+     기록이 없는 아이는 지금 받은 상장을 '확인함'으로 잡는다 (업데이트 직후 기존 상장에 NEW가 뜨지 않게) */
+  const [titleNewSeen,     setTitleNewSeen]    = useState(null);
   const [guideHold,        setGuideHold]       = useState(false);   // 아이 첫 안내를 띄울지 확인하는 중 — 게임 팝업 잠시 대기
   /* 성장 장비 1회 환불 표식 (새 키 v6_growth_gear_refund) — { [childId]: true }, null = 불러오기 전 */
   const [growthRefund,     setGrowthRefund, growthRefundRef]  = useSyncState(null);
@@ -1066,6 +1070,7 @@ export default function App() {
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
       { const ps=await load("v6_petshop_hint"); setPetShopSeen(ps&&typeof ps==="object"?ps:{}); }
+      { const tn=await load("v6_title_new_seen"); setTitleNewSeen(tn&&typeof tn==="object"?tn:{}); }
       { const rs=await load("v6_child_reset_on"); setChildResetOn(rs&&typeof rs==="object"?rs:{}); }
       const gGranted=await load(GROWTH_GEAR_KEY);
       setGrowthGranted(gGranted&&typeof gGranted==="object"?gGranted:{});
@@ -3655,6 +3660,24 @@ export default function App() {
     return [...DEFAULT_TITLES,...legendUnlocked].map(t=>titleView(t,kidSkin));
   };
   const getUnlockedTitles=(cid)=>getAllTitles(cid).filter(t=>isTitleUnlocked(cid,t.id));
+  // 상장 NEW — 받은 상장 중 아직 '상장 보관함'에서 못 본 게 있는가
+  useEffect(()=>{
+    if(!loaded||!titleNewSeen) return;
+    const miss=(children||[]).filter(c=>!Array.isArray(titleNewSeen[c.id]));
+    if(!miss.length) return;
+    const n={...titleNewSeen}; miss.forEach(c=>{ n[c.id]=getUnlockedTitles(c.id).map(t=>t.id); });
+    setTitleNewSeen(n); save("v6_title_new_seen",n);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded,titleNewSeen,children]);
+  const hasNewTitle=(cid)=>{ const seen=titleNewSeen&&titleNewSeen[cid]; if(!Array.isArray(seen)) return false;
+    return getUnlockedTitles(cid).some(t=>!seen.includes(t.id)); };
+  const markTitlesSeen=(cid)=>{ if(!titleNewSeen||!hasNewTitle(cid)) return;
+    const ids=new Set([...(titleNewSeen[cid]||[]),...getUnlockedTitles(cid).map(t=>t.id)]);
+    const n={...titleNewSeen,[cid]:[...ids]}; setTitleNewSeen(n); save("v6_title_new_seen",n); };
+  // 상장 보관함이 열리면(보상 탭 칸·다른 곳 어디서 열든) 지금 아이의 상장을 '확인함'으로
+  useEffect(()=>{ if(openTitle&&childId) markTitlesSeen(childId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[openTitle,childId,titleNewSeen]);
   const getSelectedTitle=(cid)=>{
     const selectedId=selectedTitles[cid]||"rookie";
     return getAllTitles(cid).find(t=>t.id===selectedId)||titleView(DEFAULT_TITLES[0],kidSkin);
@@ -6661,11 +6684,13 @@ export default function App() {
                           { key:"item", img:"st-item.webp", name:"선물 상점",
                             /* 만기된 저축이 있으면 상점 카드에도 알린다 — 저축 칩이 상점 안에 있다 */
                             badge:m>0?"이자 받기!":getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:tot>0?`저축 ${tot.toLocaleString()}`:"",
-                            alert:m>0, onPress:()=>setOpenRewardShop(true) },
+                            alert:m>0, dotBadge:m>0, onPress:()=>setOpenRewardShop(true) },
                         ]},
                         { title:"미션 달성 추가 선물이에요", items:[
                           { key:"box", img:"st-box.webp", name:TM.book,
                             badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
+                            /* [사용자 확정 2026-12-07] 열 상자가 있으면 그림이 살랑 + 주황 숫자 — 다 열면 저절로 사라진다 */
+                            shake:boxCnt>0, countBadge:boxCnt,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
                             /* [사용자 확정 2026-12-07] 진화 중: '최고기록 N일' / '진화 M일' 두 줄 (M = 다음 목표까지 남은 일수, 현재 연속 기준) */
@@ -6679,6 +6704,8 @@ export default function App() {
                         { title:"이만큼이나 해냈어요", items:[
                           { key:"title", img:"st-title.webp", name:"상장 보관함",
                             badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`,
+                            /* 새로 받았는데 아직 못 본 상장이 있으면 NEW — 상장 보관함을 열면 사라진다 (아래 openTitle effect) */
+                            newBadge:hasNewTitle(childId),
                             onPress:()=>setOpenTitle(true) },
                           { key:"book", img:"st-book.webp", name:"발견 도감",
                             badge:`${found}/${DISCOVERIES.length}`, onPress:()=>setOpenDiscoveryBook(true) },
