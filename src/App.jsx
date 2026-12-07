@@ -529,12 +529,6 @@ export default function App() {
 
   // ── 도메인 I: ui (범용 탭/모달/토글) ─────────────────────────────
   const [childTab,               setChildTab]               = useState(initUi.childTab);
-  /* [사용자 확정 2026-08-16] 아이용 '미션 추가하기'는 화면 아래에 늘 떠 있어서
-     캐릭터 무대(미션 배경)를 보고 있을 때도 그림 위에 걸쳐 있었다 →
-     무대가 화면 밖으로 지나간 뒤부터 나타나 아래에 고정된다.
-     kidStageRef 는 그 무대 높이를 재는 기준점. */
-  const kidStageRef = useRef(null);
-  const [kidAddDocked, setKidAddDocked] = useState(false);
   const [journalAcId,            setJournalAcId]            = useState(null); // 탐험일지 표시 학원 (null=시간 기준 자동)
   /* 오늘의 발견 — 지도 발견 지점을 지나간 날 하루 1개 (미션과 무관). 저장은 새 키(v6_discoveries)로만. */
   const [discoveryData,         setDiscoveryData]          = useState({});
@@ -1145,26 +1139,6 @@ export default function App() {
   uiNowRef.current={mode:appMode,tab:childTab,ptab:tab};
   useEffect(()=>{ if(loaded) save("v6_ui_last",{...uiNowRef.current,at:Date.now()}); },[appMode,childTab,tab,loaded]);
 
-  /* [사용자 확정 2026-08-16] '미션 추가하기'는 캐릭터 무대(미션 배경)가 화면 밖으로
-     지나간 뒤부터 나타나 아래에 고정된다 — 무대 그림 위에 버튼이 걸치지 않게.
-     마지막까지 내려온 경우에도 켜 준다: 화면이 크고 미션이 적어 무대가 다 지나가지
-     못하는 기기에서 버튼이 영영 안 나오면 미션을 못 넣는다. */
-  useEffect(()=>{
-    if(appMode!=="child"||childTab!=="today"){ setKidAddDocked(false); return; }
-    const calc=()=>{
-      const el=kidStageRef.current;
-      if(!el){ setKidAddDocked(true); return; }   // 무대를 못 찾으면 예전처럼 늘 보인다
-      const passed=el.getBoundingClientRect().bottom<=0;
-      const atEnd=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-4;
-      setKidAddDocked(passed||atEnd);
-    };
-    calc();
-    window.addEventListener("scroll",calc,{passive:true});
-    window.addEventListener("resize",calc);
-    const t=setTimeout(calc,400);                 // 탭 전환 애니메이션이 끝난 뒤 한 번 더
-    return ()=>{ clearTimeout(t);
-      window.removeEventListener("scroll",calc); window.removeEventListener("resize",calc); };
-  },[appMode,childTab,childDate]);
   useEffect(()=>{
     if(!loaded) return;
     const stamp=()=>save("v6_ui_last",{...uiNowRef.current,at:Date.now()});
@@ -5597,34 +5571,51 @@ export default function App() {
             <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:430,background:sheetBg,borderRadius:"28px 28px 0 0",boxShadow:"0 -10px 40px rgba(0,0,0,0.3)",padding:"22px 20px 40px",boxSizing:"border-box",animation:"popInUp .35s ease both"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
                 {/* 제목의 ✨ 는 운영체제 이모지라 수채화 화면에서 튀었다 → 글자만 (사용자 확정) */}
-                <p style={{fontSize:18,fontWeight:900,margin:0,color:titleColor}}>{cute?"🧁 미션 추가하기":"새 미션 추가"}</p>
+                <p style={{fontSize:18,fontWeight:900,margin:0,color:titleColor}}>{cute?"🧁 미션 추가하기":"나만의 미션 만들기"}</p>
                 <button onClick={()=>setShowKidAddModal(false)} aria-label="닫기"
                   style={{border:"none",background:cute?mixWhite(th.main,0.88):"#EDE7DA",color:cute?th.main:"#8A8072",width:32,height:32,borderRadius:"50%",fontSize:16,fontWeight:900,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
               </div>
-              {/* 종류 선택 (학원들 + 할일) */}
-              <p style={{fontSize:13,fontWeight:800,margin:"0 0 7px",color:subColor}}>종류</p>
-              <select value={kidAddAcId} onChange={e=>setKidAddAcId(e.target.value)}
-                style={{...inputStyle,marginBottom:14,cursor:"pointer"}}>
-                <option value="" style={{color:"#333"}}>선택해줘</option>
-                {acOptions.map(a=><option key={a.id} value={a.id} style={{color:"#333"}}>{a.name}</option>)}
-              </select>
+              {/* 종류 선택 (학원들 + 할일) — [사용자 확정 2026-12-07] 드롭다운 대신 한 번에 탭하는 둥근 칩 */}
+              <p style={{fontSize:13,fontWeight:800,margin:"0 0 8px",color:subColor}}>어떤 미션이야?</p>
+              <div role="radiogroup" aria-label="어떤 미션이야?" style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
+                {acOptions.map(a=>{
+                  const on=String(kidAddAcId)===String(a.id);
+                  const ic=acIconOf(a.id,a.name);
+                  const onCol=cute?th.main:"#5E93C5";
+                  return (
+                    <button key={a.id} type="button" role="radio" aria-checked={on} onClick={()=>setKidAddAcId(a.id)} className="jelly-tap"
+                      style={{display:"inline-flex",alignItems:"center",gap:6,padding:"8px 14px",borderRadius:999,cursor:"pointer",fontFamily:"inherit",
+                        fontSize:14.5,fontWeight:900,whiteSpace:"nowrap",
+                        border:`1.5px solid ${on?onCol:fieldBorder}`,background:on?(cute?mixWhite(th.main,0.85):"#E3EEF7"):fieldBg,
+                        color:on?onCol:fieldText,boxShadow:on?`0 3px 10px ${onCol}33`:"none"}}>
+                      {ic&&<EmojiIcon emoji={ic} size={16}/>}{a.name}
+                    </button>
+                  );
+                })}
+              </div>
               {/* 내용 입력 */}
-              <p style={{fontSize:13,fontWeight:800,margin:"0 0 7px",color:subColor}}>내용</p>
+              <p style={{fontSize:13,fontWeight:800,margin:"0 0 7px",color:subColor}}>무엇을 할 거야?</p>
               <input value={kidAddText} onChange={e=>setKidAddText(e.target.value)}
                 onKeyDown={e=>e.key==="Enter"&&canAdd&&kidAddMission()} autoFocus
                 placeholder="예: 책 30분 읽기"
                 style={{...inputStyle,marginBottom:12}}/>
               {/* [사용자 확정 2026-08-11] 보상이 늘 10/10 로 정해져 있는데 어디에도 안 적혀 있었다 */}
               <p style={{fontSize:12.5,fontWeight:800,margin:"0 0 14px",color:subColor,textAlign:"center"}}>
-                다 하면 <EmojiIcon emoji={TM.xpEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{DEFAULT_HOMEWORK_SCORE}{TM.xpUnit} · <EmojiIcon emoji={TM.coinEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{questCoin(DEFAULT_HOMEWORK_SCORE)} {TM.coin}
+                성공하면 받을 선물 <EmojiIcon emoji={TM.xpEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{DEFAULT_HOMEWORK_SCORE}{TM.xpUnit} · <EmojiIcon emoji={TM.coinEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{questCoin(DEFAULT_HOMEWORK_SCORE)} {TM.coin}
               </p>
+              {/* 내용은 적었는데 종류를 안 골랐으면 버튼 바로 위에 한 줄로 알려 준다 (2026-12-07) */}
+              {!!kidAddText.trim()&&!kidAddAcId&&(
+                <p role="alert" style={{fontSize:13.5,fontWeight:900,margin:"0 0 8px",color:cute?th.main:"#C2661C",textAlign:"center"}}>
+                  <EmojiIcon emoji="☝️" size={14} style={{verticalAlign:"-0.18em",marginRight:4}}/>어떤 미션인지도 골라줘!
+                </p>
+              )}
               {/* 등록 버튼 — 아무것도 안 넣었으면 못 누르게 (빈 상태인데 색이 진해 눌리는 줄 알았다) */}
               <button onClick={kidAddMission} disabled={!canAdd}
                 style={{width:"100%",padding:"15px",borderRadius:cute?18:14,border:"none",fontFamily:"inherit",
                   background:!canAdd?"#E4DCC8":(cute?`linear-gradient(135deg, ${th.main}, ${mixWhite(th.main,0.3)})`:"linear-gradient(135deg, #6E9CB8, #5E93C5)"),
                   color:!canAdd?"#A79E8D":"#fff",fontSize:16,fontWeight:900,cursor:canAdd?"pointer":"default",
                   boxShadow:!canAdd?"none":(cute?`0 8px 20px ${th.main}40`:"0 6px 18px rgba(40,73,92,0.30)")}}>
-                등록하기
+                미션 만들기!
               </button>
             </div>
           </div>
@@ -5991,9 +5982,7 @@ export default function App() {
 
         {/* ── 대형 캐릭터 영웅 무대 (메인 주인공) ── */}
         {/* 무대 — src/components/HeroStage.jsx 로 분리 (CLAUDE.md 3). 값·함수는 D 하나로 전달 */}
-        {/* [사용자 확정 2026-08-16] 이 무대가 '미션 배경'이다. 여기를 감싼 div 의 높이를 재서
-            '미션 추가하기' 버튼을 언제 띄울지 정한다 (위 kidAddDocked 참고). */}
-        <div ref={kidStageRef}>
+        <div>
           <HeroStage D={{ GP, th, kidSkin, childId, childDate, children, discoveryData, dungeonShinyBg, DungeonScenery, BakeryScenery, AdventureBgScenery, getAvatarBaseCharImg, getAvatarEquipped, getCharMode, getChildLevel, getEquipped, getPet, getProgressMessage, getSelectedTitle, getTodayQuestProgress, setChildTab, toggleCharDisplayMode }} />
         </div>
 
@@ -6300,9 +6289,10 @@ export default function App() {
                       <AdventureJournalCard
                         onPrev={()=>goJournal(-1)} onNext={()=>goJournal(1)}
                         icon={dungeon.icon} title={dungeon.label} name={ac._makeup?`${acKindLabel(ac)} (보충)`:acKindLabel(ac)}
-                        time={sc?.time?toKoreanTime(sc.time):"-"}
+                        /* [사용자 확정 2026-12-07] 수업·차량 시간을 라벨로 구분하고, 차량 문구 속 '16:00'도 '오후 4시'로 통일 */
+                        time={sc?.time?`수업 ${toKoreanTime(sc.time)}`:"-"}
                         remain={rl?rl.text:""} remainTone={rl?rl.tone:""}
-                        shuttle={shuttleText||"없음"}
+                        shuttle={shuttleText?`차량 ${shuttleText.replace(/\b(\d{1,2}:\d{2})\b/g,m=>toKoreanTime(m))}`:"없음"}
                         /* [사용자 확정 2026-08-11] '미션 없음'은 빠진 것처럼 읽힌다 →
                            없는 게 정상인 날도 있으니 편안한 말로. 클리어의 🎉 도 뺀다. */
                         missionText={totalTodoCnt===0?"추가 미션은 없어!":allDone?"미션 클리어!":`미션 ${totalTodoCnt-doneCnt}개 남음`}
@@ -6317,6 +6307,11 @@ export default function App() {
                             return <button key={`s${i}`} onClick={()=>toggleSupplyChecked(childId,ac.id,childDate,key)} style={chipSty(checked)}>{chipMark(checked)}{s}</button>;
                           })}
                           {baseSup.length===0&&sup.length===0&&<span style={{fontSize:13,color:"#8A7458",fontWeight:700,alignSelf:"center"}}>없음</span>}
+                          {/* 준비물을 전부 챙겼으면 끝에 작은 초록 '준비 완료!' (2026-12-07) */}
+                          {baseSup.length+sup.length>0
+                            &&baseSup.every(x=>(entry.checkedSupplies||[]).includes(x))
+                            &&sup.every(x=>(entry.checkedSupplies||[]).includes("+"+x))
+                            &&<span style={{fontSize:11.5,fontWeight:800,color:"#4E7B3A",alignSelf:"center",whiteSpace:"nowrap"}}>준비 완료!</span>}
                         </>}
                       />
                     </PageFlip>
@@ -6609,32 +6604,19 @@ export default function App() {
               })()}
 
               {/* ── 미션 추가 버튼 (현재 보는 날짜) ── */}
-              {/* [탐험] 미션 추가 버튼은 미션 탭 테마(블루 — 사용자 확정: 미션↔캐릭터 톤 맞교환에 맞춤) */}
-              {/* [사용자 확정 2026-08-11] 미션이 많아지면 끝까지 내려가야 추가할 수 있었다 →
-                  화면 아래에 붙여 둔다. 마지막 미션 카드처럼 보이던 것도 같이 고친다 —
-                  높이 한 단계(13 → 10 · 글씨 16 → 15 · ＋ 26 → 22), 그림자 절반. */}
-              {(childDate||TODAY)>=TODAY&&(<>
-                {/* 고정 버튼에 가려지는 만큼 아래를 비워 둔다 */}
-                <div aria-hidden="true" style={{height:64}}/>
-                {/* [사용자 확정 2026-08-16] 캐릭터 무대(미션 배경)가 지나간 뒤부터 나타난다 —
-                    무대 그림 위에 버튼이 걸쳐 있는 게 보기 싫었다. */}
-                <div aria-hidden={!kidAddDocked}
-                  style={{position:"fixed",left:0,right:0,bottom:0,zIndex:30,pointerEvents:"none",
-                  padding:"0 16px calc(10px + env(safe-area-inset-bottom))",
-                  opacity:kidAddDocked?1:0,transform:kidAddDocked?"none":"translateY(10px)",
-                  transition:"opacity .18s ease, transform .18s ease"}}>
-                  <div style={{maxWidth:430,margin:"0 auto",pointerEvents:kidAddDocked?"auto":"none"}}>
-                    <button onClick={()=>{ setKidAddAcId(""); setKidAddText(""); setShowKidAddModal(true); }}
-                      style={{width:"100%",...jellyBox({background:kidSkin==="cute"?GP.boxBg:"#6E9CB8",border:kidSkin==="cute"?`1px solid ${GP.boxBorder}`:"1px solid #83B4D4",borderRadius:16,boxShadow:kidSkin==="cute"?`0 3px 9px ${GP.boxShadowCol}`:"0 3px 9px rgba(40,73,92,0.30)"},{radius:18}),
-                        padding:"10px 12px",cursor:"pointer",fontFamily:"inherit",
-                        display:"flex",alignItems:"center",justifyContent:"center",gap:8,
-                        color:kidSkin==="cute"?GP.boxText:"#FFF8EB",fontSize:15,fontWeight:900}}>
-                      <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:"50%",background:kidSkin==="cute"?`linear-gradient(135deg, ${GP.gold}, ${th.main})`:"rgba(255,248,235,0.28)",color:"#fff",fontSize:15,fontWeight:900,flexShrink:0}}>＋</span>
-                      미션 추가하기
-                    </button>
-                  </div>
-                </div>
-              </>)}
+              {/* [탐험] 미션 추가 버튼은 미션 탭 테마(블루 — 사용자 확정: 미션↔캐릭터 톤 맞교환에 맞춤)
+                  [사용자 확정 2026-12-07] 화면 아래 고정을 걷어내고 마지막 미션 카드 바로 아래에 둔다.
+                  문구도 아이 말투로 '내가 미션 만들기'. */}
+              {(childDate||TODAY)>=TODAY&&(
+                <button onClick={()=>{ setKidAddAcId(""); setKidAddText(""); setShowKidAddModal(true); }}
+                  style={{width:"100%",marginTop:14,...jellyBox({background:kidSkin==="cute"?GP.boxBg:"#6E9CB8",border:kidSkin==="cute"?`1px solid ${GP.boxBorder}`:"1px solid #83B4D4",borderRadius:16,boxShadow:kidSkin==="cute"?`0 3px 9px ${GP.boxShadowCol}`:"0 3px 9px rgba(40,73,92,0.30)"},{radius:18}),
+                    padding:"12px 12px",cursor:"pointer",fontFamily:"inherit",
+                    display:"flex",alignItems:"center",justifyContent:"center",gap:8,
+                    color:kidSkin==="cute"?GP.boxText:"#FFF8EB",fontSize:15.5,fontWeight:900}}>
+                  <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:"50%",background:kidSkin==="cute"?`linear-gradient(135deg, ${GP.gold}, ${th.main})`:"rgba(255,248,235,0.28)",color:"#fff",fontSize:15,fontWeight:900,flexShrink:0}}>＋</span>
+                  내가 미션 만들기
+                </button>
+              )}
 
             </>
           )}
@@ -6689,14 +6671,15 @@ export default function App() {
                             /* [사용자 확정 2026-12-07] 진화 중: '최고기록 N일' / '진화 M일' 두 줄 (M = 다음 목표까지 남은 일수, 현재 연속 기준) */
                             badge:goal==null
                               ?(petShopSeen[childId]?`연속 ${cur}일 · 최고 단계`:"펫 구매 가능!")
-                              :`최고기록 ${best}일\n${petWord} ${Math.max(1,goal-cur)}일`,
+                              :`최고기록 ${best}일\n${petWord} +${Math.max(1,goal-cur)}일`,
                             alert:goal==null&&!petShopSeen[childId],
                             onPress:()=>{ setOpenPet(true);
                               if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
                         ]},
                         { title:"이만큼이나 해냈어요", items:[
                           { key:"title", img:"st-title.webp", name:"상장",
-                            badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`, onPress:()=>setOpenTitle(true) },
+                            badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`,
+                            onPress:()=>setOpenTitle(true) },
                           { key:"book", img:"st-book.webp", name:"발견 도감",
                             badge:`${found}/${DISCOVERIES.length}`, onPress:()=>setOpenDiscoveryBook(true) },
                           { key:"history", img:"st-history.webp", name:T.logName||"탐험 기록",
