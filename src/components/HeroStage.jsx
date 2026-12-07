@@ -48,6 +48,27 @@ export default function HeroStage({ D }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [childId, kidSkin]);
+
+  /* [사용자 확정 2026-12-07] 탐험 무대 위 여백 — 기본 250px, 인사말(발견·만남 줄 포함)이 그보다
+     길게 내려오면(좁은 화면에서 줄이 접히는 경우 등) 그 끝 + 16px 까지 늘린다.
+     → 캐릭터는 늘 글씨 아래에만 온다 (무대는 min-height라 아래로 늘어난다). */
+  const stageRef = useRef(null);
+  const [stagePadTop, setStagePadTop] = useState(250);
+  useLayoutEffect(() => {
+    if (kidSkin === "cute") return;
+    const st = stageRef.current;
+    const greet = document.querySelector("[data-kid-greet]");
+    if (!st || !greet) return;
+    const measure = () => {
+      const need = Math.ceil(greet.getBoundingClientRect().bottom - st.getBoundingClientRect().top + 16);
+      setStagePadTop(Math.max(250, need));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(greet);
+    return () => ro.disconnect();
+  });
           const q=getTodayQuestProgress(childId,childDate||TODAY);
           const level=getChildLevel(childId);
           const pet=getPet(childId);
@@ -87,8 +108,10 @@ export default function HeroStage({ D }) {
           // 탐험(개방감): 무대는 늘 풀블리드 — 감싸는 프레임 없음
           return (
             <div style={{position:"relative",zIndex:1,margin:cute?"16px 16px 0":"0",borderRadius:cute?34:"0",overflow:"hidden"}}>
-            <div className={cute?undefined:"amStageFill"}
-              style={{position:"relative",borderRadius:cute?34:"0",padding:cute?"18px 18px 16px":"120px 18px 26px",overflow:"hidden",
+            <div ref={stageRef} className={cute?undefined:"amStageFill"}
+              style={{position:"relative",borderRadius:cute?34:"0",/* [사용자 확정 2026-12-07] 탐험 위 여백 120 → 250px — 짧은 화면·긴 발견/만남 줄에서도
+                 캐릭터가 인사말 글씨 아래에만 오게 한다 (모자라면 min-height라 무대가 아래로 늘어난다) */
+              padding:cute?"18px 18px 16px":`${stagePadTop}px 18px 26px`,overflow:"hidden",
               // 목업형(탐험): 장면이 화면 높이를 채우고 캐릭터는 하단 정렬 → 하늘이 넓게 열림
               // 높이는 index.html의 .amStageFill(=화면 높이 − 시트 머리)로 준다 — 첫 화면이 탭 줄에서 딱 끝나게.
               ...(!cute?{display:"flex",flexDirection:"column",justifyContent:"flex-end",boxSizing:"border-box"}:{}),
