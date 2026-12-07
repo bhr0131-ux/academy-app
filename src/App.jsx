@@ -5772,12 +5772,12 @@ export default function App() {
               아래 인사말·원형 버튼들은 이 줄 높이만큼(약 48px) 자연스럽게 내려간다. 캐릭터 발밑 Lv·상장은 그대로. */}
           {/* [사용자 확정 2026-11-27] 화면 맨 위에 바짝(위 약 9px)·양옆 14px 만 남기고 가로로 넓게 */}
           {/* [사용자 요청 2026-12-06] 첫 줄 ⭐ · 💎 · 🔥 유리 알약 + 그 아래 테두리 없는 목표 줄.
-              ⭐ 아래에 레벨 진행, 🔥 아래에 펫 진행이 오도록 두 줄의 좌우 끝선을 맞춘다. */}
+              둘째 줄은 레벨 진행(왼쪽) · 펫 진행(오른쪽)을 양 끝에 두고, 막대는 문구 너비만큼만. */}
           <div style={{display:"flex",flexDirection:"column",gap:4,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none"}}>
             <div role="status" aria-label={`${TM.xp} ${getChildXP(childId).toLocaleString()}${TM.xpUnit}, ${TM.coin} ${getChildCoin(childId).toLocaleString()}, 연속 ${getQuestStreak(childId)}일`}
               /* [사용자 확정 2026-11-27] 맑은 유리 느낌 — 둥근 네모·흐림 10px·얇은 흰 테두리·아주 옅은 그림자, 위아래 슬림.
-                 [2026-12-06] 1fr auto auto auto 1fr — ⭐는 왼쪽 끝, 💎는 가운데, 🔥는 오른쪽 끝 */
-              style={{display:"grid",gridTemplateColumns:"1fr auto auto auto 1fr",alignItems:"center",columnGap:14,padding:"5px 10px",borderRadius:11,background:"rgba(255,255,255,0.76)",
+                 [2026-12-07] ⭐ · 💎 · 🔥 순서로 가운데에 고르게 모은다 */
+              style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,padding:"5px 12px",borderRadius:11,background:"rgba(255,255,255,0.76)",
                 backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",boxShadow:"0 2px 8px rgba(0,0,0,0.06)",border:"1px solid rgba(255,255,255,0.9)",
                 fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",whiteSpace:"nowrap",maxWidth:"100%",boxSizing:"border-box",lineHeight:1.4}}>
               {[
@@ -5788,7 +5788,7 @@ export default function App() {
                 <Fragment key={i}>
                   {i>0&&<span aria-hidden="true" style={{width:1,height:11,background:"rgba(0,0,0,0.08)"}}/>}
                   {/* 숫자는 진하게, 단위는 한 단계 작고 연하게 */}
-                  <span style={{display:"inline-flex",alignItems:"center",gap:4,justifySelf:i===0?"start":i===2?"end":"center"}}>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
                     <EmojiIcon emoji={it.e} size={14}/>
                     {/* 숫자와 단위는 붙여서 '80점' (사이 띄우지 않음) */}
                     <span><span style={{fontSize:14,fontWeight:700,color:"#2F2416"}}>{it.n}</span>{it.u&&<span style={{fontSize:11,color:"#9CA3AF"}}>{it.u}</span>}</span>
@@ -5813,25 +5813,25 @@ export default function App() {
                   <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:RAINBOW,transition:"width .4s ease"}}/>
                 </span>
               );
-              const Item=({children,pct,label,align})=>(
-                <span style={{display:"flex",flexDirection:"column",alignItems:align,minWidth:0,width:"100%"}}>
+              /* 막대는 문구 글자 너비만큼만 — 문구 바로 아래에 같은 폭으로 붙는다 (2026-12-07) */
+              const Item=({children,pct,label})=>(
+                <span style={{display:"inline-flex",flexDirection:"column",alignItems:"stretch",minWidth:0}}>
                   <span style={{display:"inline-flex",alignItems:"center",gap:3}}>{children}</span>
                   <Bar pct={pct} label={label}/>
                 </span>
               );
               const petWord=cuteK?"성장":"진화";
               return (
-                /* 좌우 11px = 알약 안쪽 여백 10 + 테두리 1 → ⭐·🔥와 끝선이 맞는다 */
                 <div aria-label="다음 목표"
-                  style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,padding:"2px 11px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
+                  style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"2px 18px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
                     fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:10.5,color:"rgba(47,36,22,0.72)",textShadow:"0 1px 2px rgba(255,255,255,0.65)",
                     whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
-                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start">
+                  <Item pct={lvPct} label="다음 레벨 진행률">
                     {nx
                       ? <><EmojiIcon emoji={TM.xpEmoji} size={11}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
                       : <><EmojiIcon emoji={TM.xpEmoji} size={11}/>최고 레벨 달성!</>}
                   </Item>
-                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end">
+                  <Item pct={petPct} label={`펫 ${petWord} 진행률`}>
                     {goal==null
                       ? <><EmojiIcon emoji="🐾" size={11}/>{petWord} 완료!</>
                       : <><EmojiIcon emoji="🔥" size={11}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
