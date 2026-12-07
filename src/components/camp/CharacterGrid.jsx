@@ -244,8 +244,9 @@ export default function CharacterGrid({
                   return (
                 <div style={{ display: "grid", alignItems: "stretch",
                   ...(three
-                    ? { gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: gap }
-                    : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 }),
+                    /* [사용자 요청 2026-12-07] 스티커 좌우 간격을 약간 벌린다 (3열 +6px · 2열 +10px) */
+                    ? { gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: gap + 6 }
+                    : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 + 10 }),
                   rowGap: 14 }}>
                   {sec.items.map(st => (
                     /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
@@ -253,7 +254,10 @@ export default function CharacterGrid({
                       transform: `rotate(${TILTS[tiltIdx++ % TILTS.length]}deg)` }}>
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
-                        background: "none", border: "none", padding: `${CARD_PX}px ${CARD_PX}px ${CARD_PX - 2}px`,
+                        background: "none", border: "none",
+                        /* 3열은 칸이 좁아 좌우 여백을 줄여 글자 자리를 준다 — 흰 판은 필터로 칸 밖까지 번지므로 모양은 같다
+                           (360px 폰에서 '상장 보관함'이 '상장 보…'로 잘렸다) */
+                        padding: three ? `${CARD_PX}px 2px ${CARD_PX - 2}px` : `${CARD_PX}px ${CARD_PX}px ${CARD_PX - 2}px`,
                         /* 다이컷 스티커 — 그림·글자 둘레를 따라 흰 윤곽(상하좌우로 번지게)을 두르고, 그 아래 옅은 그림자.
                            그림·배지·글자를 한 덩어리로 감싸 모양 그대로 오려 낸 것처럼 보인다 */
                         filter: STICKER_FILTER,
