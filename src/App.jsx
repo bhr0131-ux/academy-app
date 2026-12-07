@@ -5772,7 +5772,7 @@ export default function App() {
               아래 인사말·원형 버튼들은 이 줄 높이만큼(약 48px) 자연스럽게 내려간다. 캐릭터 발밑 Lv·상장은 그대로. */}
           {/* [사용자 확정 2026-11-27] 화면 맨 위에 바짝(위 약 9px)·양옆 14px 만 남기고 가로로 넓게 */}
           {/* [사용자 요청 2026-12-06] 첫 줄 ⭐ · 💎 · 🔥 유리 알약 + 그 아래 테두리 없는 목표 줄.
-              둘째 줄은 레벨 진행(왼쪽) · 펫 진행(오른쪽)을 양 끝에 두고, 막대는 문구 너비만큼만. */}
+              둘째 줄은 레벨 진행(왼쪽) · 펫 진행(오른쪽)을 양 끝에 두고, 막대는 양쪽 같은 길이(115px). */}
           <div style={{display:"flex",flexDirection:"column",gap:4,margin:"-9px -4px 14px",position:"relative",pointerEvents:"none"}}>
             <div role="status" aria-label={`${TM.xp} ${getChildXP(childId).toLocaleString()}${TM.xpUnit}, ${TM.coin} ${getChildCoin(childId).toLocaleString()}, 연속 ${getQuestStreak(childId)}일`}
               /* [사용자 확정 2026-11-27] 맑은 유리 느낌 — 둥근 네모·흐림 10px·얇은 흰 테두리·아주 옅은 그림자, 위아래 슬림.
@@ -5809,13 +5809,14 @@ export default function App() {
               const RAINBOW="linear-gradient(90deg, #FF6B6B 0%, #FFA94D 25%, #FFD43B 50%, #69DB7C 75%, #4DABF7 90%, #B197FC 100%)";
               const Bar=({pct,label})=>(
                 <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-                  style={{display:"block",width:"100%",height:3.5,marginTop:2,borderRadius:2,background:"rgba(255,255,255,0.45)",overflow:"hidden"}}>
+                  style={{display:"block",width:115,flexShrink:0,height:3.5,marginTop:2,borderRadius:2,background:"rgba(255,255,255,0.45)",overflow:"hidden"}}>
                   <span style={{display:"block",width:`${pct}%`,height:"100%",borderRadius:2,background:RAINBOW,transition:"width .4s ease"}}/>
                 </span>
               );
-              /* 막대는 문구 글자 너비만큼만 — 문구 바로 아래에 같은 폭으로 붙는다 (2026-12-07) */
-              const Item=({children,pct,label})=>(
-                <span style={{display:"inline-flex",flexDirection:"column",alignItems:"stretch",minWidth:0}}>
+              /* 막대는 양쪽 모두 115px로 같은 길이 (2026-12-07) — 왼쪽은 왼끝, 오른쪽은 오른끝에 맞춰 대칭.
+                 문구가 115px보다 길어도 글자는 잘리지 않고 막대만 끝선에 붙는다. */
+              const Item=({children,pct,label,align})=>(
+                <span style={{display:"inline-flex",flexDirection:"column",alignItems:align,flexShrink:0}}>
                   <span style={{display:"inline-flex",alignItems:"center",gap:3}}>{children}</span>
                   <Bar pct={pct} label={label}/>
                 </span>
@@ -5826,12 +5827,12 @@ export default function App() {
                   style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"2px 18px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
                     fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:10.5,color:"rgba(47,36,22,0.72)",textShadow:"0 1px 2px rgba(255,255,255,0.65)",
                     whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
-                  <Item pct={lvPct} label="다음 레벨 진행률">
+                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start">
                     {nx
                       ? <><EmojiIcon emoji={TM.xpEmoji} size={11}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
                       : <><EmojiIcon emoji={TM.xpEmoji} size={11}/>최고 레벨 달성!</>}
                   </Item>
-                  <Item pct={petPct} label={`펫 ${petWord} 진행률`}>
+                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end">
                     {goal==null
                       ? <><EmojiIcon emoji="🐾" size={11}/>{petWord} 완료!</>
                       : <><EmojiIcon emoji="🔥" size={11}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
