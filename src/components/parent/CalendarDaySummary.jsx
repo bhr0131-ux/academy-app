@@ -33,10 +33,11 @@ const hm = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); re
 const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const md = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
 
-/* [사용자 확정 2026-11-30] 요약 칸 3개는 학원 관리 탭 '총 학원비' 박스와 같은 테마 연한 틴트(아주 옅은 파스텔 + 은은한 테마 테두리) */
+/* [사용자 확정 2026-12-08] 바깥 카드가 연한 테마색, 안의 요약 칸 3개는 흰 칸 + 은은한 테마 테두리로 뒤집었다
+   (예전 2026-11-30: 바깥 흰색 · 안쪽 테마 틴트 — 칸끼리 구분이 약했다) */
 const Box = ({ children, main = "#E8669A", cols = "max-content minmax(0,1fr)", pad = "11px 13px", rowGap = 8 }) => (
-  <div style={{ border: `1px solid ${main}2A`, borderRadius: RAD.md, padding: pad,
-    background: `linear-gradient(165deg, ${mixWhite(main, 0.96)} 0%, ${mixWhite(main, 0.88)} 100%)`,
+  <div style={{ border: `1px solid ${main}24`, borderRadius: RAD.md, padding: pad,
+    background: "#FFFFFF", boxShadow: "0 1px 3px rgba(30,40,80,0.06)",
     display: "grid", gridTemplateColumns: cols, columnGap: 12, rowGap, alignItems: "baseline" }}>
     {children}
   </div>
@@ -157,7 +158,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   if (removed.length) etc.push(<span key="rm">이날은 안 챙겨요: {removed.join(", ")}</span>);
 
   return (
-    <div style={{ marginTop: 14, background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW_PM.sm }}>
+    <div style={{ marginTop: 14, background: mixWhite(main, 0.86), border: `1px solid ${main}33`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW_PM.sm }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 11 }}>
         <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
