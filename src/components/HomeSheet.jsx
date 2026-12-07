@@ -124,7 +124,7 @@ export default function HomeSheet({ dateNav, tiles = [], activeTab, onSelect }) 
       {/* ── ① 손잡이 — 맨 위(top:0)에 붙어 계속 남는다. 위로 끌거나 탭하면 올리고, 아래로 끌거나 다시 탭하면 내린다 ── */}
       {/* [사용자 확정 2026-08-11] 손잡이+탭+날짜바가 화면의 1/5을 먹어 지도가 늦게 시작됐다 →
           세 칸의 위아래 여백을 한 단계씩 줄인다 (손잡이 18/7 → 14/6). */}
-      <div ref={gripRef} style={{position:"sticky",top:0,zIndex:9,margin:0,marginTop:-24,padding:"14px 18px 6px",
+      <div ref={gripRef} data-home-sheet-grip="" style={{position:"sticky",top:0,zIndex:9,margin:0,marginTop:-24,padding:"14px 18px 6px",
         borderRadius:stuck?0:"30px 30px 0 0",background:KID_PAPER.sheet,   // 종이색 — 무대·본문·바닥이 한 장으로 이어진다 (tokens.KID_PAPER)
         boxShadow:stuck?"none":"0 -10px 30px -12px rgba(40,70,45,0.30)",
         transition:"border-radius .18s ease"}}>

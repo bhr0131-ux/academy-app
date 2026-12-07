@@ -3603,6 +3603,29 @@ export default function App() {
     return p.done;
   };
 
+  /* [사용자 확정 2026-12-07] 탐험 메인 헤더 인사말 — 오늘 미션 개수·남은 개수를 직접 알려준다.
+     무대 말풍선(HeroStage)은 getProgressMessage 그대로 둔다. 문구는 SKINS[].greet (없으면 progress로 폴백). */
+  const getHeaderGreeting=(q,boxCount)=>{
+    const g=T.greet; if(!g) return getProgressMessage(q.percent,q.total);
+    const remain=Math.max(0,q.total-q.done);
+    const fill=(t)=>t.replace("{total}",q.total).replace("{done}",q.done).replace("{remain}",remain);
+    if(q.total===0) return g.rest;
+    if(q.done===0) return fill(g.start);
+    if(remain===1) return g.last;
+    if(remain>=2) return fill(g.mid);
+    return boxCount>0?g.doneBox:g.done;
+  };
+
+  /* 인사말을 누르면 미션 탭('today')으로 — 하단 시트도 화면 위로 올려 미션 목록이 바로 보이게 (2026-12-07) */
+  const goKidMissionTab=()=>{
+    setChildTab("today");
+    requestAnimationFrame(()=>{
+      const g=document.querySelector("[data-home-sheet-grip]"); if(!g) return;
+      const top=g.getBoundingClientRect().top;
+      if(top>0.5) window.scrollTo({top:window.scrollY+top,behavior:"smooth"});
+    });
+  };
+
   const getTotalTreasureCount=(cid)=>{
     const t=getChildTreasure(cid);
     return Number(t.normalBox||0)+Number(t.rareBox||0)+Number(t.legendBox||0);
@@ -5854,7 +5877,7 @@ export default function App() {
             ) : (()=>{
               // 개방감: 나침반·PLAYER·이름 대신 말풍선 문구를 헤더 텍스트로 (목업 스타일: 진한 글자 + 초록 2색)
               const _q=getTodayQuestProgress(childId,childDate||TODAY);
-              const _msg=getProgressMessage(_q.percent,_q.total);
+              const _msg=getHeaderGreeting(_q,getTotalTreasureCount(childId));
               // 문구 끝 이모지는 글자보다 커 보여서 분리해 작게 표시
               const _em=_msg.match(/([\p{Extended_Pictographic}\u{FE0F}\u{200D}]+)\s*$/u);
               const _emoji=_em?_em[1]:"";
@@ -5885,7 +5908,11 @@ export default function App() {
                  탈것은 미션 탭에서 직접 타는 것으로 충분히 드러난다. */
               // 써라운드는 그 자체가 Bold(700) 폰트라 예전의 0.4px 스트로크 보정은 제거 (겹치면 뭉개진다)
               return (
-                <h1 style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:22,fontWeight:400,margin:"30px 0 0 30px",position:"relative",top:20,left:7,lineHeight:1.3,letterSpacing:"0.01em",maxWidth:"62%",
+                /* [사용자 확정 2026-12-07] 인사말을 누르면 바로 미션 탭으로 */
+                <h1 role="button" tabIndex={0} aria-label={`${_msg.replace(/\n/g," ")} — 미션 보러 가기`}
+                  onClick={goKidMissionTab}
+                  onKeyDown={e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); goKidMissionTab(); } }}
+                  style={{cursor:"pointer",fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:22,fontWeight:400,margin:"30px 0 0 30px",position:"relative",top:20,left:7,lineHeight:1.3,letterSpacing:"0.01em",maxWidth:"62%",
                   /* '내아바타' 안내가 떠 있는 동안은 인사말을 잠깐 숨긴다 — 같은 자리에 겹친다 (2026-11-21) */
                   color:_onDark?"#FFF3D9":"#3F2D1C",
                   // 밝은 무대: 흰 글로우 대신 옅은 웜브라운 그림자 — 흰 구름 위에서도 글자가 묻히지 않게
