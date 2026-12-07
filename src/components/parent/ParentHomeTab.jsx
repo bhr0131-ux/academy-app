@@ -176,10 +176,17 @@ export default function ParentHomeTab({
           /* [사용자 확정 2026-11-23] 누르지 않아도 내용이 보이게 — 항목마다 한 줄에 이름만 나열한다
              (어느 학원 것인지는 안 쓴다). 내용이 있는 항목만, 줄을 누르면 예전처럼 처리 화면으로. */
           const acName=(id)=>{ const a=curAc.find(x=>String(x.id)===String(id)); return a?acKindLabel(a):""; };
+          /* [사용자 요청 2026-12-07] 준비물도 미션처럼 — 체크한 것은 빠지고, 다 챙기면 '완료' 한 줄.
+             체크 키 규칙은 탐험일지·준비물 확인과 같다 (기본 준비물은 이름 그대로, 그날 추가분은 '+이름') */
+          let todaySupplyTotal=0;
           const todaySupplies=homeSupplyAc.flatMap(ac=>{
             const entry=getDailyEntry(childId,ac.id,homeDate);
             const hidden=entry.hiddenBase||[];
-            return [...(ac.baseSupplies||[]).filter(x=>!hidden.includes(x)),...(entry.supplies||[])];
+            const checked=entry.checkedSupplies||[];
+            const base=(ac.baseSupplies||[]).filter(x=>!hidden.includes(x));
+            const day=entry.supplies||[];
+            todaySupplyTotal+=base.length+day.length;
+            return [...base.filter(x=>!checked.includes(x)),...day.filter(x=>!checked.includes("+"+x))];
           });
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
           const alerts=[];
@@ -188,8 +195,8 @@ export default function ParentHomeTab({
           if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",
             items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
             label:`학원 일정 ${goingAc.length}곳`,color:th.main,go:goAcList});
-          if(todaySupplies.length>0) alerts.push({icon:"bag",name:"준비물",items:todaySupplies,label:`준비물 ${todaySupplies.length}개`,color:th.main,
-            go:onOpenSupplyCheck});
+          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",items:todaySupplies,allDone:todaySupplies.length===0,
+            label:`준비물 ${todaySupplyTotal}개`,color:th.main,go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
           /* [사용자 확정 2026-11-28] 미션을 '학원 미션'과 '생활 미션' 두 줄로 나눈다 */
