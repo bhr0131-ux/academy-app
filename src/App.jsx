@@ -6909,8 +6909,8 @@ export default function App() {
         const phase=!gHasAc?1:!gHasMission?2:3;
         const g=phase===1
           ? (tab==="academy"
-              ? { target:"academy-add", text:"다니는 곳을 입력해 주세요!" }
-              : { target:"nav-academy", text:"첫 학원을 등록해 볼까요?" })
+              ? { target:"academy-add", text:"눌러서 다니는 곳을 입력해 주세요!" }
+              : { target:"nav-academy", text:"여기를 눌러 첫 학원을 등록해 볼까요?" })
           : phase===2
           ? (tab==="mission"
               ? { target:"mission-add", text:"오늘 아이가 할 미션을 하나 적어보세요!" }
