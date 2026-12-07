@@ -1,31 +1,12 @@
 /* ════════════════════════════════════════════════════════════════════════
    NotebookDoodles — 보상 탭 '탐험 수첩' 꾸밈 (일러스트 메뉴판 느낌) [사용자 요청 2026-12-07]
    ────────────────────────────────────────────────────────────────────────
-   · NotebookFrame : 수첩 바탕 둘레의 손그림 이중 테두리 (바깥 실선 + 안쪽 점선, 살짝 삐뚤한 모서리)
-   · Doodle        : 여백에 얹는 연한 손그림 낙서 (반짝이·나뭇잎·별·점선 화살표·발자국)
-   · Tape          : 스티커 위에 살짝 붙인 반투명 마스킹테이프
-   모두 장식이라 눌리지 않는다(pointerEvents: none). 낙서·테두리는 바닥 층(zIndex 0),
-   스티커가 zIndex 1, 테이프는 스티커 위(zIndex 2)에 얹는다.
+   · Doodle : 여백에 얹는 연한 손그림 낙서 (반짝이·나뭇잎·별·점선 화살표·발자국)
+   장식이라 눌리지 않는다(pointerEvents: none). 낙서는 바닥 층(zIndex 0), 스티커가 zIndex 1.
+   (뺐음 2026-12-07 사용자 확정) 손그림 이중 테두리·마스킹테이프 — 되돌릴 일은 git 히스토리에서 꺼낸다.
    ════════════════════════════════════════════════════════════════════════ */
 
 const INK = "#9B724A";               // 연한 황토/갈색 선
-const LINE = "rgba(155, 114, 74, 0.35)";
-
-/* 살짝 불규칙한 모서리 — 손으로 오려 그린 수첩 느낌 */
-export const NOTEBOOK_RADIUS = "22px 17px 24px 15px / 16px 23px 15px 21px";
-
-export function NotebookFrame() {
-  return (
-    <>
-      {/* 바깥 실선 — 크레용처럼 조금 굵고 연하게 */}
-      <span aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none",
-        border: `1.6px solid ${LINE}`, borderRadius: NOTEBOOK_RADIUS }} />
-      {/* 안쪽 점선 — 바깥선과 모서리 모양을 조금 다르게 해 손그림처럼 어긋나 보이게 */}
-      <span aria-hidden="true" style={{ position: "absolute", inset: 5, zIndex: 0, pointerEvents: "none",
-        border: "1.3px dashed rgba(155, 114, 74, 0.28)", borderRadius: "17px 21px 15px 19px / 20px 15px 19px 16px" }} />
-    </>
-  );
-}
 
 const SHAPES = {
   // 네 갈래 반짝이 ✦
@@ -71,16 +52,5 @@ export function Doodle({ kind, size = 20, rotate = 0, opacity = 0.3, style }) {
         transform: rotate ? `rotate(${rotate}deg)` : undefined, overflow: "visible", ...style }}>
       {SHAPES[kind]}
     </svg>
-  );
-}
-
-/* 반투명 마스킹테이프 — 스티커 윗변에 걸쳐 붙인다. 가는 사선 무늬 + 양끝을 톱니처럼 */
-export function Tape({ rotate = -6, width = 38, top = -7, tint = "rgba(236, 196, 132, 0.5)" }) {
-  return (
-    <span aria-hidden="true" style={{ position: "absolute", zIndex: 2, pointerEvents: "none",
-      top, left: "50%", width, height: 13, marginLeft: -width / 2, transform: `rotate(${rotate}deg)`,
-      background: `repeating-linear-gradient(135deg, ${tint} 0 4px, rgba(255, 255, 255, 0.35) 4px 6px)`,
-      boxShadow: "0 1px 1.5px rgba(120, 90, 50, 0.12)",
-      clipPath: "polygon(3% 0, 97% 0, 100% 20%, 97% 45%, 100% 70%, 97% 100%, 3% 100%, 0 75%, 3% 50%, 0 25%)" }} />
   );
 }
