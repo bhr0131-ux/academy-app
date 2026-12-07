@@ -41,6 +41,8 @@ import SectionHead from "./SectionHead.jsx";
 
 /* [사용자 확정 2026-08-10] 카드 안 보조 글자가 너무 연해 잘 안 읽혔다 →
    C.sub(#8890B0)보다 한 단계 진한 청회색. 칩은 펼친 카드에서 한 모양으로 쓴다. */
+/* [사용자 요청 2026-12-07] 완료 배지 글자색 — 민트 배경 위에서 또렷하게 한 톤 진한 초록 */
+const DONE_INK = "#149A79";
 const SUBD="#5F678C";
 const chip={fontSize:FS.sub,fontWeight:FW.normal,padding:"3px 9px",borderRadius:RAD.lg,lineHeight:1.5};
 /* 학원 카드 '준비물'·'오늘 미션' 줄 — 라벨 고정폭(두 줄 칩 시작선 맞춤) + 칩 묶음 (2026-11-27) */
@@ -200,10 +202,16 @@ export default function ParentHomeTab({
           const alerts=[];
           /* [사용자 요청 2026-12-07] 맨 위 '학원 일정' — 그날 실제로 가는 학원을 '16:00 피아노'처럼 (보충은 '보충 14:00 피아노' · 시간 없으면 '보충 피아노') */
           const goingAc=homeAc.filter(a=>!a._absent);
+          /* [사용자 요청 2026-12-07] 한 학원에 한 줄씩 — [학원색 점] [굵은 시간] [학원명]. rows 는 화면·공유 이미지가 같이 그린다
+             (items 문자열은 그대로 둔다 — 다른 곳에서 글자로 쓸 때 대비) */
           if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",
             items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
+            rows:goingAc.map(a=>({time:a._makeup?(a._label||"보충"):(a._time||""),name:acKindLabel(a),color:a.color})),
             label:`학원 일정 ${goingAc.length}곳`,color:th.main,go:goAcList});
-          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",items:todaySupplies,allDone:todaySupplies.length===0,
+          /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
+          const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
+          const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
+          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",items:supItems,allDone:todaySupplies.length===0,
             label:`준비물 ${todaySupplyTotal}개`,color:th.main,go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
@@ -279,7 +287,7 @@ export default function ParentHomeTab({
     dateText:fullLabel+(dayTag==="오늘"?" (오늘)":""), dateKey:homeDate,
     listLabel:dayTag?`${dayTag} 챙길 일`:"이 날 챙길 일",
     missionLabel:dayTag?`${dayTag} 미션`:"미션",
-    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,kid:a.kid,allDone:a.allDone,memo:a.memo})),
+    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,kid:a.kid,allDone:a.allDone,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);
@@ -377,7 +385,8 @@ export default function ParentHomeTab({
             <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"12px 15px 8px",boxShadow:SHADOW_PM.sm}}>
               {/* 오른쪽 위 공유 아이콘 — 오늘 일정을 이미지로 (사용자 요청 2026-11-26) */}
               <div style={{display:"flex",alignItems:"center",gap:8,margin:"-4px 0 4px"}}>
-                <p style={{fontSize:FS.sub,fontWeight:FW.semi,margin:0,color:C.sub}}>{label}</p>
+                {/* [사용자 요청 2026-12-07] 카드 제목을 16px 굵게, 본문색으로 */}
+                <p style={{fontSize:16,fontWeight:FW.bold,margin:0,color:C.text}}>{label}</p>
                 {shareBtn}
               </div>
               {alerts.map((a,i)=>(
@@ -388,9 +397,16 @@ export default function ParentHomeTab({
                     <CareIcon name={a.icon} size={13}/>{a.name}
                   </span>
                   {/* [사용자 확정 2026-11-23] 대시보드는 누르지 않아도 다 보이게 — 길면 줄을 넘겨 다 쓴다 */}
-                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text,lineHeight:1.5}}>
+                  {/* [사용자 요청 2026-12-07] 본문은 힘을 빼고(500), 학원 일정의 시간만 굵게 */}
+                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:500,color:C.text,lineHeight:1.5}}>
                     {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
-                    {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:C.green}}>완료</span>
+                    {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>완료 ✓</span>
+                    :a.rows?<span style={{display:"flex",flexDirection:"column",gap:4}}>{a.rows.map((r,k)=>(
+                      <span key={k} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
+                        <span aria-hidden="true" style={{flexShrink:0,width:6,height:6,borderRadius:"50%",background:r.color||a.color}}/>
+                        <span style={{flexShrink:0,fontWeight:FW.bold}}>{r.time}</span>
+                        <span style={{minWidth:0,overflowWrap:"anywhere"}}>{r.name}</span>
+                      </span>))}</span>
                     :a.memo?<span style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{a.items[0]}</span>:a.items.map((t,k)=>(
                       <Fragment key={k}><span style={String(t).length>16?{whiteSpace:"normal",overflowWrap:"anywhere"}:{whiteSpace:"nowrap"}}>{t}{a.kid&&a.kid[k]?<KidMark/>:null}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
                     ))}
@@ -501,7 +517,7 @@ export default function ParentHomeTab({
                   무엇의 상태인지까지 적어 한 벌로 맞춘다. 미션이 없으면 배지 자체를 안 그린다. */}
               {totalTodoCnt>0&&(
                 <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
-                  background:allDone?`${C.green}14`:`${C.orange}14`,color:allDone?C.green:C.orange}}>
+                  background:allDone?`${C.green}14`:`${C.orange}14`,color:allDone?DONE_INK:C.orange}}>
                   {allDone?"완료 ✓":`미션 ${doneCnt}/${totalTodoCnt}`}
                 </span>
               )}
@@ -651,7 +667,7 @@ export default function ParentHomeTab({
                 <span className="pm-title" style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
                 <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
                   ...(empty?{background:"#F1F5F9",color:"#64748B"}
-                    :{background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?C.green:C.orange})}}>
+                    :{background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?DONE_INK:C.orange})}}>
                   {empty?"없음":done===life.length?"완료 ✓":`미션 ${done}/${life.length}`}
                 </span>
                 <span aria-hidden="true" style={{flexShrink:0,width:16,textAlign:"center",fontSize:15,lineHeight:1,color:SUBD,opacity:0.75}}>{lifeOpen?"⌃":"⌄"}</span>

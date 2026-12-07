@@ -37,6 +37,7 @@ export function KidMark(){
 
 
 const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+const DONE_INK = "#149A79";   // 완료 배지 글자색 (홈과 같게, 2026-12-07)
 const SUBD = "#5F678C";
 const PAGE_BG = "#F5F6FA";
 const CARD_W = 360;   // 이미지 폭(CSS px) — 휴대폰 화면 폭과 비슷하게. 실제 PNG 는 2배
@@ -88,9 +89,15 @@ function ShareCard({ data, th }) {
             <span style={{ flexShrink: 0, width: 84, display: "inline-flex", alignItems: "center", gap: 5, fontSize: FS.sub, fontWeight: FW.bold, color: mixBlack(a.color, 0.45), lineHeight: 1.45, paddingTop: 1 }}>
               <CareIcon name={a.icon} size={13} />{a.name}
             </span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: FW.semi, color: C.text, lineHeight: 1.5 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 500, color: C.text, lineHeight: 1.5 }}>
               {a.allDone
-                ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: C.green }}>완료</span>
+                ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>완료 ✓</span>
+                : a.rows ? <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{a.rows.map((r, k) => (
+                    <span key={k} style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                      <span style={{ flexShrink: 0, width: 6, height: 6, borderRadius: "50%", background: r.color || a.color }} />
+                      <span style={{ flexShrink: 0, fontWeight: FW.bold }}>{r.time}</span>
+                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{r.name}</span>
+                    </span>))}</span>
                 : a.memo ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{a.items[0]}</span>
                 : a.items.map((t, k) => (
                   <Fragment key={k}><span style={String(t).length > 16 ? { whiteSpace: "normal", overflowWrap: "anywhere" } : { whiteSpace: "nowrap" }}>{t}{a.kid && a.kid[k] ? <KidMark /> : null}{k < a.items.length - 1 ? <span style={{ color: C.sub, marginLeft: 5 }}>·</span> : null}</span>{k < a.items.length - 1 ? " " : null}</Fragment>
@@ -120,7 +127,7 @@ function ShareCard({ data, th }) {
               <span style={{ flex: 1 }} />
               {ac.badge && (
                 <span style={{ flexShrink: 0, fontSize: FS.tag, fontWeight: FW.semi, padding: "3px 8px", borderRadius: RAD.sm,
-                  background: ac.badge.done ? `${C.green}14` : `${C.orange}14`, color: ac.badge.done ? C.green : C.orange }}>{ac.badge.text}</span>
+                  background: ac.badge.done ? `${C.green}14` : `${C.orange}14`, color: ac.badge.done ? DONE_INK : C.orange }}>{ac.badge.text}</span>
               )}
             </div>
             {/* 학원 이름 · 수업 길이 */}
@@ -174,7 +181,7 @@ function ShareCard({ data, th }) {
                   <EmojiIcon emoji="🌱" size={16} />생활 미션
                 </span>
                 <span style={{ flexShrink: 0, fontSize: FS.tag, fontWeight: FW.semi, padding: "3px 8px", borderRadius: RAD.sm,
-                  background: all ? `${C.green}14` : `${C.orange}14`, color: all ? C.green : C.orange }}>
+                  background: all ? `${C.green}14` : `${C.orange}14`, color: all ? DONE_INK : C.orange }}>
                   {all ? "완료 ✓" : `미션 ${done}/${lifeMissions.length}`}
                 </span>
               </div>
