@@ -5184,6 +5184,10 @@ export default function App() {
      뺄 때는 start===end 인 하루짜리만 지운다. 여러 날짜리 진짜 방학은 건드리지 않는다. */
   const isLongVacDay=(cid,aId,dateStr)=>getVacations(cid,aId)
     .some(v=>v.start!==v.end&&v.start<=dateStr&&dateStr<=v.end);
+  /* [사용자 확정 2026-12-08] 공휴일에 '쉬는 학원'으로 고른 날(하루짜리)은 방학이 아니다 → 화면엔 '쉬는 날'.
+     저장은 그대로 v6_vac 하루짜리 — 보이는 이름과 방학 목록에서만 가른다 */
+  const isHolidayRestDay=(cid,aId,dateStr)=>!!getHolidayName(dateStr)&&!isLongVacDay(cid,aId,dateStr)
+    &&getVacations(cid,aId).some(v=>v.start===dateStr&&v.end===dateStr);
   const applyHolidayRest=(dateStr,restIds)=>{
     const want=new Set((restIds||[]).map(String));
     setVacations(p=>{
@@ -7236,7 +7240,7 @@ export default function App() {
             dayMemos={dayMemos} setDayMemos={setDayMemos}
             memoEdit={memoEdit} setMemoEdit={setMemoEdit}
             memoDraft={memoDraft} setMemoDraft={setMemoDraft}
-            mKey={mKey} isVacationDay={isVacationDay} getDailyEntry={getDailyEntry}
+            mKey={mKey} isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry}
             getMemosForDate={(d)=>getMemosForDate(childId,d)} getAllMemos={()=>getAllMemos(childId)}
             openMemoReq={memoOpenReq} onMemoReqDone={()=>setMemoOpenReq(false)}
             onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)}
@@ -8097,7 +8101,8 @@ export default function App() {
             {/* 등록된 방학 목록 — [사용자 확정 2026-11-30] 진행 중·예정은 전부, 끝난 방학은 [더보기]로 10개씩 (기록은 지우지 않는다) */}
             {(()=>{
               const kor=(d)=>{ const [,mm,dd]=String(d).split("-").map(Number); return `${mm}월 ${dd}일`; };
-              const all=[]; curAc.forEach(ac=>getVacations(childId,ac.id).forEach(v=>all.push({ac,v})));
+              /* 공휴일 하루 '쉬는 학원'은 방학이 아니라 목록에서 뺀다 (2026-12-08 — 홈의 공휴일 줄 [바꾸기]에서 고친다) */
+              const all=[]; curAc.forEach(ac=>getVacations(childId,ac.id).forEach(v=>{ if(v.start===v.end&&getHolidayName(v.start)) return; all.push({ac,v}); }));
               const live=all.filter(x=>x.v.end>=TODAY).sort((p,q)=>p.v.start.localeCompare(q.v.start));
               const past=all.filter(x=>x.v.end<TODAY).sort((p,q)=>q.v.end.localeCompare(p.v.end));
               const row=({ac,v},old)=>(
