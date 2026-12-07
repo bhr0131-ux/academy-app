@@ -1,0 +1,61 @@
+/* ════════════════════════════════════════════════════════════════════════
+   아이 모드 글씨 — [사용자 확정 2026-12-07] (엄마 모드 parentTypography.css 방식을 따른다)
+   ────────────────────────────────────────────────────────────────────────
+   · 써라운드 유지 — 메인 인사말(h1), 시트·팝업·메뉴 제목, 미션 큰 이름, 상장·캐릭터 이름.
+     아이 모드 화면에서 이것들은 모두 14px 이상이다.
+   · 고딕(PretendardKS) — 설명·보조 문구, 시간·숫자·날짜, 상태/안내 배지, 시트 안 보조 안내.
+     아이 모드에서 이 글씨들은 13.5px 이하라 '그려진 크기'로 한 번에 고른다 (엄마 모드와 같은 이유:
+     크기가 수백 곳에 흩어져 있어 한 줄씩 바꾸면 빠뜨린다).
+   · 11px 이하 본문·안내는 12px 로 살짝 키운다.
+   · 엄마 모드 맨 바깥 칸(.pm-type)은 건드리지 않는다 — 아이 모드 맨 바깥 칸(.km-type) 안에서만.
+
+   예외는 클래스로 고른다
+     .km-title  작아도 써라운드 유지 (캐릭터 이름·상장 이름 줄)
+     .km-num    커도 고딕 + 자릿수 고정 (상태바 숫자, 미션 탭 날짜)
+     .km-keep   크기를 키우지 않는 극소형 라벨 (NEW·숫자 배지 등 — 동그라미 안에 꼭 맞춘 글자)
+     .km-hit    겉모양은 그대로, 눌리는 자리만 44×44 이상 (작은 화살표·닫기·체크 버튼)
+   PretendardKS @font-face 는 parentTypography.css 에 있다 (같은 글꼴 파일 하나를 함께 쓴다).
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── 고딕: 13.5px 이하 글씨 ── */
+.km-type :is(
+  [style*="font-size: 8px"], [style*="font-size: 8.5px"], [style*="font-size: 9px"], [style*="font-size: 9.5px"],
+  [style*="font-size: 10px"], [style*="font-size: 10.5px"], [style*="font-size: 11px"], [style*="font-size: 11.5px"],
+  [style*="font-size: 12px"], [style*="font-size: 12.5px"], [style*="font-size: 13px"], [style*="font-size: 13.5px"]
+),
+.km-type .km-num {
+  font-family: 'PretendardKS', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
+  font-variant-numeric: tabular-nums;   /* 시간·숫자 자릿수 폭을 같게 */
+  letter-spacing: -0.1px;
+}
+
+/* ── 작은 글씨 키우기: 11px 이하 → 12px (극소형 라벨 .km-keep 제외) ── */
+.km-type :is(
+  [style*="font-size: 8px"], [style*="font-size: 8.5px"], [style*="font-size: 9px"], [style*="font-size: 9.5px"],
+  [style*="font-size: 10px"], [style*="font-size: 10.5px"], [style*="font-size: 11px"]
+):not(.km-keep) {
+  font-size: 12px !important;
+}
+
+/* ── 써라운드 유지 — 제목·이름 (위 고딕 규칙보다 뒤에 있어야 이긴다) ── */
+.km-type h1, .km-type h2, .km-type h3,
+.km-type .km-title, .km-type .km-title * {
+  font-family: 'Cafe24Ssurround', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+}
+
+/* ── 터치 영역 44×44 — 버튼 가운데에 투명한 판을 깔아 눌리는 자리만 넓힌다 ── */
+/* 시트·팝업 닫기(✕)·뒤로(‹)는 aria-label 로 한 번에 고른다 (DecorShopSheet 34×34, 다른 시트 30×30 등) */
+.km-type :is(.km-hit, button[aria-label="닫기"], button[aria-label="뒤로"]):not([style*="position: absolute"]):not([style*="position: fixed"]) {
+  position: relative;
+}
+.km-type :is(.km-hit, button[aria-label="닫기"], button[aria-label="뒤로"])::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}

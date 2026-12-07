@@ -38,7 +38,8 @@ import EmojiIcon from "./EmojiIcon.jsx";
 
 // 앱 전체 글씨체(카페24 써라운드)로 통일 — 제목·값 모두 (사용자 확정)
 const F_HAND = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
-const F_BODY = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+/* [사용자 확정 2026-12-07] 본문 정보(시간·차량·미션 요약)는 고딕 — 제목(던전명)만 써라운드 */
+const F_BODY = "'PretendardKS','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 
 // 글자 열 — 왼쪽 아이콘 오른쪽에서 시작해 종이 오른쪽 끝 전까지
 const COL_L = "31%";
@@ -107,7 +108,7 @@ export default function AdventureJournalCard({
           <p style={{ margin: 0, fontFamily: F_HAND, fontWeight: 400, fontSize: "clamp(15.2px, 5.2vw, 23.8px)",
             color: "#4E432A", lineHeight: 1.15, textShadow: "0 1px 0 rgba(255,255,255,0.7)",
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</p>
-          <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 400, fontSize: "clamp(9.3px, 3.2vw, 14.5px)",
+          <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(9.3px, 3.2vw, 14.5px)",
             color: "#7A6E48", flexShrink: 0, whiteSpace: "nowrap" }}>{name}</p>
         </div>
       </div>
@@ -117,7 +118,7 @@ export default function AdventureJournalCard({
       <div style={{ position: "absolute", left: COL_L, right: COL_R, top: Y_TIME, transform: "translateY(-50%)",
         display: "flex", alignItems: "baseline", flexWrap: "wrap", justifyContent: "space-between",
         columnGap: 8, rowGap: 0, pointerEvents: "none" }}>
-        <span style={{ fontFamily: F_BODY, fontWeight: 400, fontSize: "clamp(11px, 3.7vw, 15.4px)",
+        <span style={{ fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11px, 3.7vw, 15.4px)",
           color: "#4E432A", lineHeight: 1.15, whiteSpace: "nowrap", flexShrink: 0 }}>{time}</span>
         {remain && (badge
           ? <span style={{ fontFamily: F_BODY, fontSize: "clamp(8.8px, 3vw, 12.1px)", color: badge.color,
@@ -138,7 +139,7 @@ export default function AdventureJournalCard({
       {/* 셔틀 (버스) */}
       <div style={{ position: "absolute", left: COL_L, right: COL_R, top: Y_SHUTTLE, transform: "translateY(-50%)",
         textAlign: "left", pointerEvents: "none" }}>
-        <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 400, fontSize: "clamp(11px, 3.7vw, 15.4px)",
+        <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11px, 3.7vw, 15.4px)",
           color: "#4E432A", lineHeight: 1.3,
           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{shuttle}</p>
       </div>
@@ -155,7 +156,7 @@ export default function AdventureJournalCard({
       {/* 남은 미션 (과녁) */}
       <div style={{ position: "absolute", left: COL_L, right: COL_R, top: Y_MISSION, transform: "translateY(-50%)",
         pointerEvents: "none" }}>
-        <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 400, fontSize: "clamp(11.6px, 4vw, 16.5px)",
+        <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11.6px, 4vw, 16.5px)",
           color: missionTone, whiteSpace: "nowrap" }}>{missionText}</p>
       </div>
     </div>

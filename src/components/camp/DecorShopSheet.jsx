@@ -5,6 +5,7 @@ import {
   DECOR_GROUPS, DECOR_RARITY, decorView,
   BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER,
 } from "../../data/characters.js";
+import { dressUpEmoji } from "../../data/avatarEquipment.js";
 
 /* ════════════════════════════════════════════════════════════════════════
    DecorShopSheet — 꾸미기 상점 (캠프 '꾸미기 상점' 그루터기에서 연다)
@@ -54,7 +55,7 @@ export default function DecorShopSheet({
   open, onClose, kidSkin = "dungeon", th, TM,
   coin = 0, ownedCount = 0, avatarOwnedCount = 0, equipped = {},
   isOwned = () => false, priceOf = (it) => it.price,
-  maxPet = false, onBuy, onEquip, onOpenAvatarShop,
+  maxPet = false, onBuy, onEquip, onOpenAvatarShop, gender = "boy",
 }) {
   /* 첫 화면은 늘 '고르기'(picker) — 시트를 새로 열 때마다 되돌아온다.
      '배경 꾸미기'를 누르면 이 시트 안에서 그리드로 전환된다(bg). */
@@ -75,10 +76,12 @@ export default function DecorShopSheet({
                   style={{border:"none",background:cute?"rgba(255,255,255,0.6)":CAMP_SHEET.chipBg,color:cute?"#6B4A5C":CAMP_SHEET.chipText,width:30,height:30,borderRadius:"50%",fontSize:16,fontWeight:900,cursor:"pointer",flexShrink:0}}>‹</button>
               )}
               <p style={{fontSize:19,fontWeight:900,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                {view==="bg" ? "🌈 배경 꾸미기" : `🛍️ ${cute?"꾸미기 가게":"꾸미기 상점"}`}
+                {/* 이모지는 앱 그림(EmojiIcon)으로 — 운영체제 이모지는 폰마다 모양이 다르다 (2026-12-07) */}
+                <EmojiIcon emoji={view==="bg"?"🌈":"🛍️"} size={20} style={{verticalAlign:"-0.15em",marginRight:6}}/>
+                {view==="bg" ? "배경 꾸미기" : (cute?"꾸미기 가게":"꾸미기 상점")}
               </p>
             </div>
-            <button onClick={()=>onClose()} style={{border:"none",background:cute?"rgba(255,255,255,0.6)":CAMP_SHEET.chipBg,color:cute?"#6B4A5C":CAMP_SHEET.chipText,width:34,height:34,borderRadius:"50%",fontSize:18,fontWeight:900,cursor:"pointer",flexShrink:0}}>✕</button>
+            <button onClick={()=>onClose()} aria-label="닫기" style={{border:"none",background:cute?"rgba(255,255,255,0.6)":CAMP_SHEET.chipBg,color:cute?"#6B4A5C":CAMP_SHEET.chipText,width:34,height:34,borderRadius:"50%",fontSize:18,fontWeight:900,cursor:"pointer",flexShrink:0}}>✕</button>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,flexWrap:"wrap"}}>
             <div style={{display:"inline-flex",alignItems:"center",gap:6,background:cute?"rgba(255,255,255,0.5)":CAMP_SHEET.chipBg,border:`1px solid ${cute?"rgba(255,255,255,0.7)":CAMP_SHEET.chipBorder}`,borderRadius:14,padding:"5px 12px"}}>
@@ -104,7 +107,7 @@ export default function DecorShopSheet({
                 background:cute?`linear-gradient(135deg, ${mixWhite(th.main,0.82)}, #fff)`:"linear-gradient(135deg, #7398A8, #648492)",
                 border:cute?`1.5px solid ${th.main}55`:"1px solid rgba(190,220,232,0.45)",
                 boxShadow:cute?`0 6px 16px ${th.main}22`:"0 6px 18px rgba(60,90,105,0.28)"}}>
-              <span style={{fontSize:34,flexShrink:0}}>👗</span>
+              <span style={{flexShrink:0,display:"flex"}}><EmojiIcon emoji={dressUpEmoji(gender)} size={36}/></span>
               <span style={{flex:1,minWidth:0}}>
                 <span style={{display:"block",fontSize:17,fontWeight:900,color:cute?C.text:"#FFFFFF"}}>캐릭터 꾸미기</span>
                 <span style={{display:"block",fontSize:12.5,fontWeight:800,color:cute?C.sub:"rgba(255,255,255,0.85)",marginTop:3}}>모자·옷·신발로 나만의 캐릭터를 꾸며요 · {avatarOwnedCount}개 보유</span>
@@ -120,7 +123,7 @@ export default function DecorShopSheet({
                 background:cute?`linear-gradient(135deg, ${mixWhite(th.main,0.82)}, #fff)`:"linear-gradient(135deg, #7398A8, #648492)",
                 border:cute?`1.5px solid ${th.main}55`:"1px solid rgba(190,220,232,0.45)",
                 boxShadow:cute?`0 6px 16px ${th.main}22`:"0 6px 18px rgba(60,90,105,0.28)"}}>
-              <span style={{fontSize:34,flexShrink:0}}>🌈</span>
+              <span style={{flexShrink:0,display:"flex"}}><EmojiIcon emoji="🌈" size={36}/></span>
               <span style={{flex:1,minWidth:0}}>
                 <span style={{display:"block",fontSize:17,fontWeight:900,color:cute?C.text:"#FFFFFF"}}>배경 꾸미기</span>
                 <span style={{display:"block",fontSize:12.5,fontWeight:800,color:cute?C.sub:"rgba(255,255,255,0.85)",marginTop:3}}>탐험 무대 배경을 바꿔요 · {ownedCount}개 보유</span>

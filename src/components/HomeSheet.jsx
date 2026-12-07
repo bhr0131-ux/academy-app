@@ -158,7 +158,7 @@ export default function HomeSheet({ dateNav, tiles = [], activeTab, onSelect }) 
                 {/* 할 일 알림 (사용자 확정 2026-12-07) — 미션: 남은 개수 배지 / 보상: 빨간 점. 없으면 아무것도 안 그린다.
                     배지 높이 18px = 글자 줄 높이(15×1.2) → 탭 버튼 높이는 그대로 */}
                 {t.badge>0&&(
-                  <span aria-label={`남은 미션 ${t.badge}개`} style={{marginLeft:5,minWidth:18,height:18,padding:"0 5px",borderRadius:999,background:"#E87A3D",color:"#fff",
+                  <span className="km-keep" aria-label={`남은 미션 ${t.badge}개`} style={{marginLeft:5,minWidth:18,height:18,padding:"0 5px",borderRadius:999,background:"#E87A3D",color:"#fff",
                     fontSize:11,fontWeight:700,lineHeight:1,display:"inline-flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",fontFamily:"inherit"}}>{t.badge}</span>
                 )}
                 {t.dot&&(

@@ -6,6 +6,7 @@ import EmojiIcon, { EmojiText } from "./EmojiIcon.jsx";
 import {
   AVATAR_RARITY, SHOP_TABS, getItemsByTab, getSlot, itemLabel, itemEmoji, getAvatarItem,
   isGrowthGear, getGrowthGearLevel,
+  dressUpEmoji,
 } from "../data/avatarEquipment.js";
 
 /* 탭 목록·순서는 데이터(SHOP_TABS)에서만 관리한다 — 배경·효과는 거기서 이미 빠져
@@ -355,7 +356,8 @@ export default function EquipmentShop({
           flexShrink: 0, padding: "8px 8px 8px 16px", display: "flex", alignItems: "center", gap: 8,
           background: CAMP_SHEET.headerBg, color: CAMP_SHEET.headerText,
         }}>
-          <p style={{ margin: 0, fontSize: 16, fontWeight: 900, flex: 1, minWidth: 0 }}>👗 꾸미기 상점</p>
+          <p style={{ margin: 0, fontSize: 16, fontWeight: 900, flex: 1, minWidth: 0 }}>
+            <EmojiIcon emoji={dressUpEmoji(gender)} size={18} style={{ verticalAlign: "-0.15em", marginRight: 6 }}/>꾸미기 상점</p>
           <div key={coinFlash} style={{
             display: "flex", alignItems: "center", gap: 5, background: "rgba(255,255,255,0.2)",
             padding: "6px 12px", borderRadius: 999, fontWeight: 900, fontSize: 14, flexShrink: 0,
@@ -428,7 +430,8 @@ export default function EquipmentShop({
                   transition: "background 0.15s, color 0.15s",
                 }}
               >
-                {s.emojiBoy && gender === "boy" ? s.emojiBoy : s.emoji} {s.label}
+                <EmojiIcon emoji={s.emojiBoy && gender === "boy" ? s.emojiBoy : s.emoji} size={16}
+                  style={{ verticalAlign: "-0.2em", marginRight: 5 }}/>{s.label}
               </button>
             );
           })}
