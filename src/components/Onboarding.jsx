@@ -64,9 +64,10 @@ export function OnboardingFlow({ onFinish }){
   const [gender,setGender]=useState("boy");
   const [age,setAge]=useState("");  // kid | elem | teen
   const inp={width:"100%",padding:"15px 16px",borderRadius:14,border:"1.5px solid #E3E8F0",fontSize:17,boxSizing:"border-box",outline:"none",fontWeight:600};
-  const lbl={fontSize:22,fontWeight:900,color:"#1A1A35",margin:"0 0 6px",lineHeight:1.3};
+  /* [사용자 확정 2026-12-08] 제목 22→20, 안내 아래 여백 24→16 — 키보드가 올라와도 이름 아래 질문까지 보이게 */
+  const lbl={fontSize:20,fontWeight:900,color:"#1A1A35",margin:"0 0 6px",lineHeight:1.3};
   /* whiteSpace:pre-line — 안내 문장에 \n 을 넣어 문장 단위로 줄을 나눈다 (사용자 확정 2026-08-11) */
-  const sub={fontSize:14,color:"#8890B0",margin:"0 0 24px",fontWeight:600,lineHeight:1.5,whiteSpace:"pre-line"};
+  const sub={fontSize:14,color:"#8890B0",margin:"0 0 16px",fontWeight:600,lineHeight:1.5,whiteSpace:"pre-line"};
 
   const steps=[
     { kind:"welcome" },
@@ -130,24 +131,27 @@ export function OnboardingFlow({ onFinish }){
           <div>
             <p style={lbl}>{cur.title}</p>
             <p style={sub}>{cur.sub}</p>
+            {/* [사용자 확정 2026-12-08] 키보드의 완료(Enter)는 다음 장으로 넘기지 않고 키보드만 닫는다 —
+                이름만 치고 바로 넘어가 아래 성별·보호자 질문을 못 보는 일이 있었다 */}
             <input autoFocus value={childName} onChange={e=>setChildName(e.target.value)} placeholder="예: 연우" style={inp}
-              onKeyDown={e=>e.key==="Enter"&&cur.canNext()&&next()}/>
-            <div style={{display:"flex",gap:10,marginTop:16}}>
+              enterKeyHint="done" onKeyDown={e=>{ if(e.key==="Enter"&&!e.nativeEvent.isComposing) e.currentTarget.blur(); }}/>
+            <div style={{display:"flex",gap:10,marginTop:12}}>
               {[{k:"boy",t:"👦 남자아이"},{k:"girl",t:"👧 여자아이"}].map(g=>(
                 <button key={g.k} onClick={()=>setGender(g.k)} style={{flex:1,padding:14,borderRadius:14,border:`2px solid ${gender===g.k?TH.main:"#E3E8F0"}`,background:gender===g.k?`${TH.main}12`:"#fff",color:gender===g.k?TH.main:"#8890B0",fontSize:15,fontWeight:800,cursor:"pointer"}}>{g.t}</button>
               ))}
             </div>
             {/* [사용자 확정 2026-11-21] 보호자 질문을 따로 한 장 두지 않고 이름 아래에 같은 크기의 질문으로.
                 엄마·아빠 순서, 기본은 엄마 (그냥 넘어가도 된다) */}
-            <p style={{...lbl,marginTop:40}}>보호자는 누구인가요?</p>
-            <div style={{height:16}}/>
+            {/* [2026-12-08] 질문 사이 40→28, 엄마·아빠 칸은 그림·글자를 한 줄로 (높이 약 80→52) */}
+            <p style={{...lbl,marginTop:28}}>보호자는 누구인가요?</p>
+            <div style={{height:12}}/>
             <div style={{display:"flex",gap:10}}>
               {[{k:"mom",e:"👩",t:"엄마"},{k:"dad",e:"👨",t:"아빠"}].map(p=>(
                 <button key={p.k} onClick={()=>setParentGender(p.k)}
-                  style={{flex:1,padding:"18px 14px",borderRadius:16,border:`2px solid ${parentGender===p.k?TH.main:"#E3E8F0"}`,
-                    background:parentGender===p.k?`${TH.main}12`:"#fff",cursor:"pointer",textAlign:"center"}}>
-                  <div style={{fontSize:30,marginBottom:6,lineHeight:1}}>{p.e}</div>
-                  <div style={{fontSize:16,fontWeight:900,color:parentGender===p.k?TH.main:"#1A1A35"}}>{p.t}</div>
+                  style={{flex:1,padding:"12px 14px",borderRadius:14,border:`2px solid ${parentGender===p.k?TH.main:"#E3E8F0"}`,
+                    background:parentGender===p.k?`${TH.main}12`:"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+                  <span style={{fontSize:24,lineHeight:1}}>{p.e}</span>
+                  <span style={{fontSize:16,fontWeight:900,color:parentGender===p.k?TH.main:"#1A1A35"}}>{p.t}</span>
                 </button>
               ))}
             </div>
