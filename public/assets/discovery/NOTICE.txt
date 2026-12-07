@@ -1,4 +1,4 @@
-발견 도감 그림 (spider 제외)
+발견 도감 그림 (spider, dragon_egg(오로라 결정 — 사용자 원화) 제외)
 Fluent Emoji — Microsoft Corporation
 https://github.com/microsoft/fluentui-emoji
 MIT License — Copyright (c) Microsoft Corporation.
