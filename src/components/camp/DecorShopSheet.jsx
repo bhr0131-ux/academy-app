@@ -81,7 +81,7 @@ export default function DecorShopSheet({
                 {view==="bg" ? "배경 꾸미기" : (cute?"꾸미기 가게":"꾸미기 상점")}
               </p>
             </div>
-            <button onClick={()=>onClose()} style={{border:"none",background:cute?"rgba(255,255,255,0.6)":CAMP_SHEET.chipBg,color:cute?"#6B4A5C":CAMP_SHEET.chipText,width:34,height:34,borderRadius:"50%",fontSize:18,fontWeight:900,cursor:"pointer",flexShrink:0}}>✕</button>
+            <button onClick={()=>onClose()} aria-label="닫기" style={{border:"none",background:cute?"rgba(255,255,255,0.6)":CAMP_SHEET.chipBg,color:cute?"#6B4A5C":CAMP_SHEET.chipText,width:34,height:34,borderRadius:"50%",fontSize:18,fontWeight:900,cursor:"pointer",flexShrink:0}}>✕</button>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,flexWrap:"wrap"}}>
             <div style={{display:"inline-flex",alignItems:"center",gap:6,background:cute?"rgba(255,255,255,0.5)":CAMP_SHEET.chipBg,border:`1px solid ${cute?"rgba(255,255,255,0.7)":CAMP_SHEET.chipBorder}`,borderRadius:14,padding:"5px 12px"}}>

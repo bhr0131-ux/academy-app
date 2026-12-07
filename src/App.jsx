@@ -3,6 +3,7 @@ import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
 import "./styles/parentTypography.css";   // 엄마 모드 글씨 (2026-12-05) — .pm-type 안에서만
+import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역 (2026-12-07) — .km-type 안에서만
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
@@ -5453,23 +5454,24 @@ export default function App() {
          좌우 화살표도 바와 같은 계열의 불투명 칩이라 덩어리가 커 보였다 →
          흰색 반투명으로 바꿔 바에 얹힌 조작 버튼처럼 보이게 한다. */
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",...jellyBox({background:_dn?_dnBg:GP.boxBg,border:_dn?"1px solid rgba(240,243,243,0.18)":`1px solid ${GP.boxBorder}`,borderRadius:16,boxShadow:_dn?"0 4px 12px rgba(70,55,38,0.16)":`0 6px 18px ${GP.boxShadowCol}`},{radius:18}),padding:"5px 9px",marginBottom:12}}>
-        <button onClick={()=>{const d=new Date(childDate+"T00:00:00");d.setDate(d.getDate()-1);setChildDate(toStr(d));}}
+        <button className="km-hit" aria-label="이전 날" onClick={()=>{const d=new Date(childDate+"T00:00:00");d.setDate(d.getDate()-1);setChildDate(toStr(d));}}
           style={{...jellyChip({background:_dn?"rgba(255,255,255,0.20)":GP.chipBg,border:_dn?"1px solid rgba(255,255,255,0.30)":`1px solid ${GP.chipBorder}`,borderRadius:10},{radius:12}),color:_dn?"#FFF8EB":GP.chipText,width:28,height:28,fontSize:16,cursor:"pointer",fontWeight:900}}>‹</button>
         <div style={{textAlign:"center"}}>
-          <p style={{fontSize:14,fontWeight:900,margin:0,color:_dn?KID_PAPER.onDeep:GP.boxText}}>{childDt.getMonth()+1}월 {childDt.getDate()}일 {childTodayDN}요일</p>
+          <p className="km-num" style={{fontSize:14,fontWeight:900,margin:0,color:_dn?KID_PAPER.onDeep:GP.boxText}}>{childDt.getMonth()+1}월 {childDt.getDate()}일 {childTodayDN}요일</p>
           {!isChildToday&&<p style={{fontSize:10.5,color:_dn?"#FFF8EB":GP.gold,margin:"1px 0 0",fontWeight:800}}>오늘과 다른 날짜예요</p>}
         </div>
         <div style={{display:"flex",gap:6,alignItems:"center"}}>
           {!isChildToday&&<button onClick={()=>setChildDate(TODAY)}
             style={{background:_dn?"#FFF8EB":`linear-gradient(135deg, ${GP.gold}, ${th.main})`,border:"none",color:_dn?_dnDeep:"#fff",borderRadius:10,padding:"5px 9px",fontSize:11,cursor:"pointer",fontWeight:900}}>오늘</button>}
-          <button onClick={()=>{const d=new Date(childDate+"T00:00:00");d.setDate(d.getDate()+1);setChildDate(toStr(d));}}
+          <button className="km-hit" aria-label="다음 날" onClick={()=>{const d=new Date(childDate+"T00:00:00");d.setDate(d.getDate()+1);setChildDate(toStr(d));}}
             style={{...jellyChip({background:_dn?"rgba(255,255,255,0.20)":GP.chipBg,border:_dn?"1px solid rgba(255,255,255,0.30)":`1px solid ${GP.chipBorder}`,borderRadius:10},{radius:12}),color:_dn?"#FFF8EB":GP.chipText,width:28,height:28,fontSize:16,cursor:"pointer",fontWeight:900}}>›</button>
         </div>
       </div>
       );
     })();
     return (
-      <div style={{fontFamily:kidSkin!=="cute"
+      /* [사용자 확정 2026-12-07] 아이 모드 글씨 구분(써라운드 제목 · 고딕 보조) + 작은 버튼 터치 44px — styles/kidTypography.css */
+      <div className="km-type" style={{fontFamily:kidSkin!=="cute"
           // 탐험: 본문 전체를 Pretendard로 통일 — 손글씨는 헤드라인(의연체)·타일 제목(콘콘체)만
           ?"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif"
           :"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:kidSkin!=="cute"
@@ -5806,7 +5808,7 @@ export default function App() {
                   <span style={{display:"inline-flex",alignItems:"center",gap:4}}>
                     <EmojiIcon emoji={it.e} size={14}/>
                     {/* 숫자와 단위는 붙여서 '80점' (사이 띄우지 않음) */}
-                    <span><span style={{fontSize:14,fontWeight:700,color:"#2F2416"}}>{it.n}</span>{it.u&&<span style={{fontSize:11,color:"#9CA3AF"}}>{it.u}</span>}</span>
+                    <span><span className="km-num" style={{fontSize:14,fontWeight:700,color:"#2F2416"}}>{it.n}</span>{it.u&&<span style={{fontSize:11,color:"#9CA3AF"}}>{it.u}</span>}</span>
                   </span>
                 </Fragment>
               ))}
@@ -6572,7 +6574,7 @@ export default function App() {
                                   <span style={{position:"absolute",inset:0,borderRadius:"50%",border:`2px solid ${acCol}`,animation:"checkRing 1.8s ease-out infinite",pointerEvents:"none"}}/>
                                   <span style={{position:"absolute",inset:-3,borderRadius:"50%",border:`2px dashed ${acCol}66`,animation:"dashSpin 6s linear infinite",pointerEvents:"none"}}/>
                                 </>)}
-                                <button className="jelly-tap" aria-label={`${item.label} 완료`} onClick={()=>{
+                                <button className="jelly-tap km-hit" aria-label={`${item.label} 완료`} onClick={()=>{
                                 if(item.failed) return;
                                 if(item.date<TODAY){ setPastQuestBlockModal({label:item.label,date:item.date}); return; }
                                 if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id);

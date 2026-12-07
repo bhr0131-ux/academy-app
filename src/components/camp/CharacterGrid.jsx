@@ -227,7 +227,7 @@ export default function CharacterGrid({
                               fontFamily: GOTHIC, fontSize: 12, fontWeight: 900, lineHeight: "18px", textAlign: "center", pointerEvents: "none" }}>
                               {st.countBadge > 99 ? "99+" : st.countBadge}</span>
                           ) : st.newBadge ? (
-                            <span aria-label="새로 받음" style={{ position: "absolute", top: Math.round(icon * 0.05), right: Math.round(icon * 0.02),
+                            <span className="km-keep" aria-label="새로 받음" style={{ position: "absolute", top: Math.round(icon * 0.05), right: Math.round(icon * 0.02),
                               padding: "2px 5px", borderRadius: 999, background: "#F07A2E", color: "#fff", border: "1.5px solid #FFFDF8",
                               boxShadow: "0 2px 5px rgba(208,102,43,0.35)", fontFamily: GOTHIC, fontSize: 9.5, fontWeight: 900,
                               lineHeight: 1.1, letterSpacing: 0.2, pointerEvents: "none" }}>NEW</span>
