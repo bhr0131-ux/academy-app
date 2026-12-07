@@ -5661,6 +5661,7 @@ export default function App() {
           onBuy={buyDecor}
           onEquip={toggleEquipDecor}
           onOpenAvatarShop={()=>{ setShowDecorShop(false); setShowEquipShop(true); }}
+          gender={childGender}
         />
 
         {/* [사용자 확정 2026-12-07] '연속 달성' 시트는 '나의 펫' 시트로 합쳤다 (아래 PetSheet 안 — 기록 두 칸 + 도우미) */}

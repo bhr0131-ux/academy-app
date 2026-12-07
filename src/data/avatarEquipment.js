@@ -161,6 +161,9 @@ export const SHOP_TABS = [
   { key: "back",    label: "가방", emoji: "🎒", slots: ["back"] },
   { key: "props",   label: "소품", emoji: "🎀", emojiBoy: "✨", slots: ["neck", "face", "hand"] },
 ];
+/* [사용자 확정 2026-12-07] '캐릭터 꾸미기' 아이콘 — 남아는 👕, 여아는 👗 (예전엔 남아도 원피스였다) */
+export const DRESS_UP_EMOJI = { boy: "👕", girl: "👗" };
+export const dressUpEmoji = (gender) => DRESS_UP_EMOJI[gender === "girl" ? "girl" : "boy"];
 export const getShopTab = (key) => SHOP_TABS.find(t => t.key === key) || null;
 
 export const AVATAR_SLOT_KEYS = AVATAR_SLOTS.map(s => s.key);
