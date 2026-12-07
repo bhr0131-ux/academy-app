@@ -303,7 +303,7 @@ export default function CalendarTab({
                 mkOn.filter(x=>String(x.academyId)===String(acId)).forEach(x=>out.push(x.makeupDone?pill("makeupDone","보충 ✓",`m${x.id}`):pill("makeup","보충",`m${x.id}`)));
                 return out;
               };
-              const hasChips=feeOn.length||supOn||memosOn.length;
+              const hasChips=holidayOn||feeOn.length||supOn||memosOn.length;
               return (
                 <div key={day} onClick={()=>pickWeekDay(dayDate)} aria-pressed={isSelRow}
                   style={{background:isSelRow?`${th.main}0F`:CT.card,borderRadius:RAD.md,
@@ -314,12 +314,11 @@ export default function CalendarTab({
                   <div style={{flexShrink:0,width:58,textAlign:"left"}}>{/* [사용자 확정 2026-12-08] 왼쪽 정렬 — 가운데면 '6일'·'10일' 자릿수 따라 어긋났다 */}
                     {/* [사용자 확정 2026-12-08] 'N요일 / M월 D일' 두 줄 → 'D일 (요)' 한 줄. 달은 위 머리('12월 13~19일')에 있다.
                         두 달에 걸친 주도 똑같이 'D일 (요)' (사용자 확정 — 달은 머리 '11/30~12/6' 에). 색은 월간 달력과 같게 — 일요일·공휴일 빨강, 토요일 파랑.
-                        공휴일 이름·'오늘'은 아래 줄에 */}
+                        '오늘'은 아래 줄에. 공휴일 이름은 오른쪽 특이사항 칩 맨 앞 (사용자 확정 2026-12-08) */}
                     <p style={{margin:0,fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap",
                       color:isTodayRow?th.main:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.text}}>
                       {dd}일 <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.sub}}>({day})</span>
                     </p>
-                    {holidayOn&&<p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:"#E74C3C",lineHeight:1.25,overflowWrap:"anywhere"}}>{holidayOn}</p>}
                     {isTodayRow&&<p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.semi,color:th.main}}>오늘</p>}
                   </div>
                   <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
@@ -364,9 +363,11 @@ export default function CalendarTab({
                         {acBadges(ac.id)}
                       </div>
                     ))}
-                    {/* 날짜 단위 알림 — 학원비 · 준비물 · 메모(내용 한 줄) */}
+                    {/* 날짜 단위 알림 — 공휴일(맨 앞) · 학원비 · 준비물 · 메모(내용 한 줄) */}
                     {hasChips?(
                       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:5,marginTop:items.length||extraMk.length?-2:0,minWidth:0}}>
+                        {holidayOn&&<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
+                          color:"#E74C3C",background:"#E74C3C14",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{holidayOn}</span>}
                         {feeOn.length>0&&pill("fee",`학원비 ${feeOn.map(a=>acKindLabel(a)).join("·")}`)}
                         {supOn&&pill("supply","준비물")}
                         {memosOn.length>0&&(
