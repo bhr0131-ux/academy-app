@@ -189,9 +189,10 @@ export default function CharacterGrid({
         const CARD_PX = 12;                              // 스티커 흰 판이 번지는 자리 (필터 부풀림 반경 + 여유)
         // 2열: 칸 폭 = cell + gap (예전과 같은 비율), 그림은 카드 안쪽에 맞춘다
         const colW2 = cell + gap;
-        const icon2 = Math.min(Math.round(cell * 0.96), colW2 - CARD_PX * 2);
         // 3열: 한 칸 = cell, 그림은 카드 안쪽 폭에 맞춘다
         const icon3 = cell - CARD_PX * 2;
+        /* [사용자 확정 2026-12-08] 2열 그림을 3열과 비슷한 크기로 줄인다 (예전 cell×0.96) */
+        const icon2 = Math.min(icon3 + 6, colW2 - CARD_PX * 2);
         const tF = S.cw >= 400 ? 14.5 : 14, sF = S.cw >= 400 ? 11 : 10.5;
         // 스티커 기울기 — 구역을 넘어 순서대로 돌려 쓴다 (딱딱한 격자 느낌을 없앤다)
         const TILTS = [-1.5, 1.5, -1, 1, -1.2, 0.8, 1.2];
@@ -201,7 +202,7 @@ export default function CharacterGrid({
         let tiltIdx = 0;
         /* [사용자 요청 2026-12-07] 일러스트 메뉴판 꾸밈 — 여백 낙서만 남긴다 (테두리 프레임·마스킹테이프는 뺐다, 위 가방과 자연스럽게 이어지게) */
         // 2열 구역의 좌우 빈 자리 폭 — 낙서는 여기에만 둔다 (스티커·글씨와 안 겹치게)
-        const sideM = Math.floor((W - colW2 * 2 - (gap * 2 + 10)) / 2);
+        const sideM = Math.floor((W - colW2 * 2 - (gap + 14)) / 2);   // 2열 columnGap(gap + 14)과 맞춘다
         const SIDE_DOODLES = [
           [{ kind: "sparkle", top: "30%", side: "left", size: 16, rotate: 8 }, { kind: "leaf", top: "62%", side: "right", size: 20, rotate: -14 }],
           [{ kind: "trail", top: "26%", side: "left", size: 24, rotate: -6 }, { kind: "star", top: "58%", side: "right", size: 18, rotate: 10 }],
@@ -237,19 +238,19 @@ export default function CharacterGrid({
             </svg>
             {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
             <div style={{ position: "relative", background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
-              backgroundSize: "16px 16px", borderRadius: 20, padding: `10px ${PAD}px 28px`, marginTop: 0 }}>
+              backgroundSize: "16px 16px", borderRadius: 20, padding: `8px ${PAD}px 18px`, marginTop: 0 }}>   {/* [2026-12-08] 위아래 여백 콤팩트 (10/28 → 8/18) */}
             {/* 모서리 낙서 (바닥 층) */}
             <Doodle kind="sparkle" size={14} rotate={-10} opacity={0.32} style={{ top: 12, right: 14 }} />
             <Doodle kind="paws" size={22} rotate={-18} opacity={0.26} style={{ bottom: 6, right: 16 }} />
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ position: "relative", marginTop: si ? 24 : 10 }}>
+              <div key={sec.title} style={{ position: "relative", marginTop: si ? 14 : 4 }}>
                 {/* 2열 구역의 좌우 여백 낙서 — 빈 자리가 충분할 때만 */}
                 {sec.items.length !== 3 && sideM >= 22 && (SIDE_DOODLES[si] || []).map((d, di) => (
                   <Doodle key={di} kind={d.kind} size={d.size} rotate={d.rotate} opacity={0.3}
                     style={{ top: d.top, [d.side]: Math.max(0, Math.round((sideM - d.size) / 2)) }} />
                 ))}
                 {/* [사용자 확정 2026-12-04] 구역 제목 + 오른쪽으로 이어지는 얇은 선 하나로만 구역을 나눈다 */}
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                   {/* [사용자 확정 2026-12-07] 글씨 위계 — 구역 제목은 일반 고딕으로 힘을 빼고, 메뉴 이름(써라운드)이 주인공 */}
                   <span style={{ fontFamily: GOTHIC, fontSize: 12, fontWeight: 600, color: "rgba(93, 70, 51, 0.65)", letterSpacing: -0.2, whiteSpace: "nowrap" }}>{sec.title}</span>
                   {/* [사용자 요청 2026-12-07] 딱딱한 직선 대신 연한 점선 */}
@@ -263,7 +264,7 @@ export default function CharacterGrid({
                   ...(three
                     /* [사용자 요청 2026-12-07] 스티커 좌우 간격을 약간 벌린다 (3열 +6px · 2열 +10px) */
                     ? { gridTemplateColumns: "repeat(3, minmax(0, 1fr))", columnGap: gap + 6 }
-                    : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 + 10 }),
+                    : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap + 14 }),
                   rowGap: 14 }}>
                   {sec.items.map(st => { const ti = tiltIdx++; return (
                     /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
