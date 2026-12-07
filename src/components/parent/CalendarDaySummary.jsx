@@ -6,6 +6,7 @@ import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import HitArea from "./HitArea.jsx";
 import { memoRepeatLabel } from "./MemoSheet.jsx";
+import { MARK_COLORS } from "./CalendarMarks.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
    CalendarDaySummary — 캘린더 탭 '선택한 날짜' 요약 카드 (사용자 확정 2026-11-30)
@@ -119,7 +120,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     return { key: a._key, ac: a, name: a.name, sort: s, val: `${fmt(s)}~${fmt(s + Number(a._duration || 0))}` };
   });
   curAc.filter(a => isVac(a.id) && (getScheduleForDay(a, dn))).forEach(a => {
-    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: <Badge color="#E65100">{isHolidayRestDay(childId, a.id, date) ? "쉬는 날" : "방학"}</Badge> });
+    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: isHolidayRestDay(childId, a.id, date) ? <Badge color={MARK_COLORS.rest}>쉬는 날</Badge> : <Badge color={MARK_COLORS.vacation}>방학</Badge> });
   });
   sched.sort((p, q) => p.sort - q.sort);
 
