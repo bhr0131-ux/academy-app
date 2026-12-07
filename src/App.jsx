@@ -6686,7 +6686,7 @@ export default function App() {
                             badge:m>0?"이자 받기!":getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:tot>0?`저축 ${tot.toLocaleString()}`:"",
                             alert:m>0, dotBadge:m>0, onPress:()=>setOpenRewardShop(true) },
                         ]},
-                        { title:"미션 달성 추가 선물이에요", items:[
+                        { title:"탐험 선물이에요", items:[
                           { key:"box", img:"st-box.webp", name:TM.book,
                             badge:boxCnt>0?`열 상자 ${boxCnt}개!`:`받기까지 미션 +${ng.left}개`, alert:boxCnt>0,
                             /* [사용자 확정 2026-12-07] 열 상자가 있으면 그림이 살랑 + 주황 숫자 — 다 열면 저절로 사라진다 */
