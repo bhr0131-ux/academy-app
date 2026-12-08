@@ -1,5 +1,5 @@
 import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, SHADOW_PM, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
-import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, levelChapter, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
+import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
 import "./styles/parentTypography.css";   // 엄마 모드 글씨 (2026-12-05) — .pm-type 안에서만
@@ -5454,7 +5454,7 @@ export default function App() {
                 })()}
                 {/* 성장 단계별 격려 문구 (탐험 구조로 통일 — 양쪽 표시) */}
                 {(()=>{
-                  const msg=evoMsgView(evo.name,kidSkin)||EVOLUTION_MESSAGES["새싹기"];
+                  const msg=evoMsgView(evo.name,kidSkin)||EVOLUTION_MESSAGES[CHARACTER_EVOLUTIONS[0].name];
                   return (
                     <div style={{marginTop:16,marginBottom:4,position:"relative",zIndex:1}}>
                       <p style={{fontSize:12.5,fontWeight:700,margin:0,lineHeight:1.4,opacity:0.9,textAlign:"center"}}>“{msg}”</p>
@@ -5730,7 +5730,7 @@ export default function App() {
                 name:evo.name,msg:evoMsgView(evo.name,kidSkin)||""}}
               coin={getChildCoin(childId)} xp={getChildXP(childId)}
               nextEvoLevel={CHARACTER_EVOLUTIONS.find(e=>e.minLevel>lv.level)?.minLevel??null}
-              chapter={kidSkin!=="cute"?levelChapter(lv.level):null}
+              chapter={kidSkin!=="cute"?`${evo.badge} ${evo.name}`:null}
               labels={{coin:TM.coin,xp:TM.xp,xpUnit:TM.xpUnit,coinEmoji:TM.coinEmoji,xpEmoji:TM.xpEmoji}} />
           );
         })()}

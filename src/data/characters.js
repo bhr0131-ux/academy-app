@@ -84,7 +84,7 @@ export const LEVEL_UP_REWARDS = {
 };
 
 export const LEVEL_DESCRIPTION = {
-  1:"탐험을 시작한 첫걸음 탐험가",
+  1:"탐험을 시작한 초보 탐험가",
   2:"씩씩하게 발걸음을 내디딘 산책가",
   3:"반짝이는 눈으로 주변을 살피는 여행자",
   4:"지도를 보며 척척 길을 찾는 길잡이",
