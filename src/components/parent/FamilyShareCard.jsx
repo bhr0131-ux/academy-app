@@ -3,6 +3,7 @@
    ────────────────────────────────────────────────────────────────────────
    회원가입 없이 6자리 가족 코드 + 닉네임으로 엄마·아빠·아이 기기를 잇는다.
      연결 전  [가족 공유 시작하기]  [가족 코드로 연결하기]
+     [2026-12-08] 방장 넘기기(칩 누르기·나갈 때 고르기) · 비상 이어받기(방장이 목록에 없을 때 버튼)
      연결 후  가족 코드 크게 + [코드 복사] + '실시간 동기화 중' · 연결된 가족(닉네임 칩) · [가족 공유 연결 끊기]
    [사용자 확정 2026-12-08] 방장 승인 — 코드로 연결하면 참여 요청만 보내고 '승인 대기'. 방장 카드 맨 위에 요청이 떠서 수락·거절한다.
    저장·동기화는 utils/useFamilySync.js 가 맡고, 여기는 그리기와 입력만 한다.
@@ -15,7 +16,8 @@ import CareIcon from "./CareIcons.jsx";
 const GREEN = "#1F9D55";
 
 export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {} }) {
-  const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave
+  const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave | transfer | leaveTransfer
+  const [target, setTarget] = useState(null);    // 방장을 넘길 구성원 {uid, nickname}
   const [nick, setNick] = useState("");
   const [code, setCode] = useState("");
   const [foundId, setFoundId] = useState("");
@@ -72,6 +74,39 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
     catch (e) { setErr(friendly(e)); }
     setBusy(false);
   };
+  /* 방장 넘기기 — 다른 구성원 칩을 눌러서 */
+  const others = (f.members || []).filter((m) => m.uid !== f.uid);
+  const askTransfer = (m) => { setTarget(m); open("transfer"); };
+  const doTransfer = async () => {
+    if (!target) return;
+    setBusy(true); setErr("");
+    try { await f.transferOwner(target.uid); setModal(null); showToast(`${target.nickname || "가족"} 님이 이제 방장이에요 ✓`); }
+    catch (e) { setErr(friendly(e)); }
+    setBusy(false);
+  };
+  /* 연결 끊기 — 방장이고 다른 가족이 남아 있으면 먼저 넘길 사람을 고르게 한다 */
+  const askLeave = () => {
+    if (f.isOwner && others.length > 0) { setTarget(null); open("leaveTransfer"); }
+    else open("leave");
+  };
+  const doLeaveTransfer = async () => {
+    if (!target) { setErr("방장을 넘길 가족을 골라 주세요"); return; }
+    setBusy(true); setErr("");
+    try {
+      await f.transferOwner(target.uid);
+      await f.leave();
+      setModal(null); showToast(`${target.nickname || "가족"} 님에게 방장을 넘기고 연결을 끊었어요`);
+    } catch (e) { setErr(friendly(e)); }
+    setBusy(false);
+  };
+  /* 비상 이어받기 — 방장이 구성원 목록에 없을 때 */
+  const [claiming, setClaiming] = useState(false);
+  const doClaim = async () => {
+    setClaiming(true);
+    try { await f.claimOwner(); showToast("이제 내가 방장이에요 ✓ 새 참여 요청을 수락할 수 있어요"); }
+    catch (e) { showToast(friendly(e)); }
+    setClaiming(false);
+  };
   const doLeave = async () => {
     setBusy(true);
     try { await f.leave(); setModal(null); showToast("가족 공유 연결을 끊었어요"); }
@@ -110,6 +145,17 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
         <button onClick={() => { setNick(""); setCode(""); open("join"); }} className="jelly-tap"
           style={{ ...btnMain, border: `1.5px solid ${th.main}35`, background: "#fff", color: th.main }}>가족 코드로 연결하기</button>
       </>) : (<>
+        {/* 비상 — 방장이 구성원 목록에 없을 때 (방장이 나갔거나 앱을 지움). 자동으로 넘기지 않고 사람이 직접 이어받는다 */}
+        {f.ownerMissing && (
+          <div style={{ margin: "8px 0 10px", padding: "12px 14px", borderRadius: RAD.md, background: "#FFF1F0", border: `1.5px solid ${C.red}55` }}>
+            <p style={{ margin: "0 0 10px", fontSize: FS.sub, fontWeight: FW.semi, color: C.text, lineHeight: 1.5, wordBreak: "keep-all" }}>
+              현재 방장이 없어 새 참여 요청을 수락할 수 없어요
+            </p>
+            <button onClick={doClaim} disabled={claiming} className="jelly-tap"
+              style={{ ...btnMain, padding: 10, border: "none", background: C.red, color: "#fff", opacity: claiming ? 0.6 : 1 }}>
+              {claiming ? "잠시만요…" : "내가 방장 이어받기"}</button>
+          </div>
+        )}
         {/* 방장 — 대기 중인 참여 요청 (맨 위 강조) */}
         {f.isOwner && (f.requests || []).map((req) => (
           <div key={req.uid} style={{ margin: "8px 0 10px", padding: "12px 14px", borderRadius: RAD.md, background: "#FFF6E5",
@@ -159,24 +205,34 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
         <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 14 }}>
           {(f.members || []).map((m) => {
             const me = m.uid === f.uid;
+            const isOwnerChip = f.ownerUid ? m.uid === f.ownerUid : m.role === "owner";
+            /* 내가 방장이면 다른 가족 칩을 눌러 방장을 넘길 수 있다 */
+            const canGive = f.isOwner && !me;
+            const Tag = canGive ? "button" : "span";
             return (
-              <span key={m.uid} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 999,
+              <Tag key={m.uid} {...(canGive ? { onClick: () => askTransfer(m), className: "jelly-tap", "aria-label": `${m.nickname || "가족"} 님에게 방장 넘기기` } : {})}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 999,
                 border: `1px solid ${me ? th.main + "66" : C.border}`, background: me ? `${th.main}10` : "#fff",
-                fontSize: FS.sub, fontWeight: FW.semi, color: C.text }}>
-                {m.role === "owner" && <span aria-label="방장" title="방장">👑</span>}
+                fontSize: FS.sub, fontWeight: FW.semi, color: C.text, fontFamily: "inherit", cursor: canGive ? "pointer" : "default" }}>
+                {isOwnerChip && <span aria-label="방장" title="방장">👑</span>}
                 {m.nickname || "가족"}{me && <span style={{ color: th.main, fontWeight: FW.bold }}>(나)</span>}
                 {me && (
                   <button onClick={() => { setNick(f.nickname || m.nickname || ""); open("rename"); }} aria-label="내 닉네임 수정"
                     style={{ border: "none", background: "#fff", color: C.sub, fontSize: FS.tag, fontWeight: FW.semi, padding: "2px 7px",
                       borderRadius: 999, cursor: "pointer", fontFamily: "inherit", boxShadow: `inset 0 0 0 1px ${C.border}` }}>수정</button>
                 )}
-              </span>
+              </Tag>
             );
           })}
           {(f.members || []).length === 0 && <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>불러오는 중…</span>}
         </div>
 
-        <button onClick={() => open("leave")} className="jelly-tap"
+        {f.isOwner && others.length > 0 && (
+          <p style={{ margin: "-6px 0 12px", fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.45, wordBreak: "keep-all" }}>
+            다른 가족 이름을 누르면 방장을 넘길 수 있어요.
+          </p>
+        )}
+        <button onClick={askLeave} className="jelly-tap"
           style={{ ...btnMain, border: `1px solid ${C.red}44`, background: "#fff", color: C.red }}>가족 공유 연결 끊기</button>
       </>)}
 
@@ -187,7 +243,8 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
               <h3 style={{ margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>
                 {{ start: "가족 공유 시작하기", join: "가족 코드로 연결하기", joinConfirm: "참여 요청을 보낼까요?", waiting: "승인을 기다리고 있어요",
-                  rename: "내 닉네임 수정", leave: "가족 공유 연결을 끊을까요?" }[modal]}
+                  rename: "내 닉네임 수정", leave: "가족 공유 연결을 끊을까요?",
+                  transfer: "방장 넘기기", leaveTransfer: "누구에게 방장을 넘기고 나갈까요?" }[modal]}
               </h3>
               <button onClick={close} aria-label="닫기" style={CLOSE_BTN}>✕</button>
             </div>
@@ -233,6 +290,33 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
               </p>
             )}
 
+            {modal === "transfer" && target && (
+              <p style={{ fontSize: FS.body, color: C.text, margin: 0, lineHeight: 1.6, wordBreak: "keep-all" }}>
+                ‘<b>{target.nickname || "가족"}</b>’ 님에게 방장을 넘길까요?<br />
+                <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>넘기면 참여 요청 수락·거절은 그 가족 기기에서 하게 돼요. 나는 일반 구성원으로 계속 연결돼요.</span>
+              </p>
+            )}
+            {modal === "leaveTransfer" && (<>
+              <p style={{ fontSize: FS.sub, ...SUB_LABEL, margin: "0 0 12px", lineHeight: 1.55, wordBreak: "keep-all" }}>
+                내가 나가도 가족 공유가 이어지도록 남은 가족 중 한 명에게 방장을 넘겨요. 이 기기에 있는 기록은 그대로 남아요.
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                {others.map((m) => {
+                  const on = target && target.uid === m.uid;
+                  return (
+                    <button key={m.uid} onClick={() => { setTarget(m); setErr(""); }} className="jelly-tap"
+                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: RAD.md, cursor: "pointer",
+                        border: `1.5px solid ${on ? th.main : C.border}`, background: on ? `${th.main}10` : "#fff",
+                        fontSize: FS.body, fontWeight: FW.semi, color: C.text, fontFamily: "inherit", textAlign: "left" }}>
+                      <span style={{ width: 18, height: 18, borderRadius: "50%", flexShrink: 0, boxSizing: "border-box",
+                        border: `2px solid ${on ? th.main : C.border}`, background: on ? `radial-gradient(${th.main} 45%, #fff 50%)` : "#fff" }} />
+                      {m.nickname || "가족"}
+                    </button>
+                  );
+                })}
+              </div>
+            </>)}
+
             {err && <p style={{ margin: "10px 0 0", fontSize: FS.sub, color: C.red, fontWeight: FW.semi }}>{err}</p>}
 
             {modal === "waiting" ? (
@@ -246,10 +330,12 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
               <button onClick={close} disabled={busy} style={{ ...btnMain, width: "auto", flex: "0 0 auto", padding: "12px 18px",
                 border: `1px solid ${C.border}`, background: "#fff", color: C.sub }}>취소</button>
               <button disabled={busy}
-                onClick={{ start: doStart, join: doLookup, joinConfirm: doJoin, rename: doRename, leave: doLeave }[modal]}
+                onClick={{ start: doStart, join: doLookup, joinConfirm: doJoin, rename: doRename, leave: doLeave,
+                  transfer: doTransfer, leaveTransfer: doLeaveTransfer }[modal]}
                 style={{ ...btnMain, flex: 1, border: "none", opacity: busy ? 0.6 : 1,
-                  background: modal === "leave" ? C.red : th.main, color: "#fff" }}>
-                {busy ? "잠시만요…" : { start: "시작하기", join: "다음", joinConfirm: "참여 요청 보내기", rename: "저장", leave: "연결 끊기" }[modal]}
+                  background: modal === "leave" || modal === "leaveTransfer" ? C.red : th.main, color: "#fff" }}>
+                {busy ? "잠시만요…" : { start: "시작하기", join: "다음", joinConfirm: "참여 요청 보내기", rename: "저장", leave: "연결 끊기",
+                  transfer: "방장 넘기기", leaveTransfer: "넘기고 연결 끊기" }[modal]}
               </button>
             </div>
             )}

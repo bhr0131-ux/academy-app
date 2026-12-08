@@ -17,7 +17,7 @@ import {
   SYNC_GROUPS, FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY, enc, splitDailyByDate,
   createFamily, findFamilyByCode, downloadFamily, joinFamily, uploadFields, uploadDailyDates,
   subscribeFamily, subscribeMembers, touchMember, setMemberNickname, leaveFamily,
-  getOwnerUid, isMemberOf, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
+  isMemberOf, subscribeOwner, transferOwner as fsTransferOwner, claimOwner as fsClaimOwner, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
 } from "./familySync.js";
 import { ensureAnonAuth } from "./firebase.js";
 
@@ -29,7 +29,8 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const [status, setStatus] = useState("off");          // off | connecting | live | error
   const [members, setMembers] = useState([]);
   const [error, setError] = useState("");
-  const [ownerUid, setOwnerUid] = useState("");
+  const [ownerUid, setOwnerUid] = useState(null);       // null = 아직 모름 · "" = 방장 없음
+  const reqOffRef = useRef(null);                        // 방장일 때만 — 참여 요청 구독
   const [requests, setRequests] = useState([]);         // 방장 기기 — 대기 중인 참여 요청
   const [pending, setPending] = useState(null);         // 요청한 기기 — {familyId, code, nickname} 승인 대기
   const pendOffRef = useRef(null);
@@ -48,7 +49,8 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const applyFieldRef = useRef(applyField); applyFieldRef.current = applyField;
   const applyDailyRef = useRef(applyDaily); applyDailyRef.current = applyDaily;
 
-  const stopAll = () => { offRef.current.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } }); offRef.current = []; };
+  const stopReq = () => { if (reqOffRef.current) { try { reqOffRef.current(); } catch (e) { /* 무시 */ } reqOffRef.current = null; } setRequests([]); };
+  const stopAll = () => { offRef.current.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } }); offRef.current = []; stopReq(); };
 
   /* 원격 값 넣기 — 플래그를 세우고, 다음 틱에 내린다 */
   const markRemote = () => { isRemoteSyncRef.current = true; setTimeout(() => { isRemoteSyncRef.current = false; }, 0); };
@@ -71,11 +73,12 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     }));
     offRef.current.push(subscribeMembers(fid, setMembers, () => {}));
     touchMember(fid, uid);
-    /* 방장이면 대기 중인 참여 요청을 실시간으로 */
-    getOwnerUid(fid).then((o) => {
+    /* 방장 uid 를 실시간으로 — 내가 방장일 때만 대기 중인 참여 요청을 구독 (넘기거나 이어받으면 바로 바뀐다) */
+    offRef.current.push(subscribeOwner(fid, (o) => {
       setOwnerUid(o || "");
-      if (o && o === uid) offRef.current.push(subscribeJoinRequests(fid, setRequests, () => {}));
-    }).catch(() => {});
+      if (o && o === uid) { if (!reqOffRef.current) reqOffRef.current = subscribeJoinRequests(fid, setRequests, () => {}); }
+      else stopReq();
+    }, () => {}));
     readyRef.current = true;
     setStatus("live"); setError("");
   }, []);
@@ -263,6 +266,10 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const approve = async (req) => { const f = famRef.current; await approveJoin(f.familyId, req, f.uid); };
   const reject = async (req) => { const f = famRef.current; await rejectJoin(f.familyId, req.uid); };
 
+  /* 방장 넘기기 · 비상 이어받기 */
+  const transferOwner = async (targetUid) => { const f = famRef.current; await fsTransferOwner(f.familyId, f.uid, targetUid); };
+  const claimOwner = async () => { const f = famRef.current; await fsClaimOwner(f.familyId, f.uid); };
+
   const rename = async (nickname) => {
     const f = famRef.current; if (!f.familyId || !f.uid) return;
     await setMemberNickname(f.familyId, f.uid, nickname);
@@ -280,10 +287,14 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     stopAll(); readyRef.current = false; identRef.current = {}; dailyIdentRef.current = null;
     lastJson.current = {}; lastDaily.current = {}; upQueue.current = { fields: {}, dates: {} };
     await save(FAMILY_ID_KEY, null); await save(FAMILY_CODE_KEY, null); await save(FAMILY_NICK_KEY, null);
-    setFam({ familyId: "", code: "", nickname: "", uid: "" }); setMembers([]); setRequests([]); setOwnerUid("");
+    setFam({ familyId: "", code: "", nickname: "", uid: "" }); setMembers([]); setRequests([]); setOwnerUid(null);
     setStatus("off"); setError("");
   };
 
+  /* 방장이 구성원 목록에 없음 — 방장 uid 와 구성원 목록을 둘 다 받은 뒤에만 판단 (불러오는 중엔 false) */
+  const ownerMissing = !!fam.familyId && status === "live" && ownerUid !== null && members.length > 0
+    && !members.some((m) => m.uid === ownerUid);
   return { ...fam, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
-    requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject, rename, leave };
+    ownerUid, ownerMissing, requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject,
+    transferOwner, claimOwner, rename, leave };
 }
