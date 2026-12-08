@@ -8754,8 +8754,8 @@ export default function App() {
                 </button>
               </div>
               </AcAccordion>
-              <AcAccordion icon={ic("memo")} title="메모" summary={mSum} open={acSecMemo} onToggle={()=>setAcSecMemo(v=>!v)}>
-              <textarea value={newAc.memo} onChange={e=>setNewAc(p=>({...p,memo:e.target.value}))} placeholder="특이사항, 레벨, 기타 메모 등" style={{...acInp,fontSize:FS.title,padding:"10px 12px",minHeight:70,resize:"none",marginBottom:0}}/>
+              <AcAccordion icon={ic("memo")} title="비고" summary={mSum} open={acSecMemo} onToggle={()=>setAcSecMemo(v=>!v)}>
+              <textarea value={newAc.memo} onChange={e=>setNewAc(p=>({...p,memo:e.target.value}))} placeholder="특이사항, 레벨, 기타 안내 등" style={{...acInp,fontSize:FS.title,padding:"10px 12px",minHeight:70,resize:"none",marginBottom:0}}/>
               </AcAccordion>
             </div>
               );
@@ -8828,7 +8828,7 @@ export default function App() {
             ))}
             {showDetailModal.memo&&(
               <div style={{background:`${C.orange}0D`,borderRadius:10,padding:"12px 14px",marginTop:12,border:`1px solid ${C.orange}30`}}>
-                <p style={{fontSize:17,color:C.orange,margin:"0 0 4px",fontWeight:600,display:"flex",alignItems:"center",gap:7}}><CareIcon name="memo" size={15}/>메모</p>
+                <p style={{fontSize:17,color:C.orange,margin:"0 0 4px",fontWeight:600,display:"flex",alignItems:"center",gap:7}}><CareIcon name="memo" size={15}/>비고</p>
                 <p style={{fontSize:17,color:C.text,margin:0}}>{showDetailModal.memo}</p>
               </div>
             )}
