@@ -10,7 +10,7 @@ export const DEFAULT_LEVELS = [
   // 밸런스: 하루 3미션 기준 만렙(Lv20)까지 약 6개월 페이스 (Lv20 minScore=6000).
   // 곡선 모양은 유지하고 전체 스케일만 키운 값. 미션 1개=XP 10점.
   // [사용자 확정 2026-12-08] 이름·이모지를 '첫걸음 → 산·바다 → 하늘 → 우주' 여정으로 새로 지음 (minScore는 그대로)
-  { level:1, name:"첫걸음 탐험가", minScore:0, emoji:"🌱" },
+  { level:1, name:"초보 탐험가", minScore:0, emoji:"🌱" },
   { level:2, name:"씩씩한 산책가", minScore:30, emoji:"👟" },
   { level:3, name:"호기심 여행자", minScore:90, emoji:"🔍" },
   { level:4, name:"지도 길잡이", minScore:190, emoji:"🗺️" },

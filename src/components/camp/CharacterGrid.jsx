@@ -48,7 +48,7 @@ const GOTHIC = "'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 
 export default function CharacterGrid({
   stations = [],
-  level = { emoji: "🌱", level: 1, name: "첫걸음 탐험가" }, nextLevel = null,
+  level = { emoji: "🌱", level: 1, name: "초보 탐험가" }, nextLevel = null,
   progress = { percent: 0, currentXp: 0, needXp: 0, remainXp: 0 },
   coin = 0, xp = 0, sections = null,
   labels = { coin: "코인", xp: "점수", xpUnit: "점", coinEmoji: "💎", xpEmoji: "⭐" },
