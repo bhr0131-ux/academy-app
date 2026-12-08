@@ -5732,6 +5732,7 @@ export default function App() {
                 onHoldCheer={(on)=>{ cheerHoldRef.current=on; }}
                 onClearCheer={()=>setCharCheer(null)}
                 gender={((children.find(c=>c.id===(kidTour.prev||childId))||{}).gender)==="girl"?"girl":"boy"}
+                childName={(children.find(c=>c.id===(kidTour.prev||childId))||{}).name||""}
                 onFinish={finishKidTour} />
             : sampleChildForTour
             ? null   /* 샘플 아이로 바꾸는 중 (아래 effect) */
@@ -6858,7 +6859,8 @@ export default function App() {
                     labels={{coin:TM.coin,xp:TM.xp,coinEmoji:TM.coinEmoji,xpEmoji:TM.xpEmoji}}
                     /* [사용자 확정 2026-11-30] 상자 소식이 떠 있을 때 가방을 누르면 보물창고로 */
                     onOpenLevel={()=>{ if(bagEvent&&(bagEvent.nudge||bagEvent.box)&&getTotalTreasureCount(childId)>0) setOpenTreasure(true); else setOpenLevel(true); }}
-                    event={bagEvent}
+                    /* [버그 2026-12-08] 아이 화면 안내(KidTour) 중엔 가방 소식(보물상자 등)을 띄우지 않는다 — 레벨 설명 단계에서 상자 문구가 먼저 보였다 */
+                    event={kidTour?null:bagEvent}
                     /* [사용자 확정 2026-11-30] [캐릭터] → [보상] 탭 — 3섹션. (2026-12-07 2/2/3 → 2026-12-08 다시 3/3/3) 누르면 여는 시트는 예전 그대로 */
                     sections={(()=>{
                       const b=getChildBank(bankData,childId); const m=bankClockBack(b,TODAY)?0:bankMaturedCount(b,TODAY); const tot=bankTotal(b);
