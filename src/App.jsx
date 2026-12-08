@@ -86,7 +86,7 @@ import {
   CHAR_DISPLAY_GROWTH, CHAR_DISPLAY_AVATAR, DEFAULT_CHAR_DISPLAY_MODE,
   getDefaultEquipped, computeAvatarPurchase, computeAvatarEquipToggle,
   computeCharDisplayToggle, normalizeOwned, normalizeEquipped, getAvatarItem,
-  AVATAR_RESET_KEY, computeAvatarRefund, getRefundInfo, itemLabel,
+  AVATAR_RESET_KEY, computeAvatarRefund, getRefundInfo, itemLabel, itemEmoji, GROWTH_GEAR,
   GROWTH_GEAR_KEY, computeGrowthGrant, isGrowthGear, getGrowthGearLevel, growthStageOfLevel, computeWearItems, GROWTH_REFUND_KEY, computeGrowthRefund,
 } from "./data/avatarEquipment.js";
 
@@ -5719,6 +5719,12 @@ export default function App() {
           const evo=getCharacterEvolution(childId);
           const g=(children.find(c=>c.id===childId)?.gender)==="girl"?"girl":"boy";
           const imgSet=(kidSkin==="cute"?BAKERY_CHAR_IMG:ADV_CHAR_IMG)[g];
+          /* 다음 성장 단계 레벨과 그때 받는 성장 장비 (탐험 스킨만 — 베이커리는 장비 보상이 없다) */
+          const nextEvoLevel=CHARACTER_EVOLUTIONS.find(e=>e.minLevel>lv.level)?.minLevel??null;
+          const nextEvoGear=(kidSkin!=="cute"&&nextEvoLevel)
+            ?((GROWTH_GEAR[g]?.[nextEvoLevel])||[]).map(id=>getAvatarItem(id)).filter(Boolean)
+              .map(it=>`${itemEmoji(it,g)} ${itemLabel(it,g)}`).join(", ")||null
+            :null;
           return (
             <LevelSheet open onClose={()=>setOpenLevel(false)}
               level={lv} nextLevel={getNextLevel(childId)}
@@ -5726,11 +5732,11 @@ export default function App() {
               desc={LEVEL_DESCRIPTION[lv.level]||""}
               title={getSelectedTitle(childId)}
               charImg={imgSet[ADV_CHAR_STAGE_OF(lv.level)]}
-              evo={{emoji:evo.avatar?.[g]||evo.badge||"🧬",stage:ADV_CHAR_STAGE_OF(lv.level),
+              evo={{emoji:(kidSkin!=="cute"?evo.badge:null)||evo.avatar?.[g]||evo.badge||"🧬",stage:ADV_CHAR_STAGE_OF(lv.level),
                 name:evo.name,msg:evoMsgView(evo.name,kidSkin)||""}}
-              coin={getChildCoin(childId)} xp={getChildXP(childId)}
-              nextEvoLevel={CHARACTER_EVOLUTIONS.find(e=>e.minLevel>lv.level)?.minLevel??null}
-              chapter={kidSkin!=="cute"?`${evo.badge} ${evo.name}`:null}
+              coin={getChildCoin(childId)} xp={getChildXP(childId)} streak={getQuestStreak(childId)}
+              nextEvoLevel={nextEvoLevel}
+              nextEvoGear={nextEvoGear}
               labels={{coin:TM.coin,xp:TM.xp,xpUnit:TM.xpUnit,coinEmoji:TM.coinEmoji,xpEmoji:TM.xpEmoji}} />
           );
         })()}
