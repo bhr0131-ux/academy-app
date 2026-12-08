@@ -137,6 +137,12 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
             style={{ flexShrink: 0, padding: "8px 12px", borderRadius: RAD.sm, border: `1px solid ${th.main}55`, background: "#fff",
               color: th.main, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>코드 복사</button>
         </div>
+        {/* 방장 — 다른 기기 연결 방법 한 줄 안내 */}
+        {f.isOwner && (
+          <p style={{ fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.45, margin: "0 0 10px", wordBreak: "keep-all" }}>
+            다른 폰의 설정 → 가족 공유 → '가족 코드로 연결하기'에 코드를 넣은 뒤, 여기서 수락해 주세요.
+          </p>
+        )}
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: 999,
             background: live ? `${GREEN}18` : f.status === "error" ? `${C.red}14` : "#F1F3F6",
