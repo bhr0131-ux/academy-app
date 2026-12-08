@@ -40,7 +40,7 @@ const TILE = "rgba(255,255,255,0.78)";
 
 export default function LevelSheet({
   open, onClose,
-  level = { emoji: "🌱", level: 1, name: "새싹 탐험가" }, nextLevel = null,
+  level = { emoji: "🌱", level: 1, name: "첫걸음 탐험가" }, nextLevel = null,
   progress = { percent: 0, currentXp: 0, needXp: 0, remainXp: 0 },
   desc = "", title = null, charImg = null, evo = null, coin = 0, xp = 0, nextEvoLevel = null,
   labels = { coin: "코인", xp: "점수", xpUnit: "점", coinEmoji: "💎", xpEmoji: "⭐" },
