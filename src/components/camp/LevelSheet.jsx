@@ -111,7 +111,7 @@ export default function LevelSheet({
 
           {/* ── ① 내 레벨 카드 — 왼쪽 큰 캐릭터(테두리 없이), 오른쪽에 이름 → 막대 → 다음 레벨 (사용자 확정 2026-12-08) ── */}
           <div style={{ background: TILE, border: `1px solid ${LINE}`, borderRadius: 16, padding: 14,
-            display: "flex", alignItems: "center", gap: 12 }}>
+            display: "flex", alignItems: "center", gap: 18 }}>
             {charImg && (
               <img src={charImg} alt="" draggable={false}
                 style={{ display: "block", height: 112, width: "auto", maxWidth: "none", flexShrink: 0,
@@ -183,7 +183,7 @@ export default function LevelSheet({
                 {evo.stage > 0 && (
                   <span style={{ flexShrink: 0, fontFamily: G, fontSize: 11.5, fontWeight: 700, color: ACCENT,
                     background: "rgba(47,122,77,0.10)", borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap" }}>
-                    성장 {evo.stage}/5 단계
+                    성장 {evo.stage}단계
                   </span>
                 )}
               </div>
