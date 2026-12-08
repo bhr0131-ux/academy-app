@@ -33,7 +33,7 @@ import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
      nextEvoLevel : number | null  다음 성장 단계가 시작되는 레벨 (없으면 마지막 단계)
      nextEvoGear  : string | null  그 단계에서 받는 성장 장비 ("🧢 정글 모자, …", 탐험 스킨만)
 
-   [사용자 확정 2026-12-08] 3단 카드 — ① 내 레벨 카드(원화·이름·막대·다음 레벨 한 줄)
+   [사용자 확정 2026-12-08] 3단 카드 — ① 내 레벨 카드(왼쪽 큰 원화 / 오른쪽 이름·막대·다음 레벨)
    ② 내 기록 3칸(코인·점수·연속) ③ 탐험 성장 & 다음 선물 카드. 레벨 위 챕터 칩은 ③과 겹쳐 뺐다.
    ════════════════════════════════════════════════════════════════════════ */
 
@@ -109,52 +109,48 @@ export default function LevelSheet({
         <div style={{ padding: "14px 16px 30px", overflowY: "auto", WebkitOverflowScrolling: "touch",
           display: "flex", flexDirection: "column", gap: 10 }}>
 
-          {/* ── ① 내 레벨 카드 — 원화 · 레벨 이름 · 막대 · 다음 레벨 한 줄 ── */}
-          <div style={{ background: TILE, border: `1px solid ${LINE}`, borderRadius: 16, padding: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              {charImg && (
-                <div style={{ width: 70, height: 70, borderRadius: 20, flexShrink: 0, background: "#fff",
-                  border: `1px solid ${LINE}`, overflow: "hidden",
-                  display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                  <img src={charImg} alt="" draggable={false}
-                    style={{ display: "block", height: 61, width: "auto", maxWidth: "none" }} />
+          {/* ── ① 내 레벨 카드 — 왼쪽 큰 캐릭터(테두리 없이), 오른쪽에 이름 → 막대 → 다음 레벨 (사용자 확정 2026-12-08) ── */}
+          <div style={{ background: TILE, border: `1px solid ${LINE}`, borderRadius: 16, padding: 14,
+            display: "flex", alignItems: "center", gap: 12 }}>
+            {charImg && (
+              <img src={charImg} alt="" draggable={false}
+                style={{ display: "block", height: 112, width: "auto", maxWidth: "none", flexShrink: 0,
+                  filter: "drop-shadow(0 4px 8px rgba(90,70,40,0.14))" }} />
+            )}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <FitTitle text={`${level.emoji} ${level.level} ${level.name}`} style={{ margin: 0, fontWeight: 900, color: INK, lineHeight: 1.25 }}>
+                {(fs) => <><EmojiIcon emoji={level.emoji} size={fs} style={{verticalAlign:"-0.18em",marginRight:4}}/>Lv.{level.level} {level.name}</>}
+              </FitTitle>
+              {desc && <p style={{ margin: "4px 0 0", fontFamily: G, fontSize: 13, fontWeight: 600, color: INK_SUB,
+                lineHeight: 1.5, wordBreak: "keep-all" }}>“{desc}”</p>}
+
+              {/* 진행 막대 — 가방 카드와 같은 모양(발자국 → 깃발) */}
+              <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 14, flexShrink: 0 }}>👣</span>
+                <div style={{ flex: 1, height: 12, borderRadius: 6, background: BAR_TRACK, overflow: "hidden" }}>
+                  <div style={{ width: `${pct}%`, height: "100%", borderRadius: 6, background: BAR_FILL,
+                    transition: "width .5s ease" }} />
                 </div>
-              )}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <FitTitle text={`${level.emoji} ${level.level} ${level.name}`} style={{ margin: 0, fontWeight: 900, color: INK, lineHeight: 1.25 }}>
-                  {(fs) => <><EmojiIcon emoji={level.emoji} size={fs} style={{verticalAlign:"-0.18em",marginRight:4}}/>Lv.{level.level} {level.name}</>}
-                </FitTitle>
-                {desc && <p style={{ margin: "5px 0 0", fontFamily: G, fontSize: 13, fontWeight: 600, color: INK_SUB,
-                  lineHeight: 1.5, wordBreak: "keep-all" }}>“{desc}”</p>}
+                <span style={{ fontSize: 14, flexShrink: 0 }}>🚩</span>
               </div>
-            </div>
 
-            {/* 진행 막대 — 가방 카드와 같은 모양(발자국 → 깃발) */}
-            <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 7 }}>
-              <span style={{ fontSize: 15, flexShrink: 0 }}>👣</span>
-              <div style={{ flex: 1, height: 13, borderRadius: 7, background: BAR_TRACK, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", borderRadius: 7, background: BAR_FILL,
-                  transition: "width .5s ease" }} />
+              {/* 다음 레벨 + 진행 수치 — 좁으면 자연스럽게 두 줄로 (0%여도 '0/60점'이 보여 고장처럼 안 보인다) */}
+              <div style={{ marginTop: 7, display: "flex", flexWrap: "wrap", justifyContent: "space-between",
+                alignItems: "baseline", gap: "3px 8px", fontFamily: G }}>
+                {nextLevel ? (
+                  <>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: INK, wordBreak: "keep-all" }}>
+                      다음 <EmojiIcon emoji={nextLevel.emoji} size={13} style={{verticalAlign:"-0.18em",marginRight:3}}/>Lv.{nextLevel.level} {nextLevel.name}
+                    </span>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: INK_SUB, whiteSpace: "nowrap" }}>
+                      <EmojiIcon emoji={labels.xpEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>
+                      {progress.currentXp.toLocaleString()}/{progress.needXp.toLocaleString()}{unit}
+                    </span>
+                  </>
+                ) : (
+                  <span style={{ fontFamily: F, fontSize: 14, fontWeight: 900, color: INK }}><EmojiText>🏆 최고 레벨을 찍었어요!</EmojiText></span>
+                )}
               </div>
-              <span style={{ fontSize: 15, flexShrink: 0 }}>🚩</span>
-            </div>
-
-            {/* 다음 레벨 + 진행 수치 한 줄 — 좁으면 자연스럽게 두 줄로 (0%여도 '0/60점'이 보여 고장처럼 안 보인다) */}
-            <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", justifyContent: "space-between",
-              alignItems: "baseline", gap: "4px 8px", fontFamily: G }}>
-              {nextLevel ? (
-                <>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: INK, wordBreak: "keep-all" }}>
-                    다음 <EmojiIcon emoji={nextLevel.emoji} size={13} style={{verticalAlign:"-0.18em",marginRight:3}}/>Lv.{nextLevel.level} {nextLevel.name}
-                  </span>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: INK_SUB, whiteSpace: "nowrap" }}>
-                    <EmojiIcon emoji={labels.xpEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>
-                    {progress.currentXp.toLocaleString()}/{progress.needXp.toLocaleString()}{unit} ({progress.remainXp.toLocaleString()}{unit} 남음)
-                  </span>
-                </>
-              ) : (
-                <span style={{ fontFamily: F, fontSize: 14, fontWeight: 900, color: INK }}><EmojiText>🏆 최고 레벨을 찍었어요!</EmojiText></span>
-              )}
             </div>
           </div>
 
