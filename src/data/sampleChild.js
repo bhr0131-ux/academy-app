@@ -46,20 +46,23 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
   const daysB = ["화", "목"];
   if (!daysA.includes(todayDn) && !daysB.includes(todayDn)) daysA.push(todayDn);
 
+  /* 학원 등록월 [사용자 확정 2026-12-08] — 오늘 기준으로 피아노 1년 3개월째 · 영어 5개월째가 되게 */
+  const monthsAgo = (n) => { const [ty, tm] = today.split("-").map(Number); const t = ty * 12 + (tm - 1) - n;
+    return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
   const academies = [
     { ...EMPTY_AC, id: acA, name: "피아노 학원", kind: "piano", kindLabel: "피아노",
       days: daysA, time: "16:00", duration: 50, color: "#00B8A9",
       teacher: "김선생님", phone: "010-1234-5678", address: "행복아파트 상가 3층",
       fee: 150000, payDay: 5, account: "국민 123-45-6789 (김선생)",
       baseSupplies: ["피아노 교재"], baseHomeworks: [],
-      shuttleInfo: "15:40 아파트 정문", memo: "보충은 매주 토요일만 가능",
+      shuttleInfo: "15:40 아파트 정문", memo: "보충은 매주 토요일만 가능", enrolledMonth: monthsAgo(14),
       createdAt: new Date(stamp).toISOString() },   // 등록일 — 학원비 '등록 전 달' 판단 (2026-12-03 A6)
     { ...EMPTY_AC, id: acB, name: "영어 학원", kind: "english", kindLabel: "영어",
       days: daysB, time: "17:00", duration: 60, color: "#4E7BFF",
       teacher: "박선생님", phone: "010-2345-6789", address: "중앙로 12 2층",
       fee: 180000, payDay: 25,
       baseSupplies: ["단어장"], baseHomeworks: [],
-      shuttleInfo: "", memo: "금요일마다 단어 시험",
+      shuttleInfo: "", memo: "금요일마다 단어 시험", enrolledMonth: monthsAgo(4),
       createdAt: new Date(stamp).toISOString() },
   ];
 
