@@ -5772,10 +5772,7 @@ export default function App() {
           onRequest={requestReward} themeMain={th.main}
           coinName={TM.coin} coinEmoji={TM.coinEmoji} goldDark={GP.dark} gold={GP.gold}
           approvedCount={getApprovedRewardCount(childId)} parentLabel={PT.role}
-          /* [사용자 확정 2026-12-07] 보상 탭 '저축' 카드를 상점 머리 칩으로 옮겼다 — 누르면 상점을 닫고 저축 창을 연다(창 겹침 방지) */
-          bankChip={(()=>{ const b=getChildBank(bankData,childId); const m=bankClockBack(b,TODAY)?0:bankMaturedCount(b,TODAY); const tot=bankTotal(b);
-            return { label:m>0?"이자 받기!":tot>0?`저축 ${tot.toLocaleString()}`:"저축", alert:m>0,
-              onPress:()=>{ setOpenRewardShop(false); setOpenBank(true); } }; })()} />
+          /* [사용자 확정 2026-12-08] 저축이 보상 탭 카드로 돌아가 상점 머리 저축 칩은 뺐다 (bankChip 미전달 → 안 그림) */ />
         {/* ── 아바타 꾸미기 상점 모달 (신규) ── */}
         <EquipmentShop
           open={showEquipShop}
