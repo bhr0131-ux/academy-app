@@ -13,10 +13,13 @@ import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, SUB_LABEL, CLOSE_BTN } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
+/* 초대 링크는 항상 공개 웹 주소로 — 앱(설치판) 안의 주소는 localhost 라 받는 쪽에서 열리지 않음 */
+const INVITE_BASE_URL = "https://academy-app-253.pages.dev";
+
 const GREEN = "#1F9D55";
 
 export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {},
-  initialJoinCode = "", onClearJoinCode = () => {} }) {
+  initialJoinCode = "", onClearJoinCode = () => {}, onModalChange = () => {} }) {
   const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave | transfer | leaveTransfer
   const [target, setTarget] = useState(null);    // 방장을 넘길 구성원 {uid, nickname}
   const [nick, setNick] = useState("");
@@ -37,6 +40,9 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
     setDeciding("");
   };
   const open = (m) => { setErr(""); setBusy(false); setModal(m); };
+  /* 창이 떠 있는 동안 App 의 첫 사용 가이드를 잠시 숨긴다 (가이드가 창 위를 덮지 않게, 2026-12-08) */
+  useEffect(() => { onModalChange(!!modal); }, [modal]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onModalChange(false), []);          // eslint-disable-line react-hooks/exhaustive-deps
 
   /* [사용자 요청 2026-12-08] 초대 링크(?join=코드)로 들어왔을 때 — 기기의 연결 정보를 다 읽은 뒤(f.ready) 한 번만 처리 */
   useEffect(() => {
@@ -49,7 +55,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
 
   /* [사용자 요청 2026-12-08] 초대하기 — 링크(?join=코드)와 코드를 함께 보낸다. 공유 창이 없으면 문구 전체를 복사 */
   const invite = async () => {
-    const inviteUrl = `${window.location.origin}${window.location.pathname}?join=${f.code}`;
+    const inviteUrl = `${INVITE_BASE_URL}/?join=${f.code}`;
     const shareText = `미션팡 가족 공유에 초대해요!\n아래 링크를 누르면 바로 연결할 수 있어요.\n${inviteUrl}\n(직접 입력할 땐 코드: ${f.code})`;
     if (navigator.share) {
       try { await navigator.share({ title: "미션팡 가족 공유", text: shareText }); }

@@ -45,7 +45,7 @@ export default function EtcTab({ D }) {
     onPinChange, onOpenNavOrder, navOrderCustom = false, onOpenExternal, onRecoverySetup, recoveryQuestion, sfx,
     backup = {}, onResetChild, onResetAll,
     family, familyDefaultNick, onCopyText, showToast,
-    joinCode = "", onClearJoinCode = () => {},   // 초대 링크(?join=코드)로 들어온 코드 (2026-12-08)
+    joinCode = "", onClearJoinCode = () => {}, onFamilyModal = () => {},   // 초대 링크(?join=코드)로 들어온 코드 (2026-12-08)
   } = D;
   /* [2026-10-30] 개인정보처리방침 — 플레이스토어 정책상 앱 안에서도 볼 수 있어야 한다.
      public/privacy.html 을 앱 안 창(iframe)으로 띄운다 — 앱 밖으로 나가지 않아 PIN 이 필요 없다. */
@@ -136,7 +136,7 @@ export default function EtcTab({ D }) {
       {/* ②-1 가족 공유 [사용자 확정 2026-12-08] — 6자리 가족 코드 + 닉네임으로 기기끼리 실시간 공유 */}
       {family && (
         <FamilyShareCard family={family} th={th} card={card} title={title} defaultNick={familyDefaultNick}
-          onCopy={onCopyText} showToast={showToast} initialJoinCode={joinCode} onClearJoinCode={onClearJoinCode}/>
+          onCopy={onCopyText} showToast={showToast} initialJoinCode={joinCode} onClearJoinCode={onClearJoinCode} onModalChange={onFamilyModal}/>
       )}
 
       {/* ③ 데이터 관리 */}
