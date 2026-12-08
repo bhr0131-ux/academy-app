@@ -92,11 +92,11 @@ export default function CareIcon({ name, size = 14 }) {
           <path d="M9 9l6 6M15 9l-6 6" {...P} />
         </svg>
       );
-    case "makeup":   // 보충 수업
+    case "makeup":   // 보충 수업 — ↻ 한 바퀴 다시 (2026-12-08: 책 모양이 '학원 미션'(guide)과 겹쳐 바꿈. 두 화살표인 repeat 과도 다르다)
       return (
         <svg {...common}>
-          <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H11v15H6.5A2.5 2.5 0 0 0 4 21.5Z" {...P} />
-          <path d="M20 6.5A2.5 2.5 0 0 0 17.5 4H13v15h4.5A2.5 2.5 0 0 1 20 21.5Z" {...P} />
+          <path d="M20 12a8 8 0 1 1-8-8c2.24 0 4.38.89 5.99 2.44L20 8.5" {...P} />
+          <path d="M20 3.5v5h-5" {...P} />
         </svg>
       );
     case "reward":   // 보상 (선물)
