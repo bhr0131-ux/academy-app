@@ -15,7 +15,8 @@ import { GearPreview } from "./KidGuide.jsx";
      4 띠링 보상 연출을 멈춰 두고 '점수·코인을 얻어요'  [다음]
      5 보상 탭 네모 — 눌러서 넘어간다
      6 레벨 가방 — 점수로 레벨이 오르고 아이템을 받아요  [다음]
-     7 첫 줄(꾸미기·선물 상점·저축) — 코인을 쓰는 곳      [시작하기]
+     7 첫 줄(꾸미기·선물 상점·저축) — 코인을 쓰는 곳      [다음]
+     8 마무리 인사 (가운데 말풍선) — [사용자 요청 2026-12-08] 갑자기 끝나지 않게    [시작하기]
 
    짚는 자리는 data-guide 이름: kid-tab-area|today|growth (HomeSheet), kid-mission-check (App 미션 목록),
    kid-level-bag · kid-section-0 (camp/CharacterGrid).
@@ -30,13 +31,14 @@ import { GearPreview } from "./KidGuide.jsx";
      onFinish()                : 끝(건너뛰기 포함)
      TM                        : 용어 (coin·xp 이름)
      gender                    : 7단계 장비 그림 성별 ("boy"|"girl") — 우리 아이 기준
+     childName                 : 마무리 인사에 쓰는 우리 아이 이름
    ════════════════════════════════════════════════════════════════════════ */
 
 const ACCENT = "#F97316";   // 기존 아이 안내(KidGuide)와 같은 오렌지
-const TOTAL = 8;
+const TOTAL = 9;
 
 export default function KidTour({ childTab, setChildTab, doneCount = 0, hasPending = false, cheerOn = false,
-  onHoldCheer = () => {}, onClearCheer = () => {}, onFinish, TM = {}, gender = "boy" }) {
+  onHoldCheer = () => {}, onClearCheer = () => {}, onFinish, TM = {}, gender = "boy", childName = "" }) {
   const [step, setStep] = useState(0);
   const baseDone = useRef(null);
   const [noMission, setNoMission] = useState(false);   // 3단계에 들어설 때 체크할 미션이 없었다
@@ -91,9 +93,12 @@ export default function KidTour({ childTab, setChildTab, doneCount = 0, hasPendi
     case 6: g = { target: "kid-level-bag", text: `⭐${xp}를 모으면 레벨이 올라가요`,
       sub: "레벨이 오르면 멋진 탐험 장비(아이템)를\n선물로 받아요!", onNext: next, holeClick: false,
       extra: <GearPreview gender={gender} compact /> }; break;
-    default: g = { target: "kid-section-0", text: `💎${coin}은 여기서 써요`,
+    case 7: g = { target: "kid-section-0", text: `💎${coin}은 여기서 써요`,
       sub: "꾸미기 상점에서 옷·장비를, 선물 상점에서\n엄마가 정한 보상을 사요. 저축으로 불릴 수도 있어요!",
-      onNext: finish, nextLabel: "시작하기 🎉", holeClick: false };
+      onNext: next, holeClick: false }; break;
+    default: g = { target: null, text: "둘러보기 끝! 🎉",
+      sub: `이제 ${childName ? `${childName}의` : "우리 아이"} 화면으로 가요.\n미션을 해내고 ⭐${xp}와 💎${coin}을 모아 보세요!\n\n엄마 화면은 오른쪽 위 [엄마모드] 버튼으로 돌아갈 수 있어요.`,
+      onNext: finish, nextLabel: "시작하기 🎉" };
   }
 
   return (

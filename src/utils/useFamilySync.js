@@ -33,6 +33,7 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const reqOffRef = useRef(null);                        // 방장일 때만 — 참여 요청 구독
   const [requests, setRequests] = useState([]);         // 방장 기기 — 대기 중인 참여 요청
   const [pending, setPending] = useState(null);         // 요청한 기기 — {familyId, code, nickname} 승인 대기
+  const [ready, setReady] = useState(false);            // 기기에 저장된 연결·대기 정보를 다 읽었다 (초대 링크 처리 전에 확인)
   const pendOffRef = useRef(null);
   const noticeRef = useRef(onNotice); noticeRef.current = onNotice;
 
@@ -138,11 +139,12 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
       if (!fid) {
         const p = await load(FAMILY_PENDING_KEY);              // 승인 대기 중에 앱을 껐다 켰으면 계속 기다린다
         if (p && p.familyId && !dead) { setPending(p); watchPending(p); }
+        if (!dead) setReady(true);
         return;
       }
       code = (await load(FAMILY_CODE_KEY)) || ""; nickname = (await load(FAMILY_NICK_KEY)) || "";
       if (dead) return;
-      setFam({ familyId: fid, code, nickname, uid: "" }); setStatus("connecting");
+      setFam({ familyId: fid, code, nickname, uid: "" }); setStatus("connecting"); setReady(true);
       window.addEventListener("online", onOnline);
       connect();
     })();
@@ -294,7 +296,7 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   /* 방장이 구성원 목록에 없음 — 방장 uid 와 구성원 목록을 둘 다 받은 뒤에만 판단 (불러오는 중엔 false) */
   const ownerMissing = !!fam.familyId && status === "live" && ownerUid !== null && members.length > 0
     && !members.some((m) => m.uid === ownerUid);
-  return { ...fam, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
+  return { ...fam, ready, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
     ownerUid, ownerMissing, requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject,
     transferOwner, claimOwner, rename, leave };
 }

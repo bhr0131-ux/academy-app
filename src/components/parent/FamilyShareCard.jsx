@@ -15,7 +15,8 @@ import CareIcon from "./CareIcons.jsx";
 
 const GREEN = "#1F9D55";
 
-export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {} }) {
+export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {},
+  initialJoinCode = "", onClearJoinCode = () => {} }) {
   const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave | transfer | leaveTransfer
   const [target, setTarget] = useState(null);    // 방장을 넘길 구성원 {uid, nickname}
   const [nick, setNick] = useState("");
@@ -36,6 +37,33 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
     setDeciding("");
   };
   const open = (m) => { setErr(""); setBusy(false); setModal(m); };
+
+  /* [사용자 요청 2026-12-08] 초대 링크(?join=코드)로 들어왔을 때 — 기기의 연결 정보를 다 읽은 뒤(f.ready) 한 번만 처리 */
+  useEffect(() => {
+    if (!/^\d{6}$/.test(initialJoinCode || "") || f.ready === false) return;
+    if (!f.connected && !f.pending) { setCode(initialJoinCode); setNick(""); open("join"); }
+    else showToast("이미 가족 공유에 연결돼 있어요");
+    onClearJoinCode();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialJoinCode, f.ready]);
+
+  /* [사용자 요청 2026-12-08] 초대하기 — 링크(?join=코드)와 코드를 함께 보낸다. 공유 창이 없으면 문구 전체를 복사 */
+  const invite = async () => {
+    const inviteUrl = `${window.location.origin}${window.location.pathname}?join=${f.code}`;
+    const shareText = `미션팡 가족 공유에 초대해요!\n아래 링크를 누르면 바로 연결할 수 있어요.\n${inviteUrl}\n(직접 입력할 땐 코드: ${f.code})`;
+    if (navigator.share) {
+      try { await navigator.share({ title: "미션팡 가족 공유", text: shareText }); }
+      catch (e) { if (e && e.name !== "AbortError") showToast("공유하지 못했어요. 코드를 복사해 보내 주세요"); }
+      return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(shareText);
+      else if (onCopy) { onCopy(shareText); return; }
+      showToast("초대 문구를 복사했어요 ✓");
+    } catch (e) {
+      if (onCopy) onCopy(shareText); else showToast("복사하지 못했어요. 코드를 직접 알려 주세요");
+    }
+  };
   const close = () => { if (!busy) setModal(null); };
   const nickOk = nick.trim().length > 0 && nick.trim().length <= 10;
 
@@ -179,9 +207,15 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
             <span style={{ display: "block", fontSize: FS.tag, ...SUB_LABEL }}>우리 가족 코드</span>
             <span style={{ display: "block", fontSize: 28, fontWeight: FW.bold, letterSpacing: 4, color: C.text, lineHeight: 1.2 }}>{f.code || "------"}</span>
           </div>
-          <button onClick={() => onCopy && onCopy(f.code)} className="jelly-tap"
-            style={{ flexShrink: 0, padding: "8px 12px", borderRadius: RAD.sm, border: `1px solid ${th.main}55`, background: "#fff",
-              color: th.main, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>코드 복사</button>
+          {/* [사용자 요청 2026-12-08] 초대하기(채움·주) + 코드 복사(흰·보조) — 세로로 나란히, 같은 너비 */}
+          <div style={{ flexShrink: 0, display: "flex", flexDirection: "column", gap: 6, width: 88 }}>
+            <button onClick={invite} disabled={!f.code} className="jelly-tap"
+              style={{ padding: "8px 0", borderRadius: RAD.sm, border: "none", background: th.main,
+                color: "#fff", fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>초대하기</button>
+            <button onClick={() => onCopy && onCopy(f.code)} className="jelly-tap"
+              style={{ padding: "7px 0", borderRadius: RAD.sm, border: `1px solid ${th.main}55`, background: "#fff",
+                color: th.main, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>코드 복사</button>
+          </div>
         </div>
         {/* 방장 — 다른 기기 연결 방법 한 줄 안내 */}
         {f.isOwner && (
