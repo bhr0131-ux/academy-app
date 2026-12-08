@@ -17,7 +17,7 @@ import {
   SYNC_GROUPS, FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY, enc, splitDailyByDate,
   createFamily, findFamilyByCode, downloadFamily, joinFamily, uploadFields, uploadDailyDates,
   subscribeFamily, subscribeMembers, touchMember, setMemberNickname, leaveFamily,
-  getOwnerUid, isMemberOf, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
+  isMemberOf, subscribeOwner, transferOwner as fsTransferOwner, claimOwner as fsClaimOwner, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
 } from "./familySync.js";
 import { ensureAnonAuth } from "./firebase.js";
 
@@ -29,7 +29,8 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const [status, setStatus] = useState("off");          // off | connecting | live | error
   const [members, setMembers] = useState([]);
   const [error, setError] = useState("");
-  const [ownerUid, setOwnerUid] = useState("");
+  const [ownerUid, setOwnerUid] = useState(null);       // null = 아직 모름 · "" = 방장 없음
+  const reqOffRef = useRef(null);                        // 방장일 때만 — 참여 요청 구독
   const [requests, setRequests] = useState([]);         // 방장 기기 — 대기 중인 참여 요청
   const [pending, setPending] = useState(null);         // 요청한 기기 — {familyId, code, nickname} 승인 대기
   const pendOffRef = useRef(null);
@@ -48,7 +49,8 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const applyFieldRef = useRef(applyField); applyFieldRef.current = applyField;
   const applyDailyRef = useRef(applyDaily); applyDailyRef.current = applyDaily;
 
-  const stopAll = () => { offRef.current.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } }); offRef.current = []; };
+  const stopReq = () => { if (reqOffRef.current) { try { reqOffRef.current(); } catch (e) { /* 무시 */ } reqOffRef.current = null; } setRequests([]); };
+  const stopAll = () => { offRef.current.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } }); offRef.current = []; stopReq(); };
 
   /* 원격 값 넣기 — 플래그를 세우고, 다음 틱에 내린다 */
   const markRemote = () => { isRemoteSyncRef.current = true; setTimeout(() => { isRemoteSyncRef.current = false; }, 0); };
@@ -71,11 +73,12 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     }));
     offRef.current.push(subscribeMembers(fid, setMembers, () => {}));
     touchMember(fid, uid);
-    /* 방장이면 대기 중인 참여 요청을 실시간으로 */
-    getOwnerUid(fid).then((o) => {
+    /* 방장 uid 를 실시간으로 — 내가 방장일 때만 대기 중인 참여 요청을 구독 (넘기거나 이어받으면 바로 바뀐다) */
+    offRef.current.push(subscribeOwner(fid, (o) => {
       setOwnerUid(o || "");
-      if (o && o === uid) offRef.current.push(subscribeJoinRequests(fid, setRequests, () => {}));
-    }).catch(() => {});
+      if (o && o === uid) { if (!reqOffRef.current) reqOffRef.current = subscribeJoinRequests(fid, setRequests, () => {}); }
+      else stopReq();
+    }, () => {}));
     readyRef.current = true;
     setStatus("live"); setError("");
   }, []);
@@ -94,37 +97,59 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     else Object.entries(byDate).forEach(([d, e]) => applyDailyRef.current(d, e));
   };
 
-  /* 켜질 때 — 저장된 연결이 있으면 다시 잇는다 */
+  /* 켜질 때 — 저장된 연결이 있으면 다시 잇는다
+     [버그점검 2026-12-08] 오프라인으로 켜졌을 때 연결이 풀리거나 동기화가 멈춘 채 남지 않게
+       · 구성원 확인이 '모름'(네트워크 오류)이면 연결을 풀지 않는다
+       · 내려받기가 실패하면 10초 뒤·인터넷이 돌아오면 다시 시도한다 */
   useEffect(() => {
     if (!loaded) return undefined;
-    let dead = false;
-    (async () => {
-      const fid = await load(FAMILY_ID_KEY);
-      if (!fid) {
-        const p = await load(FAMILY_PENDING_KEY);              // 승인 대기 중에 앱을 껐다 켰으면 계속 기다린다
-        if (p && p.familyId && !dead) { setPending(p); watchPending(p); }
-        return;
-      }
-      const code = (await load(FAMILY_CODE_KEY)) || "", nickname = (await load(FAMILY_NICK_KEY)) || "";
-      setFam({ familyId: fid, code, nickname, uid: "" }); setStatus("connecting");
+    let dead = false, retryT = 0, trying = false, done = false;
+    let fid = "", code = "", nickname = "";
+    const connect = async () => {
+      if (dead || done || trying) return;
+      trying = true; clearTimeout(retryT);
       try {
         const uid = await ensureAnonAuth();
         /* 구성원이 아니면(방장이 내보냈거나, 앱 데이터를 지워 로그인이 바뀐 경우) 연결을 풀고 다시 요청하게 한다 */
-        if (!(await isMemberOf(fid, uid))) {
-          if (dead) return;
+        const mem = await isMemberOf(fid, uid);
+        if (dead) return;
+        if (mem === false) {
+          done = true;
           await clearLocal();
           noticeRef.current("가족 공유 연결이 풀렸어요. 가족 코드로 다시 연결 요청해 주세요");
           return;
         }
+        if (mem === null) throw new Error("인터넷 연결을 확인하고 있어요");
         touchMember(fid, uid);
         const dl = await downloadFamily(fid);
         if (dead) return;
         applyDownloaded(dl, false);
         setFam({ familyId: fid, code, nickname, uid });
+        famRef.current = { familyId: fid, code, nickname, uid };
         listen(fid, uid);
-      } catch (e) { if (!dead) { setStatus("error"); setError(e?.message || String(e)); } }
+        done = true;
+      } catch (e) {
+        if (!dead) { setStatus("error"); setError(e?.message || String(e)); retryT = setTimeout(connect, 10000); }
+      } finally { trying = false; }
+    };
+    const onOnline = () => connect();
+    (async () => {
+      fid = await load(FAMILY_ID_KEY);
+      if (!fid) {
+        const p = await load(FAMILY_PENDING_KEY);              // 승인 대기 중에 앱을 껐다 켰으면 계속 기다린다
+        if (p && p.familyId && !dead) { setPending(p); watchPending(p); }
+        return;
+      }
+      code = (await load(FAMILY_CODE_KEY)) || ""; nickname = (await load(FAMILY_NICK_KEY)) || "";
+      if (dead) return;
+      setFam({ familyId: fid, code, nickname, uid: "" }); setStatus("connecting");
+      window.addEventListener("online", onOnline);
+      connect();
     })();
-    return () => { dead = true; stopAll(); if (pendOffRef.current) { pendOffRef.current(); pendOffRef.current = null; } };
+    return () => {
+      dead = true; clearTimeout(retryT); window.removeEventListener("online", onOnline);
+      stopAll(); stopPending();
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
@@ -190,11 +215,13 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   };
   /* 대기 중인 요청 구독 — 수락되면 그때 내려받아 바꾸고, 거절되면 대기를 푼다 */
   const watchPending = (p) => {
-    if (pendOffRef.current) pendOffRef.current();
+    stopPending();
     let handled = false;
     ensureAnonAuth().then((uid) => {
-      pendOffRef.current = watchJoinRequest(p.familyId, uid, (req) => {
+      if (handled) return;
+      pendOffRef.current = watchJoinRequest(p.familyId, uid, (req, fromCache) => {
         if (handled) return;
+        if (!req && fromCache) return;                     // 오프라인 캐시의 '없음' — 서버 답을 기다린다 (대기가 저절로 풀리지 않게)
         if (req && req.status === "approved") { handled = true; stopPending(); completeJoin(p); }
         else if (req && req.status === "rejected") {
           handled = true; stopPending(); clearPending();
@@ -202,8 +229,14 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
         } else if (!req) { handled = true; stopPending(); clearPending(); }
       }, (e) => setError(e?.message || String(e)));
     }).catch((e) => setError(e?.message || String(e)));
+    pendCancelRef.current = () => { handled = true; };
   };
-  const stopPending = () => { if (pendOffRef.current) { pendOffRef.current(); pendOffRef.current = null; } };
+  const pendCancelRef = useRef(null);
+  /* 구독을 끊고, 아직 로그인 확인 중이라 구독이 붙기 전이면 붙지 않게 막는다 */
+  const stopPending = () => {
+    if (pendCancelRef.current) { pendCancelRef.current(); pendCancelRef.current = null; }
+    if (pendOffRef.current) { pendOffRef.current(); pendOffRef.current = null; }
+  };
   const clearPending = async () => { setPending(null); await save(FAMILY_PENDING_KEY, null); };
   /* 승인됨 — 이 기기 데이터를 가족 데이터로 바꾸고 실시간 구독 */
   const completeJoin = async (p) => {
@@ -218,7 +251,11 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
       famRef.current = { familyId: p.familyId, code: p.code, nickname: p.nickname, uid };
       listen(p.familyId, uid);
       noticeRef.current("가족과 연결됐어요 ✓");
-    } catch (e) { setStatus("error"); setError(e?.message || String(e)); }
+    } catch (e) {
+      /* 수락은 됐는데 연결 중 실패(오프라인 등) — 대기 표시는 남기고 5초 뒤 다시 (요청 문서가 approved 라 곧장 다시 잇는다) */
+      setStatus("off"); setError(e?.message || String(e));
+      setTimeout(() => { if (!famRef.current.familyId) watchPending(p); }, 5000);
+    }
   };
   const cancelRequest = async () => {
     const p = pending; stopPending();
@@ -228,6 +265,10 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   /* 방장 — 수락·거절 */
   const approve = async (req) => { const f = famRef.current; await approveJoin(f.familyId, req, f.uid); };
   const reject = async (req) => { const f = famRef.current; await rejectJoin(f.familyId, req.uid); };
+
+  /* 방장 넘기기 · 비상 이어받기 */
+  const transferOwner = async (targetUid) => { const f = famRef.current; await fsTransferOwner(f.familyId, f.uid, targetUid); };
+  const claimOwner = async () => { const f = famRef.current; await fsClaimOwner(f.familyId, f.uid); };
 
   const rename = async (nickname) => {
     const f = famRef.current; if (!f.familyId || !f.uid) return;
@@ -246,10 +287,14 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     stopAll(); readyRef.current = false; identRef.current = {}; dailyIdentRef.current = null;
     lastJson.current = {}; lastDaily.current = {}; upQueue.current = { fields: {}, dates: {} };
     await save(FAMILY_ID_KEY, null); await save(FAMILY_CODE_KEY, null); await save(FAMILY_NICK_KEY, null);
-    setFam({ familyId: "", code: "", nickname: "", uid: "" }); setMembers([]); setRequests([]); setOwnerUid("");
+    setFam({ familyId: "", code: "", nickname: "", uid: "" }); setMembers([]); setRequests([]); setOwnerUid(null);
     setStatus("off"); setError("");
   };
 
+  /* 방장이 구성원 목록에 없음 — 방장 uid 와 구성원 목록을 둘 다 받은 뒤에만 판단 (불러오는 중엔 false) */
+  const ownerMissing = !!fam.familyId && status === "live" && ownerUid !== null && members.length > 0
+    && !members.some((m) => m.uid === ownerUid);
   return { ...fam, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
-    requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject, rename, leave };
+    ownerUid, ownerMissing, requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject,
+    transferOwner, claimOwner, rename, leave };
 }

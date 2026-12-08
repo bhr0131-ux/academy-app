@@ -5,6 +5,8 @@
 //  · 가족 데이터는 그 가족의 구성원(members/{내 uid})만 읽고 쓸 수 있다
 //  · 구성원은 방장(ownerUid)만 넣을 수 있다 — 코드를 알아도 참여 요청(joinRequests)만 남길 수 있다
 //  · 참여 요청의 수락·거절은 방장만, 요청·취소는 요청한 본인만
+//  · [방장 넘기기] 방장만, 이미 구성원인 사람에게만 넘길 수 있다
+//  · [비상 이어받기] 지금 방장이 구성원 목록에 없을 때만, 남은 구성원 본인이 방장이 될 수 있다
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,6 +17,7 @@ service cloud.firestore {
     // 가족을 만들 때는 구성원(방장) 문서와 나머지를 한 묶음으로 쓴다 — 묶음이 끝난 뒤 구성원이면 허락
     function willBeMember(fid) { return signedIn() && existsAfter(memberPath(fid)); }
     function isOwner(fid) { return signedIn() && exists(famPath(fid)) && get(famPath(fid)).data.ownerUid == request.auth.uid; }
+    function memberDoc(fid, uid) { return /databases/$(database)/documents/families/$(fid)/members/$(uid); }
 
     match /familyCodes/{code} {
       allow get: if signedIn();
@@ -27,7 +30,16 @@ service cloud.firestore {
     match /families/{fid} {
       allow read: if isMember(fid);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && willBeMember(fid);
-      allow update: if isMember(fid) && request.resource.data.ownerUid == resource.data.ownerUid;   // 방장은 바꿀 수 없다
+      allow update: if isMember(fid) && (
+        request.resource.data.ownerUid == resource.data.ownerUid                                   // 평소 — 방장은 그대로
+        // 방장 넘기기: 지금 방장이, 이미 구성원인 사람에게 (같은 묶음에서 그 사람 role 도 owner 로)
+        || (resource.data.ownerUid == request.auth.uid
+            && exists(memberDoc(fid, request.resource.data.ownerUid))
+            && getAfter(memberDoc(fid, request.resource.data.ownerUid)).data.role == 'owner')
+        // 비상 이어받기: 지금 방장이 구성원 목록에 없을 때, 나 자신을 방장으로
+        || (request.resource.data.ownerUid == request.auth.uid
+            && !exists(memberDoc(fid, resource.data.ownerUid))
+            && getAfter(memberPath(fid)).data.role == 'owner'));
       allow delete: if false;
 
       match /members/{uid} {
@@ -36,8 +48,11 @@ service cloud.firestore {
         allow create: if isOwner(fid)
                       || (signedIn() && request.auth.uid == uid && !exists(famPath(fid))
                           && getAfter(famPath(fid)).data.ownerUid == uid && request.resource.data.role == 'owner');
-        // 본인은 닉네임·활동 시각만 (역할은 못 바꾼다), 방장은 누구든
+        // 본인은 닉네임·활동 시각만 (역할은 못 바꾼다), 방장은 누구든 (방장 넘기기 포함)
+        // 이어받기 — 같은 묶음에서 가족 문서의 방장이 나로 바뀔 때만 내 role 을 owner 로 (가족 문서 쪽 규칙이 '방장 부재'를 확인)
         allow update: if (signedIn() && request.auth.uid == uid && request.resource.data.role == resource.data.role)
+                      || (signedIn() && request.auth.uid == uid && request.resource.data.role == 'owner'
+                          && getAfter(famPath(fid)).data.ownerUid == uid)
                       || isOwner(fid);
         allow delete: if (signedIn() && request.auth.uid == uid) || isOwner(fid);
       }

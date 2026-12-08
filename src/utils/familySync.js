@@ -140,9 +140,39 @@ export const getOwnerUid = async (fid) => {
   const s = await getDoc(famRef(fid));
   return s.exists() ? (s.data().ownerUid || s.data().createdBy || "") : "";
 };
-/* 내가 이 가족의 구성원인가 (방장이 넣어 줬는가) */
+/* 방장 uid 실시간 — 방장을 넘기거나 이어받으면 모든 기기에 바로 반영 */
+export const subscribeOwner = (fid, cb, onError) =>
+  onSnapshot(famRef(fid), (s) => cb(s.exists() ? (s.data().ownerUid || s.data().createdBy || "") : ""), onError);
+
+/* ── 방장 바꾸기 (사용자 확정 2026-12-08 — 아이 폰으로 자동 이양되지 않게 사람이 직접 고른다) ──
+   넘기기: 지금 방장이 다른 구성원에게. 가족 문서의 ownerUid 와 두 사람의 role 을 한 묶음으로 바꾼다 */
+export const transferOwner = async (fid, myUid, targetUid) => {
+  if (!targetUid || targetUid === myUid) throw new Error("넘길 가족을 골라 주세요");
+  const t = await getDoc(memberRef(fid, targetUid));
+  if (!t.exists()) throw new Error("그 가족은 이미 연결을 끊었어요");
+  const b = writeBatch(db);
+  b.update(famRef(fid), { ownerUid: targetUid, updatedAt: serverTimestamp() });
+  b.update(memberRef(fid, myUid), { role: "member" });
+  b.update(memberRef(fid, targetUid), { role: "owner" });
+  await b.commit();
+};
+/* 이어받기: 방장이 구성원 목록에 없을 때(나갔거나 앱을 지움)만, 남은 구성원이 직접 방장이 된다 */
+export const claimOwner = async (fid, myUid) => {
+  const f = await getDoc(famRef(fid));
+  const cur = f.exists() ? (f.data().ownerUid || "") : "";
+  if (cur === myUid) return;
+  if (cur && (await getDoc(memberRef(fid, cur))).exists()) throw new Error("이미 방장이 있어요");
+  const b = writeBatch(db);
+  b.update(famRef(fid), { ownerUid: myUid, updatedAt: serverTimestamp() });
+  b.update(memberRef(fid, myUid), { role: "owner" });
+  await b.commit();
+};
+
+/* 내가 이 가족의 구성원인가 (방장이 넣어 줬는가)
+   true · false(확실히 아님: 문서 없음 또는 읽기 거부) · null(모름: 오프라인 등 — 연결을 풀면 안 된다) */
 export const isMemberOf = async (fid, uid) => {
-  try { return (await getDoc(memberRef(fid, uid))).exists(); } catch (e) { return false; }
+  try { return (await getDoc(memberRef(fid, uid))).exists(); }
+  catch (e) { return e && e.code === "permission-denied" ? false : null; }
 };
 
 /* ── 참여 요청 (요청하는 기기) ── */
@@ -151,8 +181,9 @@ export const requestJoin = async ({ familyId, nickname }) => {
   await setDoc(reqRef(familyId, uid), { uid, nickname, status: "pending", requestedAt: serverTimestamp() });
   return uid;
 };
+/* cb(요청 문서 | null, 기기 캐시에서 온 것인가) — 오프라인일 때 캐시의 '없음'은 진짜 없음이 아닐 수 있다 */
 export const watchJoinRequest = (fid, uid, cb, onError) =>
-  onSnapshot(reqRef(fid, uid), (s) => cb(s.exists() ? s.data() : null), onError);
+  onSnapshot(reqRef(fid, uid), (s) => cb(s.exists() ? s.data() : null, s.metadata.fromCache), onError);
 export const cancelJoinRequest = (fid, uid) => deleteDoc(reqRef(fid, uid));
 
 /* ── 참여 요청 (방장) ── */
