@@ -62,7 +62,7 @@ import CharacterGrid from "./components/camp/CharacterGrid.jsx";
 import LevelSheet from "./components/camp/LevelSheet.jsx";
 import DecorShopSheet, { DecorGroup } from "./components/camp/DecorShopSheet.jsx";
 import StreakShieldCard from "./components/camp/StreakShieldCard.jsx";
-import { StreakSummary } from "./components/camp/StreakSheet.jsx";
+import StreakSheet from "./components/camp/StreakSheet.jsx";
 import TitleSheet from "./components/camp/TitleSheet.jsx";
 import HistorySheet from "./components/camp/HistorySheet.jsx";
 import PetSheet from "./components/camp/PetSheet.jsx";
@@ -5693,7 +5693,18 @@ export default function App() {
           gender={childGender}
         />
 
-        {/* [사용자 확정 2026-12-07] '연속 달성' 시트는 '나의 펫' 시트로 합쳤다 (아래 PetSheet 안 — 기록 두 칸 + 도우미) */}
+        {/* 연속 성공 시트 — 보상 탭 '연속 성공' 카드에서 연다.
+             [사용자 확정 2026-12-08] 3·3·3 으로 되돌리며 '나의 펫'에 합쳤던 것을 다시 따로 뺐다 (기록 + 도우미).
+             [주의] 시트는 아이 모드 반환부 안에 있어야 한다 — 부모 모드 반환부에 두면 아이 모드에서 안 그려진다. */}
+        <StreakSheet open={openStreak} onClose={()=>setOpenStreak(false)}
+          dark={kidSkin!=="cute"} streak={getQuestStreak(childId)} best={getBestStreak(childId)}
+          faint={CT.faint} gold={GP.gold}>
+          <div style={{marginTop:20}}>
+            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🧭 도우미</p>
+            <StreakShieldCard count={getShield(childId).count} price={STREAK_SHIELD_PRICE} coin={getChildCoin(childId)}
+              rescue={openStreak?getShieldRescue(childId):null} onBuy={buyStreakShield} onUse={useStreakShield} cute={kidSkin==="cute"} th={th} TM={TM}/>
+          </div>
+        </StreakSheet>
         {/* 상장 시트 — 캐릭터 탭 '상장' 카드에서 연다 */}
         <TitleSheet open={openTitle} onClose={()=>setOpenTitle(false)}
           dark={kidSkin!=="cute"} titles={getAllTitles(childId)}
@@ -5733,17 +5744,7 @@ export default function App() {
           pet={getPet(childId)}
           themeMain={th.main} boxName={TM.box} boxEmoji={TM.boxEmoji}
           streak={getQuestStreak(childId)} best={getBestStreak(childId)}>
-          {/* [사용자 확정 2026-12-07] 연속 기록(현재·최고) + 🧭 도우미 — '연속 달성' 시트에서 옮겨 왔다.
-              펫은 연속 달성으로 진화하므로 한 시트에서 같이 본다. 보호권 구매·복구 로직은 그대로 */}
-          <div style={{marginTop:20}}>
-            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🔥 연속 성공</p>
-            <StreakSummary dark={kidSkin!=="cute"} streak={getQuestStreak(childId)} best={getBestStreak(childId)} faint={CT.faint} gold={GP.gold}/>
-          </div>
-          <div style={{marginTop:20}}>
-            <p style={{fontSize:15,fontWeight:900,margin:"0 0 10px",color:kidSkin!=="cute"?CAMP_SHEET.text:C.text}}>🧭 도우미</p>
-            <StreakShieldCard count={getShield(childId).count} price={STREAK_SHIELD_PRICE} coin={getChildCoin(childId)}
-              rescue={openPet?getShieldRescue(childId):null} onBuy={buyStreakShield} onUse={useStreakShield} cute={kidSkin==="cute"} th={th} TM={TM}/>
-          </div>
+          {/* [2026-12-08] 연속 기록·도우미는 다시 '연속 성공' 시트로 돌려보냈다 (3·3·3 복구) */}
           {/* [사용자 확정 2026-11-30] 펫(최종 진화 시 해제) — 꾸미기 상점에서 옮겨 왔다. 잠금·구매·착용은 그대로 */}
           {DECOR_GROUPS.filter(g=>g.key==="petskin").map(g=>(
             <DecorGroup key={g.key} grp={g} kidSkin={kidSkin} th={th} TM={TM} marginTop={20}
@@ -6702,21 +6703,25 @@ export default function App() {
                     /* [사용자 확정 2026-11-30] 상자 소식이 떠 있을 때 가방을 누르면 보물창고로 */
                     onOpenLevel={()=>{ if(bagEvent&&(bagEvent.nudge||bagEvent.box)&&getTotalTreasureCount(childId)>0) setOpenTreasure(true); else setOpenLevel(true); }}
                     event={bagEvent}
-                    /* [사용자 확정 2026-11-30] [캐릭터] → [보상] 탭 — 3섹션. 2026-12-07부터 2 / 2 / 3개. 누르면 여는 시트는 예전 그대로 */
+                    /* [사용자 확정 2026-11-30] [캐릭터] → [보상] 탭 — 3섹션. (2026-12-07 2/2/3 → 2026-12-08 다시 3/3/3) 누르면 여는 시트는 예전 그대로 */
                     sections={(()=>{
                       const b=getChildBank(bankData,childId); const m=bankClockBack(b,TODAY)?0:bankMaturedCount(b,TODAY); const tot=bankTotal(b);
                       const pst=getPetStage(childId), best=getBestStreak(childId), cur=getQuestStreak(childId), goal=nextPetStreakGoal(pst);
                       const ng=nextTreasureGoal(tre);
-                      /* [사용자 확정 2026-12-07] 2 / 2 / 3 구성 — 저축은 아이템 상점 머리 칩으로, 연속 달성은 '나의 펫'으로 합쳤다 */
+                      /* [사용자 확정 2026-12-08] 3 / 3 / 3 으로 복구 — 코인(꾸미기·선물 상점·저축) / 선물(보물창고·나의 펫·상장 보관함) / 기록(연속 성공·발견 도감·탐험 기록) */
                       const petWord=kidSkin==="cute"?"성장":"진화";
                       return [
                         { title:"모아둔 코인을 써봐요", items:[
                           { key:"deco", img:"st-deco.webp", name:"꾸미기 상점",
                             badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
                           { key:"item", img:"st-item.webp", name:"선물 상점",
-                            /* 만기된 저축이 있으면 상점 카드에도 알린다 — 저축 칩이 상점 안에 있다 */
-                            badge:m>0?"이자 받기!":getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:tot>0?`저축 ${tot.toLocaleString()}`:"",
-                            alert:m>0, dotBadge:m>0, onPress:()=>setOpenRewardShop(true) },
+                            /* [2026-12-08] 저축 카드가 다시 생겨 저축 알림은 저축 카드가 맡는다 */
+                            badge:getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:"",
+                            onPress:()=>setOpenRewardShop(true) },
+                          /* [사용자 확정 2026-12-08] 3·3·3 복구 — 저축을 다시 카드로 꺼냈다 (선물 상점 머리 저축 칩도 그대로 둔다) */
+                          { key:"bank", img:"st-bank.webp", name:"저축",   /* 시트 제목과 같게 — '저축해서 불리기'는 360px 폰에서 잘렸다 */
+                            badge:m>0?`이자 받기 ${m}개!`:tot>0?`${tot.toLocaleString()}${TM.coin} 저금 중`:"",
+                            alert:m>0, dotBadge:m>0, onPress:()=>setOpenBank(true) },
                         ]},
                         { title:"탐험 선물이에요", items:[
                           { key:"box", img:"st-box.webp", name:TM.book,
@@ -6725,20 +6730,21 @@ export default function App() {
                             shake:boxCnt>0, countBadge:boxCnt,
                             onPress:()=>setOpenTreasure(true) },
                           { key:"pet", img:"st-pet.webp", name:"나의 펫",
-                            /* [사용자 확정 2026-12-07] 진화 중: '최고기록 N일' / '진화 M일' 두 줄 (M = 다음 목표까지 남은 일수, 현재 연속 기준) */
+                            /* [2026-12-08] 최고기록은 '연속 성공' 카드가 다시 보여 주므로 진화까지 남은 날만 */
                             badge:goal==null
-                              ?(petShopSeen[childId]?`연속 ${cur}일 · 최고 단계`:"펫 구매 가능!")
-                              :`최고기록 ${best}일\n${petWord} +${Math.max(1,goal-cur)}일`,
+                              ?(petShopSeen[childId]?"최고 단계!":"펫 구매 가능!")
+                              :`${petWord}까지 +${Math.max(1,goal-cur)}일`,
                             alert:goal==null&&!petShopSeen[childId],
                             onPress:()=>{ setOpenPet(true);
                               if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } } },
-                        ]},
-                        { title:"이만큼이나 해냈어요", items:[
                           { key:"title", img:"st-title.webp", name:"상장 보관함",
                             badge:`${getUnlockedTitles(childId).length}/${getAllTitles(childId).length}`,
                             /* 새로 받았는데 아직 못 본 상장이 있으면 NEW — 상장 보관함을 열면 사라진다 (아래 openTitle effect) */
                             newBadge:hasNewTitle(childId),
                             onPress:()=>setOpenTitle(true) },
+                        ]},
+                        { title:"이만큼이나 해냈어요", items:[
+                          { key:"streak", img:"st-streak.webp", name:"연속 성공", badge:`최고 ${best}일`, onPress:()=>setOpenStreak(true) },
                           { key:"book", img:"st-book.webp", name:"발견 도감",
                             badge:`${found}/${DISCOVERIES.length}`, onPress:()=>setOpenDiscoveryBook(true) },
                           { key:"history", img:"st-history.webp", name:T.logName||"탐험 기록",
