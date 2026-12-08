@@ -12,7 +12,9 @@ const TITLE_INK = "#202338";
 const SUM_INK = "#727888";
 const BODY_BG = "#F8F9FB";   // 펼친 본문 상자   // 접힌 줄 요약 = 보조 설명 색 (2026-12-07 보충)
 
-export default function AcAccordion({ icon, title, summary, open, onToggle, children, first }) {
+export default function AcAccordion({ icon, title, summary, open, onToggle, children, first, hidden }) {
+  /* [사용자 확정 2026-12-08] '추가 정보'를 접어 두면 내용이 없는 줄은 숨긴다 */
+  if (hidden) return null;
   return (
     <div style={{ borderTop: first ? "none" : `1px solid ${LINE}`, background: "#fff" }}>
       <button type="button" onClick={onToggle} aria-expanded={open}
