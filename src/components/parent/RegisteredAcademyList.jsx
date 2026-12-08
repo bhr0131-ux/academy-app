@@ -26,9 +26,24 @@
 
 import { C, RAD, FW, FS, mixWhite, SOFT_BTN, SHADOW_PM } from "../../data/tokens.js";
 import { getShuttleText } from "../../data/sampleData.js";
+import { TODAY } from "../../utils/dates.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import { dayGroupLabel, Row, RowAct } from "./AcademyTab.jsx";
+
+/* 학원 등록월 "YYYY-MM" → "2026년 3월" (형식이 아니면 빈 문자열) */
+const enrolledText = (v) => /^\d{4}-\d{2}$/.test(v || "") ? `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월` : "";
+/* 다닌 기간 — 오늘 연·월 기준, 등록한 달이 1개월째. 12개월부터는 'N년 M개월째', 미래 월이면 빈 문자열 */
+const enrolledPeriod = (v) => {
+  if (!enrolledText(v)) return "";
+  const ey = Number(v.slice(0, 4)), em = Number(v.slice(5, 7));
+  const ty = Number(TODAY.slice(0, 4)), tm = Number(TODAY.slice(5, 7));
+  const months = (ty - ey) * 12 + (tm - em) + 1;
+  if (months < 1) return "";
+  if (months < 12) return `${months}개월째`;
+  const y = Math.floor(months / 12), m = months % 12;
+  return m ? `${y}년 ${m}개월째` : `${y}년째`;
+};
 
 /* 홈 탭과 같은 중간 톤 — 보조 글자보다 진하고 본문보다 연하다 */
 const SUBD = "#5F678C";
@@ -164,7 +179,7 @@ export default function RegisteredAcademyList({
           ? groupedShuttleRows(ac)
           : (ac.shuttleInfo ? [{ d: "", text: ac.shuttleInfo }] : []);
         const hasDetail = Number(ac.fee || 0) > 0 || ac.teacher || ac.address
-          || ac.phone || (ac.account || "").trim();
+          || ac.phone || (ac.account || "").trim() || !!ac.enrolledMonth;
 
         return (
           /* 카드 껍데기는 '오늘의 학원'과 같은 값 — 흰 바탕, 왼쪽 세로선만 학원색 */
@@ -300,6 +315,11 @@ export default function RegisteredAcademyList({
                       {ac.address && <Row icon="pin" label="주소" value={ac.address} soft
                         action={onOpenMap && <RowAct label="지도" color={ac.color} onPress={() => onOpenMap(ac.address)} />} />}
                       {ac.phone && <Row icon="phone" label="연락처" value={ac.phone} soft />}
+                      {/* [사용자 확정 2026-12-08] 학원 등록월 + 다닌 기간 */}
+                      {enrolledText(ac.enrolledMonth) && <Row icon="calendar" label="등록월" value={<>
+                        {enrolledText(ac.enrolledMonth)}
+                        {enrolledPeriod(ac.enrolledMonth) && <span style={{ fontSize: FS.tag, color: C.sub, fontWeight: FW.normal, marginLeft: 4 }}>{enrolledPeriod(ac.enrolledMonth)}</span>}
+                      </>} />}
                     </>)}
                   </div>
 
