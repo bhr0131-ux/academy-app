@@ -6,6 +6,7 @@ import "./styles/parentTypography.css";   // 엄마 모드 글씨 (2026-12-05) �
 import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역 (2026-12-07) — .km-type 안에서만
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
+import useFamilySync from "./utils/useFamilySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
 import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
@@ -1392,6 +1393,82 @@ export default function App() {
   useEffect(()=>{ if(loaded) save("v6_owned_decor",ownedDecor); },[ownedDecor,loaded]);
   useEffect(()=>{ if(loaded) save("v6_equipped_decor",equippedDecor); },[equippedDecor,loaded]);
   useEffect(()=>{ if(loaded) save("v6_decor_prices",decorPrices); },[decorPrices,loaded]);
+
+  /* ── 가족 실시간 공유 (사용자 확정 2026-12-08) — utils/useFamilySync.js · utils/familySync.js ──
+     올리는 값 묶음과 받은 값을 상태에 넣는 길만 여기서 잇는다. 기기 저장(v6_*)은 위의 기존 저장이 그대로 맡는다.
+     효과음·하단 탭 순서·마지막 본 탭/날짜 같은 기기 개인 설정은 올리지 않는다. */
+  const familyValues={
+    children, parentPin, recoveryQuestion, recoveryAnswer, parentGender, rewardAgeByChild, templates, childResetOn,
+    academies, vacations, absences, payInfo, paidStatus, dayMemos, memoList, repeatMissions, missionRules, supplyRules,
+    rewardData, rewardRequests,
+    scoreData, bankData, petData, bestStreakData, streakShield:shieldData, treasureData, unlockedBadgeIds, lastLevelByChild,
+    selectedTitles, seenTitles, earnedTitleIds, specialTitles, ownedDecor, equippedDecor, decorPrices, avatarOwned, avatarEquipped,
+    charDisplayMode, skinByChild, discoveryData, baseSeededKeys, growthGranted, growthRefund, petShopSeen,
+  };
+  const applyFamilyField=(k,v)=>{
+    const obj=(x)=>x&&typeof x==="object"?x:{};
+    switch(k){
+      case "children": if(Array.isArray(v)&&v.length) setChildren(v); break;
+      case "parentPin": setParentPin(v||"1234"); break;
+      case "recoveryQuestion": setRecoveryQuestion(v||""); break;
+      case "recoveryAnswer": setRecoveryAnswer(v||""); break;
+      case "parentGender": if(v==="mom"||v==="dad") setParentGender(v); break;
+      /* 아래 넷은 상태가 바뀌어도 저절로 저장되지 않는 값 — 받은 김에 기기에도 적는다 */
+      case "rewardAgeByChild": setRewardAgeByChild(obj(v)); save("v6_reward_age_by_child",obj(v)); break;
+      case "childResetOn": setChildResetOn(obj(v)); save("v6_child_reset_on",obj(v)); break;
+      case "petShopSeen": setPetShopSeen(obj(v)); save("v6_petshop_hint",obj(v)); break;
+      case "growthRefund": setGrowthRefund(obj(v)); save(GROWTH_REFUND_KEY,obj(v)); break;
+      case "templates": if(Array.isArray(v)) setTemplates(v); break;
+      case "academies": setAcademies(obj(v)); break;
+      case "vacations": setVacations(obj(v)); break;
+      case "absences": setAbsences(obj(v)); break;
+      case "payInfo": setPayInfo(obj(v)); break;
+      case "paidStatus": setPaidStatus(obj(v)); break;
+      case "dayMemos": setDayMemos(obj(v)); break;
+      case "memoList": setMemoList(obj(v)); break;
+      case "repeatMissions": setRepeatMissions(obj(v)); break;
+      case "missionRules": setMissionRules(obj(v)); break;
+      case "supplyRules": setSupplyRules(obj(v)); break;
+      case "rewardData": setRewardData(obj(v)); break;
+      case "rewardRequests": setRewardRequests(obj(v)); break;
+      case "scoreData": setScoreData(obj(v)); break;
+      case "bankData": setBankData(obj(v)); break;
+      case "petData": setPetData(obj(v)); break;
+      case "bestStreakData": setBestStreakData(obj(v)); break;
+      case "streakShield": setShieldData(obj(v)); break;
+      case "treasureData": setTreasureData(obj(v)); break;
+      case "unlockedBadgeIds": if(Array.isArray(v)) setUnlockedBadgeIds(v); break;
+      case "lastLevelByChild": setLastLevelByChild(obj(v)); break;
+      case "selectedTitles": setSelectedTitles(obj(v)); break;
+      case "seenTitles": setSeenTitles(obj(v)); break;
+      case "earnedTitleIds": setEarnedTitleIds(obj(v)); break;
+      case "specialTitles": setSpecialTitles(obj(v)); break;
+      case "ownedDecor": setOwnedDecor(obj(v)); break;
+      case "equippedDecor": setEquippedDecor(obj(v)); break;
+      case "decorPrices": setDecorPrices(obj(v)); break;
+      case "avatarOwned": setAvatarOwned(obj(v)); break;
+      case "avatarEquipped": setAvatarEquipped(obj(v)); break;
+      case "charDisplayMode": setCharDisplayMode(obj(v)); break;
+      case "skinByChild": setSkinByChild(obj(v)); break;
+      case "discoveryData": setDiscoveryData(obj(v)); break;
+      case "baseSeededKeys": setBaseSeededKeys(obj(v)); break;
+      case "growthGranted": setGrowthGranted(obj(v)); break;
+      default: break;
+    }
+  };
+  /* 날짜 하나 — 그날 키만 받은 것으로 바꾼다 (다른 날은 그대로) */
+  const applyFamilyDaily=(date,entries)=>{
+    setDailyData(prev=>{
+      const next={};
+      for(const [k,v] of Object.entries(prev)) if(k.slice(-10)!==date) next[k]=v;
+      return {...next,...(entries||{})};
+    });
+  };
+  const family=useFamilySync({ loaded, values:familyValues, dailyData,
+    applyField:applyFamilyField, applyDaily:applyFamilyDaily, replaceDaily:(d)=>setDailyData(d&&typeof d==="object"?d:{}),
+    onNotice:(m)=>showToast(m,2600) });
+  /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 */
+  useEffect(()=>{ if(children.length&&!children.some(c=>c.id===childId)) setChildId(children[0].id); },[children,childId]);
 
   const showToast=(msg="저장됨 ✓",ms=1600)=>{ setToast(msg); setTimeout(()=>setToast(""),ms); };
 
@@ -7571,6 +7648,8 @@ export default function App() {
             onEditTmpl:(t)=>{ setShowTmplEdit(t.id); setEditTmpl({title:t.title,body:t.body}); },
             onDeleteTmpl:(id)=>{ setTemplates(p=>p.filter(t=>t.id!==id)); showToast("삭제됨"); },
             onPinChange:()=>setShowPinChangeModal(true),
+            family, familyDefaultNick:parentGender==="dad"?"아빠":"엄마", showToast,
+            onCopyText:(txt)=>copyText(txt).then(ok=>showToast(ok?"가족 코드를 복사했어요":"복사할 수 없어요")),
             onOpenNavOrder:()=>setShowNavOrder(true), navOrderCustom:!isDefaultNavOrder(navOrder),
             sfx:{ on:sfxOn, toggle:()=>{ const v=!sfxOn; setSfxOn(v); setSfxEnabled(v); save("v6_sfx_on",v); if(v) playSfx("discovery"); } },
             onOpenExternal:openExternal,
