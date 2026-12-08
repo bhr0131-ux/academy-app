@@ -306,6 +306,7 @@ export default function App() {
   const [acSecSup,    setAcSecSup]    = useState(false); // 추가 정보: 준비물 (화면 상태만, 2026-12-07)
   const [acSecShuttle,setAcSecShuttle]= useState(false); // 추가 정보: 셔틀버스 (화면 상태만, 2026-12-07)
   const [acSecEnrolled, setAcSecEnrolled] = useState(false); // 추가 정보: 학원 등록월 (화면 상태만, 2026-12-08)
+  const [acGuideTimeOk, setAcGuideTimeOk] = useState(false); // 첫 가이드 학원 추가 창: 시간 단계를 넘겼는지 (화면 상태만, 2026-12-08)
   const [vacForm,     setVacForm]     = useState(initAcademy.vacForm);
   const [showVacModal,setShowVacModal]= useState(initAcademy.showVacModal);
 
@@ -4930,7 +4931,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:"",enrolledMonth:TODAY.slice(0,7)}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:"",enrolledMonth:TODAY.slice(0,7)}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideTimeOk(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -4938,7 +4939,7 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,enrolledMonth:ac.enrolledMonth||"",baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setShowDetailModal(null); setShowAddAcModal(true); };
+    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,enrolledMonth:ac.enrolledMonth||"",baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideTimeOk(false); setShowDetailModal(null); setShowAddAcModal(true); };
   /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
      → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
   const acSavingRef=useRef(false);
@@ -6876,6 +6877,37 @@ export default function App() {
                  />
   );
 
+  /* [사용자 확정 2026-12-08] 첫 사용 가이드 1단계에서 연 '학원 추가' 창 — 바깥 가이드처럼 지금 채울 칸을 네모 테두리로 짚는다.
+     학원 종류 → 수업 요일 → 시작·수업 시간 → 저장 순. 수정 창·샘플 아이·가이드를 끝낸 뒤에는 나오지 않는다. */
+  const acGuideStep=(()=>{
+    if(!showCoachmark||appMode!=="parent"||editTarget!==null||isSampleChild(curChild)) return null;
+    const realHasAc=Object.entries(academies||{}).some(([k,v])=>!String(k).startsWith(SAMPLE_CHILD_ID)&&Array.isArray(v)&&v.length>0);
+    if(realHasAc) return null;
+    const kindOk=!!(newAc.kind&&(newAc.kindLabel||getAcademyKind(newAc.kind)?.label));
+    if(!kindOk) return "kind";
+    const dayOk=newAc.useCustomSchedule?(newAc.schedules||[]).length>0:(newAc.days||[]).length>0;
+    if(!dayOk) return "days";
+    if(!acGuideTimeOk&&!newAc.useCustomSchedule) return "time";
+    return "save";
+  })();
+  /* 가이드 테두리 — 가이드 중에는 늘 같은 여백을 둬서 단계가 바뀌어도 칸이 들썩이지 않는다 */
+  const acGuideBox=(step,tag,children,extra=null)=>{
+    if(!acGuideStep) return children;
+    const on=acGuideStep===step;
+    return (
+      <div style={{position:"relative",margin:"0 -10px 4px",padding:"10px 10px 0",borderRadius:16,
+        border:`2px solid ${on?th.main:"transparent"}`,background:on?mixWhite(th.main,0.97):"transparent",
+        animation:on?"acGuidePulse 1.6s ease-in-out infinite":"none",transition:"border-color .2s, background .2s"}}>
+        {on&&(
+          <span style={{position:"absolute",top:-12,right:12,padding:"3px 10px",borderRadius:999,background:th.main,color:"#fff",
+            fontSize:FS.tag,fontWeight:FW.bold,whiteSpace:"nowrap",boxShadow:`0 2px 8px ${th.main}55`}}>{tag}</span>
+        )}
+        {children}
+        {on&&extra}
+      </div>
+    );
+  };
+
   return (
     <div className="pm-type" style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:C.bg,minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
 
@@ -8424,13 +8456,15 @@ export default function App() {
                 style={CLOSE_BTN}>✕</button>
             </div>
             <div className="ac-form" style={{flex:1,minHeight:0,overflowY:"auto",padding:"16px 20px 20px"}}>
-            <style>{`.ac-form input::placeholder,.ac-form textarea::placeholder{color:${AC_PH};opacity:1}`}</style>
+            <style>{`.ac-form input::placeholder,.ac-form textarea::placeholder{color:${AC_PH};opacity:1}
+              @keyframes acGuidePulse{0%,100%{box-shadow:0 0 0 0 ${th.main}33}50%{box-shadow:0 0 0 6px ${th.main}22}}`}</style>
             {/* [사용자 확정 2026-12-07] 맨 아래 '필수 정보 입력 완료' 안내 대신, 처음부터 위에서 알려 준다 */}
             <div style={{display:"flex",alignItems:"center",gap:7,padding:"10px 12px",marginBottom:16,borderRadius:RAD.sm,background:AC_OFF,color:AC_HELP,fontSize:FS.sub,fontWeight:FW.semi,lineHeight:1.45}}>
               <CareIcon name="check" size={14}/>학원 종류와 수업 요일만 선택해도 저장할 수 있어요
             </div>
             {/* 학원 종류 * — 눌러서 목록에서 고른다 (검색·직접 입력).
                 종류를 골라 두면 지도·일지·미션에 쓰는 이모지가 이름과 상관없이 정확히 붙는다. */}
+            {acGuideBox("kind","① 다니는 곳을 골라요",<>
             <label style={acLbl}>학원 종류 *</label>
             {(()=>{
               const k=getAcademyKind(newAc.kind);
@@ -8449,12 +8483,14 @@ export default function App() {
                 </button>
               );
             })()}
+            </>)}
 
             {/* 학원 이름 — 선택. 비우면 종류 이름이 그대로 학원 이름이 된다 */}
             <label style={acLbl}>학원 이름 <span style={{fontSize:FS.body,fontWeight:FW.normal,color:AC_HELP}}>(선택)</span></label>
             <input value={newAc.name} onChange={e=>setNewAc(p=>({...p,name:e.target.value}))}
               placeholder={newAc.kindLabel?`비우면 '${newAc.kindLabel}'${roJosa(newAc.kindLabel)} 표시돼요`:"예: 000영어학원"}
               style={{...acInp,marginBottom:16}}/>
+            {acGuideBox("days","② 수업 요일을 골라요",<>
             <label style={acLbl}>수업 요일 *</label>
             <div style={{display:"flex",gap:5,marginBottom:12}}>
               {DAYS.map(day=>{
@@ -8484,7 +8520,9 @@ export default function App() {
                 );
               })}
             </div>
+            </>)}
 
+            {acGuideBox("time","③ 시작·수업 시간을 맞춰요",<>
             {/* 공통 시간 입력 */}
             {!newAc.useCustomSchedule&&(
               /* [버그 수정 2026-12-02] 아이폰에서 시간 칸이 제 폭을 고집해 옆 '수업 시간' 칸 위로 겹쳤다 →
@@ -8492,7 +8530,7 @@ export default function App() {
               <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
                 <div style={{flex:1,minWidth:0}}><label style={acLbl}>시작 시간</label><input type="time" value={newAc.time||""} onChange={e=>setNewAc(p=>({...p,time:e.target.value}))}
                   style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
-                <div style={{flex:1,minWidth:0}}><label style={acLbl}>수업 시간</label><div style={{position:"relative"}}><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))}
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>수업 시간</label><div style={{position:"relative"}}><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onBlur={()=>{ if(acGuideStep==="time") setAcGuideTimeOk(true); }} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))}
                   style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,paddingRight:38}}/>
                   {/* [사용자 확정 2026-12-07] 단위는 라벨 '(분)' 대신 칸 안에 */}
                   <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:FS.cardTitle,fontWeight:FW.normal,color:AC_HELP,pointerEvents:"none"}}>분</span></div></div>
@@ -8507,6 +8545,13 @@ export default function App() {
               const txt=`${tt>=24*60?"다음 날 ":""}${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
               return <p style={{margin:"-4px 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>{txt}에 끝나요</p>;
             })()}
+            </>,
+              <div style={{display:"flex",justifyContent:"flex-end",margin:"-4px 0 10px"}}>
+                <button type="button" onClick={()=>setAcGuideTimeOk(true)} className="jelly-tap"
+                  style={{padding:"7px 14px",borderRadius:999,border:"none",background:th.main,color:"#fff",fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>
+                  시간 맞아요 ✓
+                </button>
+              </div>)}
 
             {/* 요일별 시간 토글 버튼 */}
             <button onClick={()=>{
@@ -8825,12 +8870,21 @@ export default function App() {
                 <div style={{flexShrink:0,display:"flex",gap:9,padding:"12px 20px calc(16px + env(safe-area-inset-bottom))",borderTop:`1px solid ${C.border}`,background:"#fff"}}>
                   <button onClick={()=>setShowAddAcModal(false)} className="jelly-tap"
                     style={{flexShrink:0,padding:"14px 18px",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.cardTitle,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
+                  <div style={{flex:1,position:"relative",display:"flex"}}>
+                  {/* [사용자 확정 2026-12-08] 첫 가이드 마지막 칸 — 저장 단추를 테두리로 짚는다 */}
+                  {acGuideStep==="save"&&(
+                    <span style={{position:"absolute",top:-15,right:12,zIndex:1,padding:"3px 10px",borderRadius:999,background:th.main,color:"#fff",
+                      fontSize:FS.tag,fontWeight:FW.bold,whiteSpace:"nowrap",boxShadow:`0 2px 8px ${th.main}55`}}>④ 다 됐어요! 눌러서 저장해요</span>
+                  )}
                   <button onClick={saveAcademy} className="jelly-tap"
                     style={{flex:1,padding:14,borderRadius:RAD.md,border:"none",fontSize:FS.title,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit",
                       background:ready?th.grad:AC_OFF,color:ready?"#fff":AC_PH,
+                      outline:acGuideStep==="save"?`2.5px solid ${th.main}`:"none",outlineOffset:3,
+                      animation:acGuideStep==="save"?"acGuidePulse 1.6s ease-in-out infinite":"none",
                       boxShadow:ready?`0 4px 16px ${th.main}40`:"none"}}>
                     {editTarget?"수정 완료":"학원 저장"}
                   </button>
+                  </div>
                 </div>
               );
             })()}
