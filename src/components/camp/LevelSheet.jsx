@@ -27,10 +27,14 @@ import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
      charImg   : string   지금 진화 단계 캐릭터 원화
      evo       : {emoji,stage,name,msg}  성장 단계 번호(1~5)·이름·안내 문구
      coin, xp  : 숫자
-     labels    : {coin,xp,coinEmoji,xpEmoji}  스킨별 표기
+     labels    : {coin,xp,xpUnit,coinEmoji,xpEmoji}  스킨별 표기
+     nextEvoLevel : number | null  다음 성장 단계가 시작되는 레벨 (없으면 마지막 단계)
    ════════════════════════════════════════════════════════════════════════ */
 
 const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+/* [사용자 확정 2026-12-08] 보조 문구(라벨·남음·단계·설명)는 고딕 — 레벨 제목·큰 숫자가 또렷하게 */
+const G = "'PretendardKS','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+const ACCENT = "#2F7A4D";
 const LINE = "rgba(122,100,66,0.22)";
 const TILE = "rgba(255,255,255,0.78)";
 
@@ -38,7 +42,7 @@ export default function LevelSheet({
   open, onClose,
   level = { emoji: "🌱", level: 1, name: "새싹 탐험가" }, nextLevel = null,
   progress = { percent: 0, currentXp: 0, needXp: 0, remainXp: 0 },
-  desc = "", title = null, charImg = null, evo = null, coin = 0, xp = 0,
+  desc = "", title = null, charImg = null, evo = null, coin = 0, xp = 0, nextEvoLevel = null,
   labels = { coin: "코인", xp: "점수", xpUnit: "점", coinEmoji: "💎", xpEmoji: "⭐" },
 }) {
   if (!open) return null;
@@ -55,18 +59,20 @@ export default function LevelSheet({
         {/* ── 머리 — 제목 + 전시 중인 상장 ── */}
         <div style={{ padding: "16px 18px 12px", flexShrink: 0, borderBottom: `1px solid ${LINE}`,
           display: "flex", alignItems: "center", gap: 8 }}>
-          <p style={{ margin: 0, fontSize: 19, fontWeight: 900, color: INK, flexShrink: 0 }}>🎒 내 레벨</p>
+          <p style={{ margin: 0, fontSize: 19, fontWeight: 900, color: INK, flexShrink: 0 }}>🧭 내 레벨</p>
           {title && (
             <span style={{ fontSize: 12, fontWeight: 900, color: INK_SUB, background: TILE,
               border: `1px solid ${LINE}`, borderRadius: 999, padding: "4px 11px", minWidth: 0,
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {/* 아래 'Lv.N 이름'과 헷갈리지 않게 상장이라고 밝힌다 */}
+              <span style={{ fontFamily: G, fontSize: 11, fontWeight: 700, opacity: 0.85 }}>상장 · </span>
               <EmojiIcon emoji={title.emoji} size={12} style={{verticalAlign:"-0.18em",marginRight:3}}/>{title.name}
             </span>
           )}
           <button onClick={onClose} aria-label="닫기" className="jelly-tap"
             style={{ marginLeft: "auto", flexShrink: 0, background: TILE, fontFamily: F,
-              border: `1px solid ${LINE}`, borderRadius: 10, width: 30, height: 30,
-              cursor: "pointer", color: INK_SUB, fontSize: 15, fontWeight: 900 }}>✕</button>
+              border: `1px solid ${LINE}`, borderRadius: 12, width: 44, height: 44,
+              cursor: "pointer", color: INK_SUB, fontSize: 17, fontWeight: 900 }}>✕</button>
         </div>
 
         <div style={{ padding: "14px 18px 30px", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
@@ -86,7 +92,7 @@ export default function LevelSheet({
                 wordBreak: "keep-all" }}>
                 <EmojiIcon emoji={level.emoji} size={20} style={{verticalAlign:"-0.18em",marginRight:4}}/>Lv.{level.level} {level.name}
               </p>
-              {desc && <p style={{ margin: "5px 0 0", fontSize: 13, fontWeight: 700, color: INK_SUB,
+              {desc && <p style={{ margin: "5px 0 0", fontFamily: G, fontSize: 13, fontWeight: 600, color: INK_SUB,
                 lineHeight: 1.5, wordBreak: "keep-all" }}>“{desc}”</p>}
             </div>
           </div>
@@ -100,6 +106,13 @@ export default function LevelSheet({
             </div>
             <span style={{ fontSize: 15, flexShrink: 0 }}>🚩</span>
           </div>
+          {/* 레벨 안 진행 수치 — 막 레벨업해 0%일 때도 '0 / 60점'이 보여 고장처럼 안 보이게 (사용자 확정 2026-12-08) */}
+          {nextLevel && (
+            <p style={{ margin: "4px 29px 0 0", textAlign: "right", fontFamily: G, fontSize: 12,
+              fontWeight: 700, color: INK_SUB }}>
+              {progress.currentXp.toLocaleString()} / {progress.needXp.toLocaleString()}{labels.xpUnit || "점"}
+            </p>
+          )}
 
           {/* ── 다음 레벨까지 ── */}
           <div style={{ marginTop: 8, display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -109,7 +122,7 @@ export default function LevelSheet({
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   다음 <EmojiIcon emoji={nextLevel.emoji} size={13} style={{verticalAlign:"-0.18em",marginRight:3}}/>Lv.{nextLevel.level} {nextLevel.name}
                 </span>
-                <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 12.5, fontWeight: 900,
+                <span style={{ marginLeft: "auto", flexShrink: 0, fontFamily: G, fontSize: 12.5, fontWeight: 800,
                   color: INK_SUB, whiteSpace: "nowrap" }}>
                   <EmojiIcon emoji={labels.xpEmoji} size={12.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{progress.remainXp.toLocaleString()} 남음
                 </span>
@@ -126,7 +139,7 @@ export default function LevelSheet({
                 padding: "11px 12px", display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
                 <EmojiIcon emoji={em} size={21}/>
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 11, fontWeight: 800, color: INK_SUB, whiteSpace: "nowrap" }}>{lab}</p>
+                  <p style={{ margin: 0, fontFamily: G, fontSize: 11.5, fontWeight: 700, color: INK_SUB, whiteSpace: "nowrap" }}>{lab}</p>
                   <p style={{ margin: "1px 0 0", fontSize: 18, fontWeight: 900, color: INK,
                     whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{val.toLocaleString()}</p>
                 </div>
@@ -142,13 +155,20 @@ export default function LevelSheet({
               <p style={{ margin: 0, fontSize: 13, fontWeight: 900, color: INK }}>
 <EmojiIcon emoji={evo.emoji || "🧬"} size={13} style={{verticalAlign:"-0.18em",marginRight:3}}/>{evo.name}
                 {evo.stage > 0 && (
-                  <span style={{ marginLeft: 6, fontSize: 11.5, fontWeight: 800, color: INK_SUB }}>
+                  <span style={{ marginLeft: 6, fontFamily: G, fontSize: 11.5, fontWeight: 700, color: INK_SUB }}>
                     성장 {evo.stage}/5 단계
                   </span>
                 )}
               </p>
-              {evo.msg && <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: INK_SUB,
+              {evo.msg && <p style={{ margin: "4px 0 0", fontFamily: G, fontSize: 12.5, fontWeight: 600, color: INK_SUB,
                 lineHeight: 1.55, wordBreak: "keep-all" }}>{evo.msg}</p>}
+              {/* 다음 성장 단계 안내 (사용자 확정 2026-12-08). 받침 따라 '가/이' — 5·9는 'Lv.5가', 13·17은 'Lv.13이' */}
+              {nextEvoLevel && evo.stage > 0 && (
+                <p style={{ margin: "6px 0 0", fontFamily: G, fontSize: 12.5, fontWeight: 800, color: ACCENT,
+                  lineHeight: 1.5, wordBreak: "keep-all" }}>
+                  Lv.{nextEvoLevel}{[2,4,5,9].includes(nextEvoLevel % 10) ? "가" : "이"} 되면 {evo.stage + 1}단계로 자라요!
+                </p>
+              )}
             </div>
           )}
 

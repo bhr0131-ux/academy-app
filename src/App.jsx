@@ -5729,7 +5729,8 @@ export default function App() {
               evo={{emoji:evo.avatar?.[g]||evo.badge||"🧬",stage:ADV_CHAR_STAGE_OF(lv.level),
                 name:evo.name,msg:evoMsgView(evo.name,kidSkin)||""}}
               coin={getChildCoin(childId)} xp={getChildXP(childId)}
-              labels={{coin:TM.coin,xp:TM.xp,coinEmoji:TM.coinEmoji,xpEmoji:TM.xpEmoji}} />
+              nextEvoLevel={CHARACTER_EVOLUTIONS.find(e=>e.minLevel>lv.level)?.minLevel??null}
+              labels={{coin:TM.coin,xp:TM.xp,xpUnit:TM.xpUnit,coinEmoji:TM.coinEmoji,xpEmoji:TM.xpEmoji}} />
           );
         })()}
         {/* 탐험 기록 시트 — 캐릭터 탭 '탐험 기록' 카드에서 연다 */}
