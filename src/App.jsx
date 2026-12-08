@@ -271,6 +271,15 @@ const initUi = {
 
 export default function App() {
   const [loaded,setLoaded] = useState(false);
+  /* [사용자 요청 2026-12-08] 가족 초대 링크(?join=123456) — 처음 켤 때 한 번 읽고 주소창에서 지운다(새로고침해도 다시 안 뜨게).
+     저장하지 않는 화면 상태다. 실제 연결 창은 설정 탭의 가족 공유 카드가 띄운다. */
+  const [pendingJoinCode,setPendingJoinCode] = useState(()=>{
+    try{
+      const j=new URLSearchParams(window.location.search).get("join");
+      if(j&&/^\d{6}$/.test(j)){ window.history.replaceState({}, "", window.location.pathname); return j; }
+    }catch(e){ /* 주소를 못 읽는 환경 */ }
+    return "";
+  });
   // 내 캐릭터 탭 섹션 열림/닫힘
   // ── 꾸미기(데코) 시스템 ──
   // (꾸미기 가격관리 섹션 제거됨 — 카탈로그 기본가로 자동 운영)
@@ -2594,6 +2603,15 @@ export default function App() {
 
   // 현재 아이 정보
   const curChild = children.find(c=>c.id===childId) || children[0];
+
+  /* 초대 링크로 들어왔으면 — 다 읽고(loaded) 첫 설정(온보딩)이 끝난 뒤 엄마 화면 › 설정 탭으로 데려간다.
+     첫 사용 가이드는 끈다(가족 코드 연결 창 위를 가리지 않게) */
+  useEffect(()=>{
+    if(!loaded||!pendingJoinCode||showOnboarding) return;
+    setShowCoachmark(false); setShowKidCoachmark(false); setShowSettingsModal(false);
+    setAppMode("parent"); setTab("etc"); window.scrollTo(0,0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded,pendingJoinCode,showOnboarding]);
 
   /* ── 아이 화면 안내(KidTour) 시작·끝 (사용자 확정 2026-12-08) ──
      안내가 켜지면(탐험 스킨) 샘플 아이 화면으로 바꿔 보여 주고, 끝나면 원래 아이로 되돌린다.
@@ -7695,6 +7713,7 @@ export default function App() {
             onDeleteTmpl:(id)=>{ setTemplates(p=>p.filter(t=>t.id!==id)); showToast("삭제됨"); },
             onPinChange:()=>setShowPinChangeModal(true),
             family, familyDefaultNick:parentGender==="dad"?"아빠":"엄마", showToast,
+            joinCode:pendingJoinCode, onClearJoinCode:()=>setPendingJoinCode(""),
             onCopyText:(txt)=>copyText(txt).then(ok=>showToast(ok?"가족 코드를 복사했어요":"복사할 수 없어요")),
             onOpenNavOrder:()=>setShowNavOrder(true), navOrderCustom:!isDefaultNavOrder(navOrder),
             sfx:{ on:sfxOn, toggle:()=>{ const v=!sfxOn; setSfxOn(v); setSfxEnabled(v); save("v6_sfx_on",v); if(v) playSfx("discovery"); } },
