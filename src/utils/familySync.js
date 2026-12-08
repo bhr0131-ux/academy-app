@@ -140,9 +140,11 @@ export const getOwnerUid = async (fid) => {
   const s = await getDoc(famRef(fid));
   return s.exists() ? (s.data().ownerUid || s.data().createdBy || "") : "";
 };
-/* 내가 이 가족의 구성원인가 (방장이 넣어 줬는가) */
+/* 내가 이 가족의 구성원인가 (방장이 넣어 줬는가)
+   true · false(확실히 아님: 문서 없음 또는 읽기 거부) · null(모름: 오프라인 등 — 연결을 풀면 안 된다) */
 export const isMemberOf = async (fid, uid) => {
-  try { return (await getDoc(memberRef(fid, uid))).exists(); } catch (e) { return false; }
+  try { return (await getDoc(memberRef(fid, uid))).exists(); }
+  catch (e) { return e && e.code === "permission-denied" ? false : null; }
 };
 
 /* ── 참여 요청 (요청하는 기기) ── */
@@ -151,8 +153,9 @@ export const requestJoin = async ({ familyId, nickname }) => {
   await setDoc(reqRef(familyId, uid), { uid, nickname, status: "pending", requestedAt: serverTimestamp() });
   return uid;
 };
+/* cb(요청 문서 | null, 기기 캐시에서 온 것인가) — 오프라인일 때 캐시의 '없음'은 진짜 없음이 아닐 수 있다 */
 export const watchJoinRequest = (fid, uid, cb, onError) =>
-  onSnapshot(reqRef(fid, uid), (s) => cb(s.exists() ? s.data() : null), onError);
+  onSnapshot(reqRef(fid, uid), (s) => cb(s.exists() ? s.data() : null, s.metadata.fromCache), onError);
 export const cancelJoinRequest = (fid, uid) => deleteDoc(reqRef(fid, uid));
 
 /* ── 참여 요청 (방장) ── */
