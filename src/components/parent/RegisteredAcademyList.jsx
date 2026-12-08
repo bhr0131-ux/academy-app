@@ -15,7 +15,7 @@
             ① 🎹 학원 이름 · 40분 수업            ☎ 💬
             ② 🚌 08:30  아파트 정문
             ③ 준비물 [악보]      반복 숙제 [연습 20분]
-            ④ 메모 / 월 학원비 · 납부일 · 계좌 · 선생님 · 주소 · 연락처
+            ④ 월 학원비 · 납부일 · 계좌 · 선생님 · 주소 · 연락처 · 비고 · 등록월
                                                     ✎ 수정
 
    ④의 표(Row)와 요일·일정 문구는 AcademyTab 것을 그대로 가져다 쓴다 —
@@ -179,7 +179,7 @@ export default function RegisteredAcademyList({
           ? groupedShuttleRows(ac)
           : (ac.shuttleInfo ? [{ d: "", text: ac.shuttleInfo }] : []);
         const hasDetail = Number(ac.fee || 0) > 0 || ac.teacher || ac.address
-          || ac.phone || (ac.account || "").trim() || !!ac.enrolledMonth;
+          || ac.phone || (ac.account || "").trim() || !!ac.enrolledMonth || !!(ac.memo || "").trim();
 
         return (
           /* 카드 껍데기는 '오늘의 학원'과 같은 값 — 흰 바탕, 왼쪽 세로선만 학원색 */
@@ -284,18 +284,7 @@ export default function RegisteredAcademyList({
                     ))}
                   </div>
 
-                  {/* ④ 메모 */}
-                  {ac.memo && (
-                    <div style={{ margin: "5px 0 17px", background: `${C.orange}0D`, borderRadius: RAD.md,   /* 위아래 여백 +5 (사용자 확정 2026-11-26) */
-                      padding: "7px 10px", display: "flex", gap: 6, alignItems: "flex-start" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0,
-                        color: C.orange, marginTop: 1 }}>
-                        <CareIcon name="memo" size={12} /><span style={{ fontSize: FS.tag, fontWeight: FW.normal }}>비고</span>
-                      </span>
-                      <p style={{ fontSize: FS.sub, fontWeight: FW.normal, color: C.text, margin: 0, lineHeight: 1.45,
-                        whiteSpace: "pre-wrap", minWidth: 0, flex: 1 }}>{ac.memo}</p>
-                    </div>
-                  )}
+                  {/* (뺐음 2026-12-08 사용자 확정) ④ 주황 비고 상자 — 비고는 아래 ⑤ 표의 한 줄로 옮겼다 */}
 
                   {/* ⑤ 매일 확인하지 않는 값들 — 학원 탭과 같은 표(Row)를 그대로 쓴다.
                          '오늘의 학원'에는 없는 줄이지만, 등록 정보를 빠짐없이 담아야 해서 넣는다. */}
@@ -315,6 +304,7 @@ export default function RegisteredAcademyList({
                       {ac.address && <Row icon="pin" label="주소" value={ac.address} soft
                         action={onOpenMap && <RowAct label="지도" color={ac.color} onPress={() => onOpenMap(ac.address)} />} />}
                       {ac.phone && <Row icon="phone" label="연락처" value={ac.phone} soft />}
+                      {(ac.memo || "").trim() && <Row icon="memo" label="비고" value={ac.memo} />}
                       {/* [사용자 확정 2026-12-08] 학원 등록월 + 다닌 기간 */}
                       {enrolledText(ac.enrolledMonth) && <Row icon="calendar" label="등록월" value={<>
                         {enrolledText(ac.enrolledMonth)}
