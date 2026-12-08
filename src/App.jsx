@@ -305,6 +305,7 @@ export default function App() {
   const [acSecMemo,   setAcSecMemo]   = useState(false); // 상세: 메모
   const [acSecSup,    setAcSecSup]    = useState(false); // 추가 정보: 준비물 (화면 상태만, 2026-12-07)
   const [acSecShuttle,setAcSecShuttle]= useState(false); // 추가 정보: 셔틀버스 (화면 상태만, 2026-12-07)
+  const [acSecEnrolled, setAcSecEnrolled] = useState(false); // 추가 정보: 학원 등록월 (화면 상태만, 2026-12-08)
   const [vacForm,     setVacForm]     = useState(initAcademy.vacForm);
   const [showVacModal,setShowVacModal]= useState(initAcademy.showVacModal);
 
@@ -4929,7 +4930,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:""}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:"",enrolledMonth:TODAY.slice(0,7)}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -4937,7 +4938,7 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setShowDetailModal(null); setShowAddAcModal(true); };
+    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,enrolledMonth:ac.enrolledMonth||"",baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setShowDetailModal(null); setShowAddAcModal(true); };
   /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
      → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
   const acSavingRef=useRef(false);
@@ -4960,7 +4961,7 @@ export default function App() {
     if(!newAc.useCustomSchedule&&longDur(newAc.duration)){ showToast(`수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
     if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>longDur(s.duration))){ showToast(`요일별 수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
     const finalName=(newAc.name||"").trim() || kindLabel;
-    const cleaned={...newAc,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
+    const cleaned={...newAc,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
     const savedId=editTarget!==null?editTarget:newId();
     /* 그날 준비물(항상 아님) — 학원 저장과 함께 그 날짜 칸에 넣는다. 미션·체크 상태는 그대로 둔다 */
     { const supD=acSupDateFor({...newAc,id:savedId});
@@ -8584,6 +8585,13 @@ export default function App() {
               const feeSum=[feeN>0?`${feeN.toLocaleString()}원`:"",(feeN>0&&newAc.payDay)?`매월 ${newAc.payDay}일`:"",(!feeN&&newAc.account)?"계좌 등록됨":""].filter(Boolean).join(" · ");
               const tSum=newAc.teacher||newAc.phone||newAc.address||"";
               const mSum=(newAc.memo||"").split("\n")[0];
+              /* 학원 등록월 — 비어 있으면 저장할 때 이번 달로 들어간다 (2026-12-08) */
+              const ymText=(v)=>`${v.slice(0,4)}년 ${Number(v.slice(5,7))}월`;
+              const enSum=/^\d{4}-\d{2}$/.test(newAc.enrolledMonth||"")?ymText(newAc.enrolledMonth):`이번 달 (${TODAY.slice(0,4)}년 ${Number(TODAY.slice(5,7))}월)`;
+              const enVal=/^\d{4}-\d{2}$/.test(newAc.enrolledMonth||"")?newAc.enrolledMonth:TODAY.slice(0,7);
+              const enY=Number(enVal.slice(0,4)), enM=Number(enVal.slice(5,7)), thisY=Number(TODAY.slice(0,4));
+              const enYears=[]; for(let y=thisY;y>=Math.min(2018,enY);y--) enYears.push(y);
+              const setEn=(y,m)=>setNewAc(p=>({...p,enrolledMonth:`${y}-${String(m).padStart(2,"0")}`}));
               const ic=(n)=><span style={{color:AC_LBL,display:"flex"}}><CareIcon name={n} size={15}/></span>;
               return (
             <div style={{marginTop:4}}>
@@ -8760,6 +8768,20 @@ export default function App() {
                   <CareIcon name="search" size={14}/>지도검색
                 </button>
               </div>
+              </AcAccordion>
+              <AcAccordion icon={ic("calendar")} title="학원 등록월" summary={enSum} open={acSecEnrolled} onToggle={()=>setAcSecEnrolled(v=>!v)}>
+              {/* 모바일 웹뷰에서 <input type="month"> 가 안 뜨는 기기가 있어 연·월 select 두 개로 받는다 */}
+              <div style={{display:"flex",gap:8}}>
+                <select aria-label="등록 연도" value={enY} onChange={e=>setEn(e.target.value,enM)}
+                  style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0,background:"#fff"}}>
+                  {enYears.map(y=><option key={y} value={y}>{y}년</option>)}
+                </select>
+                <select aria-label="등록 월" value={enM} onChange={e=>setEn(enY,e.target.value)}
+                  style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0,background:"#fff"}}>
+                  {Array.from({length:12},(_,i)=>i+1).map(m=><option key={m} value={m}>{m}월</option>)}
+                </select>
+              </div>
+              <p style={{margin:"6px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP}}>비워 두면 이번 달로 저장돼요</p>
               </AcAccordion>
               <AcAccordion icon={ic("memo")} title="비고" summary={mSum} open={acSecMemo} onToggle={()=>setAcSecMemo(v=>!v)}>
               <textarea value={newAc.memo} onChange={e=>setNewAc(p=>({...p,memo:e.target.value}))} placeholder="특이사항, 레벨, 기타 안내 등" style={{...acInp,fontSize:FS.title,padding:"10px 12px",minHeight:70,resize:"none",marginBottom:0}}/>

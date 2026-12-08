@@ -75,7 +75,10 @@ export const EMPTY_AC = {
   useCustomSchedule:false, schedules:[],
   shuttleInfo:"", useCustomShuttle:false, shuttleSchedules:[],
   fee:0, payDay:1, color:"#FF6B6B",
-  baseSupplies:[], baseHomeworks:[], phone:"", teacher:"", address:"", memo:""
+  baseSupplies:[], baseHomeworks:[], phone:"", teacher:"", address:"", memo:"",
+  /* [사용자 확정 2026-12-08] 학원 등록월 "YYYY-MM" — 다닌 기간(N개월째) 표시용. createdAt(수집품·학원비 기준)과는 따로 둔다.
+     예전 학원에는 없다 → 읽는 쪽에서 빈 값이면 줄을 안 그린다 */
+  enrolledMonth:""
 };
 /* [사용자 확정 2026-08-09] 보충 수업의 시작·종료 시각(makeupStart/makeupEnd)은 선택 입력이다.
    보충 날짜만 잡히고 시간은 나중에 정해지는 경우가 많아 필수로 두지 않는다.
