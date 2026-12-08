@@ -89,7 +89,7 @@ export default function CharacterGrid({
 
       {/* ── 가방 카드 ── 빈 틀 원화 위에 값만 얹는다. 누르면 레벨 상세 시트가 열린다.
           (카드가 커서 아이콘과 같은 0.9 배로 줄이면 화면이 출렁여 보이므로 살짝만 눌린다) ── */}
-      <button type="button" onClick={onOpenLevel} className="card-tap"
+      <button type="button" data-guide="kid-level-bag" onClick={onOpenLevel} className="card-tap"
         aria-label={`내 레벨 Lv.${level.level} ${level.name} 자세히 보기`}
         style={{ display: "block", width: S.cardW, height: S.cardH,
           margin: `${S.cardTop}px auto ${sections ? 8 : S.cardBottom}px`, position: "relative",   /* [사용자 확정 2026-12-08] 보상 탭은 가방↔수첩 간격을 좁힌다 (31→8px) */
@@ -241,7 +241,7 @@ export default function CharacterGrid({
             <Doodle kind="sparkle" size={14} rotate={-10} opacity={0.32} style={{ top: 12, right: 14 }} />
             <Doodle kind="paws" size={22} rotate={-18} opacity={0.26} style={{ bottom: 6, right: 16 }} />
             {sections.map((sec, si) => (
-              <div key={sec.title} style={{ position: "relative", marginTop: si ? 24 : 10 }}>
+              <div key={sec.title} data-guide={`kid-section-${si}`} style={{ position: "relative", marginTop: si ? 24 : 10 }}>
                 {/* 2열 구역의 좌우 여백 낙서 — 빈 자리가 충분할 때만 */}
                 {sec.items.length !== 3 && sideM >= 22 && (SIDE_DOODLES[si] || []).map((d, di) => (
                   <Doodle key={di} kind={d.kind} size={d.size} rotate={d.rotate} opacity={0.3}

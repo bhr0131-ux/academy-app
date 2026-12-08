@@ -148,7 +148,7 @@ export default function HomeSheet({ dateNav, tiles = [], activeTab, onSelect }) 
             const on=activeTab===t.k;
             const ac=TILE_ACCENT[t.k]||TILE_ACCENT.area;
             return (
-              <button key={t.k} onClick={()=>onSelect&&onSelect(t.k)} className="jelly-tap" style={{
+              <button key={t.k} data-guide={`kid-tab-${t.k}`} onClick={()=>onSelect&&onSelect(t.k)} className="jelly-tap" style={{
                 display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",cursor:"pointer",
                 padding:"7px 8px",borderRadius:14,minWidth:0,
                 border:on?`2px solid ${ac.border}`:"1.5px solid #D8C9A8",
