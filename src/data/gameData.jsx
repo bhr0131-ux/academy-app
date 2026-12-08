@@ -9,27 +9,39 @@ import { C, mixBlack, softTint, dungeonPalette } from "./tokens.js";
 export const DEFAULT_LEVELS = [
   // 밸런스: 하루 3미션 기준 만렙(Lv20)까지 약 6개월 페이스 (Lv20 minScore=6000).
   // 곡선 모양은 유지하고 전체 스케일만 키운 값. 미션 1개=XP 10점.
-  { level:1,  name:"새싹 탐험가",   minScore:0,     emoji:"🌱" },
-  { level:2,  name:"꼬마 탐험가",   minScore:30,    emoji:"🧭" },
-  { level:3,  name:"호기심 탐험가", minScore:90,    emoji:"🔍" },
-  { level:4,  name:"씩씩한 탐험가", minScore:190,   emoji:"🗺️" },
-  { level:5,  name:"숲 탐험가",     minScore:320,   emoji:"🌲" },
-  { level:6,  name:"들판 탐험가",   minScore:470,   emoji:"🌾" },
-  { level:7,  name:"동굴 탐험가",   minScore:660,   emoji:"🕯️" },
-  { level:8,  name:"강 탐험가",     minScore:880,   emoji:"🛶" },
-  { level:9,  name:"바다 탐험가",   minScore:1140,  emoji:"🌊" },
-  { level:10, name:"섬 탐험가",     minScore:1420,  emoji:"🏝️" },
-  { level:11, name:"정글 원정대",   minScore:1740,  emoji:"🌴" },
-  { level:12, name:"사막 원정대",   minScore:2080,  emoji:"🏜️" },
-  { level:13, name:"설산 원정대",   minScore:2460,  emoji:"🏔️" },
-  { level:14, name:"하늘 탐험가",   minScore:2870,  emoji:"🎈" },
-  { level:15, name:"구름 탐험가",   minScore:3320,  emoji:"☁️" },
-  { level:16, name:"별빛 탐험가",   minScore:3790,  emoji:"🌟" },
-  { level:17, name:"은하 탐험가",   minScore:4290,  emoji:"🌌" },
-  { level:18, name:"우주 탐험가",   minScore:4830,  emoji:"🚀" },
-  { level:19, name:"행성 개척자",   minScore:5400,  emoji:"🪐" },
-  { level:20, name:"전설의 탐험가", minScore:6000,  emoji:"👑" },
+  // [사용자 확정 2026-12-08] 이름·이모지를 '첫걸음 → 산·바다 → 하늘 → 우주' 여정으로 새로 지음 (minScore는 그대로)
+  { level:1, name:"첫걸음 탐험가", minScore:0, emoji:"🌱" },
+  { level:2, name:"씩씩한 산책가", minScore:30, emoji:"👟" },
+  { level:3, name:"호기심 여행자", minScore:90, emoji:"🔍" },
+  { level:4, name:"지도 길잡이", minScore:190, emoji:"🗺️" },
+  { level:5, name:"숲속 모험가", minScore:320, emoji:"🌲" },
+  { level:6, name:"캠핑 대장", minScore:470, emoji:"⛺" },
+  { level:7, name:"강물 탐험대", minScore:660, emoji:"🛶" },
+  { level:8, name:"산꼭대기 도전자", minScore:880, emoji:"⛰️" },
+  { level:9, name:"바다 항해사", minScore:1140, emoji:"⛵" },
+  { level:10, name:"보물섬 탐험왕", minScore:1420, emoji:"🏝️" },
+  { level:11, name:"정글 탐험대장", minScore:1740, emoji:"🌴" },
+  { level:12, name:"사막 여행자", minScore:2080, emoji:"🏜️" },
+  { level:13, name:"하늘 비행사", minScore:2460, emoji:"🎈" },
+  { level:14, name:"구름 위 모험가", minScore:2870, emoji:"☁️" },
+  { level:15, name:"무지개 여행자", minScore:3320, emoji:"🌈" },
+  { level:16, name:"별빛 길잡이", minScore:3790, emoji:"🌟" },
+  { level:17, name:"로켓 우주인", minScore:4290, emoji:"🚀" },
+  { level:18, name:"행성 여행자", minScore:4830, emoji:"🪐" },
+  { level:19, name:"은하수 대장", minScore:5400, emoji:"🌌" },
+  { level:20, name:"전설의 대탐험가", minScore:6000, emoji:"👑" },
 ];
+
+/* 탐험 챕터 — 레벨 20단계를 4칸씩 묶은 여정 이름 (탐험 스킨 전용, 사용자 확정 2026-12-08)
+   레벨 시트의 레벨 이름 위 작은 칩으로 보여 준다. */
+export const LEVEL_CHAPTERS = [
+  { from:1,  to:4,  label:"🌿 출발! 동네와 들판" },
+  { from:5,  to:8,  label:"🌲 숲과 강, 산으로" },
+  { from:9,  to:12, label:"⛵ 넓은 바다와 세계로" },
+  { from:13, to:16, label:"☁️ 높은 하늘과 별로" },
+  { from:17, to:20, label:"🚀 우주 끝 전설로!" },
+];
+export const levelChapter = (level) => LEVEL_CHAPTERS.find(c => level >= c.from && level <= c.to)?.label || null;
 
 // 베이커리(cute) 모드 레벨 — 탐험과 동일한 minScore 임계값을 공유하고
 // 이름/이모지만 갈아끼운다. (level 번호로 매칭)

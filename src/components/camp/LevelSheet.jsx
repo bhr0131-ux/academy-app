@@ -28,6 +28,7 @@ import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
      evo       : {emoji,stage,name,msg}  성장 단계 번호(1~5)·이름·안내 문구
      coin, xp  : 숫자
      labels    : {coin,xp,xpUnit,coinEmoji,xpEmoji}  스킨별 표기
+     chapter   : string | null  탐험 챕터 칩 (탐험 스킨만, 베이커리는 null)
      nextEvoLevel : number | null  다음 성장 단계가 시작되는 레벨 (없으면 마지막 단계)
    ════════════════════════════════════════════════════════════════════════ */
 
@@ -40,9 +41,9 @@ const TILE = "rgba(255,255,255,0.78)";
 
 export default function LevelSheet({
   open, onClose,
-  level = { emoji: "🌱", level: 1, name: "새싹 탐험가" }, nextLevel = null,
+  level = { emoji: "🌱", level: 1, name: "첫걸음 탐험가" }, nextLevel = null,
   progress = { percent: 0, currentXp: 0, needXp: 0, remainXp: 0 },
-  desc = "", title = null, charImg = null, evo = null, coin = 0, xp = 0, nextEvoLevel = null,
+  desc = "", title = null, charImg = null, evo = null, coin = 0, xp = 0, nextEvoLevel = null, chapter = null,
   labels = { coin: "코인", xp: "점수", xpUnit: "점", coinEmoji: "💎", xpEmoji: "⭐" },
 }) {
   if (!open) return null;
@@ -88,6 +89,14 @@ export default function LevelSheet({
               </div>
             )}
             <div style={{ minWidth: 0, flex: 1 }}>
+              {/* 탐험 챕터 칩 — 레벨 이름과 색이 겹치지 않게 연초록 (사용자 확정 2026-12-08) */}
+              {chapter && (
+                <span style={{ display: "inline-block", marginBottom: 4, padding: "2px 9px", borderRadius: 999,
+                  fontFamily: G, fontSize: 11.5, fontWeight: 700, color: ACCENT, background: "rgba(47, 122, 77, 0.10)",
+                  whiteSpace: "nowrap" }}>
+                  <EmojiText>{chapter}</EmojiText>
+                </span>
+              )}
               <p style={{ margin: 0, fontSize: 20, fontWeight: 900, color: INK, lineHeight: 1.25,
                 wordBreak: "keep-all" }}>
                 <EmojiIcon emoji={level.emoji} size={20} style={{verticalAlign:"-0.18em",marginRight:4}}/>Lv.{level.level} {level.name}
