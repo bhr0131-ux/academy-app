@@ -13,6 +13,8 @@ import CareIcon from "./CareIcons.jsx";
      [신규] : 입력칸 + [추가] (글자가 있을 때만)
      안내   : '* {날짜}만 적용돼요. 다른 날·반복 설정은 [미션 관리] 탭에서 관리해요'
      [완료] : 닫기 (넣고 빼는 건 누를 때마다 바로 저장된다)
+   [사용자 확정 2026-12-08] 미션은 꼬리표를 '반복'(반복 미션에서 온 것) · '이번만'(그날 한 번)으로 단다.
+     반복 미션을 여기서 고치면 그날 것만 반복에서 떨어져 '이번만'이 된다(App onEdit). 준비물은 '항상' 그대로.
    여기서 바꾸는 건 **그 날짜에만** 적용된다 — '항상'(학원의 항상 챙길 준비물·반복 미션)
    원본은 건드리지 않고 그날 예외로 처리한다(App 의 onEdit/onDelete 가 맡는다).
    그리기만 한다. 저장·규칙은 App.
@@ -79,7 +81,8 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
               <div key={it.key} style={{ display: "flex", gap: 5, alignItems: "center" }}>
                 <span style={{ flex: 1, minWidth: 0, minHeight: 30, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 6, padding: "4px 10px",
                   borderRadius: 9, background: it.always ? `${main}12` : "#F7F8FB", border: `1px solid ${it.always ? `${main}33` : C.border}` }}>
-                  {it.always && <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 900, padding: "1px 6px", borderRadius: 7, background: main, color: "#fff" }}>항상</span>}
+                  {it.always ? <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 900, padding: "1px 6px", borderRadius: 7, background: main, color: "#fff" }}>{isM ? "반복" : "항상"}</span>
+                    : isM && <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 900, padding: "0px 5px", borderRadius: 7, background: "#fff", color: main, border: `1px solid ${main}66` }}>이번만</span>}
                   <span style={{ minWidth: 0, fontSize: FS.body, fontWeight: FW.semi, color: it.done ? C.sub : C.text, textDecoration: it.done ? "line-through" : "none",
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.text}</span>
                   {it.done && <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 800, color: C.green }}>완료</span>}

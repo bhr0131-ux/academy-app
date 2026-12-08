@@ -265,25 +265,25 @@ export default function CharacterGrid({
                     : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 + 10 }),
                   rowGap: 14 }}>
                   {sec.items.map(st => { const ti = tiltIdx++; return (
-                    /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
-                    <div key={st.key} style={{ position: "relative", minWidth: 0, display: "flex", overflow: "visible",
-                      transform: `rotate(${TILTS[ti % TILTS.length]}deg)` }}>
+                    /* 기울기는 그림 칸(아래)에만 — 흔들림(cg-shake)은 그 안쪽 span, 버튼 눌림 효과는 버튼이라 transform 이 겹치지 않는다 */
+                    <div key={st.key} style={{ position: "relative", minWidth: 0, display: "flex", overflow: "visible" }}>
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
                         background: "none", border: "none",
                         /* 3열은 칸이 좁아 좌우 여백을 줄여 글자 자리를 준다 — 흰 판은 필터로 칸 밖까지 번지므로 모양은 같다
                            (360px 폰에서 '상장 보관함'이 '상장 보…'로 잘렸다) */
                         padding: three ? `${CARD_PX}px 2px ${CARD_PX - 2}px` : `${CARD_PX}px ${CARD_PX}px ${CARD_PX - 2}px`,
-                        /* 다이컷 스티커 — 그림·글자 둘레를 따라 흰 윤곽(상하좌우로 번지게)을 두르고, 그 아래 옅은 그림자.
-                           그림·배지·글자를 한 덩어리로 감싸 모양 그대로 오려 낸 것처럼 보인다 */
-                        filter: STICKER_FILTER,
+                        /* [사용자 확정 2026-12-08] 스티커 흰 윤곽은 그림에만 — 글자는 판 밖 종이 위에 바로 쓴다 */
                         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", fontFamily: "inherit" }}>
                       <span style={{ width: "100%", height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {/* [사용자 확정 2026-12-07] 강조 표시 — 그림 칸(relative) 우상단에 배지 하나, shake 면 그림만 가끔 살랑.
                             배지 우선순위: 숫자 > NEW > 빨간 점 (한 칸에 하나만) */}
-                        <span style={{ position: "relative", width: icon, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {/* [사용자 확정 2026-12-08] 기울기는 그림(스티커)에만 — 이름·부제 글자는 반듯하게 */}
+                        <span style={{ position: "relative", width: icon, height: icon, display: "flex", alignItems: "center", justifyContent: "center",
+                          transform: `rotate(${TILTS[ti % TILTS.length]}deg)` }}>
+                          {/* 다이컷 스티커 — 그림 둘레를 따라 흰 윤곽 + 옅은 그림자 (흔들릴 때 윤곽도 같이 흔들린다) */}
                           <span className={st.shake ? "cg-shake" : undefined}
-                            style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
+                            style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", filter: STICKER_FILTER }}>
                             {st.img ? (
                               <img src={`assets/camp/${st.img}`} alt="" draggable={false}
                                 style={{ width: icon, height: icon, display: "block", objectFit: "contain", objectPosition: "center" }} />
@@ -307,7 +307,7 @@ export default function CharacterGrid({
                           ) : null}
                         </span>
                       </span>
-                      <span style={{ marginTop: 6, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,
+                      <span style={{ marginTop: 10, fontSize: tF, fontWeight: 900, color: INK, letterSpacing: -0.4, lineHeight: 1.2,
                         whiteSpace: "nowrap", wordBreak: "keep-all", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{st.name}</span>
                       {/* [사용자 요청 2026-12-07] 부제는 자르지 않는다 — 칸보다 길면 낱말 단위로 줄을 바꿔 다 보여 준다
                           (예: '연속 0일 · 진화 +7일'이 좁은 폰·큰 글씨 설정에서 '…'로 잘렸다) */}
