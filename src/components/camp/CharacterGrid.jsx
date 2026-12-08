@@ -235,9 +235,8 @@ export default function CharacterGrid({
                 </feMerge>
               </filter>
             </svg>
-            {/* 수첩 바탕 — 아주 연한 크림 + 은은한 점무늬 */}
-            <div style={{ position: "relative", background: "#FBF7EE", backgroundImage: "radial-gradient(rgba(155,114,74,0.12) 1px, transparent 1px)",
-              backgroundSize: "16px 16px", borderRadius: 20, padding: `10px ${PAD}px 28px`, marginTop: 0 }}>
+            {/* [사용자 확정 2026-12-08] 수첩 네모 판·점무늬를 없애 바깥 PAPER 위에 구역·스티커가 바로 이어지게 한다 */}
+            <div style={{ position: "relative", padding: `4px ${PAD}px 16px`, marginTop: 2 }}>
             {/* 모서리 낙서 (바닥 층) */}
             <Doodle kind="sparkle" size={14} rotate={-10} opacity={0.32} style={{ top: 12, right: 14 }} />
             <Doodle kind="paws" size={22} rotate={-18} opacity={0.26} style={{ bottom: 6, right: 16 }} />
