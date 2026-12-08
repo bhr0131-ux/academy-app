@@ -32,6 +32,17 @@ export const DEFAULT_LEVELS = [
   { level:20, name:"전설의 대탐험가", minScore:6000, emoji:"👑" },
 ];
 
+/* 탐험 챕터 — 레벨 20단계를 4칸씩 묶은 여정 이름 (탐험 스킨 전용, 사용자 확정 2026-12-08)
+   레벨 시트의 레벨 이름 위 작은 칩으로 보여 준다. */
+export const LEVEL_CHAPTERS = [
+  { from:1,  to:4,  label:"🌿 출발! 동네와 들판" },
+  { from:5,  to:8,  label:"🌲 숲과 강, 산으로" },
+  { from:9,  to:12, label:"⛵ 넓은 바다와 세계로" },
+  { from:13, to:16, label:"☁️ 높은 하늘과 별로" },
+  { from:17, to:20, label:"🚀 우주 끝 전설로!" },
+];
+export const levelChapter = (level) => LEVEL_CHAPTERS.find(c => level >= c.from && level <= c.to)?.label || null;
+
 // 베이커리(cute) 모드 레벨 — 탐험과 동일한 minScore 임계값을 공유하고
 // 이름/이모지만 갈아끼운다. (level 번호로 매칭)
 export const BAKERY_LEVELS = [
