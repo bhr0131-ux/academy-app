@@ -224,25 +224,28 @@ export default function ParentHomeTab({
               kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
-          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"schedule",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:"#3B82F6",
-            go:()=>goFeeSection(feeMonth)});
-          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:"#3B82F6",
+          /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
+          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.blue||"#3B82F6",
             go:()=>onOpenSupplyCheck(tomorrow)});
           if(pendingRewardCnt>0) alerts.push({icon:"reward",name:"보상 승인",group:"action",badge:"승인 대기",items:pendingRewards.map(r=>r.title),label:`보상승인 ${pendingRewardCnt}개`,color:"#10B981",
             go:onGoReward});
+          /* [사용자 요청 2026-12-08] 학원비는 보상 승인 다음 · 메모 앞 — 메모와 같은 묶음(할 일) */
+          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"action",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
+            go:()=>goFeeSection(feeMonth)});
           /* [사용자 확정 2026-11-27] 휴원 배너 대신 여기 한 줄 — 누르면 캘린더(그날 상세)로 */
           if(vacAcToday.length>0) /* [사용자 확정 2026-12-03] 공휴일 하루 쉬는 건 '방학'이 어색하다 → 공휴일엔 '쉬는 학원', 그 밖엔 '방학' */
-          alerts.push({icon:"vacation",name:holidayName?"쉬는 학원":"방학",group:"schedule",items:vacAcToday.map(a=>acKindLabel(a)),label:`${holidayName?"쉬는 학원":"방학"} ${vacAcToday.length}곳`,color:"#C79A00",
+          alerts.push({icon:"vacation",name:holidayName?"쉬는 학원":"방학",group:"change",items:vacAcToday.map(a=>acKindLabel(a)),label:`${holidayName?"쉬는 학원":"방학"} ${vacAcToday.length}곳`,color:"#C79A00",
             go:()=>onGoMemo?onGoMemo():onGoTab("calendar")});   /* 메모 줄과 같은 이동 — 캘린더에서 이 날짜를 연다 */
-          if(absOnHome.length>0) alerts.push({icon:"absent",name:"결석",group:"schedule",items:absOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`결석 ${absOnHome.length}개`,color:C.red,
+          if(absOnHome.length>0) alerts.push({icon:"absent",name:"결석",group:"change",items:absOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`결석 ${absOnHome.length}개`,color:C.red,
             go:()=>onGoTab("absence")});
-          if(makeupOnHome.length>0) alerts.push({icon:"makeup",name:"보충수업",group:"schedule",items:makeupOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`보충수업 ${makeupOnHome.length}개`,color:C.orange,
+          if(makeupOnHome.length>0) alerts.push({icon:"makeup",name:"보충수업",group:"change",items:makeupOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`보충수업 ${makeupOnHome.length}개`,color:C.orange,
             go:()=>onGoTab("absence")});
           /* 그날 달력 메모 — 맨 아래 (사용자 확정 2026-11-23 순서). 줄바꿈도 그대로 보여 준다 */
           if(dayMemo) alerts.push({icon:"memo",name:"메모",group:"action",items:[dayMemo],memo:true,label:"메모",color:"#D97706",go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
           /* [사용자 요청 2026-12-08] 성격별로 모아 그룹 사이에만 구분선 — 일정·준비 → 미션 → 할 일(보상 승인·메모).
              같은 그룹 안의 순서는 그대로 (안정 정렬) */
-          const GROUP_ORDER={schedule:0,mission:1,action:2};
+          /* [사용자 요청 2026-12-08] 방학·결석·보충(학원 변동)도 따로 묶어 선 하나 더 */
+          const GROUP_ORDER={schedule:0,mission:1,change:2,action:3};   /* [사용자 요청 2026-12-08] 미션을 학원 변동 위로 */
           return alerts.map((a,i)=>[a,i]).sort((x,y)=>(GROUP_ORDER[x[0].group]-GROUP_ORDER[y[0].group])||(x[1]-y[1])).map(x=>x[0]);
   })();
   /* ── 오늘 학원 카드 한 장에 쓰는 값 — 화면 카드와 공유 이미지가 같이 쓴다 (2026-11-26 함수로 뺌) ── */
@@ -395,8 +398,10 @@ export default function ParentHomeTab({
               {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
                   style={{width:"100%",display:"flex",alignItems:"flex-start",gap:10,padding:"6px 0",border:"none",
-                    /* [사용자 요청 2026-12-08] 구분선은 성격(group)이 바뀌는 곳에만 */
-                    ...(i>0&&alerts[i-1].group!==a.group?{borderTop:`1px solid ${C.border}`,marginTop:4,paddingTop:9}:{}),
+                    /* [사용자 요청 2026-12-08] 구분선은 성격(group)이 바뀌는 곳에만.
+                       [버그 2026-12-08] 값을 빼 버리면(스프레드로 없앰) 목록이 바뀔 때 React 가 border-top 을 비우며
+                       브라우저 기본 버튼 테두리(2px 회색)가 드러났다 → 없을 때도 none·0 을 늘 적어 준다 */
+                    ...(i>0&&alerts[i-1].group!==a.group?{borderTop:`1px solid ${C.border}`,marginTop:4,paddingTop:9}:{borderTop:"none",marginTop:0,paddingTop:6}),
                     background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
                   {/* 왼쪽: 색 동그라미 아이콘 + 힘 뺀 항목명 — 내용에 먼저 눈이 가게 */}
                   <span style={{flexShrink:0,width:92,display:"inline-flex",alignItems:"center",gap:6,fontSize:FS.sub,fontWeight:500,color:C.sub,lineHeight:1.45}}>
