@@ -16,7 +16,7 @@ import CareIcon from "./CareIcons.jsx";
 const GREEN = "#1F9D55";
 
 export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {},
-  initialJoinCode = "", onClearJoinCode = () => {} }) {
+  initialJoinCode = "", onClearJoinCode = () => {}, onModalChange = () => {} }) {
   const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave | transfer | leaveTransfer
   const [target, setTarget] = useState(null);    // 방장을 넘길 구성원 {uid, nickname}
   const [nick, setNick] = useState("");
@@ -37,6 +37,9 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
     setDeciding("");
   };
   const open = (m) => { setErr(""); setBusy(false); setModal(m); };
+  /* 창이 떠 있는 동안 App 의 첫 사용 가이드를 잠시 숨긴다 (가이드가 창 위를 덮지 않게, 2026-12-08) */
+  useEffect(() => { onModalChange(!!modal); }, [modal]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onModalChange(false), []);          // eslint-disable-line react-hooks/exhaustive-deps
 
   /* [사용자 요청 2026-12-08] 초대 링크(?join=코드)로 들어왔을 때 — 기기의 연결 정보를 다 읽은 뒤(f.ready) 한 번만 처리 */
   useEffect(() => {

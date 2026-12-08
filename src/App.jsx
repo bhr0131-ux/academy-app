@@ -2605,10 +2605,12 @@ export default function App() {
   const curChild = children.find(c=>c.id===childId) || children[0];
 
   /* 초대 링크로 들어왔으면 — 다 읽고(loaded) 첫 설정(온보딩)이 끝난 뒤 엄마 화면 › 설정 탭으로 데려간다.
-     첫 사용 가이드는 끈다(가족 코드 연결 창 위를 가리지 않게) */
+     [사용자 요청 2026-12-08] 첫 사용 가이드는 끄지 않고, 가족 공유 창이 떠 있는 동안만 숨긴다(familyModalOpen) —
+     연결 창을 닫거나 요청을 보내면 가이드가 이어진다. 승인돼 가족 데이터로 바뀌면 이미 한 단계는 저절로 건너뛴다 */
+  const [familyModalOpen,setFamilyModalOpen]=useState(false);
   useEffect(()=>{
     if(!loaded||!pendingJoinCode||showOnboarding) return;
-    setShowCoachmark(false); setShowKidCoachmark(false); setShowSettingsModal(false);
+    setShowKidCoachmark(false); setShowSettingsModal(false);
     setAppMode("parent"); setTab("etc"); window.scrollTo(0,0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[loaded,pendingJoinCode,showOnboarding]);
@@ -7136,7 +7138,7 @@ export default function App() {
           : { target:"kid-view", text:"잘 하셨어요! 이제 아이용 화면을 구경해 볼까요?" };
         return (
           <ParentGuide target={g.target} text={g.text} sub={g.sub} stepNo={phase} total={3} accent={th.main}
-            hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal}
+            hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal||familyModalOpen}
             onSkip={()=>setShowCoachmark(false)}/>
         );
       })()}
@@ -7715,7 +7717,7 @@ export default function App() {
             onDeleteTmpl:(id)=>{ setTemplates(p=>p.filter(t=>t.id!==id)); showToast("삭제됨"); },
             onPinChange:()=>setShowPinChangeModal(true),
             family, familyDefaultNick:parentGender==="dad"?"아빠":"엄마", showToast,
-            joinCode:pendingJoinCode, onClearJoinCode:()=>setPendingJoinCode(""),
+            joinCode:pendingJoinCode, onClearJoinCode:()=>setPendingJoinCode(""), onFamilyModal:setFamilyModalOpen,
             onCopyText:(txt)=>copyText(txt).then(ok=>showToast(ok?"가족 코드를 복사했어요":"복사할 수 없어요")),
             onOpenNavOrder:()=>setShowNavOrder(true), navOrderCustom:!isDefaultNavOrder(navOrder),
             sfx:{ on:sfxOn, toggle:()=>{ const v=!sfxOn; setSfxOn(v); setSfxEnabled(v); save("v6_sfx_on",v); if(v) playSfx("discovery"); } },
