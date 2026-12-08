@@ -5868,12 +5868,17 @@ export default function App() {
               );
               /* 막대는 양쪽 모두 115px로 같은 길이 (2026-12-07) — 왼쪽은 왼끝, 오른쪽은 오른끝에 맞춰 대칭.
                  문구가 115px보다 길어도 글자는 잘리지 않고 막대만 끝선에 붙는다. */
-              const Item=({children,pct,label,align,textAlign=align,fill})=>(
-                <span style={{display:"inline-flex",flexDirection:"column",alignItems:align,flexShrink:0}}>
+              /* [사용자 확정 2026-12-08] 누르면 — 레벨 쪽은 보상 탭 가방과 같은 레벨 시트, 펫 쪽은 '나의 펫' 시트.
+                 글자·막대가 작아 위아래로 손가락 자리를 넓혀 두고(패딩 + 같은 크기 음수 여백) 자리는 그대로 */
+              const Item=({children,pct,label,align,textAlign=align,fill,onPress,aria})=>(
+                <button type="button" onClick={onPress} aria-label={aria}
+                  style={{display:"inline-flex",flexDirection:"column",alignItems:align,flexShrink:0,
+                    background:"none",border:"none",padding:"6px 0 10px",margin:"-6px 0 -10px",font:"inherit",color:"inherit",textShadow:"inherit",
+                    cursor:"pointer",pointerEvents:"auto",WebkitTapHighlightColor:"transparent",textAlign:"inherit"}}>
                   {/* 왼쪽 항목은 글자도 막대 왼끝에, 오른쪽 항목(진화까지 N일)은 글자를 막대 가운데에 (사용자 요청 2026-12-07) */}
                   <span style={{display:"flex",alignItems:"center",justifyContent:textAlign,alignSelf:"stretch",gap:3}}>{children}</span>
                   <Bar pct={pct} label={label} fill={fill}/>
-                </span>
+                </button>
               );
               const petWord=cuteK?"성장":"진화";
               return (
@@ -5881,12 +5886,15 @@ export default function App() {
                   style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"2px 18px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
                     fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:10.5,color:"rgba(47,36,22,0.72)",textShadow:"0 1px 2px rgba(255,255,255,0.65)",
                     whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
-                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start" fill={GRAD_LV}>
+                  <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start" fill={GRAD_LV}
+                    aria="내 레벨 자세히 보기" onPress={()=>setOpenLevel(true)}>
                     {nx
                       ? <><EmojiIcon emoji={TM.xpEmoji} size={11}/>다음 레벨까지 <B>{Math.max(0,Number(lp.remainXp)||0).toLocaleString()}{TM.xpUnit}</B></>
                       : <><EmojiIcon emoji={TM.xpEmoji} size={11}/>최고 레벨 달성!</>}
                   </Item>
-                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end" textAlign="center" fill={GRAD_PET}>
+                  <Item pct={petPct} label={`펫 ${petWord} 진행률`} align="flex-end" textAlign="center" fill={GRAD_PET}
+                    aria="나의 펫 보기" onPress={()=>{ setOpenPet(true);
+                      if(goal==null&&!petShopSeen[childId]){ const n={...petShopSeen,[childId]:true}; setPetShopSeen(n); save("v6_petshop_hint",n); } }}>
                     {goal==null
                       ? <><EmojiIcon emoji="🐾" size={11}/>{petWord} 완료!</>
                       : <><EmojiIcon emoji="🔥" size={11}/>{petWord}까지 <B>{Math.max(1,goal-cur)}일</B></>}
