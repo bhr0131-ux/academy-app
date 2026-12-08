@@ -13,6 +13,9 @@ import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, SUB_LABEL, CLOSE_BTN } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
+/* 초대 링크는 항상 공개 웹 주소로 — 앱(설치판) 안의 주소는 localhost 라 받는 쪽에서 열리지 않음 */
+const INVITE_BASE_URL = "https://academy-app-253.pages.dev";
+
 const GREEN = "#1F9D55";
 
 export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {},
@@ -52,7 +55,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
 
   /* [사용자 요청 2026-12-08] 초대하기 — 링크(?join=코드)와 코드를 함께 보낸다. 공유 창이 없으면 문구 전체를 복사 */
   const invite = async () => {
-    const inviteUrl = `${window.location.origin}${window.location.pathname}?join=${f.code}`;
+    const inviteUrl = `${INVITE_BASE_URL}/?join=${f.code}`;
     const shareText = `미션팡 가족 공유에 초대해요!\n아래 링크를 누르면 바로 연결할 수 있어요.\n${inviteUrl}\n(직접 입력할 땐 코드: ${f.code})`;
     if (navigator.share) {
       try { await navigator.share({ title: "미션팡 가족 공유", text: shareText }); }
