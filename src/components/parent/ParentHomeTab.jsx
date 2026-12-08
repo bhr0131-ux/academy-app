@@ -224,10 +224,11 @@ export default function ParentHomeTab({
               kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
-          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"schedule",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:"#3B82F6",
-            go:()=>goFeeSection(feeMonth)});
-          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:"#3B82F6",
+          /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
+          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.blue||"#3B82F6",
             go:()=>onOpenSupplyCheck(tomorrow)});
+          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"schedule",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
+            go:()=>goFeeSection(feeMonth)});
           if(pendingRewardCnt>0) alerts.push({icon:"reward",name:"보상 승인",group:"action",badge:"승인 대기",items:pendingRewards.map(r=>r.title),label:`보상승인 ${pendingRewardCnt}개`,color:"#10B981",
             go:onGoReward});
           /* [사용자 확정 2026-11-27] 휴원 배너 대신 여기 한 줄 — 누르면 캘린더(그날 상세)로 */
