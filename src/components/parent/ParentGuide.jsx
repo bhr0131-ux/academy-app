@@ -116,6 +116,7 @@ export default function ParentGuide({ target, text, sub, stepNo, total = 3, hidd
   const keyframes = (
     <style>{`
       @keyframes pgPulse { 0%,100% { opacity: .95; transform: scale(1); } 50% { opacity: .35; transform: scale(1.04); } }
+      @keyframes pgRingIn { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
       @keyframes pgPop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
     `}</style>
   );
@@ -168,17 +169,19 @@ export default function ParentGuide({ target, text, sub, stepNo, total = 3, hidd
       {/* 설명만 하는 단계 — 짚은 자리도 눌리지 않게 (holeClick=false) */}
       {!holeClick && <div style={{ ...block, top: hole.top, left: hole.left, width: hole.width, height: hole.height }} onClick={swallow} />}
 
-      {/* 스포트라이트 — 큰 그림자로 바깥을 어둡게, 자신은 눌림을 그대로 통과시킨다 */}
-      <div style={{
+      {/* 스포트라이트 — 큰 그림자로 바깥을 어둡게, 자신은 눌림을 그대로 통과시킨다.
+          단계가 바뀌면 이전 자리에서 미끄러져 오지 않고 새 자리에 바로 나타난다 (key=target) */}
+      <div key={target || ""} style={{
         position: "fixed", zIndex: 9991, pointerEvents: "none",
         top: hole.top, left: hole.left, width: hole.width, height: hole.height,
         borderRadius: 14, boxShadow: `0 0 0 9999px ${DIM}`,
-        transition: "top .25s ease, left .25s ease, width .25s ease, height .25s ease",
       }}>
-        <div style={{
-          position: "absolute", inset: -3, borderRadius: 16, border: "2.5px solid #fff",
-          animation: "pgPulse 1.4s ease-in-out infinite",
-        }} />
+        <div style={{ position: "absolute", inset: -3, animation: "pgRingIn .25s ease-out both" }}>
+          <div style={{
+            position: "absolute", inset: 0, borderRadius: 16, border: "2.5px solid #fff",
+            animation: "pgPulse 1.4s ease-in-out infinite",
+          }} />
+        </div>
       </div>
 
       {/* 말풍선 */}
