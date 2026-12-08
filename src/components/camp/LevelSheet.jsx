@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PAPER, INK, INK_SUB, BAR_FILL, BAR_TRACK } from "./gridLayout.js";
 import EmojiIcon, { EmojiText } from "../EmojiIcon.jsx";
 
@@ -40,6 +41,30 @@ const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 /* [사용자 확정 2026-12-08] 보조 문구(라벨·남음·단계·설명)는 고딕 — 레벨 제목·큰 숫자가 또렷하게 */
 const G = "'PretendardKS','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 const ACCENT = "#2F7A4D";
+
+/* 레벨 이름 한 줄 맞춤 (사용자 확정 2026-12-08) — 'Lv.20 전설의 대탐험가'처럼 긴 이름이 작은 폰에서
+   두 줄로 접히면 넘치지 않을 때까지 글자를 0.5씩 줄인다(최소 15). 짧은 이름은 원래 크기 그대로. */
+function FitTitle({ text, max = 19, min = 15, style, children }) {
+  const ref = useRef(null);
+  const inner = useRef(null);   // 글자 실제 폭 — 말줄임(…)이 켜지면 p.scrollWidth 가 잘린 폭을 돌려줘서 안쪽 span 으로 잰다
+  const [fs, setFs] = useState(max);
+  const [tick, setTick] = useState(0);
+  useLayoutEffect(() => { setFs(max); }, [text, max]);   // 이름이 바뀔 때만 처음 크기로
+  useLayoutEffect(() => {
+    const el = ref.current, sp = inner.current;
+    if (el && sp && sp.getBoundingClientRect().width > el.getBoundingClientRect().width - 0.5 && fs > min) setFs(f => Math.max(min, f - 0.5));
+  }, [fs, min, text, tick]);
+  /* 둥근 글꼴(웹폰트)이 늦게 들어오면 폭이 넓어진다 → 글꼴이 다 들어온 뒤·화면 크기가 바뀐 뒤 다시 잰다 */
+  useEffect(() => {
+    let alive = true;
+    const again = () => { if (alive) { setFs(max); setTick(t => t + 1); } };
+    document.fonts?.ready?.then(again);
+    document.fonts?.addEventListener?.("loadingdone", again);
+    window.addEventListener("resize", again);
+    return () => { alive = false; document.fonts?.removeEventListener?.("loadingdone", again); window.removeEventListener("resize", again); };
+  }, [max]);
+  return <p ref={ref} style={{ ...style, fontSize: fs, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><span ref={inner}>{children(fs)}</span></p>;
+}
 const LINE = "rgba(122,100,66,0.22)";
 const TILE = "rgba(255,255,255,0.78)";
 
@@ -96,10 +121,9 @@ export default function LevelSheet({
                 </div>
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
-                <p style={{ margin: 0, fontSize: 19, fontWeight: 900, color: INK, lineHeight: 1.25,
-                  wordBreak: "keep-all" }}>
-                  <EmojiIcon emoji={level.emoji} size={19} style={{verticalAlign:"-0.18em",marginRight:4}}/>Lv.{level.level} {level.name}
-                </p>
+                <FitTitle text={`${level.emoji} ${level.level} ${level.name}`} style={{ margin: 0, fontWeight: 900, color: INK, lineHeight: 1.25 }}>
+                  {(fs) => <><EmojiIcon emoji={level.emoji} size={fs} style={{verticalAlign:"-0.18em",marginRight:4}}/>Lv.{level.level} {level.name}</>}
+                </FitTitle>
                 {desc && <p style={{ margin: "5px 0 0", fontFamily: G, fontSize: 13, fontWeight: 600, color: INK_SUB,
                   lineHeight: 1.5, wordBreak: "keep-all" }}>“{desc}”</p>}
               </div>
