@@ -5713,6 +5713,7 @@ export default function App() {
                 cheerOn={!!charCheer}
                 onHoldCheer={(on)=>{ cheerHoldRef.current=on; }}
                 onClearCheer={()=>setCharCheer(null)}
+                gender={((children.find(c=>c.id===(kidTour.prev||childId))||{}).gender)==="girl"?"girl":"boy"}
                 onFinish={finishKidTour} />
             : sampleChildForTour
             ? null   /* 샘플 아이로 바꾸는 중 (아래 effect) */
@@ -6945,7 +6946,8 @@ export default function App() {
 
       {/* ── 미션 클리어 중앙 보상 연출 (화면을 가리지 않음, 스크롤 위치 무관하게 항상 중앙에 표시) ── */}
       {charCheer&&(
-        <div key={charCheer.key} style={{position:"fixed",inset:0,zIndex:1250,pointerEvents:"none",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+        /* 안내(KidTour) 중 잡아 둔 띠링은 안내의 어두운 배경(z 9990) 위로 — 말풍선(9992)보다는 아래 */
+        <div key={charCheer.key} style={{position:"fixed",inset:0,zIndex:charCheer.hold?9991:1250,pointerEvents:"none",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
           {/* 사방으로 시원하게 튀는 코인/별 */}
           {[...Array(14)].map((_,si)=>{
             const emo=(kidSkin==="cute"?["🍪","⭐","✨","🧁","🍪","⭐","✨","🌟","🍪","⭐","✨","🎀","🍪","⭐"]:["💎","⭐","✨","🪙","💎","⭐","✨","🌟","💎","⭐","✨","🪙","💎","⭐"])[si];

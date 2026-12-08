@@ -78,7 +78,8 @@ function StatusPreview({ TM, coin, xp, streak }) {
 }
 
 /* ── 미리보기: 진화 단계별 성장 장비 (Lv.1·5·9·13·17) ── */
-function GearPreview({ gender }) {
+/* [2026-12-08] 아이 화면 안내(KidTour) 7단계 말풍선에서도 쓴다 — compact 면 작게 */
+export function GearPreview({ gender, compact = false }) {
   const g = gender === "girl" ? "girl" : "boy";
   const table = GROWTH_GEAR[g];
   const lvs = Object.keys(table).map(Number).sort((a, b) => a - b);
@@ -91,15 +92,15 @@ function GearPreview({ gender }) {
         return (
           <div key={lv} style={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
             {i > 0 && <span aria-hidden="true" style={{ fontSize: 10, color: "#D2B48C", fontWeight: 900 }}>›</span>}
-            <div style={{ width: 46, padding: "5px 2px 4px", borderRadius: 11, background: "#fff", border: "1px solid #EFE3CF",
+            <div style={{ width: compact ? 42 : 46, padding: compact ? "4px 2px 3px" : "5px 2px 4px", borderRadius: 11, background: "#fff", border: "1px solid #EFE3CF",
               boxShadow: "0 2px 6px rgba(0,0,0,0.05)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-              <div style={{ width: 36, height: 32, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ width: compact ? 32 : 36, height: compact ? 28 : 32, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {src
                   ? <img src={"/" + src.replace(/^\/+/, "")} alt={itemLabel(it, g)} draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
                   : <span style={{ fontSize: 24 }}>{itemEmoji(it, g)}</span>}
               </div>
               <span style={{ fontFamily: F, fontSize: 10.5, color: "#A8611A", lineHeight: 1.1 }}>Lv.{lv}</span>
-              <span style={{ fontSize: 9, fontWeight: 800, color: "#9A8A74", lineHeight: 1.1 }}>{i + 1}단계</span>
+              {!compact && <span style={{ fontSize: 9, fontWeight: 800, color: "#9A8A74", lineHeight: 1.1 }}>{i + 1}단계</span>}
             </div>
           </div>
         );

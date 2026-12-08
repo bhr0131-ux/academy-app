@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
    [2026-12-08 아이 화면 안내(KidTour)도 같이 쓴다]
      · onNext·nextLabel — 말풍선 안 [다음] 버튼 (설명만 하는 단계)
      · target 이 없으면(center) 화면 가운데 말풍선 — dim=false 면 어둡게 덮지 않는다(띠링 연출이 보이게)
+     · extra — 설명과 [다음] 사이에 넣을 그림 · centerArrow — 가운데 말풍선 위 꼭지
      · skipLabel — '건너뛰기' 글자 바꾸기 · holeClick=false — 짚은 자리도 눌리지 않게(설명만)
    ════════════════════════════════════════════════════════════════════════ */
 
@@ -30,7 +31,7 @@ function readRect(target) {
 }
 
 export default function ParentGuide({ target, text, sub, stepNo, total = 3, hidden, onSkip, accent = "#3B7ECD",
-  onNext, nextLabel = "다음", skipLabel = "건너뛰기", dim = true, centerTop = null, holeClick = true }) {
+  onNext, nextLabel = "다음", skipLabel = "건너뛰기", dim = true, centerTop = null, holeClick = true, extra = null, centerArrow = false }) {
   const [rect, setRect] = useState(null);
   const scrolledFor = useRef("");
 
@@ -102,6 +103,7 @@ export default function ParentGuide({ target, text, sub, stepNo, total = 3, hidd
           {sub}
         </p>
       )}
+      {extra && <div style={{ marginTop: 10, position: "relative" }}>{extra}</div>}
       {onNext && (
         <button type="button" onClick={onNext} className="jelly-tap"
           style={{ display: "block", width: "100%", marginTop: 12, padding: "11px 0", borderRadius: 12, border: "none", background: accent,
@@ -128,6 +130,9 @@ export default function ParentGuide({ target, text, sub, stepNo, total = 3, hidd
           style={{ position: "fixed", zIndex: 9992, left: (vw - BWc) / 2, width: BWc, boxSizing: "border-box",
             ...(centerTop != null ? { top: centerTop } : { top: "50%", transform: "translateY(-50%)" }),
             background: "#fff", borderRadius: 18, padding: "14px 16px 14px", boxShadow: "0 14px 40px rgba(0,0,0,0.28)", wordBreak: "keep-all" }}>
+          {/* 위쪽 연출(띠링 등)과 이어지게 — 말풍선 위 가운데 꼭지 */}
+          {centerArrow && <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: -7, width: 16, height: 16, marginLeft: -8,
+            background: "#fff", transform: "rotate(45deg)", borderRadius: 3 }} />}
           <div style={{ animation: "pgPop .28s cubic-bezier(.2,1.4,.4,1) both" }}>{bubbleBody}</div>
         </div>
         {keyframes}

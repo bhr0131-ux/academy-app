@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ParentGuide from "./parent/ParentGuide.jsx";
+import { GearPreview } from "./KidGuide.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
    아이 화면 첫 안내 — 엄마 가이드처럼 실제 화면을 짚으며 (사용자 확정 2026-12-08)
@@ -28,13 +29,14 @@ import ParentGuide from "./parent/ParentGuide.jsx";
      onClearCheer()            : 잡아 둔 연출 닫기
      onFinish()                : 끝(건너뛰기 포함)
      TM                        : 용어 (coin·xp 이름)
+     gender                    : 7단계 장비 그림 성별 ("boy"|"girl") — 우리 아이 기준
    ════════════════════════════════════════════════════════════════════════ */
 
 const ACCENT = "#F97316";   // 기존 아이 안내(KidGuide)와 같은 오렌지
 const TOTAL = 8;
 
 export default function KidTour({ childTab, setChildTab, doneCount = 0, hasPending = false, cheerOn = false,
-  onHoldCheer = () => {}, onClearCheer = () => {}, onFinish, TM = {} }) {
+  onHoldCheer = () => {}, onClearCheer = () => {}, onFinish, TM = {}, gender = "boy" }) {
   const [step, setStep] = useState(0);
   const baseDone = useRef(null);
   const [noMission, setNoMission] = useState(false);   // 3단계에 들어설 때 체크할 미션이 없었다
@@ -79,14 +81,16 @@ export default function KidTour({ childTab, setChildTab, doneCount = 0, hasPendi
       ? { target: null, text: "미션을 끝내면 동그라미를 눌러요",
           sub: `동그라미를 누르면 띠링! ⭐${xp}와 💎${coin}을 받아요.`, onNext: () => setStep(5) }
       : { target: "kid-mission-check", text: "동그라미를 눌러\n미션을 완료해 보세요!" }; break;
-    case 4: g = { target: null, dim: false, centerTop: Math.round(window.innerHeight * 0.66),
+    /* [사용자 요청 2026-12-08] 띠링 단계도 어둡게 깐다 — 띠링 팝업은 어둠 위로 올리고(App), 말풍선은 그 바로 아래에 꼭지로 잇는다 */
+    case 4: g = { target: null, centerArrow: true, centerTop: Math.round(window.innerHeight / 2 + 72),
       text: `띠링! 미션을 하면\n⭐${xp}와 💎${coin}을 얻어요`,
       sub: `모은 ${xp}와 ${coin}은 보상 탭에서 써요.`,
       onNext: () => { onHoldCheer(false); onClearCheer(); next(); } }; break;
     case 5: g = { target: "kid-tab-growth", text: "🎁 보상 탭을 눌러 볼까요?",
       sub: `모은 ${xp}와 ${coin}을 쓰는 곳이에요.` }; break;
     case 6: g = { target: "kid-level-bag", text: `⭐${xp}를 모으면 레벨이 올라가요`,
-      sub: "레벨이 오르면 멋진 탐험 장비(아이템)를\n선물로 받아요!", onNext: next, holeClick: false }; break;
+      sub: "레벨이 오르면 멋진 탐험 장비(아이템)를\n선물로 받아요!", onNext: next, holeClick: false,
+      extra: <GearPreview gender={gender} compact /> }; break;
     default: g = { target: "kid-section-0", text: `💎${coin}은 여기서 써요`,
       sub: "꾸미기 상점에서 옷·장비를, 선물 상점에서\n엄마가 정한 보상을 사요. 저축으로 불릴 수도 있어요!",
       onNext: finish, nextLabel: "시작하기 🎉", holeClick: false };
@@ -95,7 +99,7 @@ export default function KidTour({ childTab, setChildTab, doneCount = 0, hasPendi
   return (
     <ParentGuide key={step} target={g.target} text={g.text} sub={g.sub} stepNo={step + 1} total={TOTAL} accent={ACCENT}
       onNext={g.onNext} nextLabel={g.nextLabel || "다음"} holeClick={g.holeClick !== false}
-      dim={g.dim !== false} centerTop={g.centerTop ?? null}
+      dim={g.dim !== false} centerTop={g.centerTop ?? null} extra={g.extra || null} centerArrow={!!g.centerArrow}
       onSkip={finish} skipLabel="건너뛰기" />
   );
 }
