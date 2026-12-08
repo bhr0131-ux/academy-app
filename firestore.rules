@@ -1,17 +1,20 @@
-// 미션팡 가족 공유 — Firestore 보안 규칙 (2026-12-08)
+// 미션팡 가족 공유 — Firestore 보안 규칙 (2026-12-08 · 방장 승인 포함)
 // Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 이 내용을 붙여넣고 '게시'하세요.
 //  · 로그인(익명 포함)한 기기만 쓸 수 있다
 //  · 가족 코드는 '정확한 코드로 하나 조회'만 된다 — 목록으로 모든 코드를 훑어볼 수 없다
 //  · 가족 데이터는 그 가족의 구성원(members/{내 uid})만 읽고 쓸 수 있다
-//  · 구성원 문서는 본인 것만 만들고·고치고·지울 수 있다
+//  · 구성원은 방장(ownerUid)만 넣을 수 있다 — 코드를 알아도 참여 요청(joinRequests)만 남길 수 있다
+//  · 참여 요청의 수락·거절은 방장만, 요청·취소는 요청한 본인만
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function famPath(fid) { return /databases/$(database)/documents/families/$(fid); }
     function memberPath(fid) { return /databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid); }
     function isMember(fid) { return signedIn() && exists(memberPath(fid)); }
-    // 가족을 만들 때는 구성원 문서와 나머지를 한 묶음으로 쓴다 — 묶음이 끝난 뒤 구성원이면 허락
+    // 가족을 만들 때는 구성원(방장) 문서와 나머지를 한 묶음으로 쓴다 — 묶음이 끝난 뒤 구성원이면 허락
     function willBeMember(fid) { return signedIn() && existsAfter(memberPath(fid)); }
+    function isOwner(fid) { return signedIn() && exists(famPath(fid)) && get(famPath(fid)).data.ownerUid == request.auth.uid; }
 
     match /familyCodes/{code} {
       allow get: if signedIn();
@@ -23,14 +26,32 @@ service cloud.firestore {
 
     match /families/{fid} {
       allow read: if isMember(fid);
-      allow create: if willBeMember(fid);
-      allow update: if isMember(fid);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && willBeMember(fid);
+      allow update: if isMember(fid) && request.resource.data.ownerUid == resource.data.ownerUid;   // 방장은 바꿀 수 없다
       allow delete: if false;
 
       match /members/{uid} {
         allow read: if isMember(fid);
-        allow create, update, delete: if signedIn() && request.auth.uid == uid;
+        // ① 방장이 수락하며 넣어 준다  ② 가족을 처음 만들 때 방장 본인 (같은 묶음에서 가족 문서가 생기며 ownerUid == 나)
+        allow create: if isOwner(fid)
+                      || (signedIn() && request.auth.uid == uid && !exists(famPath(fid))
+                          && getAfter(famPath(fid)).data.ownerUid == uid && request.resource.data.role == 'owner');
+        // 본인은 닉네임·활동 시각만 (역할은 못 바꾼다), 방장은 누구든
+        allow update: if (signedIn() && request.auth.uid == uid && request.resource.data.role == resource.data.role)
+                      || isOwner(fid);
+        allow delete: if (signedIn() && request.auth.uid == uid) || isOwner(fid);
       }
+
+      match /joinRequests/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || isOwner(fid);
+        allow create: if signedIn() && request.auth.uid == uid
+                      && request.resource.data.uid == uid && request.resource.data.status == 'pending';
+        // 본인은 다시 요청(pending)만, 방장은 수락·거절만
+        allow update: if (signedIn() && request.auth.uid == uid && request.resource.data.status == 'pending')
+                      || (isOwner(fid) && request.resource.data.status in ['approved', 'rejected']);
+        allow delete: if (signedIn() && request.auth.uid == uid) || isOwner(fid);
+      }
+
       match /sync/{docId} {
         allow read: if isMember(fid);
         allow write: if isMember(fid) || willBeMember(fid);

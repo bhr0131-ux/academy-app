@@ -12,6 +12,10 @@
      families/{familyId}/sync/kidProgress 점수·코인·펫·상장·꾸미기 …
      families/{familyId}/daily/{YYYY-MM-DD}  그날의 미션·준비물 (날짜마다 한 문서)
      familyCodes/{code}                  familyId · createdAt   (6자리 코드 → 가족 찾기)
+     families/{familyId}/joinRequests/{uid}  uid · nickname · status(pending|approved|rejected) · requestedAt
+
+   [사용자 확정 2026-12-08] 방장 승인 — 가족을 만든 사람(ownerUid, members role:"owner")만 구성원을 들일 수 있다.
+   코드를 아는 기기는 참여 요청(joinRequests)만 남길 수 있고, 방장이 수락해 members 에 넣어 줘야 데이터를 읽는다.
 
    · 값은 항목마다 JSON 문자열 한 칸으로 넣는다 — Firestore 가 못 받는 값(배열 속 배열,
      undefined, 빈 키)이 섞여도 그대로 오가고, 항목 하나만 바뀌면 그 칸만 merge 로 올린다.
@@ -19,7 +23,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 import { db, ensureAnonAuth } from "./firebase.js";
 import {
-  doc, collection, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, onSnapshot, serverTimestamp,
+  doc, collection, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, onSnapshot, serverTimestamp, query, where,
 } from "firebase/firestore";
 
 /* 영역별로 올리는 항목 — 이름은 App 의 상태 이름과 같다 */
@@ -40,6 +44,7 @@ export const GROUP_OF = Object.fromEntries(Object.entries(SYNC_GROUPS).flatMap((
 export const FAMILY_ID_KEY = "v6_family_id";
 export const FAMILY_CODE_KEY = "v6_family_code";
 export const FAMILY_NICK_KEY = "v6_family_nick";
+export const FAMILY_PENDING_KEY = "v6_family_pending";   // 승인 대기 중인 요청 {familyId, code, nickname} — 앱을 껐다 켜도 계속 기다린다
 
 export const enc = (v) => JSON.stringify(v === undefined ? null : v);
 export const dec = (s) => { try { return typeof s === "string" ? JSON.parse(s) : null; } catch (e) { return null; } };
@@ -60,6 +65,7 @@ const syncRef = (fid, g) => doc(db, "families", fid, "sync", g);
 const dailyRef = (fid, d) => doc(db, "families", fid, "daily", d);
 const memberRef = (fid, uid) => doc(db, "families", fid, "members", uid);
 const codeRef = (code) => doc(db, "familyCodes", code);
+const reqRef = (fid, uid) => doc(db, "families", fid, "joinRequests", uid);
 
 /* 6자리 숫자 코드 — 이미 쓰는 코드면 다시 뽑는다 */
 const newCode = async () => {
@@ -94,8 +100,8 @@ export const createFamily = async ({ nickname, values, dailyData }) => {
   /* 가족 문서·코드·영역·날짜·구성원을 한 번에(400개씩 묶어) 쓴다 — 왕복을 줄여 빨리 끝나게 */
   /* 구성원 문서를 맨 앞에 — 보안 규칙이 '같은 묶음에 내가 구성원으로 들어가는가'를 보고 나머지 쓰기를 허락한다 */
   const items = [
-    [memberRef(fid, uid), { uid, nickname, joinedAt: serverTimestamp(), lastActiveAt: serverTimestamp() }],
-    [famRef(fid), { code, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), createdBy: uid }],
+    [memberRef(fid, uid), { uid, nickname, role: "owner", joinedAt: serverTimestamp(), lastActiveAt: serverTimestamp() }],
+    [famRef(fid), { code, ownerUid: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), createdBy: uid }],
     [codeRef(code), { familyId: fid, createdAt: serverTimestamp() }],
   ];
   for (const g of Object.keys(SYNC_GROUPS)) items.push([syncRef(fid, g), groupPayload(g, values, uid)]);
@@ -129,9 +135,48 @@ export const downloadFamily = async (fid) => {
   ds.forEach((d) => { Object.assign(dailyData, dec(d.data().json) || {}); });
   return { values, dailyData };
 };
+/* 방장 uid — 구성원만 읽을 수 있다 */
+export const getOwnerUid = async (fid) => {
+  const s = await getDoc(famRef(fid));
+  return s.exists() ? (s.data().ownerUid || s.data().createdBy || "") : "";
+};
+/* 내가 이 가족의 구성원인가 (방장이 넣어 줬는가) */
+export const isMemberOf = async (fid, uid) => {
+  try { return (await getDoc(memberRef(fid, uid))).exists(); } catch (e) { return false; }
+};
+
+/* ── 참여 요청 (요청하는 기기) ── */
+export const requestJoin = async ({ familyId, nickname }) => {
+  const uid = await ensureAnonAuth();
+  await setDoc(reqRef(familyId, uid), { uid, nickname, status: "pending", requestedAt: serverTimestamp() });
+  return uid;
+};
+export const watchJoinRequest = (fid, uid, cb, onError) =>
+  onSnapshot(reqRef(fid, uid), (s) => cb(s.exists() ? s.data() : null), onError);
+export const cancelJoinRequest = (fid, uid) => deleteDoc(reqRef(fid, uid));
+
+/* ── 참여 요청 (방장) ── */
+export const subscribeJoinRequests = (fid, cb, onError) =>
+  onSnapshot(query(collection(db, "families", fid, "joinRequests"), where("status", "==", "pending")), (qs) => {
+    const list = [];
+    qs.forEach((d) => list.push(d.data()));
+    list.sort((a, b) => (a.requestedAt?.toMillis?.() || 0) - (b.requestedAt?.toMillis?.() || 0));
+    cb(list);
+  }, onError);
+/* 수락 — 구성원 문서를 만들고 요청을 approved 로 (한 묶음) */
+export const approveJoin = async (fid, req, ownerUid) => {
+  const b = writeBatch(db);
+  b.set(memberRef(fid, req.uid), { uid: req.uid, nickname: req.nickname || "가족", role: "member",
+    joinedAt: serverTimestamp(), lastActiveAt: serverTimestamp(), approvedBy: ownerUid });
+  b.update(reqRef(fid, req.uid), { status: "approved", decidedAt: serverTimestamp() });
+  await b.commit();
+};
+export const rejectJoin = (fid, reqUid) => updateDoc(reqRef(fid, reqUid), { status: "rejected", decidedAt: serverTimestamp() });
+
+/* 승인된 뒤 — 구성원 문서는 방장이 만들었으니 내 닉네임·활동 시각만 고친다 */
 export const joinFamily = async ({ familyId, nickname }) => {
   const uid = await ensureAnonAuth();
-  await setDoc(memberRef(familyId, uid), { uid, nickname, joinedAt: serverTimestamp(), lastActiveAt: serverTimestamp() }, { merge: true });
+  await updateDoc(memberRef(familyId, uid), { nickname, lastActiveAt: serverTimestamp() });
   return uid;
 };
 
@@ -183,6 +228,7 @@ export const subscribeMembers = (fid, cb, onError) =>
   }, onError);
 
 export const touchMember = (fid, uid) => updateDoc(memberRef(fid, uid), { lastActiveAt: serverTimestamp() }).catch(() => {});
+/* 구성원 문서는 고치기만 — 없는 문서를 새로 만들면 승인 절차를 건너뛰게 된다 */
 export const setMemberNickname = (fid, uid, nickname) =>
-  setDoc(memberRef(fid, uid), { uid, nickname, lastActiveAt: serverTimestamp() }, { merge: true });
+  updateDoc(memberRef(fid, uid), { nickname, lastActiveAt: serverTimestamp() });
 export const leaveFamily = (fid, uid) => deleteDoc(memberRef(fid, uid));

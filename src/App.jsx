@@ -1465,7 +1465,8 @@ export default function App() {
     });
   };
   const family=useFamilySync({ loaded, values:familyValues, dailyData,
-    applyField:applyFamilyField, applyDaily:applyFamilyDaily, replaceDaily:(d)=>setDailyData(d&&typeof d==="object"?d:{}) });
+    applyField:applyFamilyField, applyDaily:applyFamilyDaily, replaceDaily:(d)=>setDailyData(d&&typeof d==="object"?d:{}),
+    onNotice:(m)=>showToast(m,2600) });
   /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 */
   useEffect(()=>{ if(children.length&&!children.some(c=>c.id===childId)) setChildId(children[0].id); },[children,childId]);
 
