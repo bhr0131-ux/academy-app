@@ -240,7 +240,7 @@ export default function AcademyTab({
                   {ac.memo&&(
                     <div style={{marginTop:7,background:`${C.orange}0D`,borderRadius:RAD.md,padding:"7px 10px",display:"flex",gap:6,alignItems:"flex-start"}}>
                       <span style={{display:"inline-flex",alignItems:"center",gap:4,flexShrink:0,color:C.orange,marginTop:1}}>
-                        <CareIcon name="memo" size={12}/><span style={{fontSize:FS.tag,fontWeight:FW.normal}}>메모</span>
+                        <CareIcon name="memo" size={12}/><span style={{fontSize:FS.tag,fontWeight:FW.normal}}>비고</span>
                       </span>
                       {/* 메모가 길면 카드가 다시 길어진다 → 두 줄까지만 (사용자 확정) */}
                       <p style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.text,margin:0,lineHeight:1.45,whiteSpace:"pre-wrap",minWidth:0,flex:1,

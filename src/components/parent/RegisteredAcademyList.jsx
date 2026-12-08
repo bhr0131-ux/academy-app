@@ -275,7 +275,7 @@ export default function RegisteredAcademyList({
                       padding: "7px 10px", display: "flex", gap: 6, alignItems: "flex-start" }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0,
                         color: C.orange, marginTop: 1 }}>
-                        <CareIcon name="memo" size={12} /><span style={{ fontSize: FS.tag, fontWeight: FW.normal }}>메모</span>
+                        <CareIcon name="memo" size={12} /><span style={{ fontSize: FS.tag, fontWeight: FW.normal }}>비고</span>
                       </span>
                       <p style={{ fontSize: FS.sub, fontWeight: FW.normal, color: C.text, margin: 0, lineHeight: 1.45,
                         whiteSpace: "pre-wrap", minWidth: 0, flex: 1 }}>{ac.memo}</p>
