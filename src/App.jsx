@@ -8912,7 +8912,16 @@ export default function App() {
           onAdd=(v)=>{ if(hasM(v)){ showToast("이미 있는 미션이에요"); return; }
             const it={id:newId(),text:v,done:false,point:DEFAULT_HOMEWORK_SCORE};
             setDailyEntry(childId,ac.id,d,isLife?{...entry,todos:[...(entry.todos||[]),it]}:{...entry,homeworks:[...(entry.homeworks||[]),it]}); };
-          onEdit=(it,v)=>{ if(hasM(v,it.ref.id)){ showToast("이미 있는 미션이에요"); return; } saveQuestItem(childId,it.ref,{text:v,coin:itemCoin(it.ref)}); };   // 코인은 그대로 — 글자만 (완료·코인 규칙은 기존 함수 그대로)
+          onEdit=(it,v)=>{ if(hasM(v,it.ref.id)){ showToast("이미 있는 미션이에요"); return; }
+            /* [사용자 확정 2026-12-08] 반복 미션을 홈에서 고치면 '그날만' 바뀐다 — 그날 것은 반복에서 떼어 '이번만' 미션이 되고
+               (ruleId 를 빼고 skipRules 에 적어 다시 안 만들어지게), 반복 원본은 [미션 관리] 그대로. 완료·점수·코인은 그대로 둔다. */
+            if(it.ref.ruleId){
+              const k=questListKey(it.ref);
+              const L=(entry[k]||[]).map(x=>{ if(x.id!==it.ref.id) return x; const {ruleId,...rest}=x; return {...rest,text:v}; });
+              setDailyEntry(childId,ac.id,d,{...entry,[k]:L,skipRules:[...new Set([...(entry.skipRules||[]),it.ref.ruleId])]});
+              showToast(`${short}만 바꿨어요 ✓`); return;
+            }
+            saveQuestItem(childId,it.ref,{text:v,coin:itemCoin(it.ref)}); };   // 코인은 그대로 — 글자만 (완료·코인 규칙은 기존 함수 그대로)
           onDelete=(it)=>deleteQuestItem(childId,it.ref);                                   // 완료한 미션은 체크를 풀어야 지워진다 · 반복은 그날만 skipRules
         }
         return (

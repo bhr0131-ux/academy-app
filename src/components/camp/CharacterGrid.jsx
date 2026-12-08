@@ -265,9 +265,8 @@ export default function CharacterGrid({
                     : { gridTemplateColumns: `repeat(2, ${colW2}px)`, justifyContent: "center", columnGap: gap * 2 + 10 }),
                   rowGap: 14 }}>
                   {sec.items.map(st => { const ti = tiltIdx++; return (
-                    /* 기울기는 바깥 래퍼에만 — 안쪽 그림의 흔들림(cg-shake)·버튼 눌림 효과와 transform 이 겹치지 않게 */
-                    <div key={st.key} style={{ position: "relative", minWidth: 0, display: "flex", overflow: "visible",
-                      transform: `rotate(${TILTS[ti % TILTS.length]}deg)` }}>
+                    /* 기울기는 그림 칸(아래)에만 — 흔들림(cg-shake)은 그 안쪽 span, 버튼 눌림 효과는 버튼이라 transform 이 겹치지 않는다 */
+                    <div key={st.key} style={{ position: "relative", minWidth: 0, display: "flex", overflow: "visible" }}>
                     <button type="button" onClick={st.onPress} className="icon-tap" aria-label={`${st.name} 열기`}
                       style={{ width: "100%", minWidth: 0, boxSizing: "border-box", cursor: "pointer", overflow: "visible",
                         background: "none", border: "none",
@@ -279,7 +278,9 @@ export default function CharacterGrid({
                       <span style={{ width: "100%", height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {/* [사용자 확정 2026-12-07] 강조 표시 — 그림 칸(relative) 우상단에 배지 하나, shake 면 그림만 가끔 살랑.
                             배지 우선순위: 숫자 > NEW > 빨간 점 (한 칸에 하나만) */}
-                        <span style={{ position: "relative", width: icon, height: icon, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {/* [사용자 확정 2026-12-08] 기울기는 그림(스티커)에만 — 이름·부제 글자는 반듯하게 */}
+                        <span style={{ position: "relative", width: icon, height: icon, display: "flex", alignItems: "center", justifyContent: "center",
+                          transform: `rotate(${TILTS[ti % TILTS.length]}deg)` }}>
                           {/* 다이컷 스티커 — 그림 둘레를 따라 흰 윤곽 + 옅은 그림자 (흔들릴 때 윤곽도 같이 흔들린다) */}
                           <span className={st.shake ? "cg-shake" : undefined}
                             style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", filter: STICKER_FILTER }}>
