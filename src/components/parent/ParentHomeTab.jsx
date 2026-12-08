@@ -204,43 +204,46 @@ export default function ParentHomeTab({
           const goingAc=homeAc.filter(a=>!a._absent);
           /* [사용자 요청 2026-12-07] 한 학원에 한 줄씩 — [학원색 점] [굵은 시간] [학원명]. rows 는 화면·공유 이미지가 같이 그린다
              (items 문자열은 그대로 둔다 — 다른 곳에서 글자로 쓸 때 대비) */
-          if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",
+          if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",group:"schedule",
             items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
             rows:goingAc.map(a=>({time:a._makeup?(a._label||"보충"):(a._time||""),name:acKindLabel(a),color:a.color})),
-            label:`학원 일정 ${goingAc.length}곳`,color:th.main,go:goAcList});
+            label:`학원 일정 ${goingAc.length}곳`,color:"#3B82F6",go:goAcList});
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
-          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",items:supItems,allDone:todaySupplies.length===0,
-            label:`준비물 ${todaySupplyTotal}개`,color:th.main,go:onOpenSupplyCheck});
+          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,allDone:todaySupplies.length===0,
+            label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
           /* [사용자 확정 2026-11-28] 미션을 '학원 미션'과 '생활 미션' 두 줄로 나눈다 */
           const isLife=(it)=>String(it.academyId)===String(EXTRA_QUEST_ID);
           [{name:"학원 미션",list:homeQuestItems.filter(it=>!isLife(it))},{name:"생활 미션",list:homeQuestItems.filter(isLife)}].forEach(({name,list})=>{
             const pend=list.filter(it=>!it.done&&!it.failed).length;
-            if(pend>0||list.some(it=>it.done)) alerts.push({icon:"mission",name,
+            if(pend>0||list.some(it=>it.done)) alerts.push({icon:name==="학원 미션"?"guide":"mission",name,group:"mission",   /* 학원 미션은 펼친 책 — 생활 미션과 구분 (2026-12-08) */
               items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,
               kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
-              label:`${name} ${list.length}개`,color:th.main,go:onOpenMissionCheck});
+              label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
-          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
+          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"schedule",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:"#3B82F6",
             go:()=>goFeeSection(feeMonth)});
-          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.purple||"#8B5CF6",
+          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:"#3B82F6",
             go:()=>onOpenSupplyCheck(tomorrow)});
-          if(pendingRewardCnt>0) alerts.push({icon:"reward",name:"보상 승인",items:pendingRewards.map(r=>r.title),label:`보상승인 ${pendingRewardCnt}개`,color:C.green,
+          if(pendingRewardCnt>0) alerts.push({icon:"reward",name:"보상 승인",group:"action",badge:"승인 대기",items:pendingRewards.map(r=>r.title),label:`보상승인 ${pendingRewardCnt}개`,color:"#10B981",
             go:onGoReward});
           /* [사용자 확정 2026-11-27] 휴원 배너 대신 여기 한 줄 — 누르면 캘린더(그날 상세)로 */
           if(vacAcToday.length>0) /* [사용자 확정 2026-12-03] 공휴일 하루 쉬는 건 '방학'이 어색하다 → 공휴일엔 '쉬는 학원', 그 밖엔 '방학' */
-          alerts.push({icon:"vacation",name:holidayName?"쉬는 학원":"방학",items:vacAcToday.map(a=>acKindLabel(a)),label:`${holidayName?"쉬는 학원":"방학"} ${vacAcToday.length}곳`,color:"#C79A00",
+          alerts.push({icon:"vacation",name:holidayName?"쉬는 학원":"방학",group:"schedule",items:vacAcToday.map(a=>acKindLabel(a)),label:`${holidayName?"쉬는 학원":"방학"} ${vacAcToday.length}곳`,color:"#C79A00",
             go:()=>onGoMemo?onGoMemo():onGoTab("calendar")});   /* 메모 줄과 같은 이동 — 캘린더에서 이 날짜를 연다 */
-          if(absOnHome.length>0) alerts.push({icon:"absent",name:"결석",items:absOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`결석 ${absOnHome.length}개`,color:C.red,
+          if(absOnHome.length>0) alerts.push({icon:"absent",name:"결석",group:"schedule",items:absOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`결석 ${absOnHome.length}개`,color:C.red,
             go:()=>onGoTab("absence")});
-          if(makeupOnHome.length>0) alerts.push({icon:"makeup",name:"보충수업",items:makeupOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`보충수업 ${makeupOnHome.length}개`,color:C.orange,
+          if(makeupOnHome.length>0) alerts.push({icon:"makeup",name:"보충수업",group:"schedule",items:makeupOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`보충수업 ${makeupOnHome.length}개`,color:C.orange,
             go:()=>onGoTab("absence")});
           /* 그날 달력 메모 — 맨 아래 (사용자 확정 2026-11-23 순서). 줄바꿈도 그대로 보여 준다 */
-          if(dayMemo) alerts.push({icon:"memo",name:"메모",items:[dayMemo],memo:true,label:"메모",color:C.orange,go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
-          return alerts;
+          if(dayMemo) alerts.push({icon:"memo",name:"메모",group:"action",items:[dayMemo],memo:true,label:"메모",color:"#D97706",go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
+          /* [사용자 요청 2026-12-08] 성격별로 모아 그룹 사이에만 구분선 — 일정·준비 → 미션 → 할 일(보상 승인·메모).
+             같은 그룹 안의 순서는 그대로 (안정 정렬) */
+          const GROUP_ORDER={schedule:0,mission:1,action:2};
+          return alerts.map((a,i)=>[a,i]).sort((x,y)=>(GROUP_ORDER[x[0].group]-GROUP_ORDER[y[0].group])||(x[1]-y[1])).map(x=>x[0]);
   })();
   /* ── 오늘 학원 카드 한 장에 쓰는 값 — 화면 카드와 공유 이미지가 같이 쓴다 (2026-11-26 함수로 뺌) ── */
   const acDetail=(ac)=>{
@@ -351,7 +354,7 @@ export default function ParentHomeTab({
           보충수업)을 빼고, 감싸던 파스텔 카드도 없앴다. 이름·레벨은 바로 위 아이 선택
           줄에 이미 있고, 요약 3칸의 결석·보충수업은 '오늘 챙길 일' 칩과 겹쳤다.
           이제 이 자리에는 '오늘 챙길 일' 한 칸만 남는다. */}
-      <div style={{marginBottom:14}}>{/* 여백 22→32→24→20→14(2026-12-07) (사용자 확정 2026-12-02: '가는 학원' 띠 위를 4px 줄여 카드가 한 화면에 더 들어오게) */}
+      <div style={{marginBottom:11}}>{/* 여백 22→32→24→20→14(2026-12-07)→11(2026-12-08) (사용자 확정 2026-12-02: '가는 학원' 띠 위를 4px 줄여 카드가 한 화면에 더 들어오게) */}
         {/* 오늘 챙길 일 알림 */}
         {(()=>{
           const alerts=homeAlerts;   // 계산은 위 homeAlerts (공유 이미지도 같은 값을 쓴다)
@@ -391,14 +394,18 @@ export default function ParentHomeTab({
               </div>
               {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"flex-start",gap:10,padding:"8px 0",border:"none",
-                    borderTop:i?`1px solid ${C.border}`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                  <span style={{flexShrink:0,width:84,display:"inline-flex",alignItems:"center",gap:5,fontSize:FS.sub,fontWeight:FW.bold,color:mixBlack(a.color,0.45),lineHeight:1.45,paddingTop:1}}>
-                    <CareIcon name={a.icon} size={13}/>{a.name}
+                  style={{width:"100%",display:"flex",alignItems:"flex-start",gap:10,padding:"6px 0",border:"none",
+                    /* [사용자 요청 2026-12-08] 구분선은 성격(group)이 바뀌는 곳에만 */
+                    ...(i>0&&alerts[i-1].group!==a.group?{borderTop:`1px solid ${C.border}`,marginTop:4,paddingTop:9}:{}),
+                    background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+                  {/* 왼쪽: 색 동그라미 아이콘 + 힘 뺀 항목명 — 내용에 먼저 눈이 가게 */}
+                  <span style={{flexShrink:0,width:92,display:"inline-flex",alignItems:"center",gap:6,fontSize:FS.sub,fontWeight:500,color:C.sub,lineHeight:1.45}}>
+                    <span aria-hidden="true" style={{flexShrink:0,width:22,height:22,borderRadius:"50%",background:`${a.color}16`,color:a.color,
+                      display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name={a.icon} size={12}/></span>{a.name}
                   </span>
                   {/* [사용자 확정 2026-11-23] 대시보드는 누르지 않아도 다 보이게 — 길면 줄을 넘겨 다 쓴다 */}
                   {/* [사용자 요청 2026-12-07] 본문은 힘을 빼고(500), 학원 일정의 시간만 굵게 */}
-                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:500,color:C.text,lineHeight:1.5}}>
+                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5,paddingTop:1}}>{/* 600 — 이 앱의 FW.semi 는 800 이라 시간(900)과 구분이 안 돼 숫자로 */}
                     {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
                     {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>완료 ✓</span>
                     :a.rows?<span style={{display:"flex",flexDirection:"column",gap:4}}>{a.rows.map((r,k)=>(
@@ -411,7 +418,9 @@ export default function ParentHomeTab({
                       <Fragment key={k}><span style={String(t).length>16?{whiteSpace:"normal",overflowWrap:"anywhere"}:{whiteSpace:"nowrap"}}>{t}{a.kid&&a.kid[k]?<KidMark/>:null}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
                     ))}
                   </span>
-                  <span aria-hidden="true" style={{flexShrink:0,fontSize:12,color:"#B9B3AD",fontWeight:900,lineHeight:1.6}}>›</span>
+                  {a.badge&&<span style={{flexShrink:0,alignSelf:"flex-start",marginTop:2,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,
+                    padding:"2px 7px",borderRadius:999,whiteSpace:"nowrap"}}>{a.badge}</span>}
+                  <span aria-hidden="true" style={{flexShrink:0,fontSize:12,color:"#C4C9D4",fontWeight:400,lineHeight:1.6,paddingTop:1}}>›</span>
                 </button>
               ))}
             </div>
