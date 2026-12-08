@@ -214,13 +214,8 @@ export default function CalendarTab({
                 background:isToday?th.main:"transparent",
                 fontSize:FS.sub,fontWeight:isToday||isSel?FW.bold:FW.normal,
                 color:isToday?"#fff":holiday||dn==="일"?"#E74C3C":dn==="토"?"#3498DB":C.text}}>{day}</div>
-              {holiday&&(
-                /* 공휴일 이름만 눈금(FS) 밖의 9px — 한 칸이 44px 라 FS.tag(11.5)로는 '대체공휴일'이 잘린다 */
-                <div style={{fontSize:9,color:"#E74C3C",fontWeight:FW.normal,lineHeight:1.1,maxWidth:"100%",
-                  overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{holiday}</div>
-              )}
               {dayAc.length>0&&(
-                /* 점은 숫자 바로 아래 한 줄 — 여섯 개까지 찍고 넘치면 아랫줄로 접힌다.
+                /* 점은 숫자 바로 아래 한 줄 — 공휴일 이름보다도 위 (사용자 확정 2026-12-08) — 여섯 개까지 찍고 넘치면 아랫줄로 접힌다.
                    (한 칸이 360px 기준 약 44px 라 5.5px 점 여섯 개가 겨우 들어간다) */
                 <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",alignItems:"center",
                   columnGap:3,rowGap:2,width:"100%",marginTop:1}}>
@@ -230,6 +225,11 @@ export default function CalendarTab({
                         background:a.color||th.main}}/>
                   ))}
                 </div>
+              )}
+              {holiday&&(
+                /* 공휴일 이름만 눈금(FS) 밖의 9px — 한 칸이 44px 라 FS.tag(11.5)로는 '대체공휴일'이 잘린다 */
+                <div style={{fontSize:9,color:"#E74C3C",fontWeight:FW.normal,lineHeight:1.1,maxWidth:"100%",
+                  overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{holiday}</div>
               )}
               {marks.length>0&&(
                 /* 칸이 좁아 한 줄에 두 개쯤 들어간다 — 넘치면 아랫줄로 접힌다.
