@@ -244,7 +244,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-08] 성격별로 모아 그룹 사이에만 구분선 — 일정·준비 → 미션 → 할 일(보상 승인·메모).
              같은 그룹 안의 순서는 그대로 (안정 정렬) */
           /* [사용자 요청 2026-12-08] 방학·결석·보충(학원 변동)도 따로 묶어 선 하나 더 */
-          const GROUP_ORDER={schedule:0,change:1,mission:2,action:3};
+          const GROUP_ORDER={schedule:0,mission:1,change:2,action:3};   /* [사용자 요청 2026-12-08] 미션을 학원 변동 위로 */
           return alerts.map((a,i)=>[a,i]).sort((x,y)=>(GROUP_ORDER[x[0].group]-GROUP_ORDER[y[0].group])||(x[1]-y[1])).map(x=>x[0]);
   })();
   /* ── 오늘 학원 카드 한 장에 쓰는 값 — 화면 카드와 공유 이미지가 같이 쓴다 (2026-11-26 함수로 뺌) ── */
