@@ -78,6 +78,7 @@ import DiscoveryMemo from "./components/DiscoveryMemo.jsx";
 import DiscoveryIcon from "./components/DiscoveryIcon.jsx";
 import PageFlip from "./components/PageFlip.jsx";
 import KidGuide from "./components/KidGuide.jsx";
+import KidTour from "./components/KidTour.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
 import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase } from "./data/streakShield.js";
@@ -454,7 +455,10 @@ export default function App() {
      기존 v6_seen_titles(seenTitles)는 지금 읽는 곳이 없어 값이 오래됐을 수 있어 쓰지 않는다 (기존 키 보호).
      기록이 없는 아이는 지금 받은 상장을 '확인함'으로 잡는다 (업데이트 직후 기존 상장에 NEW가 뜨지 않게) */
   const [titleNewSeen,     setTitleNewSeen]    = useState(null);
-  const [guideHold,        setGuideHold]       = useState(false);   // 아이 첫 안내를 띄울지 확인하는 중 — 게임 팝업 잠시 대기
+  const [guideHold,        setGuideHold]       = useState(false);
+  /* [2026-12-08] 아이 화면 안내(KidTour) — 샘플 아이로 잠깐 바꿔 보여 준다. 끝나면 원래 아이로 되돌린다
+     tour: { prev: 원래 아이 id | null, qLen: 시작할 때 쌓여 있던 팝업 수 } */
+  const [kidTour,          setKidTour]         = useState(null);   // 아이 첫 안내를 띄울지 확인하는 중 — 게임 팝업 잠시 대기
   /* 성장 장비 1회 환불 표식 (새 키 v6_growth_gear_refund) — { [childId]: true }, null = 불러오기 전 */
   const [growthRefund,     setGrowthRefund, growthRefundRef]  = useSyncState(null);
   /* 꾸미기 전면 개편(2026-08-19) 환불 안내 — 앱을 켤 때 1회만 뜬다 */
@@ -1618,10 +1622,13 @@ export default function App() {
   // 미션 완료 효과음 — 음원 파일 없이 Web Audio로 생성 (베이커리: 말랑 팝 / 탐험: 코인 획득)
   /* [2026-11-18] 효과음은 utils/sfx.js 로 모았다 (소리 켜기/끄기도 거기서 지킨다). 미션 완료 소리는 예전 그대로. */
   const playCompleteSound=()=>playSfx("complete",kidSkin);
+  /* [2026-12-08] 아이 화면 안내(KidTour)가 '띠링' 화면에서 멈춰 설명할 때 — 저절로 사라지지 않게 잡아 둔다 */
+  const cheerHoldRef=useRef(false);
   const cheerCharacter=(xp=DEFAULT_HOMEWORK_SCORE,coin=null)=>{
     const msg=CHEER_MSGS[Math.floor(Math.random()*CHEER_MSGS.length)];
-    setCharCheer({msg,xp,coin,key:Date.now()});
-    setTimeout(()=>setCharCheer(null),1300);
+    const hold=cheerHoldRef.current;
+    setCharCheer({msg,xp,coin,key:Date.now(),hold});
+    if(!hold) setTimeout(()=>setCharCheer(null),1300);
   };
 
   // 보상탭·위험구역 등 보호가 필요한 동작에 PIN을 요구하는 범용 게이트.
@@ -2148,6 +2155,8 @@ export default function App() {
   };
 
   const exitParentMode=()=>{
+    /* [사용자 확정 2026-12-08] 엄마 가이드 마지막 '아이용 화면 구경'으로 왔으면 아이 안내(샘플 아이 화면 투어)를 늘 보여 준다 */
+    const fromGuide=showCoachmark&&!BAKERY_ENABLED;
     setShowCoachmark(false);   // [사용자 확정 2026-12-07] 엄마 화면 가이드 3단계 끝 — 아이용 보기를 누르면 가이드를 마친다
     setAppMode("child"); setPinInput(""); setRewardUnlocked(false);
     showToast("아이용 화면으로 바꿨어요 🎒");
@@ -2158,6 +2167,9 @@ export default function App() {
        스킨을 자동 저장하지 않는다 — 나중에 베이커리가 열리면 그때 선택 화면이 뜨도록. */
     if(BAKERY_ENABLED && !skinPicked){
       setShowModeSelect(true);                 // 즉시 모드선택 노출 (탐험 화면 깜빡임 방지)
+    } else if(fromGuide){
+      setGuideHold(true);
+      setTimeout(()=>{ setShowKidCoachmark(true); setGuideHold(false); },400);
     } else {
       /* 안내를 띄울지 확인하는 동안(최대 0.4초) 게임 팝업 큐를 잡아 둔다 — 그 틈에 상장 팝업이 먼저 떠 안내를 덮었다 (2026-11-28) */
       setGuideHold(true);
@@ -2582,6 +2594,25 @@ export default function App() {
 
   // 현재 아이 정보
   const curChild = children.find(c=>c.id===childId) || children[0];
+
+  /* ── 아이 화면 안내(KidTour) 시작·끝 (사용자 확정 2026-12-08) ──
+     안내가 켜지면(탐험 스킨) 샘플 아이 화면으로 바꿔 보여 주고, 끝나면 원래 아이로 되돌린다.
+     안내 중 샘플 아이에게서 생긴 상장·레벨업 팝업은 원래 아이 화면에 뜨지 않게 버린다(시작 전에 쌓인 것은 둔다). */
+  const sampleChildForTour=(showKidCoachmark&&kidSkin!=="cute")?(children.find(c=>isSampleChild(c))||null):null;
+  useEffect(()=>{
+    if(!showKidCoachmark||kidSkin==="cute"||kidTour) return;
+    const sc=children.find(c=>isSampleChild(c)); if(!sc) return;
+    setKidTour({prev:childId===sc.id?null:childId,qLen:eventQueue.length});
+    if(childId!==sc.id) setChildId(sc.id);
+    setChildTab("area"); setChildDate(TODAY); window.scrollTo(0,0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[showKidCoachmark,kidSkin]);
+  const finishKidTour=()=>{
+    cheerHoldRef.current=false; setCharCheer(null);
+    const t=kidTour; setKidTour(null); setShowKidCoachmark(false); save("v6_kid_guide_seen","1");
+    if(t&&t.prev){ setChildId(t.prev); setEventQueue(q=>q.slice(0,t.qLen)); }
+    setChildTab("area"); setChildDate(TODAY); window.scrollTo(0,0);
+  };
   const childGender = curChild?.gender==="girl" ? "girl" : "boy";   // 성별 갈리는 원화(앉기 포즈 등) 고를 때
 
   // ── 프리미엄 사용 가능 여부 (잠금 판단의 단일 기준) ──
@@ -5673,7 +5704,19 @@ export default function App() {
         {showKidCoachmark&&(
           kidSkin==="cute"
             ? <KidCoachmark th={th} skin={kidSkin} onFinish={()=>{ setShowKidCoachmark(false); save("v6_kid_guide_seen","1"); }} />
-            /* 탐험 — 5단계 + 실제 화면 미니 미리보기 (components/KidGuide.jsx, 사용자 확정 2026-11-28) */
+            /* 탐험 — [사용자 확정 2026-12-08] 엄마 가이드처럼 실제 화면을 짚는 투어 (components/KidTour.jsx).
+               예전 5장 그림 안내(KidGuide.jsx)는 샘플 아이가 없을 때만 쓴다 */
+            : kidTour
+            ? <KidTour TM={TM} childTab={childTab} setChildTab={setChildTab}
+                doneCount={getTodayQuestProgress(childId,TODAY).done}
+                hasPending={getChildQuestBoardItems(childId,TODAY).some(it=>!it.done&&!it.failed&&it.date===TODAY)}
+                cheerOn={!!charCheer}
+                onHoldCheer={(on)=>{ cheerHoldRef.current=on; }}
+                onClearCheer={()=>setCharCheer(null)}
+                gender={((children.find(c=>c.id===(kidTour.prev||childId))||{}).gender)==="girl"?"girl":"boy"}
+                onFinish={finishKidTour} />
+            : sampleChildForTour
+            ? null   /* 샘플 아이로 바꾸는 중 (아래 effect) */
             : <KidGuide gender={(curChild?.gender)==="girl"?"girl":"boy"} TM={TM}
                 coin={getChildCoin(childId)} xp={getChildXP(childId)} streak={getQuestStreak(childId)}
                 onFinish={()=>{ setShowKidCoachmark(false); save("v6_kid_guide_seen","1"); }} />
@@ -6659,6 +6702,8 @@ export default function App() {
                     {/* 미션 아이템 목록 */}
                     <div style={{display:"flex",flexDirection:"column",gap:8}}>
                       {allTodayTodos.map((item,idx)=>{
+                        /* 아이 화면 안내(KidTour)가 짚을 '첫 번째 아직 안 한 오늘 미션' 동그라미 */
+                        const tourCheck=idx===allTodayTodos.findIndex(it=>!it.done&&!it.failed&&it.date===TODAY);
                         const status=getQuestStatus(item);
                         // 베이커리(cute)면 학원색을 따뜻한 쪽으로 부드럽게 보정(색 구분은 유지)
                         const acCol = item.academyColor||th.main;
@@ -6697,7 +6742,7 @@ export default function App() {
                                   <span style={{position:"absolute",inset:0,borderRadius:"50%",border:`2px solid ${acCol}`,animation:"checkRing 1.8s ease-out infinite",pointerEvents:"none"}}/>
                                   <span style={{position:"absolute",inset:-3,borderRadius:"50%",border:`2px dashed ${acCol}66`,animation:"dashSpin 6s linear infinite",pointerEvents:"none"}}/>
                                 </>)}
-                                <button className="jelly-tap km-hit" aria-label={`${item.label} 완료`} onClick={()=>{
+                                <button className="jelly-tap km-hit" data-guide={tourCheck?"kid-mission-check":undefined} aria-label={`${item.label} 완료`} onClick={()=>{
                                 if(item.failed) return;
                                 if(item.date<TODAY){ setPastQuestBlockModal({label:item.label,date:item.date}); return; }
                                 if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id);
@@ -6901,7 +6946,8 @@ export default function App() {
 
       {/* ── 미션 클리어 중앙 보상 연출 (화면을 가리지 않음, 스크롤 위치 무관하게 항상 중앙에 표시) ── */}
       {charCheer&&(
-        <div key={charCheer.key} style={{position:"fixed",inset:0,zIndex:1250,pointerEvents:"none",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+        /* 안내(KidTour) 중 잡아 둔 띠링은 안내의 어두운 배경(z 9990) 위로 — 말풍선(9992)보다는 아래 */
+        <div key={charCheer.key} style={{position:"fixed",inset:0,zIndex:charCheer.hold?9991:1250,pointerEvents:"none",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
           {/* 사방으로 시원하게 튀는 코인/별 */}
           {[...Array(14)].map((_,si)=>{
             const emo=(kidSkin==="cute"?["🍪","⭐","✨","🧁","🍪","⭐","✨","🌟","🍪","⭐","✨","🎀","🍪","⭐"]:["💎","⭐","✨","🪙","💎","⭐","✨","🌟","💎","⭐","✨","🪙","💎","⭐"])[si];
@@ -6912,7 +6958,7 @@ export default function App() {
             );
           })}
           {/* 응원 문구 */}
-          <div style={{background:"#fff",borderRadius:22,padding:"14px 24px",boxShadow:kidSkin==="cute"?`0 16px 50px ${th.main}3a`:"0 16px 50px rgba(0,0,0,0.28)",border:`3px solid ${kidSkin==="cute"?th.main:GP.gold}`,textAlign:"center",animation:"cheerTextIn .5s cubic-bezier(.34,1.56,.64,1) forwards, cheerTextOut .35s ease-in .95s forwards"}}>
+          <div style={{background:"#fff",borderRadius:22,padding:"14px 24px",boxShadow:kidSkin==="cute"?`0 16px 50px ${th.main}3a`:"0 16px 50px rgba(0,0,0,0.28)",border:`3px solid ${kidSkin==="cute"?th.main:GP.gold}`,textAlign:"center",animation:charCheer.hold?"cheerTextIn .5s cubic-bezier(.34,1.56,.64,1) forwards":"cheerTextIn .5s cubic-bezier(.34,1.56,.64,1) forwards, cheerTextOut .35s ease-in .95s forwards"}}>
             <p style={{fontSize:26,fontWeight:900,color:GP.dark,margin:"0 0 6px",whiteSpace:"nowrap"}}>{charCheer.msg}</p>
             <p style={{fontSize:19,fontWeight:900,margin:0,whiteSpace:"nowrap"}}>
               <span style={{color:GP.gold}}><EmojiIcon emoji={TM.xpEmoji} size={19} style={{verticalAlign:"-0.18em",marginRight:3}}/>+{charCheer.xp}</span>
