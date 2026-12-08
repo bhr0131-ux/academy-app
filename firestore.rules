@@ -1,0 +1,44 @@
+// 미션팡 가족 공유 — Firestore 보안 규칙 (2026-12-08)
+// Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 이 내용을 붙여넣고 '게시'하세요.
+//  · 로그인(익명 포함)한 기기만 쓸 수 있다
+//  · 가족 코드는 '정확한 코드로 하나 조회'만 된다 — 목록으로 모든 코드를 훑어볼 수 없다
+//  · 가족 데이터는 그 가족의 구성원(members/{내 uid})만 읽고 쓸 수 있다
+//  · 구성원 문서는 본인 것만 만들고·고치고·지울 수 있다
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function memberPath(fid) { return /databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid); }
+    function isMember(fid) { return signedIn() && exists(memberPath(fid)); }
+    // 가족을 만들 때는 구성원 문서와 나머지를 한 묶음으로 쓴다 — 묶음이 끝난 뒤 구성원이면 허락
+    function willBeMember(fid) { return signedIn() && existsAfter(memberPath(fid)); }
+
+    match /familyCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.matches('^[0-9]{6}$')
+                    && request.resource.data.familyId is string;
+      allow update, delete: if false;
+    }
+
+    match /families/{fid} {
+      allow read: if isMember(fid);
+      allow create: if willBeMember(fid);
+      allow update: if isMember(fid);
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(fid);
+        allow create, update, delete: if signedIn() && request.auth.uid == uid;
+      }
+      match /sync/{docId} {
+        allow read: if isMember(fid);
+        allow write: if isMember(fid) || willBeMember(fid);
+      }
+      match /daily/{dateKey} {
+        allow read: if isMember(fid);
+        allow write: if isMember(fid) || willBeMember(fid);
+      }
+    }
+  }
+}

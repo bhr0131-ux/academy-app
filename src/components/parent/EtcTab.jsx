@@ -27,6 +27,7 @@
                          앱(isNative)에서는 '휴대폰에 백업하기'(onExport) + '백업 파일 보내기'(onShare) 두 버튼,
                          웹에서는 '데이터 백업하기'(onExport = 파일 다운로드) 하나.
      onResetChild(), onResetAll()
+     family, familyDefaultNick, onCopyText(txt), showToast(msg) — 가족 공유 카드 (2026-12-08)
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
@@ -34,6 +35,7 @@ import { C, FS, FW, RAD, gameCard, SHADOW, SHADOW_PM, mixWhite, SUB_LABEL } from
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import SmsTemplateList from "./SmsTemplateList.jsx";
+import FamilyShareCard from "./FamilyShareCard.jsx";
 
 export default function EtcTab({ D }) {
   const {
@@ -42,6 +44,7 @@ export default function EtcTab({ D }) {
     smsOpen, setSmsOpen, templates = [], onNewTmpl, onEditTmpl, onDeleteTmpl,
     onPinChange, onOpenNavOrder, navOrderCustom = false, onOpenExternal, onRecoverySetup, recoveryQuestion, sfx,
     backup = {}, onResetChild, onResetAll,
+    family, familyDefaultNick, onCopyText, showToast,
   } = D;
   /* [2026-10-30] 개인정보처리방침 — 플레이스토어 정책상 앱 안에서도 볼 수 있어야 한다.
      public/privacy.html 을 앱 안 창(iframe)으로 띄운다 — 앱 밖으로 나가지 않아 PIN 이 필요 없다. */
@@ -128,6 +131,12 @@ export default function EtcTab({ D }) {
           <Row key={i} first={i===0} label={r.label} onClick={r.on} right={chev}/>
         ))}
       </div>
+
+      {/* ②-1 가족 공유 [사용자 확정 2026-12-08] — 6자리 가족 코드 + 닉네임으로 기기끼리 실시간 공유 */}
+      {family && (
+        <FamilyShareCard family={family} th={th} card={card} title={title} defaultNick={familyDefaultNick}
+          onCopy={onCopyText} showToast={showToast}/>
+      )}
 
       {/* ③ 데이터 관리 */}
       <div style={card}>
