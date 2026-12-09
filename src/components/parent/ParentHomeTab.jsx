@@ -118,8 +118,18 @@ export default function ParentHomeTab({
      결석한 학원도 카드는 남기고 시간 자리에만 '결석'을 쓴다 — 아이용 지도에서는 아예 뺀다.
      그날이 보충일인 학원은 목록에 끼워 넣는다(시간 있으면 그 자리, 없으면 맨 뒤).
      아래 결석·보충 요약 줄은 그대로 둔다 — 사유·보충 날짜는 거기서만 볼 수 있다. */
-  const homeAc=getDayPlan(curAc,curAbs,homeDate,hDN,(acId)=>isVacationDay(childId,acId,homeDate));
   const vacAcToday=curAc.filter(a=>hasClassOnDay(a,hDN)&&isVacationDay(childId,a.id,homeDate));
+  /* [사용자 요청 2026-12-09] 방학·휴원 학원도 결석처럼 카드는 남긴다(시간 자리 '방학'/'휴원').
+     공용 getDayPlan(아이 탐험지도도 씀)은 그대로 두고 여기서만 끼워 넣는다. 가는 학원 계산에서는 _vacation 을 뺀다 */
+  const homeAc=(()=>{
+    const plan=getDayPlan(curAc,curAbs,homeDate,hDN,(acId)=>isVacationDay(childId,acId,homeDate));
+    const have=new Set(plan.filter(a=>!a._makeup).map(a=>String(a.id)));
+    const vac=vacAcToday.filter(a=>!have.has(String(a.id))).map(a=>{ const sc=getScheduleForDay(a,hDN);
+      return {...a,_key:"vac"+a.id,_time:sc?.time||"",_duration:sc?.duration||40,_makeup:false,_absent:false,_vacation:true,_label:holidayName?"휴원":"방학"}; });
+    if(!vac.length) return plan;
+    return [...plan,...vac].sort((x,y)=>String(x._time||"99:99").localeCompare(String(y._time||"99:99")));
+  })();
+  const isGoing=(a)=>!a._absent&&!a._vacation;
   const absOnHome=curAbs.filter(a=>a.date===homeDate);
   const makeupOnHome=curAbs.filter(a=>a.makeupDate===homeDate);
   // [사용자 확정 2026-08-07] 숙제와 미션을 나누지 않고 '미완료 미션' 하나로 센다.
@@ -131,7 +141,7 @@ export default function ParentHomeTab({
      [버그 수정 2026-08-17] 같은 학원이 정규 수업과 보충으로 두 장일 수 있는데,
      그대로 훑으면 그 학원 준비물이 두 번 더해졌다 — 칩은 '준비물 4개'인데 눌러서 연
      확인 팝업은 3개였다. 그날 메고 가는 가방은 하나라 학원마다 한 번만 센다. */
-  const homeSupplyAc=[...homeAc.filter(ac=>!ac._absent)
+  const homeSupplyAc=[...homeAc.filter(isGoing)
     .reduce((m,ac)=>m.set(String(ac.id),ac),new Map()).values()];
   const homeSupplyCount=homeSupplyAc
     .reduce((n,ac)=>{
@@ -169,7 +179,9 @@ export default function ParentHomeTab({
   useEffect(() => { setAttendMenuKey(null); }, [homeDate]);
   const acKeyOf=(ac)=>ac._key||ac.id;
   const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
-  const allCardsOpen=homeAc.every(ac=>homeAcOpen[acKeyOf(ac)]!==false)&&(!hasLife||lifeOpen);
+  /* [사용자 요청 2026-12-09] 결석·방학 카드는 처음엔 접힘(눌러야 펼침) — 나머지는 예전처럼 처음부터 펼침 */
+  const isCardOpen=(ac)=>{ const k=acKeyOf(ac); return (ac._absent||ac._vacation)?homeAcOpen[k]===true:homeAcOpen[k]!==false; };
+  const allCardsOpen=homeAc.every(isCardOpen)&&(!hasLife||lifeOpen);
   const setAllCards=(open)=>{
     setHomeAcOpen&&setHomeAcOpen(p=>{ const n={...p}; homeAc.forEach(ac=>{ n[acKeyOf(ac)]=open; }); return n; });
     setLifeOpen(open);
@@ -205,7 +217,7 @@ export default function ParentHomeTab({
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
           const alerts=[];
           /* [사용자 요청 2026-12-07] 맨 위 '학원 일정' — 그날 실제로 가는 학원을 '16:00 피아노'처럼 (보충은 '보충 14:00 피아노' · 시간 없으면 '보충 피아노') */
-          const goingAc=homeAc.filter(a=>!a._absent);
+          const goingAc=homeAc.filter(isGoing);
           /* [사용자 요청 2026-12-07] 한 학원에 한 줄씩 — [학원색 점] [굵은 시간] [학원명]. rows 는 화면·공유 이미지가 같이 그린다
              (items 문자열은 그대로 둔다 — 다른 곳에서 글자로 쓸 때 대비) */
           if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",group:"schedule",
@@ -262,7 +274,7 @@ export default function ParentHomeTab({
         const endT=`${String(Math.floor(tm/60)%24).padStart(2,"0")}:${String(tm%60).padStart(2,"0")}`;
         /* 접힌 줄의 시간 자리 — 결석이면 '결석', 보충이면 '보충 14:00–14:40'(시간 없으면 '보충').
            보통 수업은 예전 그대로 '14:00–14:40'. */
-        const timeText = ac._absent ? "결석"
+        const timeText = ac._absent ? "결석" : ac._vacation ? (holidayName?"휴원":"방학")
           : ac._makeup ? (String(ac._label).includes(":") ? `${ac._label}–${endT}` : ac._label)
           : `${ac._time}–${endT}`;
         const entry=getDailyEntry(childId,ac.id,homeDate);
@@ -270,11 +282,11 @@ export default function ParentHomeTab({
         /* [사용자 확정 2026-08-17] 결석한 날은 그 학원에 안 가므로 준비물도 없다 —
            카드에도 '없음'으로 나온다. 미션은 집에서 할 수 있으니 그대로 둔다.
            보충 카드는 반대로 늘 챙길 준비물이 그대로 붙는다(_absent 가 false 라 그대로). */
-        const sup=ac._absent?[]:(entry.supplies||[]);
+        const sup=(ac._absent||ac._vacation)?[]:(entry.supplies||[]);
         const totalTodoCnt=hw.length+todos.length;
         const doneCnt=hw.filter(h=>h.done).length+todos.filter(t=>t.done).length;
         const allDone=totalTodoCnt>0&&doneCnt===totalTodoCnt;
-        const baseSup=ac._absent?[]:(ac.baseSupplies||[]).filter(x=>!(entry.hiddenBase||[]).includes(x));
+        const baseSup=(ac._absent||ac._vacation)?[]:(ac.baseSupplies||[]).filter(x=>!(entry.hiddenBase||[]).includes(x));
         /* 미션은 제목을 칩 하나로 보여 준다 — '등록된 미션 없음' 같은 문장보다 짧고 바로 읽힌다.
            아직 안 한 것을 먼저 보여 주고 나머지는 '+N'. 여러 개를 다 칩으로 깔면
            칸이 좁아 줄줄이 접혀서 오히려 길어진다. 자세한 목록·점수는 미션 탭과 ✎ 수정에서 본다. */
@@ -304,9 +316,9 @@ export default function ParentHomeTab({
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);
       const m=st&&st.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/);
-      return { key:String(ac._key||ac.id), absent:!!ac._absent, kindLabel:acKindLabel(ac), name:ac.name, color:ac.color,
+      return { key:String(ac._key||ac.id), absent:!!(ac._absent||ac._vacation), kindLabel:acKindLabel(ac), name:ac.name, color:ac.color,
         emoji:getAcademyTheme(ac.name,kidSkin,ac.kind).icon,
-        timeText:d.timeText, timeColor:ac._absent?C.red:ac._makeup?C.orange:null, duration:d.sc?.duration||null,
+        timeText:d.timeText, timeColor:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:null, duration:d.sc?.duration||null,
         shuttle:st?(m?{time:m[1],place:m[2],arrive:getShuttleArrive(ac,hDN)}:{raw:st,arrive:getShuttleArrive(ac,hDN)}):null,
         supplies:[...d.baseSup.map(x=>({label:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,on:d.checkedSup.includes("+"+x)}))],
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed})),
@@ -476,7 +488,7 @@ export default function ParentHomeTab({
         {shortDayLabel} 학원 일정
         {/* [버그 수정 2026-12-03 · B10] 결석한 학원은 '가는' 곳이 아니다 — 카드는 남기되 개수에서는 뺀다 */}
         {/* [사용자 확정 2026-12-05] 0곳이면 '없음' (오늘 학원 일정 0곳 → 오늘 학원 일정 없음) */}
-        {(()=>{ const n=homeAc.filter(a=>!a._absent).length; return n>0
+        {(()=>{ const n=homeAc.filter(isGoing).length; return n>0
           ?<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{n}곳</span>
           :<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub}}>없음</span>; })()}
         <span aria-hidden="true" style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:15,lineHeight:1,
@@ -535,8 +547,8 @@ export default function ParentHomeTab({
                   · userSelect:none — 글자 위에서 선택 제스처로 빠지며 클릭이 취소됨
                 [주의] 오른쪽 여백을 다시 줄이면 같은 증상이 돌아올 수 있다. */}
             {/* [사용자 확정 2026-11-28] 학원 카드는 처음부터 펼쳐 둔다 — 접은 것만 기억한다(false) */}
-            <button onClick={()=>setHomeAcOpen(p=>({...p,[acKey]:!(p[acKey]!==false)}))} className="jelly-tap"
-              aria-expanded={homeAcOpen[acKey]!==false} aria-label={`${ac.name} 자세히`}
+            <button onClick={()=>{ const o=isCardOpen(ac); setHomeAcOpen(p=>({...p,[acKey]:!o})); }} className="jelly-tap"
+              aria-expanded={isCardOpen(ac)} aria-label={`${ac.name} 자세히`}
               style={{width:"100%",border:"none",background:"transparent",padding:"10px 16px 10px 12px",
                 display:"flex",alignItems:"center",gap:9,cursor:"pointer",textAlign:"left",fontFamily:"inherit",
                 touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none"}}>
@@ -546,7 +558,7 @@ export default function ParentHomeTab({
                   overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(ac)}</span>
                 {/* 시간은 한 단계 진하게 — 접힌 줄에서 가장 자주 읽는 값이다 (사용자 확정) */}
                 <span style={{fontSize:FS.cardTitle,fontWeight:FW.semi,flexShrink:0,
-                  color:ac._absent?C.red:ac._makeup?C.orange:C.text}}>{timeText}</span>
+                  color:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:C.text}}>{timeText}</span>
               </span>
               {/* [사용자 확정 2026-08-10] '✓'와 '0/1'이 섞여 기준이 달라 보였다.
                   무엇의 상태인지까지 적어 한 벌로 맞춘다. 미션이 없으면 배지 자체를 안 그린다. */}
@@ -559,9 +571,9 @@ export default function ParentHomeTab({
               {/* [사용자 확정 2026-12-02] '미션 n/m' 배지와 붙어 있었다 → 꺾쇠에 여백(4px 6px)·왼쪽 간격을 줘 누르기 쉽게 */}
               <span aria-hidden style={{flexShrink:0,width:24,height:24,padding:"4px 6px",marginLeft:2,display:"flex",
                 alignItems:"center",justifyContent:"center",fontSize:12,color:"#B9B3AD",fontWeight:FW.bold,
-                transition:"transform .2s",transform:homeAcOpen[acKey]!==false?"rotate(180deg)":"none"}}>⌄</span>
+                transition:"transform .2s",transform:isCardOpen(ac)?"rotate(180deg)":"none"}}>⌄</span>
             </button>
-            {homeAcOpen[acKey]!==false&&(
+            {isCardOpen(ac)&&(
             /* [사용자 확정 2026-08-10] 줄마다 한 항목씩 세로로 늘어놔 카드가 너무 길었다.
                펼쳐도 아래 학원(수학·태권도)이 같이 보이게 3단으로 압축한다.
                  ① 🎹 학원 이름 · 40분 수업            ☎ 💬
@@ -591,7 +603,7 @@ export default function ParentHomeTab({
               {/* ② 셔틀 — 시각은 진하게, 장소는 보통 굵기 */}
               {(()=>{
                 const shuttleText=getShuttleText(ac,hDN);
-                if(!shuttleText) return null;
+                if(!shuttleText||ac._absent||ac._vacation) return null;   /* 안 가는 날(결석·방학)은 셔틀 줄을 숨긴다 (2026-12-09) */
                 const m=shuttleText.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/);
                 const arr=getShuttleArrive(ac,hDN);
                 return (
