@@ -94,18 +94,19 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const sched = plan.map(a => {
     if (a._makeup) {
       const ab = curAbs.find(x => String(x.id) === String(a._abId)) || curAbs.find(x => x.makeupDate === date && String(x.academyId) === String(a.id));
-      const t = makeupTimeText(ab || {}).replace("–", "~");
+      /* [사용자 요청 2026-12-09] 학원 일정 줄은 '시작 시각 + 과목명'만 — 16:00 피아노 */
+      const t = makeupTimeText(ab || {}).replace("–", "~").split("~")[0].trim();
       const st = ab?.makeupStatus === "absent" ? "불참" : ab?.makeupDone ? "완료" : "";
-      return { key: a._key, ac: a, name: `${a.name}(보충)`, sort: hm(a._time),
+      return { key: a._key, ac: a, name: `${kind(a)}(보충)`, sort: hm(a._time),
         val: <>{t || "시간 미정"}{ab?.date && <span style={{ fontSize: FS.sub, ...SUB_LABEL }}> ({md(ab.date)} 결석분)</span>}
           {st && <> <Badge color={st === "완료" ? C.green : C.sub}>{st === "완료" ? "✓ 완료" : "✕ 불참"}</Badge></>}</> };
     }
-    if (a._absent) return { key: a._key, ac: a, name: a.name, off: true, sort: hm(a._time), val: <Badge color={C.red}>결석</Badge> };
+    if (a._absent) return { key: a._key, ac: a, name: kind(a), off: true, sort: hm(a._time), val: <Badge color={C.red}>결석</Badge> };
     const s = hm(a._time);
-    return { key: a._key, ac: a, name: a.name, sort: s, val: `${fmt(s)}~${fmt(s + Number(a._duration || 0))}` };
+    return { key: a._key, ac: a, name: kind(a), sort: s, val: fmt(s) };
   });
   curAc.filter(a => isVac(a.id) && (getScheduleForDay(a, dn))).forEach(a => {
-    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: isHolidayRestDay(childId, a.id, date) ? <Badge color={MARK_COLORS.rest}>휴원</Badge> : <Badge color={MARK_COLORS.vacation}>방학</Badge> });
+    sched.push({ key: `vac${a.id}`, ac: a, name: kind(a), off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: isHolidayRestDay(childId, a.id, date) ? <Badge color={MARK_COLORS.rest}>휴원</Badge> : <Badge color={MARK_COLORS.vacation}>방학</Badge> });
   });
   sched.sort((p, q) => p.sort - q.sort);
 
@@ -179,7 +180,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     </span>
   );
   const rows = [
-    { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody, stacked: true },   /* [2026-12-09] 라벨 아래 줄에 카드 전체 너비로 */
+    { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
     sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s }, i)) },
     /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */
     acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션",
@@ -209,15 +210,14 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
       </div>
 
       {rows.map((r, i) => (
-        /* stacked(학원 일정): 라벨 줄 아래에 내용을 카드 전체 너비로 — 그 밖은 라벨·내용 좌우 2열 */
-        <div key={r.label} style={{ display: "flex", flexDirection: r.stacked ? "column" : "row", alignItems: r.stacked ? "stretch" : "flex-start", gap: r.stacked ? 0 : 10, padding: "6px 0",
+        <div key={r.label} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "6px 0",
           ...(i > 0 && rows[i - 1].g !== r.g ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 9 } : { borderTop: "none", marginTop: 0 }) }}>
-          <span style={{ width: r.stacked ? "auto" : 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
+          <span style={{ width: 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
             <span style={{ width: 22, height: 22, borderRadius: "50%", background: `${r.color}16`, color: r.color, flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "center" }}><CareIcon name={r.icon} size={12} /></span>
             {r.label}
           </span>
-          <div style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: r.stacked ? 0 : 1, marginTop: r.stacked ? 6 : 0, overflowWrap: "anywhere" }}>{r.body}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: 1, overflowWrap: "anywhere" }}>{r.body}</div>
         </div>
       ))}
     </div>
