@@ -32,7 +32,7 @@ import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
 import { Fragment, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
-import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
+import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
@@ -83,6 +83,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
+  onGoCalendar,   // [사용자 요청 2026-12-09] [주간]·[월간] → 캘린더 탭 (그 날짜가 든 달·주)
   onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 미션 창을 연다 (2026-12-03 부터 홈에서는 비밀번호 없이)
   onHolidayRest,
   /* [사용자 확정 2026-11-21] 학원비 칩 — 그달 납부했는지(App 의 paidStatus)와 누르면 학원비 탭으로 */
@@ -301,7 +302,7 @@ export default function ParentHomeTab({
       return { key:String(ac._key||ac.id), absent:!!ac._absent, kindLabel:acKindLabel(ac), name:ac.name, color:ac.color,
         emoji:getAcademyTheme(ac.name,kidSkin,ac.kind).icon,
         timeText:d.timeText, timeColor:ac._absent?C.red:ac._makeup?C.orange:null, duration:d.sc?.duration||null,
-        shuttle:st?(m?{time:m[1],place:m[2]}:{raw:st}):null,
+        shuttle:st?(m?{time:m[1],place:m[2],arrive:getShuttleArrive(ac,hDN)}:{raw:st,arrive:getShuttleArrive(ac,hDN)}):null,
         supplies:[...d.baseSup.map(x=>({label:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,on:d.checkedSup.includes("+"+x)}))],
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed})),
         badge:d.totalTodoCnt>0?{done:d.allDone,text:d.allDone?"완료 ✓":`미션 ${d.doneCnt}/${d.totalTodoCnt}`}:null };
@@ -322,6 +323,21 @@ export default function ParentHomeTab({
     <div>
       {/* 날짜 이동 — [사용자 확정 2026-08-10] 좌우 큰 네모 버튼을 없애고 화살표만 남긴다.
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
+      {/* [사용자 요청 2026-12-09] [일일 | 주간 | 월간] — 캘린더 탭의 전환 버튼과 같은 모양. 홈은 '일일'.
+          날짜바 위·오른쪽 끝 (사용자 요청 2026-12-09 수정) */}
+      <div style={{display:"flex",justifyContent:"flex-end",marginBottom:2}}>
+        <div style={{display:"inline-flex",background:CT.faint,borderRadius:RAD.md,padding:2}}>
+          {[{k:"daily",l:"일일"},{k:"week",l:"주간"},{k:"month",l:"월간"}].map(v=>{
+            const active=v.k==="daily";
+            return (
+              <button key={v.k} onClick={()=>{ if(!active&&onGoCalendar) onGoCalendar(v.k); }} className="jelly-tap" aria-pressed={active}
+                style={{border:"none",cursor:"pointer",borderRadius:RAD.sm,padding:"4px 10px",fontFamily:"inherit",fontSize:FS.tag,
+                  ...(active?{fontWeight:FW.bold,background:"#fff",color:th.main,boxShadow:"0 1px 4px rgba(90,70,60,0.14)"}
+                    :{fontWeight:FW.normal,background:"transparent",color:C.sub})}}>{v.l}</button>
+            );
+          })}
+        </div>
+      </div>
       <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:14}}>{/* 24→14 (사용자 요청 2026-12-07) */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
@@ -572,11 +588,12 @@ export default function ParentHomeTab({
                 const shuttleText=getShuttleText(ac,hDN);
                 if(!shuttleText) return null;
                 const m=shuttleText.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/);
+                const arr=getShuttleArrive(ac,hDN);
                 return (
                   <p style={{margin:"0 0 16px",display:"flex",alignItems:"flex-start",gap:5,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,lineHeight:1.35}}>
                     <span style={{marginTop:1,flexShrink:0}}><CareIcon name="shuttle" size={13}/></span>
                     <span style={{minWidth:0,whiteSpace:"pre-wrap"}}>
-                      {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]} 탑승</span>{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:shuttleText}
+                      {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]} 출발</span>{arr&&<span style={{fontWeight:FW.bold,color:C.text}}> · {arr} 도착</span>}{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:<>{shuttleText}{arr&&<span style={{fontWeight:FW.bold,color:C.text}}> · {arr} 도착</span>}</>}
                     </span>
                   </p>
                 );

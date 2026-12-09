@@ -25,7 +25,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { C, RAD, FW, FS, mixWhite, SOFT_BTN, SHADOW_PM } from "../../data/tokens.js";
-import { getShuttleText } from "../../data/sampleData.js";
+import { getShuttleText, getShuttleArrive } from "../../data/sampleData.js";
 import { TODAY } from "../../utils/dates.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
@@ -89,12 +89,14 @@ function groupedShuttleRows(ac) {
   [...new Set((ac.shuttleSchedules || []).map(s => s.day))].forEach(d => {
     const text = getShuttleText(ac, d);
     if (!text) return;
-    if (!byText.has(text)) byText.set(text, []);
-    byText.get(text).push(d);
+    const arrive = getShuttleArrive(ac, d);   // 도착 시각이 다르면 따로 묶는다 (2026-12-09)
+    const key = text + "\u0000" + arrive;
+    if (!byText.has(key)) byText.set(key, []);
+    byText.get(key).push(d);
   });
   return [...byText.entries()]
-    .map(([text, days]) => ({
-      text,
+    .map(([key, days]) => ({
+      text: key.split("\u0000")[0], arrive: key.split("\u0000")[1] || "",
       d: days.filter(x => DAY_ORDER.includes(x))
              .sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)).join(""),
       start: (text.match(/^(\d{1,2}:\d{2})/) ? minutesOf(text.match(/^(\d{1,2}:\d{2})/)[1]) : 99999),
@@ -177,7 +179,7 @@ export default function RegisteredAcademyList({
            전에는 요일마다 한 줄이라 매일 다니는 학원이면 일곱 줄이 됐다. */
         const shuttleRows = ac.useCustomShuttle
           ? groupedShuttleRows(ac)
-          : (ac.shuttleInfo ? [{ d: "", text: ac.shuttleInfo }] : []);
+          : ((ac.shuttleInfo || ac.shuttleArrive) ? [{ d: "", text: ac.shuttleInfo || "", arrive: ac.shuttleArrive || "" }] : []);
         const hasDetail = Number(ac.fee || 0) > 0 || ac.teacher || ac.address
           || ac.phone || (ac.account || "").trim() || !!ac.enrolledMonth || !!(ac.memo || "").trim();
 
@@ -259,7 +261,7 @@ export default function RegisteredAcademyList({
                         <span style={{ marginTop: 1, flexShrink: 0 }}><CareIcon name="shuttle" size={13} /></span>
                         <span style={{ minWidth: 0, whiteSpace: "pre-wrap" }}>
                           {row.d && <span style={{ fontWeight: FW.semi }}>{row.d}  </span>}
-                          {m ? <><span style={{ fontWeight: FW.bold, color: C.text }}>{m[1]}</span>{"  "}{m[2]}</> : row.text}
+                          {m ? <><span style={{ fontWeight: FW.bold, color: C.text }}>{m[1]} 출발</span>{row.arrive && <span style={{ fontWeight: FW.bold, color: C.text }}> · {row.arrive} 도착</span>}{"  "}{m[2]}</> : <>{row.text}{row.arrive && <span style={{ fontWeight: FW.bold, color: C.text }}>{row.text ? " · " : ""}{row.arrive} 도착</span>}</>}
                         </span>
                       </p>
                     );
