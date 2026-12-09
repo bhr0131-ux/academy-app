@@ -9795,7 +9795,13 @@ export default function App() {
                 <label style={lbl}>보충일</label>
                 <div style={{display:"flex",gap:6,marginBottom:absMkPick==="date"?10:14}}>
                   {pill(absMkPick==="none","미정",()=>{ setAbsMkPick("none"); setNewAbs(p=>({...p,makeupDate:"",makeupStart:"",makeupEnd:""})); })}
-                  {pill(absMkPick==="date","날짜 고르기",()=>setAbsMkPick("date"))}
+                  {pill(absMkPick==="date","날짜 고르기",()=>{
+                    setAbsMkPick("date");
+                    /* [사용자 요청 2026-12-09] 누르면 바로 달력 — 칸이 그려진 뒤 날짜 고르기 창을 연다 (탭 직후라 브라우저가 허용) */
+                    setTimeout(()=>{ const el=document.querySelector('input[aria-label="보충 날짜"]'); if(!el) return;
+                      try{ if(el.showPicker){ el.showPicker(); return; } }catch(e){}
+                      el.focus(); el.click(); },30);
+                  })}
                 </div>
                 {absMkPick==="date"&&(<>
                   {optDate(newAbs.makeupDate,(v)=>setNewAbs(p=>({...p,makeupDate:v})),"보충 날짜 선택","보충 날짜",newAbs.makeupDate?14:14)}
