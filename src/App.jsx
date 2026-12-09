@@ -5292,6 +5292,18 @@ export default function App() {
     setAbsMakeupMode(mk); setMakeupLinkId(""); setAbsMkPick("none");
     setNewAbs(p=>mk?{...p,date:"",makeupDate:p.makeupDate||base}:{...p,date:p.date||base,makeupDate:"",makeupStart:"",makeupEnd:""});
   };
+  /* [사용자 요청 2026-12-09] 결석 탭 — 고른 학원·결석일에 이미 결석 기록이 있으면 바로 취소 버튼 */
+  const absCancelBtn=()=>{
+    if(absMakeupMode||!newAbs.academyId||!newAbs.date) return null;
+    const existingAbs=(curAbs||[]).find(x=>String(x.academyId)===String(newAbs.academyId)&&x.date===newAbs.date);
+    if(!existingAbs) return null;
+    return (
+      <button onClick={()=>{ deleteAbs(existingAbs.id); setShowAbsModal(false); setNewAbs({...EMPTY_ABS}); showToast("결석이 취소됐어요"); }} className="jelly-tap"
+        style={{flexShrink:0,border:"none",background:`${C.red}14`,color:C.red,fontSize:FS.tag,fontWeight:FW.bold,borderRadius:RAD.sm,padding:"4px 9px",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
+        {newAbs.date===TODAY?"오늘 결석 취소":"이 날 결석 취소"}
+      </button>
+    );
+  };
   const saveAbsTab=()=>{
     if(!newAbs.academyId){ showToast("학원을 선택해 주세요"); return; }
     if(absMakeupMode) return saveMakeup();   // 연결 결석 고름 → 그 기록에 보충 / 직접 날짜 → 결석+보충 / 없음 → 단독 보충
@@ -9751,11 +9763,12 @@ export default function App() {
             {absAcLock&&newAbs.academyId?(()=>{
               const ac=curAc.find(a=>String(a.id)===String(newAbs.academyId));
               return ac?(
-                <div style={{display:"flex",marginBottom:14}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:14}}>
                   <span style={{display:"inline-flex",alignItems:"center",gap:6,padding:"5px 11px",borderRadius:999,background:`${ac.color}14`,border:`1px solid ${ac.color}33`,
                     fontSize:FS.body,fontWeight:FW.bold,color:C.text,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                     <span aria-hidden style={{width:8,height:8,borderRadius:"50%",background:ac.color,flexShrink:0}}/>{acKindLabel(ac)}
                   </span>
+                  {absCancelBtn()}
                 </div>
               ):null;
             })():(<>
@@ -9764,6 +9777,7 @@ export default function App() {
                 <option value="">학원을 선택하세요</option>
                 {curAc.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
+              {absCancelBtn()&&<div style={{display:"flex",justifyContent:"flex-end",marginTop:-6,marginBottom:12}}>{absCancelBtn()}</div>}
             </>)}
             {/* [결석 | 보충] 탭 */}
             <div role="tablist" style={{display:"flex",background:CT.faint,borderRadius:12,padding:3,marginBottom:16}}>
