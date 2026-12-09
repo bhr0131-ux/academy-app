@@ -9817,7 +9817,8 @@ export default function App() {
                 {cand.length>0?(<>
                   <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:manual?10:24}}>
                     {pill(!linkOn&&!manual,"없음(단독 보충)",()=>{ setMakeupLinkId(""); setNewAbs(p=>({...p,date:""})); })}
-                    {cand.map(x=>pill(linkOn&&String(makeupLinkId)===String(x.id),dLbl(x.date),()=>{ setMakeupLinkId(String(x.id)); setNewAbs(p=>({...p,date:""})); },String(x.id)))}
+                    {/* [사용자 요청 2026-12-09] 칩이 많아지지 않게 그 과목 최근 결석 2개까지만 (cand 는 최근순) */}
+                    {cand.slice(0,2).map(x=>pill(linkOn&&String(makeupLinkId)===String(x.id),dLbl(x.date),()=>{ setMakeupLinkId(String(x.id)); setNewAbs(p=>({...p,date:""})); },String(x.id)))}
                     {pill(manual,"직접 날짜 입력",()=>setMakeupLinkId("__manual"))}
                   </div>
                   {manual&&optDate(newAbs.date,(v)=>setNewAbs(p=>({...p,date:v})),"결석일 선택","결석일",24)}
