@@ -7548,6 +7548,12 @@ export default function App() {
                   absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
                   makeupPick={makeupPick} setMakeupPick={setMakeupPick}
                   onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setAbsMakeupMode(false); setMakeupLinkId(""); setAbsAcLock(false); setAbsBase(calSelDate||TODAY); setAbsMkPick("none"); setNewAbs(p=>({...p,date:calSelDate||TODAY,makeupDate:"",makeupStart:"",makeupEnd:""})); setShowAbsModal(true); }}
+                  onAddMakeup={(ab)=>{
+                    /* [사용자 요청 2026-12-09] '보충 추가' → 결석·보충 등록 [보충] 탭. 학원 고정 + 그 결석 연결, 보충 날짜는 오늘(결석일이 뒤면 결석일) */
+                    const mk=ab.date>TODAY?ab.date:TODAY;
+                    setAbsMakeupMode(true); setAbsAcLock(true); setAbsBase(mk); setAbsMkPick("none"); setMakeupLinkId(String(ab.id));
+                    setNewAbs({...EMPTY_ABS,academyId:String(ab.academyId),date:"",makeupDate:mk}); setShowAbsModal(true);
+                  }}
                   onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
                   onResult={(id,k)=>setMakeupResult(id,k)}
                   onDelete={(id)=>deleteAbs(id)}
@@ -9824,7 +9830,7 @@ export default function App() {
                   <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:manual?10:24}}>
                     {pill(!linkOn&&!manual,"없음(단독 보충)",()=>{ setMakeupLinkId(""); setNewAbs(p=>({...p,date:""})); })}
                     {/* [사용자 요청 2026-12-09] 칩이 많아지지 않게 그 과목 최근 결석 2개까지만 (cand 는 최근순) */}
-                    {cand.slice(0,2).map(x=>pill(linkOn&&String(makeupLinkId)===String(x.id),dLbl(x.date),()=>{ setMakeupLinkId(String(x.id)); setNewAbs(p=>({...p,date:""})); },String(x.id)))}
+                    {cand.filter((x,i)=>i<2||(linkOn&&String(makeupLinkId)===String(x.id))).map(x=>pill(linkOn&&String(makeupLinkId)===String(x.id),dLbl(x.date),()=>{ setMakeupLinkId(String(x.id)); setNewAbs(p=>({...p,date:""})); },String(x.id)))}
                     {pill(manual,"직접 날짜 입력",()=>setMakeupLinkId("__manual"))}
                   </div>
                   {manual&&optDate(newAbs.date,(v)=>setNewAbs(p=>({...p,date:v})),"결석일 선택","결석일",24)}

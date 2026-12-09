@@ -30,6 +30,7 @@
      absTimeEdit  : 보충 일정 수정 칸을 연 기록 id  setAbsTimeEdit
      makeupPick   : 출석 확인 메뉴를 연 기록 id     setMakeupPick
      onAdd()               : '＋ 결석 기록 추가' 팝업 열기
+     onAddMakeup(ab)       : [2026-12-09] '보충 추가' — 결석·보충 등록 창의 [보충] 탭을 그 결석이 연결된 채로 연다
      onPatch(id, patch)    : 보충 일정(makeupDate/makeupStart/makeupEnd) 부분 수정
      onResult(id, "done"|"absent") : 보충 출석 결과 넣기 / 같은 값이면 되돌리기
      onDelete(id)          : 기록 삭제
@@ -56,7 +57,7 @@ export default function AbsenceTab({
   th, CT, curAc = [], absList = [], embedded = false,
   absMonth, setAbsMonth, absFilter, setAbsFilter,
   absMenu, setAbsMenu, absTimeEdit, setAbsTimeEdit, makeupPick, setMakeupPick,
-  onAdd, onPatch, onResult, onDelete, onSms,
+  onAdd, onAddMakeup, onPatch, onResult, onDelete, onSms,
 }) {
   /* 끝난 것은 기본으로 접어 둔다 (사용자 확정 2026-08-18) — 이 화면 자리는
      아직 처리해야 할 결석에 쓰는 게 맞다. 탭을 옮기면 다시 접힌다. */
@@ -171,7 +172,8 @@ export default function AbsenceTab({
     const ma=mainAct(st.k);
     const badgeC=compact?(st.k==="absent"?AB_PINK:C.sub):st.color;
     const badgeBg=compact?(st.k==="absent"?`${AB_PINK}12`:CT.faint):`${st.color}14`;
-    const openMain=()=>{ if(ma.act==="pick") setMakeupPick(v=>v===ab.id?null:ab.id);
+    const openMain=()=>{ if(st.k==="none"&&onAddMakeup&&ab.date){ onAddMakeup(ab); return; }
+                         if(ma.act==="pick") setMakeupPick(v=>v===ab.id?null:ab.id);
                          else setAbsTimeEdit(v=>v===ab.id?null:ab.id); };
     return (
       /* 막대는 카드 높이를 꽉 채우고 왼쪽 두 모서리만 둥글다. 카드에 overflow:hidden 을
