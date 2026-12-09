@@ -318,6 +318,7 @@ export default function App() {
   const [acSecShuttle,setAcSecShuttle]= useState(false); // 추가 정보: 셔틀버스 (화면 상태만, 2026-12-07)
   const [acSecEnrolled, setAcSecEnrolled] = useState(false); // 추가 정보: 학원 등록월 (화면 상태만, 2026-12-08)
   const [acMoreOpen, setAcMoreOpen] = useState(false);       // 학원 창 '추가 정보 (선택)' 펼침 — 접으면 내용 있는 줄만 (화면 상태만, 2026-12-08)
+  const [acGuideDaysOk, setAcGuideDaysOk] = useState(false); // 첫 가이드 학원 추가 창: 요일을 '다 골랐어요'로 넘겼는지 (화면 상태만, 2026-12-09)
   const [acGuideTimeOk, setAcGuideTimeOk] = useState(false); // 첫 가이드 학원 추가 창: 시간 단계를 넘겼는지 (화면 상태만, 2026-12-08)
   const [vacForm,     setVacForm]     = useState(initAcademy.vacForm);
   const [showVacModal,setShowVacModal]= useState(initAcademy.showVacModal);
@@ -5060,7 +5061,7 @@ export default function App() {
     const unused=PALETTE.find(c=>!used.includes(c.toUpperCase()));
     return unused||PALETTE[(curAc||[]).length%PALETTE.length];
   };
-  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:"",enrolledMonth:TODAY.slice(0,7)}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideTimeOk(false); setAcMoreOpen(false); setShowAddAcModal(true); };
+  const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:"",enrolledMonth:TODAY.slice(0,7)}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideDaysOk(false); setAcGuideTimeOk(false); setAcMoreOpen(false); setShowAddAcModal(true); };
   const openEdit=(ac)=>{
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
        ("청담어학원" → 영어). 못 알아보면 비워 두고 직접 고르게 한다 —
@@ -5068,7 +5069,7 @@ export default function App() {
     const g=ac.kind?null:guessAcademyKind(ac.name||"");
     const kind=ac.kind || (g?g.key:"");
     const kindLabel=ac.kindLabel || (g?g.label:"");
-    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,enrolledMonth:ac.enrolledMonth||"",baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideTimeOk(false); setAcMoreOpen(false); setShowDetailModal(null); setShowAddAcModal(true); };
+    acSavingRef.current=false; setEditTarget(ac.id); setConfirmDelAc(false); setNewAc({...ac,kind,kindLabel,enrolledMonth:ac.enrolledMonth||"",baseSupplies:[...(ac.baseSupplies||[])],baseHomeworks:[...(ac.baseHomeworks||[])],schedules:[...(ac.schedules||[])],days:[...(ac.days||[])]}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([...(getDailyEntry(childId,ac.id,acSupDateFor(ac)).supplies||[])]); setShowAcMore(!!(ac.fee||ac.teacher||ac.phone||ac.address||ac.shuttleInfo||ac.memo)); /* [사용자 확정 2026-12-07] 추가 정보 다섯 줄은 처음엔 모두 접고, 적힌 내용은 요약으로 보여 준다 */ setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideDaysOk(false); setAcGuideTimeOk(false); setAcMoreOpen(false); setShowDetailModal(null); setShowAddAcModal(true); };
   /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
      → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
   const acSavingRef=useRef(false);
@@ -7032,7 +7033,8 @@ export default function App() {
     const kindOk=!!(newAc.kind&&(newAc.kindLabel||getAcademyKind(newAc.kind)?.label));
     if(!kindOk) return "kind";
     const dayOk=newAc.useCustomSchedule?(newAc.schedules||[]).length>0:(newAc.days||[]).length>0;
-    if(!dayOk) return "days";
+    /* [사용자 확정 2026-12-09] 요일은 여러 개일 수 있다 — 하나 고르자마자 넘어가지 않고 '다 골랐어요'를 눌러야 다음으로 */
+    if(!dayOk||!acGuideDaysOk) return "days";
     if(!acGuideTimeOk&&!newAc.useCustomSchedule) return "time";
     return "save";
   })();
@@ -8639,7 +8641,7 @@ export default function App() {
             <input value={newAc.name} onChange={e=>setNewAc(p=>({...p,name:e.target.value}))}
               placeholder={newAc.kindLabel?`비우면 '${newAc.kindLabel}'${roJosa(newAc.kindLabel)} 표시돼요`:"예: 000영어학원"}
               style={{...acInp,marginBottom:16}}/>
-            {acGuideBox("days","② 수업 요일을 골라요",<>
+            {acGuideBox("days","② 수업 요일을 모두 골라요",<>
             <label style={acLbl}>수업 요일 *</label>
             <div style={{display:"flex",gap:5,marginBottom:12}}>
               {DAYS.map(day=>{
@@ -8649,6 +8651,7 @@ export default function App() {
                     setNewAc(p=>{
                       const days=p.days||[];
                       const newDays=sel?days.filter(d=>d!==day):[...days,day];
+                      if(newDays.length===0) setAcGuideDaysOk(false);
                       // useCustomSchedule 켜져있으면 schedules도 동기화
                       if(p.useCustomSchedule){
                         const schedules=sel
@@ -8669,7 +8672,15 @@ export default function App() {
                 );
               })}
             </div>
-            </>)}
+            </>,
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,margin:"-4px 0 10px"}}>
+                <span style={{fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP}}>여러 요일을 골라도 돼요</span>
+                <button type="button" disabled={!(newAc.days||[]).length} onClick={()=>setAcGuideDaysOk(true)} className="jelly-tap"
+                  style={{padding:"7px 14px",borderRadius:999,border:"none",background:th.main,color:"#fff",fontSize:FS.sub,fontWeight:FW.bold,
+                    cursor:(newAc.days||[]).length?"pointer":"default",opacity:(newAc.days||[]).length?1:0.4,fontFamily:"inherit",flexShrink:0}}>
+                  다 골랐어요 ✓
+                </button>
+              </div>)}
 
             {acGuideBox("time","③ 시작·수업 시간을 맞춰요",<>
             {/* 공통 시간 입력 */}
