@@ -41,8 +41,8 @@ const Dot = " · ";
 
 /* [사용자 확정 2026-12-05] 스케줄 학원 줄 오른쪽 ⋮ — 그 학원·그 날짜로 바로 관리 */
 const AC_ACTIONS = [
-  { k: "absent", l: "결석 등록", icon: "absent" },
-  { k: "makeup", l: "보충 일정 등록", icon: "repeat" },
+  /* [사용자 요청 2026-12-09] 결석·보충은 한 창(결석·보충 등록)으로 합쳤다 */
+  { k: "absent", l: "결석·보충 등록", icon: "absent" },
   { k: "supply", l: "준비물 추가", icon: "bag" },
   { k: "memo", l: "메모 추가", icon: "memo" },
 ];
@@ -94,18 +94,19 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const sched = plan.map(a => {
     if (a._makeup) {
       const ab = curAbs.find(x => String(x.id) === String(a._abId)) || curAbs.find(x => x.makeupDate === date && String(x.academyId) === String(a.id));
-      const t = makeupTimeText(ab || {}).replace("–", "~");
+      /* [사용자 요청 2026-12-09] 학원 일정 줄은 '시작 시각 + 과목명'만 — 16:00 피아노 */
+      const t = makeupTimeText(ab || {}).replace("–", "~").split("~")[0].trim();
       const st = ab?.makeupStatus === "absent" ? "불참" : ab?.makeupDone ? "완료" : "";
-      return { key: a._key, ac: a, name: `${a.name}(보충)`, sort: hm(a._time),
+      return { key: a._key, ac: a, name: `${kind(a)}(보충)`, sort: hm(a._time),
         val: <>{t || "시간 미정"}{ab?.date && <span style={{ fontSize: FS.sub, ...SUB_LABEL }}> ({md(ab.date)} 결석분)</span>}
           {st && <> <Badge color={st === "완료" ? C.green : C.sub}>{st === "완료" ? "✓ 완료" : "✕ 불참"}</Badge></>}</> };
     }
-    if (a._absent) return { key: a._key, ac: a, name: a.name, off: true, sort: hm(a._time), val: <Badge color={C.red}>결석</Badge> };
+    if (a._absent) return { key: a._key, ac: a, name: kind(a), off: true, sort: hm(a._time), val: <Badge color={C.red}>결석</Badge> };
     const s = hm(a._time);
-    return { key: a._key, ac: a, name: a.name, sort: s, val: `${fmt(s)}~${fmt(s + Number(a._duration || 0))}` };
+    return { key: a._key, ac: a, name: kind(a), sort: s, val: fmt(s) };
   });
   curAc.filter(a => isVac(a.id) && (getScheduleForDay(a, dn))).forEach(a => {
-    sched.push({ key: `vac${a.id}`, ac: a, name: a.name, off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: isHolidayRestDay(childId, a.id, date) ? <Badge color={MARK_COLORS.rest}>휴원</Badge> : <Badge color={MARK_COLORS.vacation}>방학</Badge> });
+    sched.push({ key: `vac${a.id}`, ac: a, name: kind(a), off: true, sort: hm(getScheduleForDay(a, dn)?.time), val: isHolidayRestDay(childId, a.id, date) ? <Badge color={MARK_COLORS.rest}>휴원</Badge> : <Badge color={MARK_COLORS.vacation}>방학</Badge> });
   });
   sched.sort((p, q) => p.sort - q.sort);
 
@@ -181,7 +182,9 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const rows = [
     { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
     sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s }, i)) },
-    acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션", body: acadM.map(mText) },
+    /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */
+    acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션",
+      body: <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{acadM.map((it, i) => <span key={i}>{mText(it, 0)}</span>)}</span> },
     lifeM.length > 0 && { g: "mission", icon: "mission", color: "#7C6CF6", label: "생활 미션", body: lifeM.map(mText) },
     /* [사용자 확정 2026-12-05] 메모 줄은 늘 둔다 — 학원이 없는 날에도 [＋ 메모 추가]로 바로 쓴다 */
     (memos.length > 0 || onAddMemo) && { g: "etc", icon: "memo", color: "#D97706", label: "메모", body: memoBody },

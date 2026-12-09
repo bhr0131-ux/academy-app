@@ -53,8 +53,6 @@ const rowLabel={display:"inline-flex",alignItems:"center",gap:5,flexShrink:0,col
 /* [사용자 확정 2026-12-02] 알약 테두리는 뺐다 — 진한 글자(C.text)·아이콘만 (누르는 자리는 여백으로 그대로) */
 const editChip=(color)=>({position:"relative",background:"transparent",border:"none",borderRadius:8,color,fontSize:FS.tag,fontWeight:FW.semi,
   padding:"4px 8px",display:"inline-flex",alignItems:"center",gap:3,cursor:"pointer",fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"});
-/* 학원 카드 맨 아랫줄 네 버튼용 — 360px 폰에서 한 줄 (2026-12-09) */
-const tightChip={padding:"4px 4px",gap:2};
 const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"center",gap:6};
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
@@ -167,7 +165,7 @@ export default function ParentHomeTab({
   /* [사용자 확정 2026-12-07] 알약은 목록을 통째로 숨기지 않는다 — 학원 카드(와 생활 미션)를 모두 '머리 줄만' 남게 접거나 모두 펼친다.
      학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
   const [lifeOpen, setLifeOpen] = useState(true);
-  const [attendMenuKey, setAttendMenuKey] = useState(null);   // [결석·방학 ▾] 메뉴를 연 학원 카드
+  const [attendMenuKey, setAttendMenuKey] = useState(null);   // [출결·메모] 메뉴를 연 학원 카드
   useEffect(() => { setAttendMenuKey(null); }, [homeDate]);
   const acKeyOf=(ac)=>ac._key||ac.id;
   const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
@@ -643,27 +641,28 @@ export default function ParentHomeTab({
               {/* 맨 아랫줄 — 오른쪽 끝에 '미션 수정 · 준비물 수정'.
                   [사용자 확정 2026-12-02] 홈 학원 카드에서는 전화·문자 버튼을 뺐다(학원 관리 탭에 그대로 있다).
                   수정 버튼은 예전 전화·문자 버튼 색 — 흰 바탕 + 학원색 글자·옅은 학원색 테두리 */}
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:4}}>
-                {/* [사용자 요청 2026-12-09] 왼쪽 [결석·방학 ▾] [메모] — 360px 폰에서 네 버튼이 한 줄에 들도록
-                    버튼 좌우 여백 4px · 아이콘 간격 2px 로 줄였다 (6px 로는 360px 에서 두 줄이 됐다) */}
-                <div style={{display:"flex",alignItems:"center",gap:2,flexShrink:0}}>
-                {/* [사용자 요청 2026-12-09] 왼쪽 [결석·방학 ▾] — 그 학원·그 날짜로 결석·보충·방학 창을 바로 연다.
-                    카드가 overflow:hidden 이라 메뉴는 버튼 위쪽으로 연다 */}
-                {onAcAttendAction?(()=>{
+              {/* [사용자 요청 2026-12-09] 오른쪽 끝에 같은 모양 세 버튼 — 출결·메모 · 미션 수정 · 준비물 수정.
+                  [출결·메모]는 버튼 위쪽으로 작은 메뉴(결석·보충 등록 / 방학 설정 / 메모 추가) — 카드가 overflow:hidden 이라 위로 연다 */}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",gap:6}}>
+                {(onAcAttendAction||onGoMemo)&&(()=>{
                   const mk=String(ac._key||ac.id), open=attendMenuKey===mk;
-                  const items=[{k:"absent",l:"결석 등록",icon:"absent"},{k:"makeup",l:"보충 일정 등록",icon:"repeat"},{k:"vacation",l:"방학 설정",icon:"vacation"}];
+                  const items=[
+                    onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
+                    onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
+                    onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true)},
+                  ].filter(Boolean);
                   return (
-                    <span style={{position:"relative",display:"inline-flex"}}>
-                      <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={open}
-                        style={{...editChip(SUBD),...tightChip,marginLeft:-4}}>
-                        <CareIcon name="absent" size={12}/>결석·방학<span aria-hidden="true" style={{fontSize:10}}>▾</span><HitArea/>
+                    <span style={{position:"relative",display:"inline-flex",flexShrink:0}}>
+                      <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={open} style={editChip(C.text)}>
+                        <CareIcon name="absent" size={12}/>출결·메모<HitArea/>
                       </button>
                       {open&&(<>
                         <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
+                        {/* 오른쪽 끝에 맞추면 메뉴가 카드 왼쪽 밖으로 나가 잘렸다 → 버튼 왼쪽에 맞춰 오른쪽으로 편다 */}
                         <span role="menu" style={{position:"absolute",left:0,bottom:"calc(100% + 6px)",zIndex:41,minWidth:150,background:"#fff",
                           border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:"0 8px 24px rgba(20,24,60,0.14)",padding:4,display:"flex",flexDirection:"column"}}>
                           {items.map(it=>(
-                            <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); onAcAttendAction(it.k,ac,homeDate); }}
+                            <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); it.go(); }}
                               style={{display:"flex",alignItems:"center",gap:8,minHeight:40,padding:"0 10px",border:"none",borderRadius:RAD.sm,background:"transparent",
                                 cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.semi,color:C.text,textAlign:"left",whiteSpace:"nowrap"}}>
                               <span style={{color:th.main,display:"flex"}}><CareIcon name={it.icon} size={14}/></span>{it.l}
@@ -673,24 +672,16 @@ export default function ParentHomeTab({
                       </>)}
                     </span>
                   );
-                })():null}
-                {onGoMemo&&(
-                  <button onClick={()=>onGoMemo&&onGoMemo(true)} className="jelly-tap" style={{...editChip(SUBD),...tightChip}}>
-                    <CareIcon name="memo" size={12}/>메모<HitArea/>
+                })()}
+                {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
+                {onEditMission&&(
+                  <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={editChip(C.text)}>
+                    <CareIcon name="mission" size={12}/>미션 수정<HitArea/>
                   </button>
                 )}
-                </div>
-                {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
-                <div style={{display:"flex",alignItems:"center",gap:2,flexShrink:0}}>
-                  {onEditMission&&(
-                    <button onClick={()=>onEditMission(ac,homeDate)} className="jelly-tap" style={{...editChip(C.text),...tightChip}}>
-                      <CareIcon name="mission" size={12}/>미션 수정<HitArea/>
-                    </button>
-                  )}
-                  <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={{...editChip(C.text),...tightChip,marginRight:-4}}>
-                    <CareIcon name="pencil" size={12}/>준비물 수정<HitArea/>
-                  </button>
-                </div>
+                <button onClick={()=>onEditDaily(ac,homeDate)} className="jelly-tap" style={editChip(C.text)}>
+                  <CareIcon name="pencil" size={12}/>준비물 수정<HitArea/>
+                </button>
               </div>
             </div>
             )}
