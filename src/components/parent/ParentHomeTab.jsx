@@ -573,6 +573,9 @@ export default function ParentHomeTab({
                 {/* 시간은 한 단계 진하게 — 접힌 줄에서 가장 자주 읽는 값이다 (사용자 확정) */}
                 <span style={{fontSize:FS.cardTitle,fontWeight:FW.semi,flexShrink:0,
                   color:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:C.text}}>{timeText}</span>
+                {/* [사용자 요청 2026-12-09] 학원 이름이 과목명과 같으면 펼친 안쪽 이름 줄을 빼고, 수업 길이는 여기 시간 옆에 */}
+                {ac.name===acKindLabel(ac)&&!ac._absent&&!ac._vacation&&!ac._makeup&&sc?.duration&&(
+                  <span style={{flexShrink:0,fontSize:FS.sub,...SUB_LABEL}}>{sc.duration}분</span>)}
               </span>
               {/* [사용자 확정 2026-08-10] '✓'와 '0/1'이 섞여 기준이 달라 보였다.
                   무엇의 상태인지까지 적어 한 벌로 맞춘다. 미션이 없으면 배지 자체를 안 그린다. */}
@@ -598,12 +601,12 @@ export default function ParentHomeTab({
                간격은 ①②사이 10 / ②③사이 16 / ③과 수정 14 (사용자 지정값). */
             <div style={{padding:"10px 16px 10px"}}>
               {/* ① 학원 이름 · 수업 길이 — [사용자 요청 2026-12-09] 이름이 머리 줄 과목명과 같으면 '50분 수업'만 */}
-              {(ac.name!==acKindLabel(ac)||sc?.duration)&&(
+              {ac.name!==acKindLabel(ac)&&(
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
                 {/* 이름과 '· 40분 수업'을 한 덩어리 글로 두면 320px에서 '40분 …'처럼
                     꼬리부터 잘렸다 → 이름만 줄어들게 하고 수업 길이는 통째로 지킨다. */}
                 <p style={{flex:1,minWidth:0,margin:0,display:"flex",alignItems:"baseline",gap:5}}>
-                  {ac.name!==acKindLabel(ac)?(<>
+                  {(<>
                   <span style={{minWidth:0,fontSize:FS.cardTitle,fontWeight:FW.bold,color:C.text,
                     overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                     <EmojiIcon emoji={getAcademyTheme(ac.name,kidSkin,ac.kind).icon} size={FS.cardTitle}
@@ -611,9 +614,7 @@ export default function ParentHomeTab({
                   </span>
                   {sc?.duration&&<span style={{flexShrink:0,fontSize:FS.sub,...SUB_LABEL,whiteSpace:"nowrap"}}>
                     · {sc.duration}분 수업</span>}
-                  </>):(
-                  <span style={{fontSize:FS.sub,...SUB_LABEL,whiteSpace:"nowrap"}}>{sc?.duration?`${sc.duration}분 수업`:""}</span>
-                  )}
+                  </>)}
                 </p>
                 {/* (이동됨) 전화·문자 원형 버튼 — 아래 '준비물·미션 수정'과 같은 줄 왼쪽 끝으로
                     옮겼다 (사용자 확정 2026-08-16). 이름 줄에 있으니 긴 학원 이름과 자리를
