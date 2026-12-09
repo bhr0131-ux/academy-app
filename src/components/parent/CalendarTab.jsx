@@ -27,7 +27,7 @@
      isFeePaidOn(acId, month)              그 달 학원비를 냈는지 (달력의 납부일 표시용)
    ════════════════════════════════════════════════════════════════════════ */
 
-import { C, FS, FW, RAD, mixWhite, SHADOW, SHADOW_PM } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM } from "../../data/tokens.js";
 
 /* [사용자 확정 2026-08-11] 달력은 일요일부터 토요일 순으로 늘어놓는다.
    앱의 공용 DAYS 는 월요일부터라(학원 등록의 요일 고르기 등이 그 순서를 쓴다)
@@ -266,8 +266,8 @@ export default function CalendarTab({
         // getWeeklySchedule 은 요일별로 주므로 주간 순서(월~일)로 다시 늘어놓는다
         const byDay={}; getWeeklySchedule(childId).forEach(r=>{ byDay[r.day]=r.items; });
         return (
-          <div style={{display:"flex",flexDirection:"column",gap:7}}>
-            {WEEK_DAYS.map(day=>{
+          <div style={{display:"flex",flexDirection:"column",gap:0}}>
+            {WEEK_DAYS.map((day,di)=>{
               const items=byDay[day]||[];
               const dayDate=weekDates[day];
               const isTodayRow=dayDate===TODAY;
@@ -294,27 +294,27 @@ export default function CalendarTab({
                 mkOn.filter(x=>String(x.academyId)===String(acId)).forEach(x=>out.push(x.makeupDone?pill("makeupDone","보충 ✓",`m${x.id}`):pill("makeup","보충",`m${x.id}`)));
                 return out;
               };
+              const acBadge=(ac,off)=>(<span style={{flex:"0 1 auto",minWidth:0,maxWidth:130,background:off?"#F3F4F6":`${ac.color}1E`,color:off?"#B4BAC6":mixBlack(ac.color,0.38),
+                borderRadius:RAD.sm,padding:"2px 8px",fontSize:FS.sub,fontWeight:FW.bold,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>);
               /* [사용자 확정 2026-12-08] 공휴일 칩 — 학원이 없는 날은 '일정 없음' 앞 같은 줄, 학원이 있으면 아래 칩 줄 맨 앞 */
               const noSched=items.length===0&&extraMk.length===0;
               const holidayPill=holidayOn?(<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
                 color:"#E74C3C",background:"#E74C3C14",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{holidayOn}</span>):null;
               const hasChips=(holidayOn&&!noSched)||feeOn.length||supOn||memosOn.length;
               return (
+                /* [사용자 요청 2026-12-09] 요일 카드 7개 → 얇은 가로선 목록. 선택한 날은 연한 배경만 */
                 <div key={day} onClick={()=>pickWeekDay(dayDate)} aria-pressed={isSelRow}
-                  style={{background:isSelRow?`${th.main}0F`:CT.card,borderRadius:RAD.md,
-                    border:isSelRow?`1.5px solid ${th.main}`:`1px solid ${isTodayRow?th.main+"55":C.border}`,
-                    padding:"10px 12px",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start"}}>
+                  style={{borderTop:di>0?`1px solid ${C.border}`:"none",background:isSelRow?`${th.main}12`:"transparent",borderRadius:isSelRow?RAD.sm:0,
+                    padding:"9px 6px",cursor:"pointer",display:"flex",gap:10,alignItems:"flex-start"}}>
                   {/* 날짜 칸 폭 — 글자 눈금을 FS.tag(11.5)로 올리면서 '8월 16일'이 두 줄로
                       접혔다. 한 줄에 들어가는 폭으로 넓힌다. */}
-                  <div style={{flexShrink:0,width:58,textAlign:"left"}}>{/* [사용자 확정 2026-12-08] 왼쪽 정렬 — 가운데면 '6일'·'10일' 자릿수 따라 어긋났다 */}
-                    {/* [사용자 확정 2026-12-08] 'N요일 / M월 D일' 두 줄 → 'D일 (요)' 한 줄. 달은 위 머리('12월 13~19일')에 있다.
-                        두 달에 걸친 주도 똑같이 'D일 (요)' (사용자 확정 — 달은 머리 '11/30~12/6' 에). 색은 월간 달력과 같게 — 일요일·공휴일 빨강, 토요일 파랑.
-                        '오늘'은 아래 줄에. 공휴일 이름은 오른쪽 특이사항 칩 맨 앞 (사용자 확정 2026-12-08) */}
-                    <p style={{margin:0,fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap",
-                      color:isTodayRow?th.main:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.text}}>
-                      {dd}일 <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.sub}}>({day})</span>
+                  {/* [사용자 요청 2026-12-09] 요일을 크게, 날짜는 작게 ('수 9일'). 오늘은 아래 알약 배지 */}
+                  <div style={{flexShrink:0,width:56,textAlign:"left"}}>
+                    <p style={{margin:0,whiteSpace:"nowrap",lineHeight:1.3}}>
+                      <span style={{fontSize:15,fontWeight:FW.bold,color:isTodayRow?th.main:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.text}}>{day}</span>
+                      <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,marginLeft:3}}>{dd}일</span>
                     </p>
-                    {isTodayRow&&<p style={{margin:"1px 0 0",fontSize:FS.tag,fontWeight:FW.semi,color:th.main}}>오늘</p>}
+                    {isTodayRow&&<span style={{fontSize:10,fontWeight:FW.bold,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"1px 6px",display:"inline-block",marginTop:2}}>오늘</span>}
                   </div>
                   <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
                     {/* [C7] 정규 수업은 없어도 보충이 있으면 '일정 없음'을 쓰지 않는다 */}
@@ -337,11 +337,10 @@ export default function CalendarTab({
                                안 가는 수업(결석·휴원)은 시간·과목을 연회색으로 낮춰 가는 수업과 한눈에 구분 */
                             (()=>{ const off=onVac||absOn.some(x=>String(x.academyId)===String(ac.id)); const offC="#B4BAC6";
                             return (
-                            <div key={ac.id} style={{display:"flex",alignItems:"center",gap:9,minWidth:0}}>
-                              <span style={{width:3,height:15,borderRadius:RAD.pill,background:off?mixWhite(ac.color,0.5):ac.color,flexShrink:0}}/>
-                              <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.normal,color:off?offC:C.sub}}>{timeRange(ac.classTime,ac.duration)}</span>
-                              <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:off?offC:C.text,
-                                overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
+                            /* [사용자 요청 2026-12-09] [파스텔 학원 배지] → [시간] → [상태 배지] */
+                            <div key={ac.id} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
+                              {acBadge(ac,off)}
+                              <span style={{flexShrink:0,fontSize:FS.sub,fontWeight:600,color:off?offC:"#64748B",whiteSpace:"nowrap"}}>{timeRange(ac.classTime,ac.duration)}</span>
                               {onVac&&(isHolidayRestDay(childId,ac.id,dayDate)?pill("rest","휴원","vac"):pill("vacation","방학","vac"))}
                               {acBadges(ac.id)}
                             </div>
@@ -350,11 +349,10 @@ export default function CalendarTab({
                         })}
                     {/* 정규 수업이 없는 날의 보충 */}
                     {extraMk.map(ac=>(
-                      <div key={`mk${ac.id}`} style={{display:"flex",alignItems:"center",gap:9,minWidth:0}}>
-                        <span style={{width:3,height:15,borderRadius:RAD.pill,background:ac.color,flexShrink:0}}/>
+                      <div key={`mk${ac.id}`} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
+                        {acBadge(ac,false)}
                         {/* [C7] 시간 자리에 '보충' 글자 대신 보충 시작 시각 (없으면 예전처럼 '보충') */}
-                        <span style={{flexShrink:0,minWidth:46,fontSize:FS.sub,fontWeight:FW.bold,color:MARK_COLORS.makeup}}>{(()=>{ const mk=mkOn.find(x=>String(x.academyId)===String(ac.id))||{}; return mk.makeupStart?(mk.makeupEnd?`${mk.makeupStart}~${mk.makeupEnd}`:mk.makeupStart):"보충"; })()}</span>
-                        <span style={{flex:"0 1 auto",minWidth:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
+                        <span style={{flexShrink:0,fontSize:FS.sub,fontWeight:600,color:"#64748B",whiteSpace:"nowrap"}}>{(()=>{ const mk=mkOn.find(x=>String(x.academyId)===String(ac.id))||{}; return mk.makeupStart?(mk.makeupEnd?`${mk.makeupStart}~${mk.makeupEnd}`:mk.makeupStart):"보충"; })()}</span>
                         {acBadges(ac.id)}
                       </div>
                     ))}
