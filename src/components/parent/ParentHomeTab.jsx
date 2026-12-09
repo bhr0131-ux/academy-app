@@ -176,17 +176,8 @@ export default function ParentHomeTab({
      학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
   const [lifeOpen, setLifeOpen] = useState(true);
   const [attendMenuKey, setAttendMenuKey] = useState(null);   // [출결·메모] 메뉴를 연 학원 카드
-  /* [사용자 요청 2026-12-09] 준비물·미션을 다 체크하면 'N개 완료 ✓' 한 줄 — 누르면 칩을 다시 펼친다 (화면 상태만, 카드별·날짜 바뀌면 초기화) */
-  const [doneExpand, setDoneExpand] = useState({});
-  useEffect(() => { setAttendMenuKey(null); setDoneExpand({}); }, [homeDate]);
+  useEffect(() => { setAttendMenuKey(null); }, [homeDate]);
   const noneTxt={fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,padding:"5px 0 0",lineHeight:1.5};
-  const doneBadge=(n,onOpen,what)=>(
-    <button onClick={onOpen} className="jelly-tap" aria-label={`${what} ${n}개 완료 — 눌러서 펼치기`}
-      style={{fontFamily:"inherit",fontSize:FS.sub,fontWeight:FW.semi,padding:"6px 11px",borderRadius:RAD.pill,cursor:"pointer",position:"relative",
-        background:`${C.green}14`,border:`1px solid ${C.green}55`,color:DONE_INK,display:"inline-flex",alignItems:"center",gap:4}}>
-      {n}개 완료 ✓<HitArea/>
-    </button>
-  );
   const acKeyOf=(ac)=>ac._key||ac.id;
   const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
   /* [사용자 요청 2026-12-09] 결석·방학 카드는 처음엔 접힘(눌러야 펼침) — 나머지는 예전처럼 처음부터 펼침 */
@@ -237,7 +228,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
-          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,allDone:todaySupplies.length===0,
+          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,allDone:todaySupplies.length===0,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
@@ -246,7 +237,7 @@ export default function ParentHomeTab({
           [{name:"학원 미션",list:homeQuestItems.filter(it=>!isLife(it))},{name:"생활 미션",list:homeQuestItems.filter(isLife)}].forEach(({name,list})=>{
             const pend=list.filter(it=>!it.done&&!it.failed).length;
             if(pend>0||list.some(it=>it.done)) alerts.push({icon:name==="학원 미션"?"guide":"mission",name,group:"mission",   /* 학원 미션은 펼친 책 — 생활 미션과 구분 (2026-12-08) */
-              items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,
+              items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,doneN:list.filter(it=>it.done).length,
               kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
@@ -321,7 +312,7 @@ export default function ParentHomeTab({
     dateText:fullLabel+(dayTag==="오늘"?" (오늘)":""), dateKey:homeDate,
     listLabel:dayTag?`${dayTag} 챙길 일`:"이 날 챙길 일",
     missionLabel:dayTag?`${dayTag} 미션`:"미션",
-    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,kid:a.kid,allDone:a.allDone,memo:a.memo})),
+    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,kid:a.kid,allDone:a.allDone,doneN:a.doneN,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);
@@ -455,7 +446,7 @@ export default function ParentHomeTab({
                   {/* [사용자 요청 2026-12-07] 본문은 힘을 빼고(500), 학원 일정의 시간만 굵게 */}
                   <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5,paddingTop:1}}>{/* 600 — 이 앱의 FW.semi 는 800 이라 시간(900)과 구분이 안 돼 숫자로 */}
                     {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
-                    {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>완료 ✓</span>
+                    {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
                     :a.rows?<span style={{display:"flex",flexDirection:"column",gap:4}}>{a.rows.map((r,k)=>(
                       <span key={k} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
                         <span aria-hidden="true" style={{flexShrink:0,width:6,height:6,borderRadius:"50%",background:r.color||a.color}}/>
@@ -652,9 +643,6 @@ export default function ParentHomeTab({
                   {(()=>{
                     const supN=baseSup.length+sup.length;
                     if(supN===0) return <span style={noneTxt}>없음</span>;   /* 등록 0개 — 칩 대신 연한 글씨 (2026-12-09) */
-                    const supAll=baseSup.every(x=>checkedSup.includes(x))&&sup.every(x=>checkedSup.includes("+"+x));
-                    const dk=`${acKey}:sup`;
-                    if(supAll&&!doneExpand[dk]) return doneBadge(supN,()=>setDoneExpand(p=>({...p,[dk]:true})),"준비물");
                     return (<>
                       {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
                         onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
@@ -674,8 +662,6 @@ export default function ParentHomeTab({
                   <div style={chipWrap}>
                   {totalTodoCnt===0
                     ? <span style={noneTxt}>없음</span>
-                    : (allDone&&!doneExpand[`${acKey}:m`])
-                    ? doneBadge(totalTodoCnt,()=>setDoneExpand(p=>({...p,[`${acKey}:m`]:true})),"미션")
                     : missionChips.map((mc,i)=>(
                         <CheckChip key={`m${i}`} label={mc.text} on={!!mc.done} failed={!!mc.failed}
                           onPress={onToggleQuest&&!mc.failed?()=>onToggleQuest({...mc,academyId:ac.id,date:homeDate}):null}/>
