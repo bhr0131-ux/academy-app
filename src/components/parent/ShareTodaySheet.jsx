@@ -91,7 +91,7 @@ function ShareCard({ data, th }) {
             </span>
             <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 500, color: C.text, lineHeight: 1.5 }}>
               {a.allDone
-                ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>완료 ✓</span>
+                ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>{a.doneN ? `${a.doneN}개 완료 ✓` : "완료 ✓"}</span>
                 : a.rows ? <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{a.rows.map((r, k) => (
                     <span key={k} style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
                       <span style={{ flexShrink: 0, width: 6, height: 6, borderRadius: "50%", background: r.color || a.color }} />
