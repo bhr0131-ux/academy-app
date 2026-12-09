@@ -8,7 +8,8 @@
 
    props
      dateStr("YYYY-MM-DD"), dn("금"), memo(수정할 메모 | null), th, CT
-     onSave({text, repeat}), onDelete(scope:"one"|"all"), onClose
+     onSave({text, repeat, ..., academyId}), onDelete(scope:"one"|"all"), onClose
+     academies, acKindLabel, defaultAcademyId  [2026-12-09] 학원 (선택) — 고르면 그 학원 메모로 저장
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
@@ -32,9 +33,17 @@ export const memoRepeatLabel = (memo) => {
   return "";
 };
 
-export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose }) {
+/* [사용자 확정 2026-12-09] 학원 메모 — 목록·요약에서 글 앞에 '(학원명) '을 붙인다. 학원이 지워졌으면 붙이지 않는다 */
+export const memoAcPrefix = (m, academies = [], acKindLabel) => {
+  if (!m || !m.academyId) return "";
+  const a = (academies || []).find(x => String(x.id) === String(m.academyId));
+  return a ? `(${acKindLabel ? acKindLabel(a) : a.name}) ` : "";
+};
+
+export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "" }) {
   const editing = !!memo;
   const [text, setText] = useState(memo ? memo.text : "");
+  const [academyId, setAcademyId] = useState(memo?.academyId ? String(memo.academyId) : String(defaultAcademyId || ""));
   /* [사용자 확정 2026-11-27] 기본은 아무것도 안 고른 상태(null) = 이 날만. 고른 버튼을 다시 누르면 해제 */
   const [repeat, setRepeat] = useState(memo && memo.repeat && memo.repeat !== "none" ? memo.repeat : null);
   const [askDel, setAskDel] = useState(false);
@@ -83,6 +92,14 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
             padding: "12px 14px", color: C.text, fontSize: FS.cardTitle, outline: "none", fontFamily: "inherit", resize: "none",
             lineHeight: 1.5, marginBottom: 16 }} />
         <style>{`.memo-faint-ph::placeholder{color:#C4C9D4;opacity:1}`}</style>
+
+        {academies.length > 0 && (<>
+          <label style={lbl}>학원 (선택)</label>
+          <select value={academyId} onChange={e => setAcademyId(e.target.value)} aria-label="학원 선택" style={{ ...fieldBox, marginBottom: 16 }}>
+            <option value="">공통 (전체)</option>
+            {academies.map(a => <option key={a.id} value={String(a.id)}>{acKindLabel ? acKindLabel(a) : a.name}</option>)}
+          </select>
+        </>)}
 
         <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 7 }}>
           <span style={{ ...lbl, marginBottom: 0 }}>반복</span>
@@ -180,7 +197,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
         </div>
 
         <button onClick={() => canSave && onSave({ text, repeat: repeat || "none", dates: pickDates, days, mday,
-            md: `${String(ymd.m).padStart(2, "0")}-${String(ymd.d).padStart(2, "0")}` })} className="jelly-tap" aria-disabled={!canSave}
+            md: `${String(ymd.m).padStart(2, "0")}-${String(ymd.d).padStart(2, "0")}`, academyId: academyId || undefined })} className="jelly-tap" aria-disabled={!canSave}
           style={{ width: "100%", padding: 15, borderRadius: 14, border: "none", background: th.grad || th.main, color: "#fff",
             fontSize: 17, fontWeight: 700, cursor: canSave ? "pointer" : "default", opacity: canSave ? 1 : 0.45, fontFamily: "inherit" }}>
           저장하기

@@ -5,7 +5,7 @@ import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../
 import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import HitArea from "./HitArea.jsx";
-import { memoRepeatLabel } from "./MemoSheet.jsx";
+import { memoRepeatLabel, memoAcPrefix } from "./MemoSheet.jsx";
 import { MARK_COLORS } from "./CalendarMarks.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -167,7 +167,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
       {memos.length > 0 && (
         <button onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit",
           minWidth: 0, fontSize: "inherit", fontWeight: "inherit", color: "inherit", lineHeight: "inherit", overflowWrap: "anywhere" }}>
-          {memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}
+          {memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{memoAcPrefix(mm, curAc, acKindLabel)}{mm.text}</span></span>)}
         </button>
       )}
       {onAddMemo && (
@@ -260,7 +260,7 @@ const memoNextDay = (m) => {
   return null;
 };
 
-export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onClose, th }) {
+export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onClose, th, prefixOf }) {
   const [pastN, setPastN] = useState(PAST_STEP);
   useEffect(() => { if (open) setPastN(PAST_STEP); }, [open]);
   if (!open) return null;
@@ -282,7 +282,7 @@ export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onC
             {rl ? <span style={{ fontWeight: 600, color: main }}>{rl}</span>
               : (m.repeat === "dates" ? `${dLabel(nd)} 외 ${Math.max(0, (m.dates || []).length - 1)}일` : dLabel(m.date))}
           </span>
-          <span style={{ fontSize: FS.body, color: isPast ? C.sub : C.text, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.text}</span>
+          <span style={{ fontSize: FS.body, color: isPast ? C.sub : C.text, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{prefixOf ? prefixOf(m) : ""}{m.text}</span>
         </span>
         <span aria-hidden="true" style={{ flexShrink: 0, color: "#9CA3AF", marginTop: 2, display: "flex" }}><CareIcon name="pencil" size={13} /></span>
       </button>

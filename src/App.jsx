@@ -642,6 +642,7 @@ export default function App() {
   const [vacPastN, setVacPastN] = useState(10);
   /* 캘린더 [결석·보충 관리 ›] 바텀시트 (2026-12-03, 저장 안 함) — anyModalOpen 이 읽으므로 앞쪽에 선언한다 */
   const [absMgrOpen,setAbsMgrOpen]=useState(false);
+  const [homeMemoAcId, setHomeMemoAcId] = useState("");   // 학원 카드 [메모 추가]로 열 때 그 학원 (2026-12-09, 저장 안 함)
   const [homeMemoOpen, setHomeMemoOpen] = useState(false);   // 홈 [메모] 줄 → 홈 위에 메모 관리 팝업 (2026-12-03, 저장 안 함)
   const [memoOpenReq, setMemoOpenReq] = useState(false);   // 홈 '메모' 줄 → 캘린더 [메모 관리] 바로 열기 (2026-12-03, 저장 안 함)   // 방학 창 '지난 방학' 보이는 개수 (2026-11-30, 저장 안 함)
   /* [사용자 확정 2026-11-30] 메모·방학·결석 2년 보관 — 앱을 켜고 불러오기가 끝나면 한 번,
@@ -5413,11 +5414,13 @@ export default function App() {
     return [...out,...(memoList[cid]||[])];
   };
   // 저장: memo 가 없으면 새로 추가, 있으면 고친다 (반복 메모는 묶음 전체가 바뀐다)
-  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates})=>{
+  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,academyId})=>{
     const t=(text||"").trim(); if(!t) return;
     const rep=repeat||"none";
     // 주기별 설정 — '이 날만'은 고른 날짜(date)가 그 메모의 날이 된다
-    const rule={repeat:rep,days:rep==="weekly"?[...(days||[])]:undefined,mday:rep==="monthly"?Number(mday)||undefined:undefined,md:rep==="yearly"?md:undefined,dates:rep==="dates"?[...new Set(dates||[])].sort():undefined};
+    const rule={repeat:rep,days:rep==="weekly"?[...(days||[])]:undefined,mday:rep==="monthly"?Number(mday)||undefined:undefined,md:rep==="yearly"?md:undefined,dates:rep==="dates"?[...new Set(dates||[])].sort():undefined,
+      /* [사용자 확정 2026-12-09] 학원 메모 — 학원을 고르면 그 학원 id, 안 고르면 공통 메모(필드 없음) */
+      academyId:academyId?String(academyId):undefined};
     if(memo&&memo.legacy){   // 옛 메모를 고치면 새 목록으로 옮긴다
       setDayMemos(p=>{ const n={...p}; delete n[mKeyOf(cid,dateStr)]; return n; });
       memo=null;
@@ -5425,7 +5428,7 @@ export default function App() {
     if(!memo){
       const item={id:`memo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,text:t,date:(rep==="none"&&date)?date:dateStr,...rule,skip:[]};
       /* [2026-12-03 캘린더 C1] 같은 날·같은 반복·같은 글의 메모는 하나만 — 연속 클릭도 갱신 함수 안에서 막는다 */
-      const sig=(x)=>JSON.stringify([String(x.text||"").trim(),x.date,x.repeat||"none",x.days||null,x.mday||null,x.md||null,x.dates||null]);
+      const sig=(x)=>JSON.stringify([String(x.text||"").trim(),x.date,x.repeat||"none",x.days||null,x.mday||null,x.md||null,x.dates||null,x.academyId||null]);
       const same=(list)=>(list||[]).some(x=>sig(x)===sig(item));
       if(same(memoList[cid])){ showToast("이미 있는 메모예요"); return; }
       setMemoList(p=>same(p[cid])?p:({...p,[cid]:[...(p[cid]||[]),item]}));
@@ -7403,10 +7406,11 @@ export default function App() {
             questCoinOf={itemCoin} coinEmoji={TM.coinEmoji}
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
+            dayMemosList={getMemosForDate(childId,homeDate)}
             /* openMemo=true: '오늘 챙길 일'의 메모 줄 — 캘린더로 가면서 [메모 관리] 창까지 바로 연다 (사용자 확정 2026-12-03) */
-            onGoMemo={(openMemo)=>{
+            onGoMemo={(openMemo,acId)=>{
               /* [사용자 확정 2026-12-03] 메모 줄은 다른 줄(준비물·미션)처럼 홈에 머문 채 팝업만 띄운다. 휴원 줄(인자 없음)은 그대로 캘린더로 */
-              if(openMemo===true){ setHomeMemoOpen(true); return; }
+              if(openMemo===true){ setHomeMemoAcId(acId?String(acId):""); setHomeMemoOpen(true); return; }
               const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
             onToggleSupply={(acId,date,key)=>toggleSupplyChecked(childId,acId,date,key)}
             onToggleQuest={(item)=>{ if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id); else toggleTodoDone(childId,item.academyId,item.date,item.id); }}
@@ -9182,7 +9186,8 @@ export default function App() {
              고친 내용은 그 날짜에만 적용된다. '항상'(학원의 항상 준비물·반복 미션) 원본은 건드리지 않고
              그날 예외로 처리한다 — 준비물은 hiddenBase, 반복 미션은 skipRules (원래 쓰던 방식). */}
       {/* 홈 [메모] 줄 → 메모 관리 팝업 (캘린더와 같은 창, 2026-12-03) */}
-      <HomeMemoPopup open={homeMemoOpen&&appMode==="parent"&&tab==="home"} onClose={()=>setHomeMemoOpen(false)}
+      <HomeMemoPopup open={homeMemoOpen&&appMode==="parent"&&tab==="home"} onClose={()=>{ setHomeMemoOpen(false); setHomeMemoAcId(""); }}
+        academies={curAc} acKindLabel={acKindLabel} defaultAcademyId={homeMemoAcId}
         date={homeDate} th={th} CT={CT} getAllMemos={()=>getAllMemos(childId)}
         onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)} />
       {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
