@@ -68,7 +68,6 @@ export default function CalendarTab({
      열쇠는 '날짜:카드' — 날짜를 바꾸면 다시 모두 접힌 상태로 보인다. */
   const [memoSheet, setMemoSheet] = useState(null);   // 메모 창 {memo: 고칠 메모 | null(새로)}
   const [memoList, setMemoList] = useState(false);    // [메모 관리] 목록 창 (2026-11-30)
-  const [legendAll, setLegendAll] = useState(false);  // [2026-12-05] 학원 색 안내 — 4곳 이상이면 접어 둔다
   /* 홈 '오늘 챙길 일'의 메모 줄로 들어오면 [메모 관리]를 바로 연다 (2026-12-03) */
   useEffect(()=>{ if(openMemoReq){ setMemoList(true); onMemoReqDone&&onMemoReqDone(); } },[openMemoReq]);
   const korDate=(s)=>{ const [,mm,dd]=s.split("-").map(Number); return `${mm}월 ${dd}일`; };
@@ -245,29 +244,18 @@ export default function CalendarTab({
           );
         })}
       </div>
-      {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래 한 줄. 4곳 이상이면 3곳만 보이고 [더보기]로 펼친다 */}
-      {curAc.length>0&&(()=>{
-        const LEG=3, many=curAc.length>LEG, shown=many&&!legendAll?curAc.slice(0,LEG):curAc;
-        return (
-          <div style={{marginTop:8,paddingTop:8,borderTop:`1px solid ${C.border}`,display:"flex",alignItems:"center",gap:8,minWidth:0}}>
-            <div style={{flex:1,minWidth:0,display:"flex",flexWrap:many&&!legendAll?"nowrap":"wrap",alignItems:"center",columnGap:11,rowGap:5,overflow:"hidden",padding:"0 2px"}}>
-              {shown.map(a=>(
-                <span key={a.id} style={{display:"inline-flex",alignItems:"center",gap:4,minWidth:0,fontSize:FS.tag,color:C.sub,whiteSpace:"nowrap"}}>
-                  <span aria-hidden="true" style={{width:7,height:7,borderRadius:"50%",background:a.color||th.main,flexShrink:0}}/>
-                  <span style={{overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(a)}</span>
-                </span>
-              ))}
-            </div>
-            {many&&(
-              <button onClick={()=>setLegendAll(v=>!v)} aria-expanded={legendAll} className="jelly-tap"
-                style={{flexShrink:0,alignSelf:legendAll?"flex-end":"center",border:"none",background:"none",padding:"2px 2px",cursor:"pointer",fontFamily:"inherit",
-                  fontSize:FS.tag,fontWeight:FW.semi,color:th.main,whiteSpace:"nowrap",position:"relative"}}>
-                {legendAll?"접기 ▴":`외 ${curAc.length-LEG}곳 더보기 ▾`}<HitArea/>
-              </button>
-            )}
-          </div>
-        );
-      })()}
+      {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래.
+          [사용자 요청 2026-12-09] 3곳 제한·[더보기]를 없애고 처음부터 전부 보인다 (넘치면 다음 줄로) */}
+      {curAc.length>0&&(
+        <div style={{marginTop:8,paddingTop:8,borderTop:`1px solid ${C.border}`,display:"flex",flexWrap:"wrap",alignItems:"center",columnGap:11,rowGap:5,minWidth:0,padding:"8px 2px 0"}}>
+          {curAc.map(a=>(
+            <span key={a.id} style={{display:"inline-flex",alignItems:"center",gap:4,minWidth:0,fontSize:FS.tag,color:C.sub,whiteSpace:"nowrap"}}>
+              <span aria-hidden="true" style={{width:7,height:7,borderRadius:"50%",background:a.color||th.main,flexShrink:0}}/>
+              <span style={{overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(a)}</span>
+            </span>
+          ))}
+        </div>
+      )}
       </>)}
 
       {/* ── 주간 보기 — 요일을 가로 7칸으로 쪼개면 글자가 두세 줄로 끊긴다.

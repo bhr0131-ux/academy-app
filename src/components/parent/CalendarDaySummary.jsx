@@ -179,9 +179,11 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     </span>
   );
   const rows = [
-    { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
+    { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody, stacked: true },   /* [2026-12-09] 라벨 아래 줄에 카드 전체 너비로 */
     sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s }, i)) },
-    acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션", body: acadM.map(mText) },
+    /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */
+    acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션",
+      body: <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{acadM.map((it, i) => <span key={i}>{mText(it, 0)}</span>)}</span> },
     lifeM.length > 0 && { g: "mission", icon: "mission", color: "#7C6CF6", label: "생활 미션", body: lifeM.map(mText) },
     /* [사용자 확정 2026-12-05] 메모 줄은 늘 둔다 — 학원이 없는 날에도 [＋ 메모 추가]로 바로 쓴다 */
     (memos.length > 0 || onAddMemo) && { g: "etc", icon: "memo", color: "#D97706", label: "메모", body: memoBody },
@@ -207,14 +209,15 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
       </div>
 
       {rows.map((r, i) => (
-        <div key={r.label} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "6px 0",
+        /* stacked(학원 일정): 라벨 줄 아래에 내용을 카드 전체 너비로 — 그 밖은 라벨·내용 좌우 2열 */
+        <div key={r.label} style={{ display: "flex", flexDirection: r.stacked ? "column" : "row", alignItems: r.stacked ? "stretch" : "flex-start", gap: r.stacked ? 0 : 10, padding: "6px 0",
           ...(i > 0 && rows[i - 1].g !== r.g ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 9 } : { borderTop: "none", marginTop: 0 }) }}>
-          <span style={{ width: 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
+          <span style={{ width: r.stacked ? "auto" : 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
             <span style={{ width: 22, height: 22, borderRadius: "50%", background: `${r.color}16`, color: r.color, flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "center" }}><CareIcon name={r.icon} size={12} /></span>
             {r.label}
           </span>
-          <div style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: 1, overflowWrap: "anywhere" }}>{r.body}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: r.stacked ? 0 : 1, marginTop: r.stacked ? 6 : 0, overflowWrap: "anywhere" }}>{r.body}</div>
         </div>
       ))}
     </div>
