@@ -325,7 +325,7 @@ export default function ParentHomeTab({
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
       {/* [사용자 요청 2026-12-09] [일일 | 주간 | 월간] — 캘린더 탭의 전환 버튼과 같은 모양. 홈은 '일일'.
           날짜바 위·오른쪽 끝 (사용자 요청 2026-12-09 수정) */}
-      <div style={{display:"flex",justifyContent:"flex-end",marginBottom:2}}>
+      <div style={{display:"flex",justifyContent:"flex-end",marginTop:-14,marginBottom:2}}>{/* 위 여백 29→15 (사용자 요청 2026-12-09) */}
         <div style={{display:"inline-flex",background:CT.faint,borderRadius:RAD.md,padding:2}}>
           {[{k:"daily",l:"일일"},{k:"week",l:"주간"},{k:"month",l:"월간"}].map(v=>{
             const active=v.k==="daily";
