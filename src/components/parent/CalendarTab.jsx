@@ -294,8 +294,11 @@ export default function CalendarTab({
                 mkOn.filter(x=>String(x.academyId)===String(acId)).forEach(x=>out.push(x.makeupDone?pill("makeupDone","보충 ✓",`m${x.id}`):pill("makeup","보충",`m${x.id}`)));
                 return out;
               };
-              const acBadge=(ac,off)=>(<span style={{flex:"0 1 auto",minWidth:0,maxWidth:130,background:off?"#F3F4F6":`${ac.color}1E`,color:off?"#B4BAC6":mixBlack(ac.color,0.38),
-                borderRadius:RAD.sm,padding:"2px 8px",fontSize:FS.sub,fontWeight:FW.bold,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>);
+              /* [사용자 요청 2026-12-09] 파스텔 알약 대신 [● 점 + 검정 과목명] 고정폭(76) — 요일마다 시간 시작선이 세로로 맞는다 */
+              const acBadge=(ac,off)=>(<span style={{display:"inline-flex",alignItems:"center",gap:6,width:76,flexShrink:0,minWidth:0}}>
+                <span aria-hidden style={{width:7,height:7,borderRadius:"50%",background:off?"#D1D5DB":ac.color,flexShrink:0}}/>
+                <span style={{minWidth:0,fontSize:FS.body,fontWeight:FW.bold,color:off?"#B4BAC6":C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
+              </span>);
               /* [사용자 확정 2026-12-08] 공휴일 칩 — 학원이 없는 날은 '일정 없음' 앞 같은 줄, 학원이 있으면 아래 칩 줄 맨 앞 */
               const noSched=items.length===0&&extraMk.length===0;
               const holidayPill=holidayOn?(<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
@@ -361,7 +364,8 @@ export default function CalendarTab({
                       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:5,marginTop:items.length||extraMk.length?-2:0,minWidth:0}}>
                         {holidayOn&&!noSched&&holidayPill}
                         {feeOn.length>0&&pill("fee",`학원비 ${feeOn.map(a=>acKindLabel(a)).join("·")}`)}
-                        {supOn&&pill("supply","준비물")}
+                        {/* 준비물 칩도 메모 칩처럼 연회색 바탕 — 글자색만 준비물 색 (2026-12-09) */}
+                        {supOn&&<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,color:MARK_COLORS.supply,background:"#F3F4F6",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>준비물</span>}
                         {memosOn.length>0&&(
                           <span style={{flex:"1 1 120px",minWidth:0,display:"inline-flex",alignItems:"center",gap:4,fontSize:11,fontWeight:FW.semi,
                             color:"#6B7280",background:"#F3F4F6",borderRadius:999,padding:"1px 8px"}}>
