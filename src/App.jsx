@@ -7548,6 +7548,12 @@ export default function App() {
                   absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
                   makeupPick={makeupPick} setMakeupPick={setMakeupPick}
                   onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setAbsMakeupMode(false); setMakeupLinkId(""); setAbsAcLock(false); setAbsBase(calSelDate||TODAY); setAbsMkPick("none"); setNewAbs(p=>({...p,date:calSelDate||TODAY,makeupDate:"",makeupStart:"",makeupEnd:""})); setShowAbsModal(true); }}
+                  onAddMakeup={(ab)=>{
+                    /* [사용자 요청 2026-12-09] '보충 추가' → 결석·보충 등록 [보충] 탭. 학원 고정 + 그 결석 연결, 보충 날짜는 오늘(결석일이 뒤면 결석일) */
+                    const mk=ab.date>TODAY?ab.date:TODAY;
+                    setAbsMakeupMode(true); setAbsAcLock(true); setAbsBase(mk); setAbsMkPick("none"); setMakeupLinkId(String(ab.id));
+                    setNewAbs({...EMPTY_ABS,academyId:String(ab.academyId),date:"",makeupDate:mk}); setShowAbsModal(true);
+                  }}
                   onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
                   onResult={(id,k)=>setMakeupResult(id,k)}
                   onDelete={(id)=>deleteAbs(id)}
@@ -9795,7 +9801,13 @@ export default function App() {
                 <label style={lbl}>보충일</label>
                 <div style={{display:"flex",gap:6,marginBottom:absMkPick==="date"?10:14}}>
                   {pill(absMkPick==="none","미정",()=>{ setAbsMkPick("none"); setNewAbs(p=>({...p,makeupDate:"",makeupStart:"",makeupEnd:""})); })}
-                  {pill(absMkPick==="date","날짜 고르기",()=>setAbsMkPick("date"))}
+                  {pill(absMkPick==="date","날짜 고르기",()=>{
+                    setAbsMkPick("date");
+                    /* [사용자 요청 2026-12-09] 누르면 바로 달력 — 칸이 그려진 뒤 날짜 고르기 창을 연다 (탭 직후라 브라우저가 허용) */
+                    setTimeout(()=>{ const el=document.querySelector('input[aria-label="보충 날짜"]'); if(!el) return;
+                      try{ if(el.showPicker){ el.showPicker(); return; } }catch(e){}
+                      el.focus(); el.click(); },30);
+                  })}
                 </div>
                 {absMkPick==="date"&&(<>
                   {optDate(newAbs.makeupDate,(v)=>setNewAbs(p=>({...p,makeupDate:v})),"보충 날짜 선택","보충 날짜",newAbs.makeupDate?14:14)}
@@ -9817,7 +9829,8 @@ export default function App() {
                 {cand.length>0?(<>
                   <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:manual?10:24}}>
                     {pill(!linkOn&&!manual,"없음(단독 보충)",()=>{ setMakeupLinkId(""); setNewAbs(p=>({...p,date:""})); })}
-                    {cand.map(x=>pill(linkOn&&String(makeupLinkId)===String(x.id),dLbl(x.date),()=>{ setMakeupLinkId(String(x.id)); setNewAbs(p=>({...p,date:""})); },String(x.id)))}
+                    {/* [사용자 요청 2026-12-09] 칩이 많아지지 않게 그 과목 최근 결석 2개까지만 (cand 는 최근순) */}
+                    {cand.filter((x,i)=>i<2||(linkOn&&String(makeupLinkId)===String(x.id))).map(x=>pill(linkOn&&String(makeupLinkId)===String(x.id),dLbl(x.date),()=>{ setMakeupLinkId(String(x.id)); setNewAbs(p=>({...p,date:""})); },String(x.id)))}
                     {pill(manual,"직접 날짜 입력",()=>setMakeupLinkId("__manual"))}
                   </div>
                   {manual&&optDate(newAbs.date,(v)=>setNewAbs(p=>({...p,date:v})),"결석일 선택","결석일",24)}
