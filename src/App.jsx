@@ -8,7 +8,7 @@ import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDa
 import { useSyncState } from "./utils/useSyncState.js";
 import useFamilySync from "./utils/useFamilySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
-import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
+import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
 import { ModeSelect, OnboardingFlow } from "./components/Onboarding.jsx";
 import ParentGuide from "./components/parent/ParentGuide.jsx";
@@ -2249,15 +2249,17 @@ export default function App() {
      따로 고쳐 둔 요일은 건드리지 않는다. 장소·시간을 따로 비교하므로, 시간만 고쳐 둔 요일도
      장소는 계속 기본을 따라간다. */
   const setBaseShuttle=(patch)=>setNewAc(p=>{
-    const old=parseShuttle(p.shuttleInfo||"");
+    const old={...parseShuttle(p.shuttleInfo||""),arrive:p.shuttleArrive||""};
     const next={...old,...patch};
     return {
       ...p,
       shuttleInfo:joinShuttle(next.time,next.place),
+      shuttleArrive:next.arrive||"",
       shuttleSchedules:(p.shuttleSchedules||[]).map(s=>({
         ...s,
         time :(s.time ||"")===(old.time ||"") ? next.time  : s.time,
         place:(s.place||"")===(old.place||"") ? next.place : s.place,
+        arrive:(s.arrive||"")===(old.arrive||"") ? next.arrive : s.arrive,
       })),
     };
   });
@@ -2267,7 +2269,7 @@ export default function App() {
     const base=parseShuttle(p.shuttleInfo||"");
     if(list.some(s=>s.day===day))
       return {...p,shuttleSchedules:list.map(s=>s.day===day?{...s,...patch}:s)};
-    return {...p,shuttleSchedules:[...list,{day,time:base.time,place:base.place,memo:"",...patch}]};
+    return {...p,shuttleSchedules:[...list,{day,time:base.time,place:base.place,arrive:p.shuttleArrive||"",memo:"",...patch}]};
   });
 
   const openNaverMapSearch=()=>{
@@ -6506,7 +6508,7 @@ export default function App() {
                         /* [사용자 확정 2026-12-07] 수업·차량 시간을 라벨로 구분하고, 차량 문구 속 '16:00'도 '오후 4시'로 통일 */
                         time={sc?.time?`수업 ${toKoreanTime(sc.time)}`:"-"}
                         remain={rl?rl.text:""} remainTone={rl?rl.tone:""}
-                        shuttle={shuttleText?`차량 ${shuttleText.replace(/\b(\d{1,2}:\d{2})\b/g,m=>toKoreanTime(m))}`:"없음"}
+                        shuttle={shuttleText?`차량 ${shuttleText.replace(/\b(\d{1,2}:\d{2})\b/g,m=>toKoreanTime(m))}${getShuttleArrive(ac,childTodayDN)?` · 도착 ${toKoreanTime(getShuttleArrive(ac,childTodayDN))}`:""}`:"없음"}
                         /* [사용자 확정 2026-08-11] '미션 없음'은 빠진 것처럼 읽힌다 →
                            없는 게 정상인 날도 있으니 편안한 말로. 클리어의 🎉 도 뺀다. */
                         missionText={totalTodoCnt===0?"추가 미션은 없어!":allDone?"미션 클리어!":`미션 ${totalTodoCnt-doneCnt}개 남음`}
@@ -6580,7 +6582,7 @@ export default function App() {
                         <div style={{padding:"15px 16px 16px",background:dk?"linear-gradient(180deg, rgba(40,46,60,0.96), rgba(48,55,70,0.96))":"transparent"}}>
                         {/* 시간 (탐험 구조로 통일: 시작 시각만 / 남은시간은 헤더 배지로) */}
                         <p style={{fontSize:16,fontWeight:900,color:acTx,margin:"0 0 12px"}}>🕓 {toKoreanTime(sc?.time)} 시작</p>
-                        {shuttleText&&<p style={{fontSize:13,color:acSub,margin:"0 0 8px"}}>🚌 셔틀 · {shuttleText}</p>}
+                        {shuttleText&&<p style={{fontSize:13,color:acSub,margin:"0 0 8px"}}>🚌 셔틀 · {shuttleText}{getShuttleArrive(ac,childTodayDN)?` · ${getShuttleArrive(ac,childTodayDN)} 도착`:""}</p>}
                         {/* 준비물 (탐험 구조로 통일: ✅/⬜ 토글 버튼으로 챙김 여부 체크) */}
                         <div style={{marginTop:8,display:"flex",alignItems:"baseline",flexWrap:"wrap",gap:"6px 8px"}}>
                           <p style={{fontSize:15,fontWeight:800,color:dk?"rgba(255,255,255,0.82)":acSub,margin:0,flexShrink:0}}>🎒 준비물</p>
@@ -8793,7 +8795,7 @@ export default function App() {
               const supAll=[...(newAc.baseSupplies||[]),...acDaySup];
               const supSum=supAll.length===0?"":supAll.length===1?supAll[0]:`${supAll[0]} 외 ${supAll.length-1}개`;
               const sh=parseShuttle(newAc.shuttleInfo||"");
-              const shSum=newAc.useCustomShuttle?`요일별 ${(newAc.shuttleSchedules||[]).filter(x=>x.time||x.place).length}일`:[sh.time,sh.place].filter(Boolean).join(" ");
+              const shSum=newAc.useCustomShuttle?`요일별 ${(newAc.shuttleSchedules||[]).filter(x=>x.time||x.place||x.arrive).length}일`:[sh.time&&`${sh.time} 출발`,newAc.shuttleArrive&&`${newAc.shuttleArrive} 도착`,sh.place].filter(Boolean).join(" · ");
               const feeN=Number(newAc.fee||0);
               const feeSum=[feeN>0?`${feeN.toLocaleString()}원`:"",(feeN>0&&newAc.payDay)?`매월 ${newAc.payDay}일`:"",(!feeN&&newAc.account)?"계좌 등록됨":""].filter(Boolean).join(" · ");
               const tSum=newAc.teacher||newAc.phone||newAc.address||"";
@@ -8891,19 +8893,25 @@ export default function App() {
               {/* [사용자 확정 2026-12-07 보충] 셔틀 시간도 위 '시작 시간'과 같은 시간 선택기·같은 크기(두 칸 반반, 높이 48)로 */}
               {/* [사용자 확정 2026-12-07] 요일별 셔틀을 켜면 기본 탑승 칸은 숨긴다 — 두 겹으로 보여 헷갈렸다.
                   값은 지우지 않는다: 요일별을 끄면 다시 보이고 그대로 쓰인다. */}
-              {!newAc.useCustomShuttle&&(
+              {/* [사용자 요청 2026-12-09] 장소는 한 칸(위 한 줄 전체), 시각은 출발·도착 두 칸 */}
+              {!newAc.useCustomShuttle&&(<>
+              <div style={{marginBottom:10,minWidth:0}}><label style={acLbl}>장소</label>
+                <input value={parseShuttle(newAc.shuttleInfo||"").place} placeholder="예: 아파트 정문"
+                  onChange={e=>setBaseShuttle({place:e.target.value})}
+                  style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,marginBottom:0}}/></div>
               <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
-                <div style={{flex:1,minWidth:0}}><label style={acLbl}>탑승 장소</label>
-                  <input value={parseShuttle(newAc.shuttleInfo||"").place} placeholder="예: 아파트 정문"
-                    onChange={e=>setBaseShuttle({place:e.target.value})}
-                    style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,marginBottom:0}}/></div>
-                <div style={{flex:1,minWidth:0}}><label style={acLbl}>탑승 시간</label>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>출발 시간</label>
                   <TimeField value={parseShuttle(newAc.shuttleInfo||"").time}
                     onChange={e=>setBaseShuttle({time:e.target.value})}
                     hint="시간 선택" hintLeft={15} hintColor={AC_PH} boxStyle={{width:"100%"}}
                     style={{...acInp,display:"block",minWidth:0,height:48,marginBottom:0,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>도착 시간</label>
+                  <TimeField value={newAc.shuttleArrive||""}
+                    onChange={e=>setBaseShuttle({arrive:e.target.value})}
+                    hint="시간 선택" hintLeft={15} hintColor={AC_PH} boxStyle={{width:"100%"}}
+                    style={{...acInp,display:"block",minWidth:0,height:48,marginBottom:0,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
               </div>
-              )}
+              </>)}
               <button type="button" onClick={()=>{
                 /* [사용자 확정 2026-08-17] 요일별로 켤 때 빈 칸이 아니라 위에 적은 기본
                    장소·시간을 미리 채워 준다 — 요일별 수업시간과 같은 방식으로,
@@ -8914,7 +8922,7 @@ export default function App() {
                   const existing=p.shuttleSchedules||[];
                   const shuttleSchedules=(p.days||[]).map(day=>{
                     const ex=existing.find(s=>s.day===day)||{};
-                    return {day,time:ex.time||base.time,place:ex.place||base.place,memo:ex.memo||""};
+                    return {day,time:ex.time||base.time,place:ex.place||base.place,arrive:ex.arrive||p.shuttleArrive||"",memo:ex.memo||""};
                   });
                   return {...p,useCustomShuttle:true,shuttleSchedules};
                 });
@@ -8937,18 +8945,27 @@ export default function App() {
                     /* 요일을 나중에 추가하면 항목이 없다 → 기본 장소·시간을 미리 보여 준다
                        (칸을 고치는 순간 setShuttleDay 가 그 값 그대로 항목을 만든다). */
                     const base=parseShuttle(newAc.shuttleInfo||"");
-                    const shuttle=(newAc.shuttleSchedules||[]).find(s=>s.day===day)||{time:base.time,place:base.place};
+                    const shuttle=(newAc.shuttleSchedules||[]).find(s=>s.day===day)||{time:base.time,place:base.place,arrive:newAc.shuttleArrive||""};
+                    const tfSt={...acInp,minWidth:0,fontSize:FS.body,padding:"7px 8px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"};
+                    /* [사용자 요청 2026-12-09] 요일 한 칸 = 윗줄 [요일][장소], 아랫줄 [출발][도착] */
                     return (
-                      <div key={day} style={{display:"flex",alignItems:"center",gap:8,background:"#fff",border:`1.5px solid ${DAY_COLORS[day]}40`,borderRadius:RAD.sm,padding:"8px 10px"}}>
-                        <span style={{width:28,fontSize:FS.title,fontWeight:FW.normal,color:DAY_COLORS[day],flexShrink:0}}>{day}</span>
-                        {/* 위 기본 칸과 같은 순서로 — 장소 먼저, 시각 나중 */}
-                        <input value={shuttle.place||""} placeholder="장소"
-                          onChange={e=>setShuttleDay(day,{place:e.target.value})}
-                          style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box"}}/>
-                        <TimeField value={shuttle.time||""}
-                          onChange={e=>setShuttleDay(day,{time:e.target.value})}
-                          hint="시간" hintLeft={11} hintColor={AC_PH} boxStyle={{flex:"0 0 128px"}}
-                          style={{...acInp,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
+                      <div key={day} style={{display:"flex",flexDirection:"column",gap:6,background:"#fff",border:`1.5px solid ${DAY_COLORS[day]}40`,borderRadius:RAD.sm,padding:"8px 10px"}}>
+                        <div style={{display:"flex",alignItems:"center",gap:8}}>
+                          <span style={{width:28,fontSize:FS.title,fontWeight:FW.normal,color:DAY_COLORS[day],flexShrink:0}}>{day}</span>
+                          <input value={shuttle.place||""} placeholder="장소"
+                            onChange={e=>setShuttleDay(day,{place:e.target.value})}
+                            style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",marginBottom:0}}/>
+                        </div>
+                        <div style={{display:"flex",alignItems:"center",gap:6}}>
+                          <span style={{fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP,flexShrink:0}}>출발</span>
+                          <TimeField value={shuttle.time||""}
+                            onChange={e=>setShuttleDay(day,{time:e.target.value})}
+                            hint="출발" hintLeft={11} hintColor={AC_PH} boxStyle={{flex:1,minWidth:0}} style={tfSt}/>
+                          <span style={{fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP,flexShrink:0}}>도착</span>
+                          <TimeField value={shuttle.arrive||""}
+                            onChange={e=>setShuttleDay(day,{arrive:e.target.value})}
+                            hint="도착" hintLeft={11} hintColor={AC_PH} boxStyle={{flex:1,minWidth:0}} style={tfSt}/>
+                        </div>
                       </div>
                     );
                   })}

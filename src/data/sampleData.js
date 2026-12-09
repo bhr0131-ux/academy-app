@@ -73,7 +73,7 @@ export const EMPTY_AC = {
      읽는 쪽이 빈 값이면 계좌 줄을 안 그린다 — 마이그레이션이 필요 없다. */
   name:"", days:[], time:"15:00", duration:40, account:"",
   useCustomSchedule:false, schedules:[],
-  shuttleInfo:"", useCustomShuttle:false, shuttleSchedules:[],
+  shuttleInfo:"", shuttleArrive:"", useCustomShuttle:false, shuttleSchedules:[],
   fee:0, payDay:1, color:"#FF6B6B",
   baseSupplies:[], baseHomeworks:[], phone:"", teacher:"", address:"", memo:"",
   /* [사용자 확정 2026-12-08] 학원 등록월 "YYYY-MM" — 다닌 기간(N개월째) 표시용. createdAt(수집품·학원비 기준)과는 따로 둔다.
@@ -210,6 +210,16 @@ export const getShuttleText = (academy, day) => {
 export const parseShuttle = (s = "") => {
   const m = String(s).match(/^\s*(\d{1,2}:\d{2})\s*(.*)$/);
   return m ? { time: m[1], place: m[2].trim() } : { time: "", place: String(s).trim() };
+};
+/* [사용자 요청 2026-12-09] 셔틀 도착 시간 — 장소는 하나, 출발(=예전 탑승 시간, shuttleInfo 안)·도착 두 시각.
+   도착은 새 칸(shuttleArrive, 요일별은 shuttleSchedules[].arrive)에 따로 둔다 — shuttleInfo 형식은 그대로(CLAUDE.md 8·9). */
+export const getShuttleArrive = (academy, day) => {
+  if (!academy) return "";
+  if (academy.useCustomShuttle) {
+    const s=(academy.shuttleSchedules||[]).find(x=>x.day===day);
+    if (s) return s.arrive||"";
+  }
+  return academy.shuttleArrive||"";
 };
 export const joinShuttle = (time, place) => [time, place].filter(Boolean).join(" ").trim();
 

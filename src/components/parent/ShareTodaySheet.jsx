@@ -142,7 +142,7 @@ function ShareCard({ data, th }) {
               <p style={{ margin: "8px 0 0", display: "flex", alignItems: "flex-start", gap: 5, fontSize: FS.sub, fontWeight: FW.normal, color: SUBD, lineHeight: 1.35 }}>
                 <span style={{ marginTop: 1, flexShrink: 0 }}><CareIcon name="shuttle" size={13} /></span>
                 <span style={{ minWidth: 0, whiteSpace: "pre-wrap" }}>
-                  {ac.shuttle.time ? <><span style={{ fontWeight: FW.bold, color: C.text }}>{ac.shuttle.time}</span>{"  "}<span style={SUB_LABEL}>{ac.shuttle.place}</span></> : ac.shuttle.raw}
+                  {ac.shuttle.time ? <><span style={{ fontWeight: FW.bold, color: C.text }}>{ac.shuttle.time} 출발</span>{ac.shuttle.arrive && <span style={{ fontWeight: FW.bold, color: C.text }}> · {ac.shuttle.arrive} 도착</span>}{"  "}<span style={SUB_LABEL}>{ac.shuttle.place}</span></> : <>{ac.shuttle.raw}{ac.shuttle.arrive && <span style={{ fontWeight: FW.bold, color: C.text }}> · {ac.shuttle.arrive} 도착</span>}</>}
                 </span>
               </p>
             )}

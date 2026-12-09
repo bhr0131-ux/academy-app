@@ -32,7 +32,7 @@ import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
 import { Fragment, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
-import { hasClassOnDay, getScheduleForDay, getShuttleText, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
+import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
@@ -301,7 +301,7 @@ export default function ParentHomeTab({
       return { key:String(ac._key||ac.id), absent:!!ac._absent, kindLabel:acKindLabel(ac), name:ac.name, color:ac.color,
         emoji:getAcademyTheme(ac.name,kidSkin,ac.kind).icon,
         timeText:d.timeText, timeColor:ac._absent?C.red:ac._makeup?C.orange:null, duration:d.sc?.duration||null,
-        shuttle:st?(m?{time:m[1],place:m[2]}:{raw:st}):null,
+        shuttle:st?(m?{time:m[1],place:m[2],arrive:getShuttleArrive(ac,hDN)}:{raw:st,arrive:getShuttleArrive(ac,hDN)}):null,
         supplies:[...d.baseSup.map(x=>({label:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,on:d.checkedSup.includes("+"+x)}))],
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed})),
         badge:d.totalTodoCnt>0?{done:d.allDone,text:d.allDone?"완료 ✓":`미션 ${d.doneCnt}/${d.totalTodoCnt}`}:null };
@@ -572,11 +572,12 @@ export default function ParentHomeTab({
                 const shuttleText=getShuttleText(ac,hDN);
                 if(!shuttleText) return null;
                 const m=shuttleText.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/);
+                const arr=getShuttleArrive(ac,hDN);
                 return (
                   <p style={{margin:"0 0 16px",display:"flex",alignItems:"flex-start",gap:5,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,lineHeight:1.35}}>
                     <span style={{marginTop:1,flexShrink:0}}><CareIcon name="shuttle" size={13}/></span>
                     <span style={{minWidth:0,whiteSpace:"pre-wrap"}}>
-                      {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]} 탑승</span>{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:shuttleText}
+                      {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]} 출발</span>{arr&&<span style={{fontWeight:FW.bold,color:C.text}}> · {arr} 도착</span>}{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:<>{shuttleText}{arr&&<span style={{fontWeight:FW.bold,color:C.text}}> · {arr} 도착</span>}</>}
                     </span>
                   </p>
                 );

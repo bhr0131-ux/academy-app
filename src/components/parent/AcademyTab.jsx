@@ -264,8 +264,8 @@ export default function AcademyTab({
                         action={onOpenMap&&<RowAct label="지도" color={ac.color} onPress={()=>onOpenMap(ac.address)}/>}/>}
                       {/* 전화번호는 아래 버튼에서 주소 밑 한 줄로 내렸다 — 버튼이 카드에서 제일 세 보였다 */}
                       {ac.phone&&<Row icon="phone" label="연락처" value={ac.phone} soft/>}
-                      {ac.shuttleInfo&&<Row icon="shuttle" label="셔틀" value={ac.shuttleInfo}/>}
-                      {!(Number(ac.fee||0)>0||ac.teacher||ac.address||ac.shuttleInfo||ac.phone||(ac.account||"").trim())&&(
+                      {(ac.shuttleInfo||ac.shuttleArrive)&&<Row icon="shuttle" label="셔틀" value={[ac.shuttleInfo,ac.shuttleArrive&&`${ac.shuttleArrive} 도착`].filter(Boolean).join(" · ")}/>}
+                      {!(Number(ac.fee||0)>0||ac.teacher||ac.address||ac.shuttleInfo||ac.shuttleArrive||ac.phone||(ac.account||"").trim())&&(
                         <p style={{margin:"8px 0 2px",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,opacity:0.75}}>더 등록된 정보가 없어요</p>
                       )}
                     </div>
