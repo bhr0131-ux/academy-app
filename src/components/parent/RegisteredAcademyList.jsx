@@ -95,12 +95,18 @@ function groupedShuttleRows(ac) {
     byText.get(key).push(d);
   });
   return [...byText.entries()]
-    .map(([key, days]) => ({
-      text: key.split("\u0000")[0], arrive: key.split("\u0000")[1] || "",
-      d: days.filter(x => DAY_ORDER.includes(x))
-             .sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)).join(""),
-      start: (text.match(/^(\d{1,2}:\d{2})/) ? minutesOf(text.match(/^(\d{1,2}:\d{2})/)[1]) : 99999),
-    }))
+    .map(([key, days]) => {
+      /* [버그 수정 2026-12-09] 묶는 열쇠를 '글 + 도착'으로 바꾸면서 아래 시작 시각 계산에 옛 변수(text)가 남아
+         요일별 셔틀이 있는 학원을 저장하면 화면이 하얗게 멈췄다 */
+      const text = key.split("\u0000")[0];
+      const m = text.match(/^(\d{1,2}:\d{2})/);
+      return {
+        text, arrive: key.split("\u0000")[1] || "",
+        d: days.filter(x => DAY_ORDER.includes(x))
+               .sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)).join(""),
+        start: m ? minutesOf(m[1]) : 99999,
+      };
+    })
     .filter(r => r.d)
     .sort((a, b) => a.start - b.start);
 }
