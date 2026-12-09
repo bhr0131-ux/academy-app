@@ -7353,6 +7353,16 @@ export default function App() {
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {tab==="home"&&(
           <ParentHomeTab onToast={(m)=>showToast(m)}
+            /* [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — 캘린더 요약 카드 ⋮ 와 같은 방식으로 그 학원·그 날짜를 넣고 연다 */
+            onAcAttendAction={(kind,ac,ds)=>{
+              if(kind==="absent"){ setAbsMakeupMode(false); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
+              if(kind==="makeup"){
+                const cand=makeupCand(ac.id,ds);
+                setAbsMakeupMode(true); setMakeupLinkId(cand[0]?String(cand[0].id):"");
+                setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:"",makeupDate:ds}); setShowAbsModal(true); return;
+              }
+              if(kind==="vacation"){ setVacPastN(10); setVacForm({academyId:String(ac.id),start:ds,end:ds}); setShowVacModal({date:ds,acList:curAc}); }
+            }}
             onGoCalendar={(view)=>{
               if(rewardUnlocked) setRewardUnlocked(false);
               const d=new Date(homeDate.replace(/-/g,"/"));

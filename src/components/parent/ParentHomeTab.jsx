@@ -29,7 +29,7 @@
 
 import HitArea from "./HitArea.jsx";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
@@ -83,6 +83,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
+  onAcAttendAction,   // [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — kind: "absent" | "makeup" | "vacation"
   onGoCalendar,   // [사용자 요청 2026-12-09] [주간]·[월간] → 캘린더 탭 (그 날짜가 든 달·주)
   onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 미션 창을 연다 (2026-12-03 부터 홈에서는 비밀번호 없이)
   onHolidayRest,
@@ -164,6 +165,8 @@ export default function ParentHomeTab({
   /* [사용자 확정 2026-12-07] 알약은 목록을 통째로 숨기지 않는다 — 학원 카드(와 생활 미션)를 모두 '머리 줄만' 남게 접거나 모두 펼친다.
      학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
   const [lifeOpen, setLifeOpen] = useState(true);
+  const [attendMenuKey, setAttendMenuKey] = useState(null);   // [결석·방학 ▾] 메뉴를 연 학원 카드
+  useEffect(() => { setAttendMenuKey(null); }, [homeDate]);
   const acKeyOf=(ac)=>ac._key||ac.id;
   const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
   const allCardsOpen=homeAc.every(ac=>homeAcOpen[acKeyOf(ac)]!==false)&&(!hasLife||lifeOpen);
@@ -638,7 +641,34 @@ export default function ParentHomeTab({
               {/* 맨 아랫줄 — 오른쪽 끝에 '미션 수정 · 준비물 수정'.
                   [사용자 확정 2026-12-02] 홈 학원 카드에서는 전화·문자 버튼을 뺐다(학원 관리 탭에 그대로 있다).
                   수정 버튼은 예전 전화·문자 버튼 색 — 흰 바탕 + 학원색 글자·옅은 학원색 테두리 */}
-              <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                {/* [사용자 요청 2026-12-09] 왼쪽 [결석·방학 ▾] — 그 학원·그 날짜로 결석·보충·방학 창을 바로 연다.
+                    카드가 overflow:hidden 이라 메뉴는 버튼 위쪽으로 연다 */}
+                {onAcAttendAction?(()=>{
+                  const mk=String(ac._key||ac.id), open=attendMenuKey===mk;
+                  const items=[{k:"absent",l:"결석 등록",icon:"absent"},{k:"makeup",l:"보충 일정 등록",icon:"repeat"},{k:"vacation",l:"방학 설정",icon:"vacation"}];
+                  return (
+                    <span style={{position:"relative",display:"inline-flex"}}>
+                      <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={open}
+                        style={{...editChip(SUBD),marginLeft:-8}}>
+                        <CareIcon name="absent" size={12}/>결석·방학<span aria-hidden="true" style={{fontSize:10,marginLeft:1}}>▾</span><HitArea/>
+                      </button>
+                      {open&&(<>
+                        <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
+                        <span role="menu" style={{position:"absolute",left:0,bottom:"calc(100% + 6px)",zIndex:41,minWidth:150,background:"#fff",
+                          border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:"0 8px 24px rgba(20,24,60,0.14)",padding:4,display:"flex",flexDirection:"column"}}>
+                          {items.map(it=>(
+                            <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); onAcAttendAction(it.k,ac,homeDate); }}
+                              style={{display:"flex",alignItems:"center",gap:8,minHeight:40,padding:"0 10px",border:"none",borderRadius:RAD.sm,background:"transparent",
+                                cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.semi,color:C.text,textAlign:"left",whiteSpace:"nowrap"}}>
+                              <span style={{color:th.main,display:"flex"}}><CareIcon name={it.icon} size={14}/></span>{it.l}
+                            </button>
+                          ))}
+                        </span>
+                      </>)}
+                    </span>
+                  );
+                })():<span/>}
                 {/* [사용자 확정 2026-11-28] '미션 수정'도 다시 둔다 — 미션 창은 미션 탭과 같은 비밀번호 확인 뒤에 열린다(App) */}
                 <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
                   {onEditMission&&(
