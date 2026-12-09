@@ -176,7 +176,17 @@ export default function ParentHomeTab({
      학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
   const [lifeOpen, setLifeOpen] = useState(true);
   const [attendMenuKey, setAttendMenuKey] = useState(null);   // [출결·메모] 메뉴를 연 학원 카드
-  useEffect(() => { setAttendMenuKey(null); }, [homeDate]);
+  /* [사용자 요청 2026-12-09] 준비물·미션을 다 체크하면 'N개 완료 ✓' 한 줄 — 누르면 칩을 다시 펼친다 (화면 상태만, 카드별·날짜 바뀌면 초기화) */
+  const [doneExpand, setDoneExpand] = useState({});
+  useEffect(() => { setAttendMenuKey(null); setDoneExpand({}); }, [homeDate]);
+  const noneTxt={fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,padding:"5px 0 0",lineHeight:1.5};
+  const doneBadge=(n,onOpen,what)=>(
+    <button onClick={onOpen} className="jelly-tap" aria-label={`${what} ${n}개 완료 — 눌러서 펼치기`}
+      style={{fontFamily:"inherit",fontSize:FS.sub,fontWeight:FW.semi,padding:"6px 11px",borderRadius:RAD.pill,cursor:"pointer",position:"relative",
+        background:`${C.green}14`,border:`1px solid ${C.green}55`,color:DONE_INK,display:"inline-flex",alignItems:"center",gap:4}}>
+      {n}개 완료 ✓<HitArea/>
+    </button>
+  );
   const acKeyOf=(ac)=>ac._key||ac.id;
   const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
   /* [사용자 요청 2026-12-09] 결석·방학 카드는 처음엔 접힘(눌러야 펼침) — 나머지는 예전처럼 처음부터 펼침 */
@@ -485,12 +495,16 @@ export default function ParentHomeTab({
         /* [사용자 확정 2026-12-02] 진한 그라데이션이 버튼처럼 보였다 → 연한 테마 틴트 + 진한 글자, 그림자 없이 (섹션 머리 느낌) */
         background:mixWhite(th.main,0.88),color:mixBlack(th.main,0.15),border:`1px solid ${th.main}22`,boxShadow:"none",
         fontSize:FS.body,fontWeight:FW.bold,whiteSpace:"nowrap"}}>
-        {shortDayLabel} 학원 일정
-        {/* [버그 수정 2026-12-03 · B10] 결석한 학원은 '가는' 곳이 아니다 — 카드는 남기되 개수에서는 뺀다 */}
-        {/* [사용자 확정 2026-12-05] 0곳이면 '없음' (오늘 학원 일정 0곳 → 오늘 학원 일정 없음) */}
-        {(()=>{ const n=homeAc.filter(isGoing).length; return n>0
-          ?<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:th.main}}>{n}곳</span>
-          :<span style={{fontSize:FS.sub,fontWeight:FW.semi,color:C.sub}}>없음</span>; })()}
+        {/* [사용자 요청 2026-12-09] 가는 곳 / 결석 / 방학(휴원) 을 나눠 적는다.
+            가는 곳이 없고 결석·방학만 있으면 '수업 없음 · 결석 1곳' */}
+        {(()=>{
+          const goingCount=homeAc.filter(isGoing).length, absCount=homeAc.filter(a=>a._absent).length, vacCount=homeAc.filter(a=>a._vacation).length;
+          const tail=(absCount?` · 결석 ${absCount}곳`:"")+(vacCount?` · ${holidayName?"휴원":"방학"} ${vacCount}곳`:"");
+          const sub={fontSize:FS.sub,fontWeight:FW.semi};
+          if(homeAc.length===0) return <>{shortDayLabel} 학원 일정<span style={{...sub,color:C.sub}}>없음</span></>;
+          if(goingCount>0) return <>{shortDayLabel} 학원 일정<span style={{...sub,color:th.main}}>{goingCount}곳</span>{tail&&<span style={{...sub,color:C.sub}}>{tail}</span>}</>;
+          return <>{shortDayLabel} 수업 없음<span style={{...sub,color:C.sub}}>{tail}</span></>;
+        })()}
         <span aria-hidden="true" style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:15,lineHeight:1,
           color:mixBlack(th.main,0.15),opacity:0.75}}>{allCardsOpen?"⌃":"⌄"}</span>
       </button>
@@ -559,13 +573,16 @@ export default function ParentHomeTab({
                 {/* 시간은 한 단계 진하게 — 접힌 줄에서 가장 자주 읽는 값이다 (사용자 확정) */}
                 <span style={{fontSize:FS.cardTitle,fontWeight:FW.semi,flexShrink:0,
                   color:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:C.text}}>{timeText}</span>
+                {/* [사용자 요청 2026-12-09] 학원 이름이 과목명과 같으면 펼친 안쪽 이름 줄을 빼고, 수업 길이는 여기 시간 옆에 */}
+                {ac.name===acKindLabel(ac)&&!ac._absent&&!ac._vacation&&!ac._makeup&&sc?.duration&&(
+                  <span style={{flexShrink:0,fontSize:FS.sub,...SUB_LABEL}}>{sc.duration}분</span>)}
               </span>
               {/* [사용자 확정 2026-08-10] '✓'와 '0/1'이 섞여 기준이 달라 보였다.
                   무엇의 상태인지까지 적어 한 벌로 맞춘다. 미션이 없으면 배지 자체를 안 그린다. */}
               {totalTodoCnt>0&&(
                 <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
                   background:allDone?`${C.green}14`:`${C.orange}14`,color:allDone?DONE_INK:C.orange}}>
-                  {allDone?"완료 ✓":`미션 ${doneCnt}/${totalTodoCnt}`}
+                  {allDone?"미션 완료 ✓":`미션 ${doneCnt}/${totalTodoCnt}`}
                 </span>
               )}
               {/* [사용자 확정 2026-12-02] '미션 n/m' 배지와 붙어 있었다 → 꺾쇠에 여백(4px 6px)·왼쪽 간격을 줘 누르기 쉽게 */}
@@ -582,12 +599,14 @@ export default function ParentHomeTab({
                                                   ✎ 수정
                '총 40분 수업'을 이름 옆으로 붙이고, '등록된 미션 없음' 문장은 칩으로 바꿨다.
                간격은 ①②사이 10 / ②③사이 16 / ③과 수정 14 (사용자 지정값). */
-            <div style={{padding:"14px 16px 10px"}}>
-              {/* ① 학원 이름 · 수업 길이 + 전화·문자 */}
-              <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+            <div style={{padding:"10px 16px 10px"}}>
+              {/* ① 학원 이름 · 수업 길이 — [사용자 요청 2026-12-09] 이름이 머리 줄 과목명과 같으면 '50분 수업'만 */}
+              {ac.name!==acKindLabel(ac)&&(
+              <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
                 {/* 이름과 '· 40분 수업'을 한 덩어리 글로 두면 320px에서 '40분 …'처럼
                     꼬리부터 잘렸다 → 이름만 줄어들게 하고 수업 길이는 통째로 지킨다. */}
                 <p style={{flex:1,minWidth:0,margin:0,display:"flex",alignItems:"baseline",gap:5}}>
+                  {(<>
                   <span style={{minWidth:0,fontSize:FS.cardTitle,fontWeight:FW.bold,color:C.text,
                     overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                     <EmojiIcon emoji={getAcademyTheme(ac.name,kidSkin,ac.kind).icon} size={FS.cardTitle}
@@ -595,11 +614,13 @@ export default function ParentHomeTab({
                   </span>
                   {sc?.duration&&<span style={{flexShrink:0,fontSize:FS.sub,...SUB_LABEL,whiteSpace:"nowrap"}}>
                     · {sc.duration}분 수업</span>}
+                  </>)}
                 </p>
                 {/* (이동됨) 전화·문자 원형 버튼 — 아래 '준비물·미션 수정'과 같은 줄 왼쪽 끝으로
                     옮겼다 (사용자 확정 2026-08-16). 이름 줄에 있으니 긴 학원 이름과 자리를
                     다퉜고, 누르는 것끼리 한 줄에 모이는 편이 찾기 쉽다. */}
               </div>
+              )}
               {/* ② 셔틀 — 시각은 진하게, 장소는 보통 굵기 */}
               {(()=>{
                 const shuttleText=getShuttleText(ac,hDN);
@@ -607,7 +628,7 @@ export default function ParentHomeTab({
                 const m=shuttleText.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/);
                 const arr=getShuttleArrive(ac,hDN);
                 return (
-                  <p style={{margin:"0 0 16px",display:"flex",alignItems:"flex-start",gap:5,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,lineHeight:1.35}}>
+                  <p style={{margin:"0 0 12px",display:"flex",alignItems:"flex-start",gap:5,fontSize:FS.sub,fontWeight:FW.normal,color:SUBD,lineHeight:1.35}}>
                     <span style={{marginTop:1,flexShrink:0}}><CareIcon name="shuttle" size={13}/></span>
                     <span style={{minWidth:0,whiteSpace:"pre-wrap"}}>
                       {m?<><span style={{fontWeight:FW.bold,color:C.text}}>{m[1]} 출발</span>{arr&&<span style={{fontWeight:FW.bold,color:C.text}}> · {arr} 도착</span>}{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:<>{shuttleText}{arr&&<span style={{fontWeight:FW.bold,color:C.text}}> · {arr} 도착</span>}</>}
@@ -619,7 +640,7 @@ export default function ParentHomeTab({
                      [사용자 확정 2026-08-17] 예전엔 둘 다 짧으면 한 줄에 나란히 붙었는데,
                      학원마다 한 줄이었다 두 줄이었다 해서 카드끼리 층이 안 맞았다.
                      준비물이 하나뿐이어도 미션은 늘 그 아래로 내린다. */}
-              <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:10,marginBottom:14}}>
+              <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:8,marginBottom:10}}>
                 {/* [사용자 확정 2026-11-27] 라벨은 왼쪽에 고정, 칩은 따로 묶어 옆으로 먼저 잇고
                     넘치면 라벨 아래가 아니라 첫 칩 시작선에 맞춰 줄바꿈 (두 줄의 칩 시작선도 같게) */}
                 <div style={{width:"100%",display:"flex",alignItems:"flex-start",gap:8}}>
@@ -628,11 +649,19 @@ export default function ParentHomeTab({
                     <span style={{fontSize:FS.tag,...SUB_LABEL}}>준비물</span>
                   </span>
                   <div style={chipWrap}>
-                  {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
-                    onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
-                  {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)}
-                    onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,"+"+x):null}/>)}
-                  {baseSup.length===0&&sup.length===0&&<span style={{...chip,background:CT.faint,color:SUBD}}>없음</span>}
+                  {(()=>{
+                    const supN=baseSup.length+sup.length;
+                    if(supN===0) return <span style={noneTxt}>없음</span>;   /* 등록 0개 — 칩 대신 연한 글씨 (2026-12-09) */
+                    const supAll=baseSup.every(x=>checkedSup.includes(x))&&sup.every(x=>checkedSup.includes("+"+x));
+                    const dk=`${acKey}:sup`;
+                    if(supAll&&!doneExpand[dk]) return doneBadge(supN,()=>setDoneExpand(p=>({...p,[dk]:true})),"준비물");
+                    return (<>
+                      {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
+                        onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
+                      {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)}
+                        onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,"+"+x):null}/>)}
+                    </>);
+                  })()}
                   </div>
                 </div>
                 {/* [사용자 확정 2026-12-02] 오늘 미션도 준비물과 같은 라벨 폭(72)·칩 묶음 — 두 줄의 칩 시작선을 맞춘다
@@ -644,7 +673,9 @@ export default function ParentHomeTab({
                   </span>
                   <div style={chipWrap}>
                   {totalTodoCnt===0
-                    ? <span style={{...chip,background:CT.faint,color:SUBD}}>없음</span>
+                    ? <span style={noneTxt}>없음</span>
+                    : (allDone&&!doneExpand[`${acKey}:m`])
+                    ? doneBadge(totalTodoCnt,()=>setDoneExpand(p=>({...p,[`${acKey}:m`]:true})),"미션")
                     : missionChips.map((mc,i)=>(
                         <CheckChip key={`m${i}`} label={mc.text} on={!!mc.done} failed={!!mc.failed}
                           onPress={onToggleQuest&&!mc.failed?()=>onToggleQuest({...mc,academyId:ac.id,date:homeDate}):null}/>
