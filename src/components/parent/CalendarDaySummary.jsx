@@ -34,21 +34,6 @@ const hm = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); re
 const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const md = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8))}`;
 
-/* [사용자 확정 2026-12-08] 바깥 카드가 연한 테마색, 안의 요약 칸 3개는 흰 칸 + 은은한 테마 테두리로 뒤집었다
-   (예전 2026-11-30: 바깥 흰색 · 안쪽 테마 틴트 — 칸끼리 구분이 약했다) */
-const Box = ({ children, main = "#E8669A", cols = "max-content minmax(0,1fr)", pad = "11px 13px", rowGap = 8 }) => (
-  <div style={{ border: `1px solid ${main}24`, borderRadius: RAD.md, padding: pad,
-    background: "#FFFFFF", boxShadow: "0 1px 3px rgba(30,40,80,0.06)",
-    display: "grid", gridTemplateColumns: cols, columnGap: 12, rowGap, alignItems: "baseline" }}>
-    {children}
-  </div>
-);
-const Lbl = ({ children, color }) => (
-  <span style={{ fontSize: FS.sub, ...SUB_LABEL, color: color || SUBD, whiteSpace: "nowrap" }}>{children}</span>
-);
-const Val = ({ children, color }) => (
-  <span style={{ fontSize: FS.body, color: color || C.text, lineHeight: 1.45, overflowWrap: "anywhere", minWidth: 0 }}>{children}</span>
-);
 const Badge = ({ children, color }) => (
   <span style={{ display: "inline-block", fontSize: FS.tag, fontWeight: FW.bold, color, background: `${color}16`, borderRadius: RAD.sm, padding: "1px 7px", whiteSpace: "nowrap" }}>{children}</span>
 );
@@ -158,9 +143,54 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   });
   if (removed.length) etc.push(<span key="rm">이날은 안 챙겨요: {removed.join(", ")}</span>);
 
+  /* [사용자 요청 2026-12-09] 홈 '오늘 챙길 일' 카드와 같은 모양 — 흰 카드 한 장, 왼쪽 색 동그라미 아이콘 + 라벨, 오른쪽 내용.
+     성격이 바뀌는 곳(일정·준비 → 미션 → 메모·기타)에만 구분선. 데이터·동작은 예전 그대로. */
+  const schedBody = sched.length === 0 ? (
+    <span style={{ ...SUB_LABEL, fontWeight: 500 }}>예정된 학원이 없어요</span>
+  ) : (
+    <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {sched.map(r => (
+        <span key={r.key} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          <span style={{ width: 6, height: 6, borderRadius: "50%", background: r.ac.color || main, opacity: r.off ? 0.45 : 1, flexShrink: 0 }} />
+          <span style={{ flexShrink: 0, fontWeight: FW.bold, color: r.off ? OFF : C.text, whiteSpace: "nowrap" }}>{r.val}</span>
+          <span style={{ flex: 1, minWidth: 0, color: r.off ? OFF : C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
+          {onAcAction && <AcMenu ac={r.ac} label={r.name} main={main} open={menuKey === r.key}
+            onToggle={() => setMenuKey(k => k === r.key ? null : r.key)}
+            onPick={(k) => { setMenuKey(null); onAcAction(k, r.ac, date); }} />}
+        </span>
+      ))}
+    </span>
+  );
+  const memoBody = (
+    <span style={{ minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 4 }}>
+      {memos.length > 0 && (
+        <button onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit",
+          minWidth: 0, fontSize: "inherit", fontWeight: "inherit", color: "inherit", lineHeight: "inherit", overflowWrap: "anywhere" }}>
+          {memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}
+        </button>
+      )}
+      {onAddMemo && (
+        <button onClick={onAddMemo} className="jelly-tap"
+          style={{ border: "none", background: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit", fontSize: FS.sub, fontWeight: FW.semi,
+            color: main, whiteSpace: "nowrap", position: "relative" }}>
+          ＋ 메모 추가<HitArea />
+        </button>
+      )}
+    </span>
+  );
+  const rows = [
+    { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
+    sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s }, i)) },
+    acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션", body: acadM.map(mText) },
+    lifeM.length > 0 && { g: "mission", icon: "mission", color: "#7C6CF6", label: "생활 미션", body: lifeM.map(mText) },
+    /* [사용자 확정 2026-12-05] 메모 줄은 늘 둔다 — 학원이 없는 날에도 [＋ 메모 추가]로 바로 쓴다 */
+    (memos.length > 0 || onAddMemo) && { g: "etc", icon: "memo", color: "#D97706", label: "메모", body: memoBody },
+    etc.length > 0 && { g: "etc", icon: "info", color: "#64748B", label: "기타", body: etc.map((x, i) => <span key={i}>{i ? Dot : ""}{x}</span>) },
+  ].filter(Boolean);
+
   return (
-    <div style={{ marginTop: 14, background: mixWhite(main, 0.86), border: `1px solid ${main}33`, borderRadius: RAD.lg, padding: "14px 12px 12px", boxShadow: SHADOW_PM.sm }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 11 }}>
+    <div style={{ marginTop: 14, background: "#fff", border: `1px solid ${main}22`, borderRadius: RAD.md, padding: "12px 15px 8px", boxShadow: SHADOW_PM.sm }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 6 }}>
         <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
         </p>
@@ -176,61 +206,21 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {/* ① 스케줄 */}
-        <Box main={main} cols={onAcAction && sched.length ? "max-content minmax(0,1fr) auto" : undefined} rowGap={onAcAction && sched.length ? 14 : 8}>
-          {sched.length === 0 ? (
-            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>예정된 학원이 없어요</span>
-          ) : sched.map(r => (
-            [<span key={r.key + "n"} style={{ display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: FS.body, fontWeight: FW.bold, color: r.off ? OFF : C.text, whiteSpace: "nowrap" }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.ac.color || main, opacity: r.off ? 0.45 : 1, flexShrink: 0, alignSelf: "center" }} />{r.name}
-            </span>,
-            <Val key={r.key + "v"} color={r.off ? OFF : C.text}>{r.val}</Val>,
-            ...(onAcAction ? [<AcMenu key={r.key + "m"} ac={r.ac} label={r.name} main={main} open={menuKey === r.key}
-              onToggle={() => setMenuKey(k => k === r.key ? null : r.key)}
-              onPick={(k) => { setMenuKey(null); onAcAction(k, r.ac, date); }} />] : [])]
-          ))}
-        </Box>
-
-        {/* ② 숙제·미션 */}
-        <Box main={main}>
-          {!sup.length && !acadM.length && !lifeM.length ? (
-            <span style={{ gridColumn: "1 / -1", fontSize: FS.body, ...SUB_LABEL }}>등록된 준비물·미션이 없어요</span>
-          ) : (<>
-            {sup.length > 0 && [<Lbl key="sl">준비물</Lbl>, <Val key="sv">{sup.map((x, i) => mText({ k: x.k, t: x.s }, i))}</Val>]}
-            {acadM.length > 0 && [<Lbl key="al">학원 미션</Lbl>, <Val key="av">{acadM.map(mText)}</Val>]}
-            {lifeM.length > 0 && [<Lbl key="ll">생활 미션</Lbl>, <Val key="lv">{lifeM.map(mText)}</Val>]}
-          </>)}
-        </Box>
-
-        {/* ③ 메모·기타 — 둘 다 없으면 숨김 */}
-        {/* [사용자 확정 2026-12-05] 메모 줄은 늘 둔다 — 학원이 없는 날에도 [＋ 메모 추가]로 바로 쓴다 */}
-        {(memos.length > 0 || etc.length > 0 || onAddMemo) && (
-          <Box main={main}>
-            {(memos.length > 0 || onAddMemo) && [<Lbl key="ml">메모</Lbl>,
-              <span key="mv" style={{ minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 4 }}>
-                {memos.length > 0 && (
-                  <button onClick={onOpenMemos} style={{ border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
-                    <Val>{memos.map((mm, i) => <span key={mm.id || i}>{i ? Dot : ""}<span style={{ whiteSpace: "pre-wrap" }}>{mm.text}</span></span>)}</Val>
-                  </button>
-                )}
-                {onAddMemo && (
-                  <button onClick={onAddMemo} className="jelly-tap"
-                    style={{ border: "none", background: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit", fontSize: FS.sub, fontWeight: FW.semi,
-                      color: main, whiteSpace: "nowrap", position: "relative" }}>
-                    ＋ 메모 추가<HitArea />
-                  </button>
-                )}
-              </span>]}
-            {etc.length > 0 && [<Lbl key="el">기타</Lbl>, <Val key="ev">{etc.map((x, i) => <span key={i}>{i ? Dot : ""}{x}</span>)}</Val>]}
-          </Box>
-        )}
-      </div>
+      {rows.map((r, i) => (
+        <div key={r.label} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "6px 0",
+          ...(i > 0 && rows[i - 1].g !== r.g ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 9 } : { borderTop: "none", marginTop: 0 }) }}>
+          <span style={{ width: 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
+            <span style={{ width: 22, height: 22, borderRadius: "50%", background: `${r.color}16`, color: r.color, flexShrink: 0,
+              display: "flex", alignItems: "center", justifyContent: "center" }}><CareIcon name={r.icon} size={12} /></span>
+            {r.label}
+          </span>
+          <div style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: 1, overflowWrap: "anywhere" }}>{r.body}</div>
+        </div>
+      ))}
     </div>
   );
 }
 
-/* 카드 아래 관리 버튼 — 메모 관리 > · 방학 기간 관리 > · 결석·보충 관리 ⌄ 가 같은 모양 */
 export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th, bare = false }) {
   const main = th?.main || "#E8669A";
   return (
