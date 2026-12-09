@@ -7570,15 +7570,15 @@ export default function App() {
                                 '반복 미션 추가'는 뺐다(반복은 미션 창 안 '반복 설정'으로). 줄마다 아래에 설명 한 줄. */}
                             {[
                               /* [사용자 확정 2026-12-05] 버튼 이름은 할 일 그대로 — 개수(n)는 아래 목록에 있으므로 뺐다 */
-                              {key:"ac",icon:"🏫",label:"＋ 학원 숙제 추가",desc:"학원에서 내준 숙제를 관리해요.",tab:"mission",
+                              {key:"ac",icon:"🏫",label:"학원 숙제",desc:"오늘 낼 숙제나 매일 할 숙제를 등록해요.",tab:"mission",
                                 onClick:()=>{ if(!curAc.length){ showToast("등록된 학원이 없어요"); return; }
                                   /* [사용자 확정 2026-12-05] 학원이 1곳이면 그 학원으로 바로, 2곳 이상이면 학원 목록을 펼친 채로 연다 */
                                   if(curAc.length===1){ const a=curAc[0]; openEdit(a.id,a.name,a.color,a.baseSupplies||[]); return; }
                                   openEdit(null,"","#C9CED8",[],true); setDailyAcListOpen(true); }},
-                              {key:"life",icon:"🌱",label:"＋ 생활 미션 추가",desc:"반복 연습으로 생활 습관을 잡아요.",tab:"mission",
+                              {key:"life",icon:"🌱",label:"생활 미션",desc:"스스로 지킬 약속을 정하고 점수를 줘요.",tab:"mission",
                                 onClick:()=>openEdit(EXTRA_QUEST_ID,"생활 습관 미션",th.main,[])},
                               /* [사용자 확정 2026-11-30] 학원별 준비물 — 학원·이름·(학원 가는 날마다 / 요일 / 특정 날짜) */
-                              {key:"sup",icon:"🎒",label:"＋ 준비물 추가",desc:"학원에 가져갈 준비물을 관리해요.",tab:"supply",
+                              {key:"sup",icon:"🎒",label:"학원 준비물",desc:"학원에 가져갈 준비물을 등록해요.",tab:"supply",
                                 onClick:openSupplyAdd},
                             ].filter(r=>r.tab===missionSub).map((r,ri)=>(
                               <button key={r.key} onClick={r.onClick} className="jelly-tap"
@@ -7595,7 +7595,8 @@ export default function App() {
                                   </span>
                                   <span style={{display:"block",fontSize:FS.tag,fontWeight:FW.normal,color:C.sub,marginTop:2}}>{r.desc}</span>
                                 </span>
-                                <span aria-hidden="true" style={{flexShrink:0,fontSize:15,color:"#B9B3AD",fontWeight:900,lineHeight:1}}>›</span>
+                                {/* [사용자 요청 2026-12-09] 추가 버튼이라 끝 기호는 › 대신 ＋ */}
+                                <span aria-hidden="true" style={{flexShrink:0,fontSize:18,color:"#B9B3AD",fontWeight:900,lineHeight:1}}>＋</span>
                               </button>
                             ))}
                           </div>
