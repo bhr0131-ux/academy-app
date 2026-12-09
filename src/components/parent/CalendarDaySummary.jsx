@@ -41,8 +41,8 @@ const Dot = " · ";
 
 /* [사용자 확정 2026-12-05] 스케줄 학원 줄 오른쪽 ⋮ — 그 학원·그 날짜로 바로 관리 */
 const AC_ACTIONS = [
-  { k: "absent", l: "결석 등록", icon: "absent" },
-  { k: "makeup", l: "보충 일정 등록", icon: "repeat" },
+  /* [사용자 요청 2026-12-09] 결석·보충은 한 창(결석·보충 등록)으로 합쳤다 */
+  { k: "absent", l: "결석·보충 등록", icon: "absent" },
   { k: "supply", l: "준비물 추가", icon: "bag" },
   { k: "memo", l: "메모 추가", icon: "memo" },
 ];

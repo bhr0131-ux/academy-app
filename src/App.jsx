@@ -5277,6 +5277,16 @@ export default function App() {
     setNewAbs({...EMPTY_ABS}); setShowAbsModal(false); setAbsMakeupMode(false);
     showToast("보충 일정을 넣었어요");
   };
+  /* [사용자 요청 2026-12-09] 결석·보충 등록 — 한 창에서 저장.
+     기존 결석을 고르면 그 기록에 보충만 넣고(saveMakeup), 새 기록이면 결석일이 있으면 결석(+보충) 기록(addAbs),
+     보충 날짜만 있으면 결석일 빈 보충 기록(saveMakeup). 둘 다 비면 안내. */
+  const saveAbsAll=()=>{
+    if(!newAbs.academyId){ showToast("학원을 선택해 주세요"); return; }
+    if(makeupLinkValid()) return saveMakeup();
+    if(!newAbs.date&&!newAbs.makeupDate){ showToast("결석일이나 보충 날짜 중 하나는 골라 주세요"); return; }
+    if(newAbs.date) return addAbs();
+    return saveMakeup();
+  };
   const deleteAbs=(id)=>{ setAbsences(p=>({...p,[childId]:(p[childId]||[]).filter(a=>a.id!==id)})); showToast("삭제됨"); };
   const toggleMakeup=(id)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(a=>a.id===id?{...a,makeupDone:!a.makeupDone}:a)}));
   // 보충 결과를 출석/불참으로 설정 (같은 값을 다시 누르면 미처리로 토글)
@@ -7355,7 +7365,7 @@ export default function App() {
           <ParentHomeTab onToast={(m)=>showToast(m)}
             /* [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — 캘린더 요약 카드 ⋮ 와 같은 방식으로 그 학원·그 날짜를 넣고 연다 */
             onAcAttendAction={(kind,ac,ds)=>{
-              if(kind==="absent"){ setAbsMakeupMode(false); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
+              if(kind==="absent"){ setAbsMakeupMode(false); setMakeupLinkId(""); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
               if(kind==="makeup"){
                 const cand=makeupCand(ac.id,ds);
                 setAbsMakeupMode(true); setMakeupLinkId(cand[0]?String(cand[0].id):"");
@@ -7476,7 +7486,7 @@ export default function App() {
             onVacation={()=>{ setVacPastN(10); setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }}
             /* [사용자 확정 2026-12-05] 요약 카드 학원 줄 ⋮ — 그 학원·그 날짜를 미리 넣고 연다 */
             onDayAction={(kind,ac,ds)=>{
-              if(kind==="absent"){ setAbsMakeupMode(false); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
+              if(kind==="absent"){ setAbsMakeupMode(false); setMakeupLinkId(""); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
               if(kind==="makeup"){
                 const cand=makeupCand(ac.id,ds);
                 setAbsMakeupMode(true); setMakeupLinkId(cand[0]?String(cand[0].id):"");
@@ -7517,7 +7527,7 @@ export default function App() {
                   absMenu={absMenu} setAbsMenu={setAbsMenu}
                   absTimeEdit={absTimeEdit} setAbsTimeEdit={setAbsTimeEdit}
                   makeupPick={makeupPick} setMakeupPick={setMakeupPick}
-                  onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setAbsMakeupMode(false); setNewAbs(p=>({...p,date:calSelDate||TODAY})); setShowAbsModal(true); }}
+                  onAdd={()=>{ /* [버그 수정 2026-12-05] 캘린더에서 고른 날을 결석일 기본값으로 (전엔 늘 오늘) */ setAbsMakeupMode(false); setMakeupLinkId(""); setNewAbs(p=>({...p,date:calSelDate||TODAY})); setShowAbsModal(true); }}
                   onPatch={(id,patch)=>setAbsences(p=>({...p,[childId]:(p[childId]||[]).map(x=>x.id===id?{...x,...patch}:x)}))}
                   onResult={(id,k)=>setMakeupResult(id,k)}
                   onDelete={(id)=>deleteAbs(id)}
@@ -9704,19 +9714,20 @@ export default function App() {
             {/* [사용자 확정 2026-08-10] 닫기 ✕ 가 없어 빠져나갈 방법이 안 보였다 */}
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:18}}>
               <div style={{minWidth:0}}>
-                <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text}}>{absMakeupMode?"보충 일정 등록":"결석 기록 추가"}</h3>
-                <p style={{margin:"3px 0 0",fontSize:12,fontWeight:600,color:C.sub,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{absMakeupMode?"어느 결석의 보충인지 골라 날짜·시간을 넣어요":`${curChild?.name}의 결석을 기록해요`}</p>
+                <h3 style={{margin:0,fontSize:17,fontWeight:900,color:C.text}}>결석·보충 등록</h3>
+                <p style={{margin:"3px 0 0",fontSize:12,fontWeight:600,color:C.sub,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{`${curChild?.name}의 결석과 보충 일정을 기록해요`}</p>
               </div>
               <button onClick={()=>setShowAbsModal(false)} aria-label="닫기" className="jelly-tap"
                 style={CLOSE_BTN}>✕</button>
             </div>
             <label style={lbl}>학원 선택</label>
-            <select value={newAbs.academyId} onChange={e=>{ setNewAbs(p=>({...p,academyId:e.target.value})); if(absMakeupMode) setMakeupLinkId(""); }} style={{...inp,marginBottom:14}}>
+            <select value={newAbs.academyId} onChange={e=>{ setNewAbs(p=>({...p,academyId:e.target.value})); setMakeupLinkId(""); }} style={{...inp,marginBottom:14}}>
               <option value="">학원을 선택하세요</option>
               {curAc.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
-            {/* 보충 모드 — 보충 날짜가 정해지지 않은 그 학원 결석을 고른다. 없거나 '새 결석'이면 아래에 결석일·사유를 넣는다 */}
-            {absMakeupMode&&(()=>{
+            {/* [사용자 요청 2026-12-09] 결석·보충 한 창 — 그 학원에 보충이 안 잡힌 결석이 있을 때만 '어느 결석의 보충인가요?'.
+                '새 결석 기록'이면 아래에 결석일·사유를 넣는다 */}
+            {(()=>{
               const cand=makeupCand(newAbs.academyId,newAbs.makeupDate);
               const linkOn=makeupLinkValid();
               const dLbl=(ds)=>{ const d=parseLocal(ds); return `${d.getMonth()+1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]}) 결석분`; };
@@ -9727,34 +9738,28 @@ export default function App() {
                   <span aria-hidden style={{width:14,height:14,borderRadius:"50%",flexShrink:0,border:`1.5px solid ${on?th.main:"#C9CED8"}`,boxShadow:on?`inset 0 0 0 3px #fff`:"none",background:on?th.main:"#fff"}}/>
                   <span style={{flex:1,minWidth:0}}>{txt}{sub&&<span style={{fontSize:FS.tag,color:C.sub,fontWeight:FW.normal}}> · {sub}</span>}</span>
                 </button>); };
-              if(!newAbs.academyId) return null;
-              /* [사용자 확정 2026-12-05] 고를 결석이 없으면 라디오 대신 안내 한 줄 */
-              if(!cand.length) return (
-                <p style={{margin:"-4px 0 14px",padding:"9px 12px",borderRadius:RAD.sm,background:"#F5F7FB",fontSize:FS.sub,color:C.sub,lineHeight:1.5}}>
-                  ℹ️ 보충할 결석 기록이 없어요. 빠진 날이 있다면 아래에 같이 적어 주세요.
-                </p>
-              );
+              if(!newAbs.academyId||!cand.length) return null;
               return (<>
                 <label style={lbl}>어느 결석의 보충인가요?</label>
                 <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
                   {cand.map(x=>opt(String(x.id),dLbl(x.date),x.reason||""))}
-                  {opt("","목록에 없는 결석 (직접 입력)","")}
+                  {opt("","새 결석 기록","")}
                 </div>
               </>);
             })()}
-            {(!absMakeupMode||!makeupLinkValid())&&(<>
-            <label style={lbl}>{absMakeupMode?"빠진 날 (결석일, 선택)":"결석일"}</label>
+            {!makeupLinkValid()&&(<>
+            <label style={lbl}>결석일 <span style={{fontWeight:600,opacity:0.7}}>(선택)</span></label>
             <input type="date" value={newAbs.date} onChange={e=>setNewAbs(p=>({...p,date:e.target.value}))} style={{...inp,marginBottom:14}}/>
-            <label style={lbl}>결석 사유</label>
+            <label style={lbl}>결석 사유 <span style={{fontWeight:600,opacity:0.7}}>(선택)</span></label>
             <input value={newAbs.reason} onChange={e=>setNewAbs(p=>({...p,reason:e.target.value}))} placeholder="예: 감기, 가족 행사" style={{...inp,marginBottom:14}}/>
             </>)}
-            <label style={lbl}>{absMakeupMode?"보충 날짜":"보충 예정일"}</label>
+            <label style={lbl}>보충 날짜 <span style={{fontWeight:600,opacity:0.7}}>(선택)</span></label>
             {/* [사용자 확정 2026-11-26] 비어 있으면 '날짜 선택 (선택사항)' 안내 — 날짜 칸은 placeholder 를 못 쓰므로 위에 글자를 얹는다.
                 PC 브라우저의 '연도-월-일' 글자는 비었을 때만 감추고, 눌러서 고를 때는 안내 글자를 숨긴다. */}
             <style>{`.abs-date-empty:not(:focus)::-webkit-datetime-edit{color:transparent}.abs-date-empty:focus+.abs-date-ph{display:none}`}</style>
             <div style={{position:"relative",marginBottom:newAbs.makeupDate?14:24}}>
               <input type="date" value={newAbs.makeupDate} onChange={e=>setNewAbs(p=>({...p,makeupDate:e.target.value}))}
-                className={newAbs.makeupDate?undefined:"abs-date-empty"} aria-label="보충 예정일" style={{...inp,marginBottom:0}}/>
+                className={newAbs.makeupDate?undefined:"abs-date-empty"} aria-label="보충 날짜" style={{...inp,marginBottom:0}}/>
               {!newAbs.makeupDate&&(
                 <span className="abs-date-ph" aria-hidden="true" style={{position:"absolute",left:15,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:"#B4BAC6",fontSize:FS.cardTitle,fontFamily:"inherit"}}>날짜 선택 (선택사항)</span>
               )}
@@ -9769,7 +9774,7 @@ export default function App() {
               <input type="time" value={newAbs.makeupEnd||""} onChange={e=>setNewAbs(p=>({...p,makeupEnd:e.target.value}))} aria-label="보충 종료 시간" style={{...inp,flex:1,width:0,minWidth:0,marginBottom:0}}/>
             </div>
             </>)}
-            <button onClick={absMakeupMode?saveMakeup:addAbs} style={{width:"100%",padding:15,borderRadius:14,border:"none",background:th.grad /* 테마색 — 다른 모달 저장 버튼과 같게 (2026-11-26) */,color:"#fff",fontSize:17,fontWeight:700,cursor:"pointer"}}>{absMakeupMode?"보충 일정 넣기":"기록하기"}</button>
+            <button onClick={saveAbsAll} style={{width:"100%",padding:15,borderRadius:14,border:"none",background:th.grad /* 테마색 — 다른 모달 저장 버튼과 같게 (2026-11-26) */,color:"#fff",fontSize:17,fontWeight:700,cursor:"pointer"}}>저장하기</button>
           </div>
         </div>
       )}
