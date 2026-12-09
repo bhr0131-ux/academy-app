@@ -83,6 +83,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
+  onGoCalendar,   // [사용자 요청 2026-12-09] [주간]·[월간] → 캘린더 탭 (그 날짜가 든 달·주)
   onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 미션 창을 연다 (2026-12-03 부터 홈에서는 비밀번호 없이)
   onHolidayRest,
   /* [사용자 확정 2026-11-21] 학원비 칩 — 그달 납부했는지(App 의 paidStatus)와 누르면 학원비 탭으로 */
@@ -322,7 +323,7 @@ export default function ParentHomeTab({
     <div>
       {/* 날짜 이동 — [사용자 확정 2026-08-10] 좌우 큰 네모 버튼을 없애고 화살표만 남긴다.
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
-      <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:14}}>{/* 24→14 (사용자 요청 2026-12-07) */}
+      <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:6}}>{/* 24→14 (사용자 요청 2026-12-07) → 6 (전환 버튼 추가, 2026-12-09) */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
@@ -348,6 +349,20 @@ export default function ParentHomeTab({
         </div>
         <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
           style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
+      </div>
+      {/* [사용자 요청 2026-12-09] [일일 | 주간 | 월간] — 캘린더 탭의 전환 버튼과 같은 모양. 홈은 '일일' */}
+      <div style={{display:"flex",justifyContent:"center",marginBottom:10}}>
+        <div style={{display:"inline-flex",background:CT.faint,borderRadius:RAD.md,padding:2}}>
+          {[{k:"daily",l:"일일"},{k:"week",l:"주간"},{k:"month",l:"월간"}].map(v=>{
+            const active=v.k==="daily";
+            return (
+              <button key={v.k} onClick={()=>{ if(!active&&onGoCalendar) onGoCalendar(v.k); }} className="jelly-tap" aria-pressed={active}
+                style={{border:"none",cursor:"pointer",borderRadius:RAD.sm,padding:"4px 10px",fontFamily:"inherit",fontSize:FS.tag,
+                  ...(active?{fontWeight:FW.bold,background:"#fff",color:th.main,boxShadow:"0 1px 4px rgba(90,70,60,0.14)"}
+                    :{fontWeight:FW.normal,background:"transparent",color:C.sub})}}>{v.l}</button>
+            );
+          })}
+        </div>
       </div>
 
       {/* [사용자 확정 2026-08-10] '오늘 할 일' 3칸 요약으로 바꿨다가 원래의

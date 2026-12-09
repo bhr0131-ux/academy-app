@@ -7353,6 +7353,15 @@ export default function App() {
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {tab==="home"&&(
           <ParentHomeTab onToast={(m)=>showToast(m)}
+            onGoCalendar={(view)=>{
+              if(rewardUnlocked) setRewardUnlocked(false);
+              const d=new Date(homeDate.replace(/-/g,"/"));
+              setCalDate(new Date(d.getFullYear(),d.getMonth(),1));
+              setCalSelDate(homeDate);
+              setCalView(view);
+              setTab("calendar");
+              window.scrollTo(0,0);
+            }}
             th={th} CT={CT} TM={TM}
             childId={childId} childGender={childGender} kidSkin={kidSkin}
             curAc={curAc} curAbs={curAbsLive}
@@ -7434,6 +7443,11 @@ export default function App() {
         {/* [사용자 확정 2026-11-24] 달력 탭 = 달력 + 그 아래 결석·보충. 예전 'absence' 탭으로 오면 같은 화면에서 결석·보충 칸으로 내려 준다 */}
         {(tab==="calendar"||tab==="absence")&&(
           <CalendarTab
+            onGoDaily={()=>{
+              if(calSelDate) setHomeDate(calSelDate);
+              setTab("home");
+              window.scrollTo(0,0);
+            }}
             th={th} CT={CT} childId={childId} childGender={childGender}
             curAc={curAc} curAbs={curAbsLive}
             calDate={calDate} setCalDate={setCalDate} calDays={calDays}

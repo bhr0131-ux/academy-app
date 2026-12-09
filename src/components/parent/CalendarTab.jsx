@@ -51,6 +51,7 @@ export default function CalendarTab({
   th, CT, childId, childGender, curAc = [], curAbs = [],
   calDate, setCalDate, calDays = [], calSelDate, setCalSelDate,
   calView, setCalView,
+  onGoDaily,   // [사용자 요청 2026-12-09] [일일] → 홈 탭(그 날짜)으로
   dayMemos = {}, setDayMemos, memoEdit, setMemoEdit, memoDraft, setMemoDraft,
   mKey, isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
@@ -145,8 +146,9 @@ export default function CalendarTab({
           </button>
         )}
         <div style={{display:"flex",background:CT.faint,borderRadius:RAD.md,padding:2,flexShrink:0,marginLeft:"auto"}}>
-          {[{k:"month",l:"월간"},{k:"week",l:"주간"}].map(v=>(
-            <button key={v.k} onClick={()=>setCalView(v.k)} className="jelly-tap" aria-pressed={calView===v.k}
+          {/* [사용자 요청 2026-12-09] 홈과 같은 순서 [일일 | 주간 | 월간] — 일일은 홈 탭으로 이동 */}
+          {[{k:"daily",l:"일일"},{k:"week",l:"주간"},{k:"month",l:"월간"}].map(v=>(
+            <button key={v.k} onClick={()=>{ if(v.k==="daily"){ onGoDaily&&onGoDaily(); return; } setCalView(v.k); }} className="jelly-tap" aria-pressed={calView===v.k}
               style={{border:"none",cursor:"pointer",borderRadius:RAD.sm,padding:"4px 7px",fontFamily:"inherit",
                 fontSize:FS.tag,fontWeight:calView===v.k?FW.bold:FW.normal,
                 background:calView===v.k?"#fff":"transparent",color:calView===v.k?th.main:C.sub,
