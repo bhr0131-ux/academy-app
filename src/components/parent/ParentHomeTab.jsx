@@ -91,7 +91,7 @@ export default function ParentHomeTab({
   isFeePaid = () => false, onGoFee,
   /* [사용자 확정 2026-11-21] 홈의 미션은 보기 전용이지만 '완료 체크'만은 여기서 한다 (아이가 깜빡했을 때) */
   onToggleQuest, onToggleSupply, questCoinOf = (it) => 0, coinEmoji = "💎",
-  dayMemo = "", onGoMemo,
+  dayMemo = "", dayMemosList = null, onGoMemo,
   /* '등록 학원' 토글용 — 학원 탭이 쓰던 것과 같은 콜백을 그대로 받는다 */
   childrenList = [], showSample = false,
   onSeedSample,
@@ -245,7 +245,9 @@ export default function ParentHomeTab({
           if(makeupOnHome.length>0) alerts.push({icon:"makeup",name:"보충수업",group:"change",items:makeupOnHome.map(a=>acName(a.academyId)).filter(Boolean),label:`보충수업 ${makeupOnHome.length}개`,color:C.orange,
             go:()=>onGoTab("absence")});
           /* 그날 달력 메모 — 맨 아래 (사용자 확정 2026-11-23 순서). 줄바꿈도 그대로 보여 준다 */
-          if(dayMemo) alerts.push({icon:"memo",name:"메모",group:"action",items:[dayMemo],memo:true,label:"메모",color:"#D97706",go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
+          /* [사용자 확정 2026-12-09] 학원 메모는 앞에 '(학원명) ' — 예: (과학) 실험복 챙기기 */
+          const memoText=dayMemosList?dayMemosList.map(mm=>{ const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }).join("\n"):dayMemo;
+          if(memoText) alerts.push({icon:"memo",name:"메모",group:"action",items:[memoText],memo:true,label:"메모",color:"#D97706",go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
           /* [사용자 요청 2026-12-08] 성격별로 모아 그룹 사이에만 구분선 — 일정·준비 → 미션 → 할 일(보상 승인·메모).
              같은 그룹 안의 순서는 그대로 (안정 정렬) */
           /* [사용자 요청 2026-12-08] 방학·결석·보충(학원 변동)도 따로 묶어 선 하나 더 */
@@ -637,6 +639,24 @@ export default function ParentHomeTab({
                       ))}
                   </div>
                 </div>
+                {/* [사용자 확정 2026-12-09] 이 학원 메모 — 있을 때만 미션 줄 아래에 (누르면 그날 메모 관리) */}
+                {(()=>{
+                  const acMemos=(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id));
+                  if(!acMemos.length) return null;
+                  return (
+                    <div style={{width:"100%",display:"flex",alignItems:"flex-start",gap:8}}>
+                      <span style={{...rowLabel,minWidth:72}}>
+                        <CareIcon name="memo" size={14}/>
+                        <span style={{fontSize:FS.tag,...SUB_LABEL}}>메모</span>
+                      </span>
+                      <button onClick={onGoMemo?()=>onGoMemo(true):undefined}
+                        style={{flex:1,minWidth:0,border:"none",background:"none",padding:"5px 0 0",textAlign:"left",cursor:onGoMemo?"pointer":"default",fontFamily:"inherit",
+                          display:"flex",flexDirection:"column",gap:3,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.45}}>
+                        {acMemos.map((mm,i)=><span key={mm.id||i} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{mm.text}</span>)}
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
               {/* 맨 아랫줄 — 오른쪽 끝에 '미션 수정 · 준비물 수정'.
                   [사용자 확정 2026-12-02] 홈 학원 카드에서는 전화·문자 버튼을 뺐다(학원 관리 탭에 그대로 있다).
@@ -649,7 +669,7 @@ export default function ParentHomeTab({
                   const items=[
                     onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
                     onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
-                    onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true)},
+                    onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
                   ].filter(Boolean);
                   return (
                     <span style={{position:"relative",display:"inline-flex",flexShrink:0}}>

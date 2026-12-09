@@ -41,7 +41,7 @@ import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
 import { useEffect, useRef, useState } from "react";
-import MemoSheet from "./MemoSheet.jsx";
+import MemoSheet, { memoAcPrefix } from "./MemoSheet.jsx";
 import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 
@@ -395,12 +395,13 @@ export default function CalendarTab({
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
           onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}
           onAddMemo={()=>setMemoSheet({memo:null})}
-          onAcAction={(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>
+          onAcAction={(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>
         </div>
       )}
 
       {/* 메모 관리 — 그날 메모 목록(누르면 수정) + ＋ 메모 추가 (여러 날·반복은 메모 창 안에서) */}
       <MemoManageSheet open={memoList&&!memoSheet} date={effSelDate} dn={selInfo.dn} th={th}
+        prefixOf={(m)=>memoAcPrefix(m,curAc,acKindLabel)}
         memos={getAllMemos?getAllMemos():(getMemosForDate?getMemosForDate(effSelDate):[])}
         onAdd={()=>setMemoSheet({memo:null})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
 
@@ -413,6 +414,7 @@ export default function CalendarTab({
           const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];
           return (
             <MemoSheet dateStr={ds} dn={dnOf} memo={mm} th={th} CT={CT}
+              academies={curAc} acKindLabel={acKindLabel} defaultAcademyId={memoSheet.acId||""}
               onClose={()=>setMemoSheet(null)}
               onSave={(v)=>{ onSaveMemo&&onSaveMemo(ds,mm,v); setMemoSheet(null); }}
               onDelete={(scope)=>{ onDeleteMemo&&onDeleteMemo(ds,mm,scope); setMemoSheet(null); }}/>
