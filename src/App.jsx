@@ -5270,7 +5270,10 @@ export default function App() {
     if(!newAbs.academyId){ showToast("학원을 선택해 주세요"); return; }
     if(!newAbs.makeupDate){ showToast("보충 날짜를 골라 주세요"); return; }
     if(newAbs.makeupStart&&newAbs.makeupEnd&&newAbs.makeupEnd<=newAbs.makeupStart){ showToast("보충 끝나는 시간이 시작보다 늦어야 해요"); return; }
-    const link=makeupLinkValid()&&(curAbs||[]).find(a=>String(a.id)===String(makeupLinkId));
+    /* [버그 점검 2026-12-09] 칩은 최근 결석 2개뿐 — 더 오래된 결석을 '직접 날짜 입력'으로 적으면 새 결석으로 만들려다
+       '이미 기록된 결석'에 막혔다. 같은 학원·같은 날 보충 미정 결석이 있으면 그 기록에 보충을 붙인다 */
+    const link=(makeupLinkValid()&&(curAbs||[]).find(a=>String(a.id)===String(makeupLinkId)))
+      ||(newAbs.date&&(curAbs||[]).find(a=>String(a.academyId)===String(newAbs.academyId)&&a.date===newAbs.date&&!a.makeupDate&&!a.makeupDone&&!a.makeupStatus));
     if(!link){
       if(newAbs.date){ addAbs(); return; }   // 빠진 날을 적었으면 결석 기록 + 보충 (결석일 확인·중복 막기는 addAbs 그대로)
       /* [사용자 확정 2026-12-05] 빠진 날 없이 보충 날짜만 — 결석일 빈 기록으로 보충 일정만 넣는다 ('결석일 없음'으로 보임) */
