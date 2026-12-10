@@ -24,6 +24,13 @@ const CROP_GIRL = { x: 346, y: 91, side: 332 };
 
 /* bg 는 예전 호출부 호환용으로만 받고 쓰지 않는다 (원 배경을 뺐다) */
 export default function ChildFace({ child, size = 22 }) {
+  /* [사용자 요청 2026-12-10] 아이 추가/수정 창에서 고른 실제 사진이 있으면 그 사진을 동그랗게 */
+  if (child?.photo) {
+    return (
+      <img src={child.photo} alt="" aria-hidden="true" draggable={false}
+        style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", display: "block", flexShrink: 0 }} />
+    );
+  }
   const girl = child?.gender === "girl";
   const { x: CROP_X, y: CROP_Y, side: CROP_SIDE } = girl ? CROP_GIRL : CROP_BOY;
   const k = size / CROP_SIDE;

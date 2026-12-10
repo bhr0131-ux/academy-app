@@ -40,6 +40,7 @@ import ParentNav, { PARENT_NAV_H } from "./components/parent/ParentNav.jsx";
 import AcademyKindPicker from "./components/parent/AcademyKindPicker.jsx";
 import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx";
 import ChildFace from "./components/parent/ChildFace.jsx";
+import { compressChildPhoto } from "./utils/photo.js";
 import CareIcon from "./components/parent/CareIcons.jsx";
 import EmojiIcon, { EmojiText } from "./components/EmojiIcon.jsx";
 import { REWARD_EMOJI } from "./data/rewardEmoji.js";
@@ -132,7 +133,7 @@ const initChildren = {
   childId: "child_1",
   skinByChild: {},
   lastLevelByChild: {},
-  childForm: { name:"", gender:"boy", theme:CHILD_THEME_COLORS[0], rewardAge:"kid" },
+  childForm: { name:"", gender:"boy", theme:CHILD_THEME_COLORS[0], rewardAge:"kid", photo:"" },
   editingChild: null,
   showChildMgr: false,
 };
@@ -3134,7 +3135,7 @@ export default function App() {
     /* [사용자 확정 2026-12-03 · B13] 같은 이름의 아이가 둘이면 아이 선택 칩을 구분할 수 없다 */
     if(children.some(c=>c.id!==editingChild&&String(c.name||"").trim()===childForm.name.trim())){ showToast("같은 이름의 아이가 있어요"); return; }
     if(editingChild){
-      setChildren(p=>p.map(c=>c.id===editingChild?{...c,name:childForm.name.trim(),gender:childForm.gender,theme:childForm.theme}:c));
+      setChildren(p=>p.map(c=>c.id===editingChild?{...c,name:childForm.name.trim(),gender:childForm.gender,theme:childForm.theme,photo:childForm.photo||""}:c));
       /* [사용자 확정 2026-08-17] 연령대를 바꿨으면 보상 목록을 통째로 갈아 끼운다 —
          직접 고친 보상도 사라지므로 한 번 묻는다 (기타 탭에 있던 확인과 같은 모달). */
       const newAge=childForm.rewardAge||"kid";
@@ -3142,7 +3143,7 @@ export default function App() {
       showToast("수정됨 ✓");
     } else {
       const newChildId=`child_${Date.now()}`;
-      setChildren(p=>[...p,{id:newChildId,name:childForm.name.trim(),gender:childForm.gender,theme:childForm.theme}]);
+      setChildren(p=>[...p,{id:newChildId,name:childForm.name.trim(),gender:childForm.gender,theme:childForm.theme,...(childForm.photo?{photo:childForm.photo}:{})}]);
       /* [사용자 확정 2026-08-17] 고른 연령대로 이 아이만의 보상 목록을 만든다 —
          형제 목록은 건드리지 않는다. 'custom'이면 빈 목록으로 시작해 엄마가 직접 채운다. */
       const age=childForm.rewardAge||"kid";
@@ -3152,7 +3153,7 @@ export default function App() {
       showToast("추가됨 ✓");
     }
     setShowChildMgr(false); setEditingChild(null);
-    setChildForm({name:"",gender:"boy",theme:CHILD_THEME_COLORS[0],rewardAge:"kid"});
+    setChildForm({name:"",gender:"boy",theme:CHILD_THEME_COLORS[0],rewardAge:"kid",photo:""});
   };
   /* [버그 수정 2026-08-15] 아이를 지워도 그 아이 데이터가 저장소에 그대로 남았다.
      실측: 아이 하나 삭제 후에도 10개 키(v6_ac·v6_score·v6_treasure·v6_pet·v6_abs·
@@ -3225,7 +3226,7 @@ export default function App() {
        형제는 나이가 비슷한 경우가 많아, 매번 'kid' 부터 다시 고르는 건 헛품이다.
        아이가 아직 없으면(첫 아이) 예전처럼 'kid'. */
     const firstAge=children.length?getChildRewardAge(children[0].id):"kid";
-    setChildForm({name:"",gender:"boy",theme:CHILD_THEME_COLORS[0],rewardAge:firstAge});
+    setChildForm({name:"",gender:"boy",theme:CHILD_THEME_COLORS[0],rewardAge:firstAge,photo:""});
     setShowChildMgr(true);
   };
 
@@ -7354,7 +7355,7 @@ export default function App() {
                   opacity:sel?1:0.7,transition:"opacity 0.2s",maxWidth:130,fontFamily:"inherit"}}>
                 <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",
                   background:"#fff",boxShadow:sel?`0 2px 6px ${raw}55`:"none"}}>
-                  <ChildFace child={c} size={30}/>
+                  <ChildFace child={c} size={c.photo?38:30}/>
                 </span>
                 <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:sel?C.text:C.sub,fontSize:14.5,
                   fontWeight:sel?900:700,/* 밑줄 — 앱 글꼴에서 text-decoration 밑줄이 그려지지 않아 아래 테두리로 긋는다 (글자에서 4px 띄움) */paddingBottom:2,borderBottom:sel?`2px solid ${ink}`:"2px solid transparent",lineHeight:1.25,
@@ -8429,6 +8430,29 @@ export default function App() {
               <button aria-label="닫기" onClick={()=>{ setShowChildMgr(false); setEditingChild(null); }} style={CLOSE_BTN}>✕</button>
             </div>
 
+            {/* [사용자 요청 2026-12-10] 프로필 사진 — 고르면 128px JPEG로 줄여 아이 정보(children)에 같이 저장 */}
+            <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18}}>
+              <span style={{width:68,height:68,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",
+                background:mixWhite(childForm.theme?.main||GENDER_THEME[childForm.gender].main,0.82)}}>
+                <ChildFace child={{gender:childForm.gender,photo:childForm.photo}} size={childForm.photo?68:54}/>
+              </span>
+              <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                <label className="jelly-tap" style={{padding:"8px 13px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",color:C.text,fontSize:13.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>
+                  사진 고르기
+                  <input type="file" accept="image/*" style={{display:"none"}} onChange={async e=>{
+                    const f=e.target.files&&e.target.files[0]; e.target.value="";
+                    if(!f) return;
+                    try{ const url=await compressChildPhoto(f); setChildForm(p=>({...p,photo:url})); }
+                    catch(err){ showToast(err?.message||"사진을 불러오지 못했어요"); }
+                  }}/>
+                </label>
+                {childForm.photo&&(
+                  <button onClick={()=>setChildForm(p=>({...p,photo:""}))} className="jelly-tap"
+                    style={{padding:"8px 13px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:13.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>기본 캐릭터로</button>
+                )}
+              </div>
+            </div>
+
             <label style={lbl}>이름 *</label>
             <input value={childForm.name} onChange={e=>setChildForm(p=>({...p,name:e.target.value}))} placeholder="예: 이연우" style={{...inp,marginBottom:20}}/>
 
@@ -8532,7 +8556,7 @@ export default function App() {
                       </div>
                       <ChildFace child={c} size={26} bg={mixWhite(getChildTheme(c).main,0.86)}/>
                       <span style={{flex:1,minWidth:0,fontSize:14.5,fontWeight:800,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}</span>
-                      <button onClick={()=>{ setEditingChild(c.id); setChildForm({name:c.name,gender:c.gender,theme:c.theme||CHILD_THEME_COLORS[0],rewardAge:getChildRewardAge(c.id)}); }} style={{flexShrink:0,padding:"5px 11px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>수정</button>
+                      <button onClick={()=>{ setEditingChild(c.id); setChildForm({name:c.name,gender:c.gender,theme:c.theme||CHILD_THEME_COLORS[0],rewardAge:getChildRewardAge(c.id),photo:c.photo||""}); }} style={{flexShrink:0,padding:"5px 11px",borderRadius:10,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>수정</button>
                       {/* [사용자 확정 2026-12-03] 아이 삭제는 그 아이의 기록을 전부 지운다 — 엄마 권한이 열려 있어도 비밀번호를 한 번 더 받는다 */}
                       <button onClick={()=>askPin(()=>deleteChild(c.id),`'${c.name}' 삭제 — 모든 기록이 지워져요`)} style={{flexShrink:0,padding:"5px 11px",borderRadius:10,border:`1px solid ${C.red}30`,background:`${C.red}0A`,color:C.red,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>삭제</button>
                     </div>
