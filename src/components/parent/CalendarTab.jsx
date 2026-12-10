@@ -182,11 +182,7 @@ export default function CalendarTab({
           /* 공휴일에 고른 '쉬는 학원'만이면 '쉬는 날' — 진짜 방학이 하나라도 있으면 '방학' (2026-12-08) */
           if(onVac) marks.push(acList.some(a=>isVacationDay(childId,a.id,dateStr)&&!isHolidayRestDay(childId,a.id,dateStr))?"vacation":"rest");
           if(curAc.some(a=>Number(a.fee||0)>0&&feeDueDay(a,calDate.getFullYear(),calDate.getMonth())===day)) marks.push("fee");
-          /* 준비물은 '평소와 다른 것'만 — 그날 따로 넣은 준비물이 있거나
-             늘 챙기던 걸 뺀 날에만 찍는다. 매번 같은 기본 준비물로는 찍지 않는다. */
-          if(acList.some(a=>{ if(isVacationDay(childId,a.id,dateStr)) return false;
-            const e=getDailyEntry(childId,a.id,dateStr);
-            return (e.supplies||[]).length>0||(e.hiddenBase||[]).length>0; })) marks.push("supply");
+          /* [사용자 요청 2026-12-10] 준비물 표시는 달력 칸에서 뺀다 — 아래 '선택한 날짜' 카드에 늘 나오므로 */
           // 메모 — 여러 개·반복 메모까지 (반복 날짜도 자동으로 찍힌다, 2026-11-27). 옛 한 줄 메모도 함께
           if(getMemosForDate?getMemosForDate(dateStr).length>0:(dayMemos[mk]||"").trim()) marks.push("memo");
           /* [사용자 확정 2026-08-19] 그날 가는 학원을 학원 카드 색 점으로 찍는다.
@@ -277,8 +273,7 @@ export default function CalendarTab({
               const [yy,mm,dd]=dayDate.split("-").map(Number);
               const holidayOn=getHolidayName(dayDate);   // 공휴일 — 월간 달력처럼 (2026-12-08)
               const feeOn=curAc.filter(a=>Number(a.fee||0)>0&&feeDueDay(a,yy,mm-1)===dd);
-              const supOn=items.some(a=>{ if(isVacationDay(childId,a.id,dayDate)||absOn.some(x=>String(x.academyId)===String(a.id))) return false;
-                const e=getDailyEntry(childId,a.id,dayDate); return (e.supplies||[]).length>0||(e.hiddenBase||[]).length>0; });
+              const supOn=false;   /* [사용자 요청 2026-12-10] 주간 칩 줄에서도 준비물은 뺀다 (아래 카드에 나옴) */
               const memosOn=getMemosForDate?getMemosForDate(dayDate):[];
               const pill=(kind,txt,key)=>(<span key={key||kind} style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:3,fontSize:11,fontWeight:FW.semi,
                 color:MARK_COLORS[kind],background:`${MARK_COLORS[kind]}14`,borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{txt}</span>);
