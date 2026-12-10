@@ -14,12 +14,28 @@ const loadViaImage = (file) => new Promise((resolve, reject) => {
   img.src = url;   // 최신 브라우저는 <img> 도 EXIF 방향을 자동 반영한다
 });
 
-export async function compressChildPhoto(file) {
+/* 고른 파일을 그림으로 읽는다 (EXIF 회전 반영) — 자르기 화면(PhotoCropSheet)이 미리 보기에 쓴다 */
+export async function loadPhotoSource(file) {
   if (!file || !/^image\//.test(file.type || "image/")) throw new Error("사진 파일이 아니에요");
   let src;
   try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
   catch { src = await loadViaImage(file); }
-  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+  return { src, w: src.width || src.naturalWidth, h: src.height || src.naturalHeight };
+}
+
+/* 원본에서 (sx, sy)부터 한 변 side 인 정사각형을 128×128 JPEG 로 (사용자 확정 2026-12-10 — 앱 안 자르기 화면) */
+export function cropToDataURL(src, sx, sy, side) {
+  const cv = document.createElement("canvas");
+  cv.width = OUT; cv.height = OUT;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, OUT, OUT);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, sx, sy, side, side, 0, 0, OUT, OUT);
+  return cv.toDataURL("image/jpeg", QUALITY);
+}
+
+export async function compressChildPhoto(file) {
+  const { src, w, h } = await loadPhotoSource(file);
   const side = Math.min(w, h);
   const sx = (w - side) / 2, sy = (h - side) / 2;
   const cv = document.createElement("canvas");

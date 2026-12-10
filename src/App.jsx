@@ -41,7 +41,7 @@ import ParentNav, { PARENT_NAV_H } from "./components/parent/ParentNav.jsx";
 import AcademyKindPicker from "./components/parent/AcademyKindPicker.jsx";
 import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx";
 import ChildFace from "./components/parent/ChildFace.jsx";
-import { compressChildPhoto } from "./utils/photo.js";
+import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
 import EmojiIcon, { EmojiText } from "./components/EmojiIcon.jsx";
 import { REWARD_EMOJI } from "./data/rewardEmoji.js";
@@ -5165,6 +5165,7 @@ export default function App() {
       </div>
     );
   };
+  const [cropFile,setCropFile]=useState(null);   // 프로필 사진 자르기 화면에 띄울 파일
   const [dupAcAsk,setDupAcAsk]=useState(null);   // 같은 이름 학원 저장 확인 (이름)
   const saveAcademy=(force)=>{
     if(acSavingRef.current) return;
@@ -8515,6 +8516,12 @@ export default function App() {
       )}
 
       {/* ── 아이 관리 모달 ── */}
+      {cropFile&&(
+        <PhotoCropSheet file={cropFile} th={th}
+          onDone={(url)=>{ setChildForm(p=>({...p,photo:url})); setCropFile(null); }}
+          onCancel={()=>setCropFile(null)}
+          onError={(m)=>{ showToast(m); setCropFile(null); }}/>
+      )}
       {showChildMgr&&(
         <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:300}} onClick={()=>{ setShowChildMgr(false); setEditingChild(null); }}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,maxHeight:"90vh",overflowY:"auto",boxSizing:"border-box"}}>
@@ -8535,8 +8542,8 @@ export default function App() {
                   <input type="file" accept="image/*" style={{display:"none"}} onChange={async e=>{
                     const f=e.target.files&&e.target.files[0]; e.target.value="";
                     if(!f) return;
-                    try{ const url=await compressChildPhoto(f); setChildForm(p=>({...p,photo:url})); }
-                    catch(err){ showToast(err?.message||"사진을 불러오지 못했어요"); }
+                    if(!/^image\//.test(f.type||"image/")){ showToast("사진 파일이 아니에요"); return; }
+                    setCropFile(f);   // [사용자 확정 2026-12-10] 바로 넣지 않고 자르기 화면을 거친다
                   }}/>
                 </label>
                 {childForm.photo&&(
