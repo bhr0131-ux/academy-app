@@ -74,7 +74,7 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
       onError: (e) => { setStatus("error"); setError(e?.message || String(e)); },
     }));
     /* [2026-12-10] 방장이 가족 방을 지우면 구성원 문서가 먼저 사라진다 → 이 기기는 연결만 풀고 기록은 그대로 둔다 */
-    const kicked = () => { stopAll(); clearLocalRef.current(); noticeRef.current("방장이 가족 방을 삭제해 가족 공유 연결이 끊겼어요. 이 기기의 기록은 그대로예요"); };
+    const kicked = () => { stopAll(); clearLocalRef.current(); noticeRef.current("가족 공유 연결이 끊겼어요. 이 기기의 기록은 그대로예요"); };
     offRef.current.push(subscribeMembers(fid, (list, fromCache) => {
       if (!fromCache && list.length && !list.some((m) => m.uid === uid)) { kicked(); return; }
       setMembers(list);
@@ -275,6 +275,14 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const reject = async (req) => { const f = famRef.current; await rejectJoin(f.familyId, req.uid); };
 
   /* 방장 넘기기 · 비상 이어받기 */
+  /* [사용자 요청 2026-12-10] 방장이 다른 가족을 내보낸다 — members/{uid} 삭제는 규칙상 방장에게 허용돼 있다.
+     내보내진 기기는 구성원 목록에서 자기가 빠진 것을 보고 kicked() 로 스스로 연결을 정리한다 (기기 기록은 그대로). */
+  const removeMember = async (targetUid) => {
+    const f = famRef.current;
+    if (!f.familyId || !targetUid || targetUid === f.uid) return;
+    if (ownerUid !== f.uid) throw new Error("방장만 내보낼 수 있어요");
+    await leaveFamily(f.familyId, targetUid);
+  };
   const transferOwner = async (targetUid) => { const f = famRef.current; await fsTransferOwner(f.familyId, f.uid, targetUid); };
   const claimOwner = async () => { const f = famRef.current; await fsClaimOwner(f.familyId, f.uid); };
 
@@ -315,5 +323,5 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     && !members.some((m) => m.uid === ownerUid);
   return { ...fam, ready, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
     ownerUid, ownerMissing, requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject,
-    transferOwner, claimOwner, rename, leave, deleteRoom };
+    transferOwner, claimOwner, removeMember, rename, leave, deleteRoom };
 }
