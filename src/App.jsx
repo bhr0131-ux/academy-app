@@ -291,7 +291,8 @@ export default function App() {
   const [children,         setChildren]         = useState(initChildren.children);
   const [childId,          setChildId]          = useState(initChildren.childId);
   const [skinByChild,      setSkinByChild]      = useState(initChildren.skinByChild);
-  const [lastLevelByChild, setLastLevelByChild] = useState(initChildren.lastLevelByChild);
+  /* 레벨업 판정 기준선은 거울(lastLevelRef)에서 읽는다 — 같은 틱에 두 번 들어와도 두 번째가 첫 번째 결과를 본다 (QA② 2026-12-10) */
+  const [lastLevelByChild, setLastLevelByChild, lastLevelRef] = useSyncState(initChildren.lastLevelByChild);
   const [childForm,        setChildForm]        = useState(initChildren.childForm);
   const [editingChild,     setEditingChild]     = useState(initChildren.editingChild);
   const [showChildMgr,     setShowChildMgr]     = useState(initChildren.showChildMgr);
@@ -3861,10 +3862,12 @@ export default function App() {
   const giveTitleReward=(cid,title)=>{
     if(!title?.id) return {xp:0,coin:0};
     const reward=getTitleReward(title);
+    let before=null, after=null;
     setScoreData(prev=>{
       const cur=prev[cid]||{xp:0,coin:0,history:[]};
       // 같은 상장 보상 중복 지급 방지
       if((cur.history||[]).some(h=>h.type==="title_reward"&&h.titleId===title.id)) return prev;
+      before=Number(cur.xp??cur.total??0); after=Math.max(0,before+reward.xp);
       return {
         ...prev,
         [cid]:{
@@ -3878,6 +3881,10 @@ export default function App() {
         }
       };
     });
+    /* [QA② 버그 수정 2026-12-10] 상장 보상 점수로 레벨 경계를 넘으면 레벨업 판정을 안 해서
+       그 레벨의 팝업·보너스 코인을 영영 못 받았다(다음 미션 때는 이미 넘은 레벨이라 건너뜀).
+       미션 점수와 똑같이 레벨업을 확인한다. */
+    if(before!==null&&after>before) setTimeout(()=>checkLevelUp(cid,before,after),50);
     return reward;
   };
 
@@ -4203,7 +4210,7 @@ export default function App() {
     // beforeXp 기준 레벨과 저장된 최고 레벨 중 더 높은 쪽을 기준선으로 사용 → 같은 레벨업이
     // (setTimeout 중복·보너스 재트리거 등으로) 두 번 들어와도 두 번째부터는 새 레벨이 없어 걸러진다.
     const beforeLevelNum=levelAt(beforeXp).level;
-    const recordedNum=Number(lastLevelByChild?.[cid]??0);
+    const recordedNum=Number(lastLevelRef.current?.[cid]??0);
     const baselineNum=Math.max(beforeLevelNum,recordedNum);
 
     // afterXp 기준 레벨 → 그 레벨의 보너스가 또 레벨을 올릴 수 있으므로 누적 처리
