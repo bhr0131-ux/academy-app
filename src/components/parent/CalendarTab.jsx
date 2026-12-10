@@ -28,6 +28,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM } from "../../data/tokens.js";
+import SegmentTabs from "./SegmentTabs.jsx";
 
 /* [사용자 확정 2026-08-11] 달력은 일요일부터 토요일 순으로 늘어놓는다.
    앱의 공용 DAYS 는 월요일부터라(학원 등록의 요일 고르기 등이 그 순서를 쓴다)
@@ -118,6 +119,9 @@ export default function CalendarTab({
       {/* [사용자 확정 2026-11-27] 달력 전체를 '고른 날 상세'·'결석·보충'과 같은 흰 둥근 카드로 감싸고,
           머리는 한 줄 — 왼쪽 '‹ 2026년 11월 ›'(+ 다른 달이면 '↩ 이번 달로'), 오른쪽 끝 [월간|주간].
           (2026-08-10 의 두 줄 배치를 한 줄로 줄였다. 아주 좁은 폰에서 넘치면 전환 탭만 아랫줄로 내려간다) */}
+      {/* [사용자 요청 2026-12-10] [일일 | 주간 | 월간] — 달력 카드 위 맨 윗자리, 다른 탭과 같은 둥근 캡슐. 일일은 홈 탭으로 */}
+      <SegmentTabs label="보기 전환" th={th} value={calView} onChange={k=>{ if(k==="daily"){ onGoDaily&&onGoDaily(); return; } setCalView(k); }}
+        items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
       <div style={{background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"10px 10px 10px",boxShadow:SHADOW_PM.sm}}>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:4,rowGap:6,marginBottom:8,minWidth:0}}>
         <div style={{display:"flex",alignItems:"center",flexShrink:0,minWidth:0}}>
@@ -144,16 +148,6 @@ export default function CalendarTab({
             ↩ 이번 달로
           </button>
         )}
-        <div style={{display:"flex",background:CT.faint,borderRadius:RAD.md,padding:2,flexShrink:0,marginLeft:"auto"}}>
-          {/* [사용자 요청 2026-12-09] 홈과 같은 순서 [일일 | 주간 | 월간] — 일일은 홈 탭으로 이동 */}
-          {[{k:"daily",l:"일일"},{k:"week",l:"주간"},{k:"month",l:"월간"}].map(v=>(
-            <button key={v.k} onClick={()=>{ if(v.k==="daily"){ onGoDaily&&onGoDaily(); return; } setCalView(v.k); }} className="jelly-tap" aria-pressed={calView===v.k}
-              style={{border:"none",cursor:"pointer",borderRadius:RAD.sm,padding:"4px 7px",fontFamily:"inherit",
-                fontSize:FS.tag,fontWeight:calView===v.k?FW.bold:FW.normal,
-                background:calView===v.k?"#fff":"transparent",color:calView===v.k?th.main:C.sub,
-                boxShadow:calView===v.k?"0 1px 4px rgba(90,70,60,0.14)":"none"}}>{v.l}</button>
-          ))}
-        </div>
       </div>
 
       {/* ── 월간 보기 ── */}

@@ -1,4 +1,4 @@
-import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, SHADOW_PM, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
+import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, bandTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, SHADOW_PM, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
 import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
@@ -7327,86 +7327,67 @@ export default function App() {
         </div>
       )}
 
-      {/* ── 헤더 — 제목과 '아이용' 버튼만 (사용자 확정 2026-08-09: 간결하게, 높이·글자 조금 작게).
-             핑크(테마색) 그라데이션과 장식 블롭은 그대로 둔다 — 이 화면의 정체성이라서. ── */}
-      <div style={{background:`linear-gradient(165deg, ${headerTone(th.main,0.42)} 0%, ${headerTone(th.main,0.64)} 100%)`,padding:"14px 16px 44px",position:"relative",overflow:"hidden"}}>
-        {/* 은은한 장식 블롭 */}
-        <div style={{position:"absolute",top:-40,right:-30,width:160,height:160,borderRadius:"50%",background:`${th.main}22`,filter:"blur(8px)"}}/>
-        <div style={{position:"absolute",bottom:-50,left:-20,width:120,height:120,borderRadius:"50%",background:`${headerTone(th.main,0.34)}55`,filter:"blur(6px)"}}/>
-
-        <div style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          {/* [사용자 확정 2026-11-26] 가방 대신 보호자 얼굴(👩/👨) — 오른쪽 '🧭 아이용 보기'와 같은 앱 그림 */}
-          <h1 style={{fontSize:17,fontWeight:900,margin:0,color:mixBlack(th.main,0.45),display:"flex",alignItems:"center",gap:6}}><img src={parentGender==="dad"?"assets/parent-face-dad.webp":"assets/parent-face-mom.webp"} alt="" aria-hidden="true" draggable={false}
-            style={{width:26,height:26,objectFit:"contain",flexShrink:0}}/>{/* 아이 화면 '엄마모드/아빠모드' 동그란 버튼 속 인물만 떼어 쓴다 (사용자 확정 2026-11-26)
-            [사용자 확정 2026-11-29] '부모 관리'로 바꿨다가 되돌림 — 호칭은 엄마/아빠 선택을 그대로 따른다
-            [사용자 확정 2026-12-05] 제목은 지금 보고 있는 탭 이름으로 (모르는 탭이면 예전처럼 '엄마/아빠 관리') */}{({home:"오늘의 일정",academy:"학원 관리",mission:"미션과 보상",reward:"미션과 보상",calendar:"일정 캘린더",absence:"일정 캘린더",etc:"설정"})[tab]||`${PT.role} 관리`}</h1>
-          {/* [사용자 확정 2026-11-26] 제목 가방과 겹치지 않게 — 나침반 + '아이용 보기 ›'로 '화면 전환 버튼'임이 바로 보이게 */}
-          <button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
-            style={{border:"none",background:"#fff",color:mixBlack(th.main,0.35),borderRadius:12,padding:"7px 10px 7px 11px",fontSize:12,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",boxShadow:`0 6px 16px ${th.main}22`,display:"inline-flex",alignItems:"center",gap:5}}>
-            <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.8}}>›</span>
-          </button>
-        </div>
+      {/* ── 맨 위 바 — [사용자 요청 2026-12-10] 시안처럼 흰 슬림 바, 오른쪽 끝 '아이용 보기'만.
+             (그라데이션 헤더·장식 블롭·탭 제목은 뺐다. 온보딩 가이드가 data-guide="kid-view"를 가리킨다) ── */}
+      <div style={{background:"#fff",padding:"8px 16px",display:"flex",justifyContent:"flex-end",alignItems:"center"}}>
+        <button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
+          style={{border:`1px solid ${C.border}`,background:"#fff",color:C.text,borderRadius:999,padding:"6px 11px 6px 10px",fontSize:12.5,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5,fontFamily:"inherit"}}>
+          <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.6}}>›</span>
+        </button>
       </div>
 
-      {/* ── 아이 선택 칩 (헤더와 콘텐츠 사이, 둥둥 뜬 느낌) ──
-             [사용자 확정 2026-08-09] 높이·여백을 줄이고, 고른 아이만 테마색으로 칠한다.
-             안 고른 아이는 흰 바탕 + 아주 연한 테두리 — 예전엔 아이마다 옅은 자기 색이
-             깔려 있어 '누가 선택된 건지'가 한눈에 안 들어왔다. ── */}
-      <div style={{position:"relative",margin:"-28px 14px 0",background:"#fff",borderRadius:16,boxShadow:SHADOW_PM.md,padding:"7px 8px",display:"flex",alignItems:"center",gap:7,zIndex:5}}>
-        {/* 가로 스크롤 막대가 아이 이름 위로 겹쳐 보여서 막대를 숨긴다 (사용자 지적) —
-            넘치는 건 여전히 손가락으로 밀어서 본다 (.noscrollbar) */}
-        {/* [사용자 확정 2026-11-26] 아이가 많아 옆으로 넘칠 때 '+' 앞에서 이름이 딱 잘리지 않게 오른쪽 끝을 흐리게(마스크).
-            끝까지 밀면 마스크를 풀어 마지막 아이도 또렷하게 보인다. */}
+      {/* ── 아이 선택 띠 — [사용자 요청 2026-12-10] 화면 가로 전체를 채우는 아이 테마색 띠.
+             동그란 얼굴 + 이름, 고른 아이만 또렷하게(흰 굵은 글씨 + 밑줄), 나머지는 반투명.
+             밝은 테마(살구·연두 등)도 흰 글씨가 보이도록 bandTone 으로 명도를 낮춘다. ── */}
+      {(()=>{ const band=bandTone(getChildTheme(curChild).main); return (
+      <div style={{position:"relative",background:band,padding:"10px 16px",display:"flex",alignItems:"center",gap:10,zIndex:5}}>
+        {/* 가로 스크롤 막대는 숨기고(.noscrollbar), 넘칠 때 오른쪽 끝을 흐리게(마스크) — 끝까지 밀면 마스크를 푼다 */}
         <div className="noscrollbar" ref={childStripRef} onScroll={updateChildFade}
-          style={{display:"flex",flex:1,gap:5,overflowX:"auto",minWidth:0,paddingRight:childFade?18:0,
+          style={{display:"flex",flex:1,gap:14,overflowX:"auto",minWidth:0,paddingRight:childFade?18:0,
             ...(childFade?{WebkitMaskImage:"linear-gradient(to right, #000 calc(100% - 30px), transparent)",maskImage:"linear-gradient(to right, #000 calc(100% - 30px), transparent)"}:{})}}>
           {children.map(c=>{
-            const t=getChildTheme(c);
             const sel=childId===c.id;
             return (
-              /* [사용자 확정 2026-08-09] 줄 높이를 한 단계 줄이고, 고른 아이의 색 면적도 줄였다.
-                 이름 앞은 기기마다 모양이 다른 운영체제 이모지 대신 앱 캐릭터 얼굴을 쓴다. */
-              <button key={c.id} data-child={c.id}
+              <button key={c.id} data-child={c.id} aria-pressed={sel}
                 onClick={()=>{ setChildId(c.id); setRewardDate(TODAY); }} className="jelly-tap"
-                style={{flex:"0 0 auto",display:"flex",alignItems:"center",gap:6,padding:"4px 10px 4px 5px",cursor:"pointer",
-                  fontSize:13,fontWeight:sel?900:700,borderRadius:11,
-                  border:sel?"none":"1px solid #ECE6E2",
-                  background:sel?`linear-gradient(135deg, ${mixWhite(t.main,0.10)}, ${mixWhite(t.main,0.30)})`:"#fff",
-                  color:sel?"#fff":C.sub,whiteSpace:"nowrap",transition:"all 0.2s",
-                  maxWidth:118,overflow:"hidden",                            // 이름이 길면 말줄임 (사용자 확정)
-                  boxShadow:sel?`0 3px 10px ${t.main}3A`:"none",fontFamily:"inherit"}}>
-                <ChildFace child={c} size={20} bg={sel?"#ffffff33":mixWhite(t.main,0.86)}/>
-                <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{c.name}</span>
+                style={{flex:"0 0 auto",display:"flex",alignItems:"center",gap:7,padding:0,cursor:"pointer",border:"none",background:"transparent",
+                  opacity:sel?1:0.6,transition:"opacity 0.2s",maxWidth:130,fontFamily:"inherit"}}>
+                <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",
+                  background:sel?"#fff":"rgba(255,255,255,0.55)",boxShadow:sel?"0 2px 6px rgba(0,0,0,0.18)":"none"}}>
+                  <ChildFace child={c} size={30}/>
+                </span>
+                <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:"#fff",fontSize:14.5,
+                  fontWeight:sel?900:700,/* 밑줄 — 앱 글꼴에서 text-decoration 밑줄이 그려지지 않아 아래 테두리로 긋는다 (글자에서 4px 띄움) */paddingBottom:2,borderBottom:sel?"2px solid #fff":"2px solid transparent",lineHeight:1.25,
+                  textShadow:"0 1px 2px rgba(0,0,0,0.12)"}}>{c.name}</span>
               </button>
             );
           })}
         </div>
-        {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 ＋를 가리키며 한 번 알려 준다 */}
+        {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 ＋를 가리키며 한 번 알려 준다 (띠 아래 ＋ 바로 밑) */}
         {!sampleHintSeen&&isSampleChild(curChild)&&(
-          /* [사용자 확정 2026-11-28] 엄마 모드 톤 — 흰 카드 + 테마(핑크) 테두리·그림자, 꼬리가 ＋를 가리키므로 ↑ 는 뺐다 */
-          <div style={{position:"absolute",top:"calc(100% + 10px)",right:2,zIndex:30,maxWidth:232,
+          <div style={{position:"absolute",top:"calc(100% + 8px)",right:10,zIndex:30,maxWidth:232,
             background:"#fff",color:"#374151",border:`1.5px solid ${mixWhite(th.main,0.35)}`,borderRadius:14,padding:"11px 13px 11px",
             boxShadow:`0 10px 26px ${th.main}33, 0 2px 8px rgba(0,0,0,0.06)`,animation:"popInUp .25s ease both"}}>
-            <span aria-hidden="true" style={{position:"absolute",top:-8,right:13,width:14,height:14,background:"#fff",
+            <span aria-hidden="true" style={{position:"absolute",top:-8,right:20,width:14,height:14,background:"#fff",
               borderLeft:`1.5px solid ${mixWhite(th.main,0.35)}`,borderTop:`1.5px solid ${mixWhite(th.main,0.35)}`,transform:"rotate(45deg)",borderRadius:"3px 0 0 0"}}/>
             <p style={{margin:0,fontSize:13.5,fontWeight:900,lineHeight:1.45,position:"relative"}}>
-              샘플은 <b style={{color:th.main}}>＋</b>에서 삭제가 가능해요
+              샘플은 <b style={{color:band}}>＋</b>에서 삭제가 가능해요
             </p>
             <p style={{margin:"3px 0 9px",fontSize:12,fontWeight:700,color:"#6B7280",lineHeight:1.45,position:"relative"}}>여러 기능을 마음껏 눌러 보세요!</p>
             <button onClick={()=>{ setSampleHintSeen(true); save(SAMPLE_HINT_KEY,"1"); }}
-              style={{position:"relative",border:"none",borderRadius:10,background:th.main,color:"#fff",fontSize:12.5,fontWeight:900,padding:"6px 14px",cursor:"pointer",fontFamily:"inherit",boxShadow:`0 3px 8px ${th.main}44`}}>알겠어요</button>
+              style={{position:"relative",border:"none",borderRadius:10,background:band,color:"#fff",fontSize:12.5,fontWeight:900,padding:"6px 14px",cursor:"pointer",fontFamily:"inherit",boxShadow:`0 3px 8px ${th.main}44`}}>알겠어요</button>
           </div>
         )}
-        {/* 아이 추가 */}
-        {/* [사용자 확정 2026-08-10] 점선 테두리 대신 단순한 원형 ＋ — 아이 칩과 형태가 겹치지 않게 */}
+        {/* 아이 추가 — 배경 원 없이 흰 ＋ (누르는 자리 40×40) */}
         <button onClick={openAddChild} className="jelly-tap"
-          style={{flexShrink:0,width:30,height:30,borderRadius:"50%",border:"none",background:mixWhite(th.main,0.90),color:th.main,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontSize:16,fontWeight:900,fontFamily:"inherit"}}
+          style={{flexShrink:0,width:40,height:40,marginRight:-6,border:"none",background:"transparent",color:"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontSize:24,fontWeight:700,fontFamily:"inherit",padding:0}}
           title="아이 추가" aria-label="아이 추가">＋</button>
       </div>
+      ); })()}
 
       {/* 탭 줄은 화면 맨 아래 고정 바(ParentNav)로 옮겼다 — 아래 </div> 바깥에 있다.
           본문은 그 바 높이 + 기기 안전영역만큼 아래를 비워 둬 마지막 내용이 안 가리게 한다. */}
-      <div style={{padding:"22px 16px 0",paddingBottom:`calc(${PARENT_NAV_H + 100}px + env(safe-area-inset-bottom))`}}>
+      <div style={{padding:"16px 16px 0",paddingBottom:`calc(${PARENT_NAV_H + 100}px + env(safe-area-inset-bottom))`}}>
 
         {/* ════ 홈 탭 ════ */}
         {/* [2026-08-09] 화면 본문을 components/parent/ParentHomeTab.jsx 로 옮겼다
