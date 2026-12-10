@@ -244,7 +244,10 @@ export const subscribeFamily = (fid, { onField, onDaily, onError }) => {
   }
   offs.push(onSnapshot(collection(db, "families", fid, "daily"), (qs) => {
     qs.docChanges().forEach((ch) => {
-      const raw = ch.type === "removed" ? enc({}) : (ch.doc.data().json || enc({}));
+      /* [2026-12-10] 날짜 문서는 평소 지우지 않는다(빈 날도 빈 문서) — 사라졌다면 가족 방 삭제 중이다.
+         그걸 '그날 기록 없음'으로 받으면 이 기기 기록이 지워지므로 무시한다 */
+      if (ch.type === "removed") return;
+      const raw = ch.doc.data().json || enc({});
       onDaily(ch.doc.id, dec(raw) || {}, raw);
     });
   }, onError));
@@ -255,7 +258,7 @@ export const subscribeMembers = (fid, cb, onError) =>
     const list = [];
     qs.forEach((d) => list.push(d.data()));
     list.sort((a, b) => (a.joinedAt?.toMillis?.() || 0) - (b.joinedAt?.toMillis?.() || 0));
-    cb(list);
+    cb(list, qs.metadata.fromCache);
   }, onError);
 
 export const touchMember = (fid, uid) => updateDoc(memberRef(fid, uid), { lastActiveAt: serverTimestamp() }).catch(() => {});
@@ -263,3 +266,36 @@ export const touchMember = (fid, uid) => updateDoc(memberRef(fid, uid), { lastAc
 export const setMemberNickname = (fid, uid, nickname) =>
   updateDoc(memberRef(fid, uid), { nickname, lastActiveAt: serverTimestamp() });
 export const leaveFamily = (fid, uid) => deleteDoc(memberRef(fid, uid));
+
+/* ── 가족 방 완전히 삭제 (방장 전용, 사용자 확정 2026-12-10) ──
+   서버의 가족 방 데이터를 모두 지운다. 각 기기에 남은 기록은 건드리지 않는다.
+   순서가 중요하다:
+     ① 다른 구성원 문서 먼저 — 그 기기들은 곧바로 읽기 권한을 잃어, 뒤이은 sync·daily 삭제를
+        '빈 데이터'로 받아 자기 기기 기록을 지우는 일이 없다 (구독 쪽에서도 삭제 알림은 무시한다)
+     ② sync · daily · joinRequests   (방장은 아직 구성원이라 지울 수 있다)
+     ③ 내 구성원 문서 → familyCodes/{code} → 마지막에 families/{fid}
+        (가족 문서가 남아 있어야 규칙이 '방장인가'를 확인할 수 있다) */
+const deleteMany = async (refs) => {
+  for (let i = 0; i < refs.length; i += 400) {
+    const b = writeBatch(db);
+    refs.slice(i, i + 400).forEach((r) => b.delete(r));
+    await b.commit();
+  }
+};
+const refsOf = async (fid, sub) => (await getDocs(collection(db, "families", fid, sub))).docs.map((d) => d.ref);
+export const deleteFamilyRoom = async (fid, code, myUid) => {
+  if (!fid || !myUid) throw new Error("가족 정보를 찾지 못했어요");
+  const owner = await getOwnerUid(fid);
+  if (owner !== myUid) throw new Error("방장만 가족 방을 삭제할 수 있어요");
+  const members = await refsOf(fid, "members");
+  await deleteMany(members.filter((r) => r.id !== myUid));                  // ①
+  await deleteMany(await refsOf(fid, "sync"));                               // ②
+  await deleteMany(await refsOf(fid, "daily"));
+  await deleteMany(await refsOf(fid, "joinRequests"));
+  await deleteDoc(memberRef(fid, myUid));                                    // ③
+  if (code) {
+    const c = await getDoc(codeRef(code)).catch(() => null);
+    if (c && c.exists() && c.data().familyId === fid) await deleteDoc(codeRef(code));
+  }
+  await deleteDoc(famRef(fid));
+};
