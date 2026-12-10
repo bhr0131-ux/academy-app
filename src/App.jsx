@@ -3787,18 +3787,26 @@ export default function App() {
     return {currentXp,needXp,remainXp,percent:Math.min(100,Math.round((currentXp/needXp)*100))};
   };
 
+  /* [성능 2026-12-10 QA⑦] 한 번 그릴 때(render) 같은 계산을 다시 하지 않도록 담아 두는 그릇.
+     매 render 마다 새로 만들어지므로 그 render 의 상태로만 계산된다 — 값이 낡을 일이 없다.
+     1년치 기록이 쌓이면 상장 20여 개마다 기록 전체를 다시 세느라 아이 화면 진입이 느린 폰에서 3초 걸렸다. */
+  const _rm={};
+  /* 상장 조건에 쓰는 숫자 — 아이마다 render 당 한 번만 센다 (조건·결과는 예전과 같다) */
+  const titleStats=(cid)=>_rm["ts:"+cid]||(_rm["ts:"+cid]={
+    level:getChildLevel(cid).level,
+    questCount:getTotalActivityCount(cid),
+    homeworkCount:getCompletedHomeworkCount(cid),
+    streak:getBestStreak(cid),           // 상장은 '한 번이라도 달성'하면 유지 → 최고기록 기준
+    rewardCount:getApprovedRewardCount(cid),
+    treasureOpenCount:getScoreHistory(cid).filter(h=>h.type==="treasure").length,
+  });
   const isTitleUnlocked=(cid,titleId)=>{
     const owned=specialTitles[cid]||[];
     if(owned.includes(titleId)) return true;
     // 한 번 획득한 상장는 조건이 더 이상 충족되지 않아도 영구 유지
     if((earnedTitleIds[cid]||[]).includes(titleId)) return true;
-    const level=getChildLevel(cid).level;
-    const questCount=getTotalActivityCount(cid);
-    const homeworkCount=getCompletedHomeworkCount(cid);
-    const streak=getBestStreak(cid); // 상장은 '한 번이라도 달성'하면 유지 → 최고기록 기준
-    const rewardCount=getApprovedRewardCount(cid);
-    const treasureOpenCount=getScoreHistory(cid).filter(h=>h.type==="treasure").length;
     if(titleId==="rookie") return true;
+    const {level,questCount,homeworkCount,streak,rewardCount,treasureOpenCount}=titleStats(cid);
     if(titleId==="first_quest") return questCount>=1;
     if(titleId==="quest_hunter") return questCount>=50;
     if(titleId==="homework_master") return homeworkCount>=30;
@@ -4369,7 +4377,8 @@ export default function App() {
   /* 날짜별 미션 상태 — { states: {날짜: "ok"|"miss"|"open"}, earliest }
      미션이 있는 날만 담는다(0개인 날은 없음). getQuestItemsForDate 와 같은 기준(지운 학원 제외).
      한 번에 모아 두고 연속 계산·보호권 판단이 같이 쓴다. */
-  const buildDayStates=(cid)=>{
+  const buildDayStates=(cid)=>_rm["ds:"+cid]||(_rm["ds:"+cid]=buildDayStatesRaw(cid));   // render 당 한 번 (위 _rm 참고)
+  const buildDayStatesRaw=(cid)=>{
     const prefix=`${cid}-`;
     const agg={};   // date → {all:boolean, fail:boolean}
     let earliest=null;

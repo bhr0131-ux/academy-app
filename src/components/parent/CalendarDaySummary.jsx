@@ -192,7 +192,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   ].filter(Boolean);
 
   return (
-    <div style={{ marginTop: 14, background: "#fff", border: `1px solid ${main}22`, borderRadius: RAD.md, padding: "12px 15px 8px", boxShadow: SHADOW_PM.sm }}>
+    <div style={{ marginTop: 14, background: mixWhite(main, 0.94), border: `1px solid ${main}30`, borderRadius: RAD.md, padding: "12px 15px 8px", boxShadow: SHADOW_PM.sm }}>{/* [사용자 요청 2026-12-10] 은은한 테마색 바탕 (6%) */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 6 }}>
         <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
@@ -211,7 +211,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 
       {rows.map((r, i) => (
         <div key={r.label} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "6px 0",
-          ...(i > 0 && rows[i - 1].g !== r.g ? { borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 9 } : { borderTop: "none", marginTop: 0 }) }}>
+          ...(i > 0 && rows[i - 1].g !== r.g ? { borderTop: `1px solid ${main}18`, marginTop: 4, paddingTop: 9 } : { borderTop: "none", marginTop: 0 }) }}>
           <span style={{ width: 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
             <span style={{ width: 22, height: 22, borderRadius: "50%", background: `${r.color}16`, color: r.color, flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "center" }}><CareIcon name={r.icon} size={12} /></span>
