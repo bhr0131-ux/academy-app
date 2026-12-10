@@ -162,7 +162,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   const lbl = { display: "block", fontSize: FS.sub, fontWeight: FW.semi, color: C.sub, margin: "0 0 6px" };
 
   return (
-    <div style={card}>
+    <div data-family-card style={{ ...card, scrollMarginTop: 12 }}>
       <p className="pm-title" style={{ ...title, margin: "0 0 4px" }}>
         <span style={{ color: th.main, display: "flex", flexShrink: 0 }}><CareIcon name="teacher" size={15} /></span>가족 공유
       </p>

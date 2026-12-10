@@ -2627,6 +2627,8 @@ export default function App() {
      [사용자 요청 2026-12-08] 첫 사용 가이드는 끄지 않고, 가족 공유 창이 떠 있는 동안만 숨긴다(familyModalOpen) —
      연결 창을 닫거나 요청을 보내면 가이드가 이어진다. 승인돼 가족 데이터로 바뀌면 이미 한 단계는 저절로 건너뛴다 */
   const [familyModalOpen,setFamilyModalOpen]=useState(false);
+  const [guideReplayStep,setGuideReplayStep]=useState(0);   // 사용 가이드 다시 보기 단계 (0 = 평소 — 데이터로 단계 판단)
+  useEffect(()=>{ if(!showCoachmark) setGuideReplayStep(0); },[showCoachmark]);
   useEffect(()=>{
     if(!loaded||!pendingJoinCode||showOnboarding) return;
     setShowKidCoachmark(false); setShowSettingsModal(false);
@@ -7196,20 +7198,24 @@ export default function App() {
         const gHasAc=Object.entries(academies||{}).some(([k,v])=>real(k)&&Array.isArray(v)&&v.length>0);
         const gHasMission=Object.entries(dailyData||{}).some(([k,d])=>real(k)&&d&&(((d.homeworks||[]).length)||((d.todos||[]).length)))
           ||Object.entries(missionRules||{}).some(([k,v])=>real(k)&&Array.isArray(v)&&v.length>0);
-        const phase=!gHasAc?1:!gHasMission?2:3;
+        /* [사용자 요청 2026-12-11] '사용 가이드 다시 보기'는 이미 해 둔 단계도 1단계부터 보여 준다.
+           다시 보기 중에는 실제로 입력하지 않아도 [다음]으로 넘어간다 (guideReplayStep 1→2→3) */
+        const replay=guideReplayStep>0;
+        const phase=replay?guideReplayStep:(!gHasAc?1:!gHasMission?2:3);
+        const nextOn=(cond,to)=>replay&&cond?{onNext:()=>setGuideReplayStep(to)}:{};
         const g=phase===1
           ? (tab==="academy"
-              ? { target:"academy-add", text:"눌러서 다니는 곳을 입력해 주세요!" }
+              ? { target:"academy-add", text:"눌러서 다니는 곳을 입력해 주세요!", ...nextOn(true,2) }
               : { target:"nav-academy", text:"여기를 눌러 첫 학원을 등록해 볼까요?" })
           : phase===2
           ? (tab==="mission"
-              ? { target:"mission-add", text:"오늘 아이가 할 미션을 하나 적어보세요!" }
+              ? { target:"mission-add", text:"오늘 아이가 할 미션을 하나 적어보세요!", ...nextOn(true,3) }
               : { target:"nav-mission", text:"이제 미션 탭으로 가볼까요?",
                   /* 미션 탭은 비밀번호로 열린다 — 누르기 전에 미리 알려 준다 (사용자 요청 2026-12-07) */
                   sub:(!rewardUnlocked&&parentPin==="1234")?"🔒 미션 탭은 비밀번호로 잠겨 있어요.\n처음 비밀번호는 1234예요.":"" })
           : { target:"kid-view", text:"잘 하셨어요! 이제 아이용 화면을 구경해 볼까요?" };
         return (
-          <ParentGuide target={g.target} text={g.text} sub={g.sub} stepNo={phase} total={3} accent={th.main}
+          <ParentGuide target={g.target} text={g.text} sub={g.sub} stepNo={phase} total={3} accent={th.main} onNext={g.onNext}
             hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal||familyModalOpen}
             onSkip={()=>setShowCoachmark(false)}/>
         );
@@ -7409,6 +7415,8 @@ export default function App() {
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {tab==="home"&&(
           <ParentHomeTab onToast={(m)=>showToast(m)}
+            familyRequests={family?.isOwner?(family.requests||[]):[]}
+            onGoFamily={()=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab("etc"); setTimeout(()=>{ const el=document.querySelector('[data-family-card]'); if(el) el.scrollIntoView({block:"start"}); else window.scrollTo(0,0); },250); }}
             /* [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — 캘린더 요약 카드 ⋮ 와 같은 방식으로 그 학원·그 날짜를 넣고 연다 */
             onAcAttendAction={(kind,ac,ds)=>{
               if(kind==="absent"){ setAbsMakeupMode(false); setMakeupLinkId(""); setAbsAcLock(true); setAbsBase(ds); setAbsMkPick("none"); setNewAbs({...EMPTY_ABS,academyId:String(ac.id),date:ds}); setShowAbsModal(true); return; }
@@ -7801,7 +7809,7 @@ export default function App() {
           <EtcTab D={{
             th, CT, TM, childId, children, kidSkin, getSkin,
             bakeryEnabled:BAKERY_ENABLED, skinChosen:!!skinByChild[childId],
-            onOpenGuide:()=>{ setShowSettingsModal(false); setTab("home"); setShowCoachmark(true); },
+            onOpenGuide:()=>{ setShowSettingsModal(false); setTab("home"); setGuideReplayStep(1); setShowCoachmark(true); },   /* [사용자 요청 2026-12-11] 다시 보기는 1단계부터 */
             onOpenModeSelect:()=>{ setShowSettingsModal(false); setShowModeSelect(true); },
             /* (옮김 2026-12-05 사용자 확정) 수동 코인 조정 → 미션 탭 보상 서브탭 */
             smsOpen:openSmsManage, setSmsOpen:setOpenSmsManage,
