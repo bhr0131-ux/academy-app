@@ -7339,7 +7339,7 @@ export default function App() {
       {/* ── 아이 선택 띠 — [사용자 요청 2026-12-10] 화면 가로 전체를 채우는 아이 테마색 띠.
              동그란 얼굴 + 이름, 고른 아이만 또렷하게(흰 굵은 글씨 + 밑줄), 나머지는 반투명.
              밝은 테마(살구·연두 등)도 흰 글씨가 보이도록 bandTone 으로 명도를 낮춘다. ── */}
-      {(()=>{ const band=bandTone(getChildTheme(curChild).main); return (
+      {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); /* [사용자 요청 2026-12-10] 띠는 연한 테마색, 글씨·밑줄·＋는 진한 테마색 */ return (
       <div style={{position:"relative",background:band,padding:"10px 16px",display:"flex",alignItems:"center",gap:10,zIndex:5}}>
         {/* 가로 스크롤 막대는 숨기고(.noscrollbar), 넘칠 때 오른쪽 끝을 흐리게(마스크) — 끝까지 밀면 마스크를 푼다 */}
         <div className="noscrollbar" ref={childStripRef} onScroll={updateChildFade}
@@ -7351,14 +7351,14 @@ export default function App() {
               <button key={c.id} data-child={c.id} aria-pressed={sel}
                 onClick={()=>{ setChildId(c.id); setRewardDate(TODAY); }} className="jelly-tap"
                 style={{flex:"0 0 auto",display:"flex",alignItems:"center",gap:7,padding:0,cursor:"pointer",border:"none",background:"transparent",
-                  opacity:sel?1:0.6,transition:"opacity 0.2s",maxWidth:130,fontFamily:"inherit"}}>
+                  opacity:sel?1:0.7,transition:"opacity 0.2s",maxWidth:130,fontFamily:"inherit"}}>
                 <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",
-                  background:sel?"#fff":"rgba(255,255,255,0.55)",boxShadow:sel?"0 2px 6px rgba(0,0,0,0.18)":"none"}}>
+                  background:"#fff",boxShadow:sel?`0 2px 6px ${raw}55`:"none"}}>
                   <ChildFace child={c} size={30}/>
                 </span>
-                <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:"#fff",fontSize:14.5,
-                  fontWeight:sel?900:700,/* 밑줄 — 앱 글꼴에서 text-decoration 밑줄이 그려지지 않아 아래 테두리로 긋는다 (글자에서 4px 띄움) */paddingBottom:2,borderBottom:sel?"2px solid #fff":"2px solid transparent",lineHeight:1.25,
-                  textShadow:"0 1px 2px rgba(0,0,0,0.12)"}}>{c.name}</span>
+                <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:sel?C.text:C.sub,fontSize:14.5,
+                  fontWeight:sel?900:700,/* 밑줄 — 앱 글꼴에서 text-decoration 밑줄이 그려지지 않아 아래 테두리로 긋는다 (글자에서 4px 띄움) */paddingBottom:2,borderBottom:sel?`2px solid ${ink}`:"2px solid transparent",lineHeight:1.25,
+                  }}>{c.name}</span>
               </button>
             );
           })}
@@ -7371,16 +7371,16 @@ export default function App() {
             <span aria-hidden="true" style={{position:"absolute",top:-8,right:20,width:14,height:14,background:"#fff",
               borderLeft:`1.5px solid ${mixWhite(th.main,0.35)}`,borderTop:`1.5px solid ${mixWhite(th.main,0.35)}`,transform:"rotate(45deg)",borderRadius:"3px 0 0 0"}}/>
             <p style={{margin:0,fontSize:13.5,fontWeight:900,lineHeight:1.45,position:"relative"}}>
-              샘플은 <b style={{color:band}}>＋</b>에서 삭제가 가능해요
+              샘플은 <b style={{color:ink}}>＋</b>에서 삭제가 가능해요
             </p>
             <p style={{margin:"3px 0 9px",fontSize:12,fontWeight:700,color:"#6B7280",lineHeight:1.45,position:"relative"}}>여러 기능을 마음껏 눌러 보세요!</p>
             <button onClick={()=>{ setSampleHintSeen(true); save(SAMPLE_HINT_KEY,"1"); }}
-              style={{position:"relative",border:"none",borderRadius:10,background:band,color:"#fff",fontSize:12.5,fontWeight:900,padding:"6px 14px",cursor:"pointer",fontFamily:"inherit",boxShadow:`0 3px 8px ${th.main}44`}}>알겠어요</button>
+              style={{position:"relative",border:"none",borderRadius:10,background:ink,color:"#fff",fontSize:12.5,fontWeight:900,padding:"6px 14px",cursor:"pointer",fontFamily:"inherit",boxShadow:`0 3px 8px ${th.main}44`}}>알겠어요</button>
           </div>
         )}
         {/* 아이 추가 — 배경 원 없이 흰 ＋ (누르는 자리 40×40) */}
         <button onClick={openAddChild} className="jelly-tap"
-          style={{flexShrink:0,width:40,height:40,marginRight:-6,border:"none",background:"transparent",color:"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontSize:24,fontWeight:700,fontFamily:"inherit",padding:0}}
+          style={{flexShrink:0,width:40,height:40,marginRight:-6,border:"none",background:"transparent",color:ink,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontSize:24,fontWeight:700,fontFamily:"inherit",padding:0}}
           title="아이 추가" aria-label="아이 추가">＋</button>
       </div>
       ); })()}
