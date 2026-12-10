@@ -7300,6 +7300,13 @@ export default function App() {
             <p style={{fontSize:14,fontWeight:700,color:C.sub,textAlign:"center",lineHeight:1.6,margin:"0 0 20px"}}>
               지금 기기의 데이터가<br/><b style={{color:C.red}}>모두 백업 파일 내용으로 교체</b>돼요.<br/>되돌릴 수 없어요.
             </p>
+            {/* [사용자 요청 2026-12-10] 가족 공유 중이면 복원 내용이 가족 모두에게 퍼진다 — 미리 알린다 */}
+            {family?.connected&&(
+              <p style={{fontSize:13,fontWeight:700,color:"#B45309",background:"#FFF7ED",border:"1px solid #FED7AA",borderRadius:12,textAlign:"center",lineHeight:1.55,padding:"9px 12px",margin:"-8px 0 18px",wordBreak:"keep-all"}}>
+                ⚠️ 가족 공유 중이에요. 복원하면 <b>가족 모두의 데이터</b>가 백업 내용으로 바뀌어요.
+                다른 가족 기기에서 그 뒤에 한 기록도 백업 시점으로 돌아가요.
+              </p>
+            )}
             <button onClick={()=>{ const d=pendingRestore; setPendingRestore(null); askPin(()=>applyRestore(d),"📂 백업으로 복원"); }}   /* [사용자 확정 2026-12-04] 복원도 비밀번호 확인 */
               style={{width:"100%",padding:14,borderRadius:14,border:"none",background:th.grad,color:"#fff",fontSize:16,fontWeight:900,cursor:"pointer",marginBottom:8}}>
               네, 복원할게요
