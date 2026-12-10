@@ -76,6 +76,23 @@ const prevDayWasOk = (states, earliest, d) => {
   return false;
 };
 
+/* [사용자 확정 2026-12-10] '쓸까요?' 팝업은 의미 있을 때만 —
+   · 놓친 날 전까지 연속 4일 이상 이어 오던 중일 때 (3일까지는 묻지 않는다)
+   · 딱 하루만 놓쳤을 때 (그다음 미션 있는 날도 놓쳤으면 = 이틀 이상 빠졌으면 묻지 않는다)
+   · 가진 보호권이 1개 이상일 때 */
+export const SHIELD_ASK_MIN_STREAK = 4;
+export const shieldAskOk = (states, earliest, rec, date, today) => {
+  const r = normShield(rec);
+  if (r.count <= 0) return false;
+  if (!prevDayWasOk(states, earliest, date)) return false;
+  for (let x = addDays(date, 1); x < today; x = addDays(x, 1)) {   // 다음 미션 있는 날(오늘 전)도 놓쳤는가
+    if (!states[x]) continue;
+    if (states[x] !== "ok" && !r.protected.includes(x)) return false;
+    break;
+  }
+  return countStreak(states, earliest, addDays(date, -1), r.protected, today) >= SHIELD_ASK_MIN_STREAK;
+};
+
 /** 쓸지 물어볼 날 찾기 — checkedThrough 다음 날부터 어제까지, 보호권으로 지킬 수 있는 놓친 날을
     pending 에 올린다(보유 개수만큼까지). 실제로 쓰는 건 아이가 팝업에서 '쓸게요'를 눌렀을 때(answerShieldAsk).
     반환: { next, asked: [날짜] } */
@@ -90,8 +107,7 @@ export const applyAutoShield = (states, earliest, rec, today) => {
     if (pending.length >= r.count) break;                     // 가진 만큼만 묻는다
     const st = states[d];
     if (!st || st === "ok" || r.protected.includes(d) || pending.includes(d)) continue;
-    if (!prevDayWasOk(states, earliest, d)) continue;         // 연달아 놓친 날은 지키지 않는다(하루만)
-    if (countStreak(states, earliest, addDays(d, -1), r.protected, today) <= 0) continue;   // 지킬 기록이 없으면 안 묻는다
+    if (!shieldAskOk(states, earliest, r, d, today)) continue;   // 4일 이상 이어 오다 하루만 놓친 날만 묻는다
     pending.push(d); asked.push(d);
   }
   return { next: { ...r, pending, checkedThrough: yesterday }, asked };
