@@ -16,7 +16,7 @@ import { save, load } from "./dates.js";
 import {
   SYNC_GROUPS, FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY, enc, splitDailyByDate,
   createFamily, findFamilyByCode, downloadFamily, joinFamily, uploadFields, uploadDailyDates,
-  subscribeFamily, subscribeMembers, touchMember, setMemberNickname, leaveFamily,
+  subscribeFamily, subscribeMembers, touchMember, setMemberNickname, leaveFamily, deleteFamilyRoom,
   isMemberOf, subscribeOwner, transferOwner as fsTransferOwner, claimOwner as fsClaimOwner, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
 } from "./familySync.js";
 import { ensureAnonAuth } from "./firebase.js";
@@ -36,6 +36,7 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const [ready, setReady] = useState(false);            // 기기에 저장된 연결·대기 정보를 다 읽었다 (초대 링크 처리 전에 확인)
   const pendOffRef = useRef(null);
   const noticeRef = useRef(onNotice); noticeRef.current = onNotice;
+  const clearLocalRef = useRef(null);
 
   const isRemoteSyncRef = useRef(false);               // 원격 값을 상태에 넣는 중 — 이 사이엔 올리지 않는다
   const lastJson = useRef({});                         // 항목 → 마지막으로 주고받은 JSON
@@ -72,7 +73,12 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
       },
       onError: (e) => { setStatus("error"); setError(e?.message || String(e)); },
     }));
-    offRef.current.push(subscribeMembers(fid, setMembers, () => {}));
+    /* [2026-12-10] 방장이 가족 방을 지우면 구성원 문서가 먼저 사라진다 → 이 기기는 연결만 풀고 기록은 그대로 둔다 */
+    const kicked = () => { stopAll(); clearLocalRef.current(); noticeRef.current("방장이 가족 방을 삭제해 가족 공유 연결이 끊겼어요. 이 기기의 기록은 그대로예요"); };
+    offRef.current.push(subscribeMembers(fid, (list, fromCache) => {
+      if (!fromCache && list.length && !list.some((m) => m.uid === uid)) { kicked(); return; }
+      setMembers(list);
+    }, (e) => { if (e && e.code === "permission-denied") kicked(); }));
     touchMember(fid, uid);
     /* 방장 uid 를 실시간으로 — 내가 방장일 때만 대기 중인 참여 요청을 구독 (넘기거나 이어받으면 바로 바뀐다) */
     offRef.current.push(subscribeOwner(fid, (o) => {
@@ -284,6 +290,16 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     try { if (f.familyId && f.uid) await leaveFamily(f.familyId, f.uid); } catch (e) { /* 오프라인이어도 기기 연결은 끊는다 */ }
     await clearLocal();
   };
+  /* 방장 전용 — 서버의 가족 방을 통째로 지우고 이 기기 연결도 푼다 (기기 데이터는 그대로) */
+  const deleteRoom = async () => {
+    const f = famRef.current;
+    if (!f.familyId || !f.uid) return;
+    clearTimeout(timer.current);
+    stopAll();                       // 내 구독부터 끊는다 — 지우는 동안 '빈 데이터'가 내 기기로 들어오지 않게
+    try { await deleteFamilyRoom(f.familyId, f.code, f.uid); }
+    catch (e) { listen(f.familyId, f.uid); throw e; }   // 실패하면 다시 잇는다
+    await clearLocal();
+  };
   /* 기기의 연결 정보만 지운다 (기기 데이터는 그대로) */
   const clearLocal = async () => {
     stopAll(); readyRef.current = false; identRef.current = {}; dailyIdentRef.current = null;
@@ -292,11 +308,12 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     setFam({ familyId: "", code: "", nickname: "", uid: "" }); setMembers([]); setRequests([]); setOwnerUid(null);
     setStatus("off"); setError("");
   };
+  clearLocalRef.current = clearLocal;
 
   /* 방장이 구성원 목록에 없음 — 방장 uid 와 구성원 목록을 둘 다 받은 뒤에만 판단 (불러오는 중엔 false) */
   const ownerMissing = !!fam.familyId && status === "live" && ownerUid !== null && members.length > 0
     && !members.some((m) => m.uid === ownerUid);
   return { ...fam, ready, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
     ownerUid, ownerMissing, requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject,
-    transferOwner, claimOwner, rename, leave };
+    transferOwner, claimOwner, rename, leave, deleteRoom };
 }

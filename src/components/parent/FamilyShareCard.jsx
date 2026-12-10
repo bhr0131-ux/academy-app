@@ -141,6 +141,13 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
     catch (e) { showToast(friendly(e)); }
     setClaiming(false);
   };
+  /* [사용자 확정 2026-12-10] 방장 전용 — 서버의 가족 방 데이터를 완전히 지운다 (각 기기 기록은 그대로) */
+  const doDeleteRoom = async () => {
+    setBusy(true); setErr("");
+    try { await f.deleteRoom(); setModal(null); showToast("가족 방을 삭제했어요. 이 기기의 기록은 그대로예요"); }
+    catch (e) { setErr(friendly(e)); }
+    setBusy(false);
+  };
   const doLeave = async () => {
     setBusy(true);
     try { await f.leave(); setModal(null); showToast("가족 공유 연결을 끊었어요"); }
@@ -274,6 +281,13 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
         )}
         <button onClick={askLeave} className="jelly-tap"
           style={{ ...btnMain, border: `1px solid ${C.red}44`, background: "#fff", color: C.red }}>가족 공유 연결 끊기</button>
+        {f.isOwner && (
+          <button onClick={() => open("deleteRoom")} className="jelly-tap"
+            style={{ display: "block", margin: "10px auto 0", padding: "6px 10px", border: "none", background: "transparent",
+              fontFamily: "inherit", fontSize: FS.sub, fontWeight: 600, color: C.red, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+            가족 방 완전히 삭제하기
+          </button>
+        )}
       </>)}
 
       {modal && createPortal(
@@ -284,7 +298,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
               <h3 style={{ margin: 0, fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text }}>
                 {{ start: "가족 공유 시작하기", join: "가족 코드로 연결하기", joinConfirm: "참여 요청을 보낼까요?", waiting: "승인을 기다리고 있어요",
                   rename: "내 닉네임 수정", leave: "가족 공유 연결을 끊을까요?",
-                  transfer: "방장 넘기기", leaveTransfer: "누구에게 방장을 넘기고 나갈까요?" }[modal]}
+                  transfer: "방장 넘기기", leaveTransfer: "누구에게 방장을 넘기고 나갈까요?", deleteRoom: "가족 방을 완전히 삭제할까요?" }[modal]}
               </h3>
               <button onClick={close} aria-label="닫기" style={CLOSE_BTN}>✕</button>
             </div>
@@ -330,6 +344,13 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
               </p>
             )}
 
+            {modal === "deleteRoom" && (
+              <p style={{ fontSize: FS.body, color: C.text, margin: 0, lineHeight: 1.6, wordBreak: "keep-all" }}>
+                모든 가족 기기의 실시간 공유가 끊기고 <b style={{ color: C.red }}>서버에 저장된 가족 방 데이터가 완전히 삭제돼요.</b>
+                <br />각 기기에 남아 있는 기록은 지워지지 않아요.
+              </p>
+            )}
+
             {modal === "transfer" && target && (
               <p style={{ fontSize: FS.body, color: C.text, margin: 0, lineHeight: 1.6, wordBreak: "keep-all" }}>
                 ‘<b>{target.nickname || "가족"}</b>’ 님에게 방장을 넘길까요?<br />
@@ -371,11 +392,11 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
                 border: `1px solid ${C.border}`, background: "#fff", color: C.sub }}>취소</button>
               <button disabled={busy}
                 onClick={{ start: doStart, join: doLookup, joinConfirm: doJoin, rename: doRename, leave: doLeave,
-                  transfer: doTransfer, leaveTransfer: doLeaveTransfer }[modal]}
+                  transfer: doTransfer, leaveTransfer: doLeaveTransfer, deleteRoom: doDeleteRoom }[modal]}
                 style={{ ...btnMain, flex: 1, border: "none", opacity: busy ? 0.6 : 1,
-                  background: modal === "leave" || modal === "leaveTransfer" ? C.red : th.main, color: "#fff" }}>
+                  background: modal === "leave" || modal === "leaveTransfer" || modal === "deleteRoom" ? C.red : th.main, color: "#fff" }}>
                 {busy ? "잠시만요…" : { start: "시작하기", join: "다음", joinConfirm: "참여 요청 보내기", rename: "저장", leave: "연결 끊기",
-                  transfer: "방장 넘기기", leaveTransfer: "넘기고 연결 끊기" }[modal]}
+                  transfer: "방장 넘기기", leaveTransfer: "넘기고 연결 끊기", deleteRoom: "완전히 삭제" }[modal]}
               </button>
             </div>
             )}

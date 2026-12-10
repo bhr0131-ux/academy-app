@@ -7,6 +7,7 @@
 //  · 참여 요청의 수락·거절은 방장만, 요청·취소는 요청한 본인만
 //  · [방장 넘기기] 방장만, 이미 구성원인 사람에게만 넘길 수 있다
 //  · [비상 이어받기] 지금 방장이 구성원 목록에 없을 때만, 남은 구성원 본인이 방장이 될 수 있다
+//  · [가족 방 삭제] 방장만 가족 문서와 가족 코드를 지울 수 있다 (2026-12-10)
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -24,7 +25,9 @@ service cloud.firestore {
       allow list: if false;
       allow create: if signedIn() && code.matches('^[0-9]{6}$')
                     && request.resource.data.familyId is string;
-      allow update, delete: if false;
+      allow update: if false;
+      // [2026-12-10] 가족 방 삭제 — 그 가족의 방장만 (가족 문서가 남아 있는 동안 확인)
+      allow delete: if signedIn() && resource.data.familyId is string && isOwner(resource.data.familyId);
     }
 
     match /families/{fid} {
@@ -40,7 +43,7 @@ service cloud.firestore {
         || (request.resource.data.ownerUid == request.auth.uid
             && !exists(memberDoc(fid, resource.data.ownerUid))
             && getAfter(memberPath(fid)).data.role == 'owner'));
-      allow delete: if false;
+      allow delete: if isOwner(fid);   // [2026-12-10] 방장의 '가족 방 완전히 삭제하기' (하위 문서를 먼저 지운 뒤 마지막에)
 
       match /members/{uid} {
         allow read: if isMember(fid);
