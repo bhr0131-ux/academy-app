@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MISSION_TEXT_MAX } from "../../data/inputLimits.js";
 import { CLOSE_BTN, C, FS, FW, RAD, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 
@@ -97,7 +98,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
         {/* 신규 */}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <span style={lbl}>신규</span>
-          <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && add()}
+          <input value={text} maxLength={kind === "mission" ? MISSION_TEXT_MAX : undefined} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && add()}
             placeholder={`추가할 ${word} 입력`} style={{ ...inp, flex: 1, width: "auto", minWidth: 0, height: 36, padding: "6px 11px", fontSize: FS.body, marginBottom: 0 }} />
           <button onClick={add} disabled={!text.trim()} style={{ ...btn("main"), height: 36, padding: "0 14px", opacity: text.trim() ? 1 : 0.45, cursor: text.trim() ? "pointer" : "default" }}>추가</button>
         </div>

@@ -12,6 +12,7 @@
      academies, acKindLabel, defaultAcademyId  [2026-12-09] 학원 (선택) — 고르면 그 학원 메모로 저장
    ════════════════════════════════════════════════════════════════════════ */
 
+import { MEMO_TEXT_MAX } from "../../data/inputLimits.js";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, CLOSE_BTN } from "../../data/tokens.js";
@@ -85,7 +86,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
         </div>
 
         <label style={lbl}>메모</label>
-        <textarea autoFocus={!editing} value={text} onChange={e => setText(e.target.value)} rows={3}
+        <textarea autoFocus={!editing} value={text} maxLength={MEMO_TEXT_MAX} onChange={e => setText(e.target.value)} rows={3}
           placeholder="이 날 기억할 일 (예: 준비물 사기, 상담 전화)"
           className="memo-faint-ph"
           style={{ width: "100%", boxSizing: "border-box", background: CT.faint, border: `1px solid ${CT.faintB}`, borderRadius: RAD.sm,
