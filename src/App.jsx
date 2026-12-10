@@ -1157,6 +1157,14 @@ export default function App() {
       setHomeDate(d=>d===prev?next:d);
       setRewardDate(d=>d===prev?next:d);
       setAbsMonth(m=>m===prev.slice(0,7)?next.slice(0,7):m);
+      /* [QA 2026-12-10] 12/31 밤에 켜 둔 앱이 1/1 로 넘어가도 달력·학원비 탭이 12월에 머물렀다 —
+         '오늘이 있는 달'을 보고 있던 경우에만 새 달로 따라 옮긴다 (다른 달을 열어 둔 경우는 그대로) */
+      const [py,pm]=prev.split("-").map(Number), [ny,nm]=next.split("-").map(Number);
+      if(py!==ny||pm!==nm){
+        setCalDate(d=>(d instanceof Date&&d.getFullYear()===py&&d.getMonth()+1===pm)?new Date(ny,nm-1,1):d);
+        setFeeMonth(m=>{ if(m!==pm) return m; setFeeYear(y=>y===py?ny:y); return nm; });   // 같은 달을 보고 있을 때만 해도 함께
+      }
+      setCalSelDate(d=>d===prev?next:d);
       setDayStamp(next);
     };
     const id=setInterval(check,60000);
