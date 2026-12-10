@@ -283,8 +283,8 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
           style={{ ...btnMain, border: `1px solid ${C.red}44`, background: "#fff", color: C.red }}>가족 공유 연결 끊기</button>
         {f.isOwner && (
           <button onClick={() => open("deleteRoom")} className="jelly-tap"
-            style={{ display: "block", margin: "10px auto 0", padding: "6px 10px", border: "none", background: "transparent",
-              fontFamily: "inherit", fontSize: FS.sub, fontWeight: 600, color: C.red, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+            style={{ display: "block", margin: "8px 0 0 auto", padding: "4px 0", border: "none", background: "transparent",
+              fontFamily: "inherit", fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.45, cursor: "pointer" }}>
             가족 방 완전히 삭제하기
           </button>
         )}
