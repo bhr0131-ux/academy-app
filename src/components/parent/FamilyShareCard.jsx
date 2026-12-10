@@ -162,7 +162,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   const lbl = { display: "block", fontSize: FS.sub, fontWeight: FW.semi, color: C.sub, margin: "0 0 6px" };
 
   return (
-    <div style={card}>
+    <div data-family-card style={{ ...card, scrollMarginTop: 12 }}>
       <p className="pm-title" style={{ ...title, margin: "0 0 4px" }}>
         <span style={{ color: th.main, display: "flex", flexShrink: 0 }}><CareIcon name="teacher" size={15} /></span>가족 공유
       </p>
@@ -283,8 +283,8 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
           style={{ ...btnMain, border: `1px solid ${C.red}44`, background: "#fff", color: C.red }}>가족 공유 연결 끊기</button>
         {f.isOwner && (
           <button onClick={() => open("deleteRoom")} className="jelly-tap"
-            style={{ display: "block", margin: "10px auto 0", padding: "6px 10px", border: "none", background: "transparent",
-              fontFamily: "inherit", fontSize: FS.sub, fontWeight: 600, color: C.red, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+            style={{ display: "block", margin: "8px 0 0 auto", padding: "4px 0", border: "none", background: "transparent",
+              fontFamily: "inherit", fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.45, cursor: "pointer" }}>
             가족 방 완전히 삭제하기
           </button>
         )}

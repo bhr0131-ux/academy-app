@@ -31,7 +31,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { useState } from "react";
-import { C, FS, FW, RAD, gameCard, SHADOW, SHADOW_PM, mixWhite, SUB_LABEL } from "../../data/tokens.js";
+import { C, FS, FW, RAD, gameCard, SHADOW, SHADOW_PM, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import SmsTemplateList from "./SmsTemplateList.jsx";
@@ -124,7 +124,13 @@ export default function EtcTab({ D }) {
       {/* (옮김 2026-12-05 사용자 확정) 수동 코인 조정 → 미션 탭 '보상' 서브탭 (그곳은 비밀번호로 들어온다) */}
       {/* (뺐음 2026-11-25 사용자 확정) '문자관리' 칸 — 학원 문자 창의 '문자 관리' 버튼과 겹친다 */}
 
-      {/* ② 보호자 설정 (예전 '보안') */}
+      {/* ② 가족 공유 [사용자 확정 2026-12-08] — 6자리 가족 코드 + 닉네임으로 기기끼리 실시간 공유 */}
+      {family && (
+        <FamilyShareCard family={family} th={th} card={card} title={title} defaultNick={familyDefaultNick}
+          onCopy={onCopyText} showToast={showToast} initialJoinCode={joinCode} onClearJoinCode={onClearJoinCode} onModalChange={onFamilyModal}/>
+      )}
+
+      {/* ③ 보호자 설정 (예전 '보안') */}
       <div style={card}>
         {groupTitle(ico("lock"),"보호자 설정")}
         {[{label:"비밀번호 변경",on:onPinChange},
@@ -133,13 +139,25 @@ export default function EtcTab({ D }) {
         ))}
       </div>
 
-      {/* ②-1 가족 공유 [사용자 확정 2026-12-08] — 6자리 가족 코드 + 닉네임으로 기기끼리 실시간 공유 */}
-      {family && (
-        <FamilyShareCard family={family} th={th} card={card} title={title} defaultNick={familyDefaultNick}
-          onCopy={onCopyText} showToast={showToast} initialJoinCode={joinCode} onClearJoinCode={onClearJoinCode} onModalChange={onFamilyModal}/>
-      )}
+      {/* ④ 도움말 — 사용 가이드 다시 보기 · 버그 신고 & 개선 제안(오픈채팅방)
+          [사용자 확정 2026-08-16] '학부모 오픈채팅' → '버그 신고'. 들어가는 곳은 같은 카카오톡 오픈채팅방 */}
+      <div style={card}>
+        {groupTitle(ico("guide"),"도움말")}
+        <Row first label="사용 가이드 다시 보기" onClick={onOpenGuide} right={<span style={pill}>보기</span>}/>
+        <div style={{borderTop:`1px solid ${C.border}`,padding:"11px 2px 2px"}}>
+          <p style={{margin:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>버그 신고 & 개선 제안</p>
+          {/* 문구 사용자 확정 2026-11-25 */}
+          <p style={{...sub,fontSize:FS.tag,margin:"2px 0 10px",lineHeight:1.55}}>여러분의 제보로 더 나은 서비스를 만들 수 있어요.<br/>불편함을 느끼셨다면 잠시만 시간을 내주세요<EmojiIcon emoji="🙏" size={14} style={{verticalAlign:"-0.15em",marginLeft:3}}/></p>
+          <button
+            onClick={()=>onOpenExternal("https://open.kakao.com/o/g6H6WgFi",{noPin:true})}   /* 오픈채팅은 비밀번호 없이 (사용자 확정 2026-11-26) */
+            style={{...btnMain,border:`1.5px solid ${th.main}35`,background:th.light,color:th.main,
+              display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>
+            <CareIcon name="sms" size={15}/> 카카오톡 오픈채팅방 입장하기
+          </button>
+        </div>
+      </div>
 
-      {/* ③ 데이터 관리 */}
+      {/* ⑤ 데이터 관리 */}
       <div style={card}>
         <p className="pm-title" style={{...title,margin:"0 0 10px"}}>{ico("save")}데이터 관리</p>
 
@@ -197,25 +215,7 @@ export default function EtcTab({ D }) {
         </p>
       </div>
 
-      {/* ④ 도움말 — 사용 가이드 다시 보기 · 버그 신고 & 개선 제안(오픈채팅방)
-          [사용자 확정 2026-08-16] '학부모 오픈채팅' → '버그 신고'. 들어가는 곳은 같은 카카오톡 오픈채팅방 */}
-      <div style={card}>
-        {groupTitle(ico("guide"),"도움말")}
-        <Row first label="사용 가이드 다시 보기" onClick={onOpenGuide} right={<span style={pill}>보기</span>}/>
-        <div style={{borderTop:`1px solid ${C.border}`,padding:"11px 2px 2px"}}>
-          <p style={{margin:0,fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>버그 신고 & 개선 제안</p>
-          {/* 문구 사용자 확정 2026-11-25 */}
-          <p style={{...sub,fontSize:FS.tag,margin:"2px 0 10px",lineHeight:1.55}}>여러분의 제보로 더 나은 서비스를 만들 수 있어요.<br/>불편함을 느끼셨다면 잠시만 시간을 내주세요<EmojiIcon emoji="🙏" size={14} style={{verticalAlign:"-0.15em",marginLeft:3}}/></p>
-          <button
-            onClick={()=>onOpenExternal("https://open.kakao.com/o/g6H6WgFi",{noPin:true})}   /* 오픈채팅은 비밀번호 없이 (사용자 확정 2026-11-26) */
-            style={{...btnMain,border:`1px solid ${C.border}`,background:mixWhite("#FEE500",0.45),color:"#3C1E1E",
-              display:"flex",alignItems:"center",justifyContent:"center",gap:7}}>
-            <CareIcon name="sms" size={15}/> 오픈채팅방 입장하기
-          </button>
-        </div>
-      </div>
-
-      {/* ⑤ 데이터 초기화 (예전 '위험 구역', 이름 바꿈 2026-12-05) — [사용자 확정 2026-08-18] 생 hex 8개를 쓰던 것을 C.red 한 계열로.
+      {/* ⑥ 데이터 초기화 (예전 '위험 구역', 이름 바꿈 2026-12-05) — [사용자 확정 2026-08-18] 생 hex 8개를 쓰던 것을 C.red 한 계열로.
           되돌릴 수 없는 자리라 빨강은 그대로 두되, 앱이 쓰는 빨강 하나만 쓴다.
           두 버튼은 '이 아이만'(연함) / '전부'(진함) 로 무게를 나눈다. */}
       <div style={{...card,border:`1px solid ${C.red}40`,background:`${C.red}06`}}>
@@ -235,7 +235,7 @@ export default function EtcTab({ D }) {
         </button>
       </div>
 
-      {/* ⑥ 앱 정보 — 다른 카드와 같은 패딩·테두리 (사용자 점검: 이 카드만 달랐다) */}
+      {/* ⑦ 앱 정보 — 다른 카드와 같은 패딩·테두리 (사용자 점검: 이 카드만 달랐다) */}
       <div style={{...card,marginBottom:0,textAlign:"center"}}>
         <p className="pm-title" style={{...title,justifyContent:"center",margin:"0 0 6px"}}>{ico("info")}앱 정보</p>
         <p className="pm-title" style={{fontSize:19,fontWeight:FW.bold,color:C.text,margin:"2px 0 4px",letterSpacing:-0.3}}>미션팡</p>{/* 앱 이름은 '앱 정보' 제목보다 한 단계 크게 (2026-11-27) */}
