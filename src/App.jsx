@@ -81,7 +81,7 @@ import KidGuide from "./components/KidGuide.jsx";
 import KidTour from "./components/KidTour.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
-import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase } from "./data/streakShield.js";
+import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase, shieldAskOk } from "./data/streakShield.js";
 import {
   AVATAR_OWNED_KEY, AVATAR_EQUIPPED_KEY, CHAR_DISPLAY_MODE_KEY,
   LEGACY_AVATAR_OWNED_KEY, computeAvatarMigration,
@@ -4403,6 +4403,16 @@ export default function App() {
       if(cur[c.id]===undefined||r.next.checkedThrough!==before.checkedThrough||r.asked.length) next={...(next||cur),[c.id]:r.next};
     }
     if(next){ setShieldData(next); return; }   // 저장 뒤 다시 돌면서 아래에서 묻는다
+    /* [사용자 확정 2026-12-10] 예전에 올려 둔 질문도 새 조건(연속 4일 이상·하루만 놓침·보유 1개 이상)에
+       안 맞으면 묻지 않고 지운다 — 잘 안 쓰던 계정에서 연속 1일짜리 기록에 보호권을 묻던 문제 */
+    let drop=null;
+    for(const c of children){
+      const rec=getShield(c.id); if(!rec.pending.length) continue;
+      const {states,earliest}=buildDayStates(c.id);
+      const keep=rec.pending.filter(d=>shieldAskOk(states,earliest,rec,d,TODAY));
+      if(keep.length!==rec.pending.length) drop={...(drop||cur),[c.id]:{...rawShield(c.id),pending:keep}};
+    }
+    if(drop){ setShieldData(drop); return; }
     for(const c of children){
       /* [버그 수정 2026-11-28] 샘플 아이는 아무도 미션을 안 하니 이튿날부터 '놓쳤어요' 질문이 생긴다 —
          실제 아이를 보고 있는데 샘플 질문이 뜨지 않게, 샘플을 고른 동안에만 묻는다(질문은 남겨 둔다) */
