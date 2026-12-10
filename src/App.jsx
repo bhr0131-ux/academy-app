@@ -6157,7 +6157,7 @@ export default function App() {
               const petWord=cuteK?"성장":"진화";
               return (
                 <div aria-label="다음 목표"
-                  style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"2px 18px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
+                  style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:8,padding:"2px 18px 0",background:"none",border:"none",boxShadow:"none",backdropFilter:"none",WebkitBackdropFilter:"none",
                     fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",fontSize:10.5,color:"rgba(47,36,22,0.72)",textShadow:"0 1px 2px rgba(255,255,255,0.65)",
                     whiteSpace:"nowrap",lineHeight:1.25,boxSizing:"border-box",overflow:"hidden"}}>
                   <Item pct={lvPct} label="다음 레벨 진행률" align="flex-start" fill={GRAD_LV}
