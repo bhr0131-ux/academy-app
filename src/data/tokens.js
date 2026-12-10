@@ -85,6 +85,26 @@ export const mixBlack = (hex, bf) => {
 // 같은 흰색 비율을 섞으면 밝은 색만 눈부시다. 검정을 섞으면 살구·주황 계열이 똥색으로 탁해지므로,
 // 검정 대신 '흰색을 덜 섞는' 방식으로 밝은 색의 명도를 낮춘다(채도 유지).
 // 추가로 색상(hue)별 미세보정: 주황 계열은 진해 보여 흰색을 더, 초록 계열은 밝아 보여 흰색을 덜 섞는다.
+/* [사용자 요청 2026-12-10] 엄마 모드 아이 선택 띠 — 흰 글씨가 잘 보이도록 테마색을 진하게.
+   검정을 섞으면 살구·연두가 탁해지므로(위 headerTone 설명) 색상(hue)은 그대로 두고
+   채도는 살리고 명도만 낮춰, 흰색과의 명암비가 3:1 이상 될 때까지 내린다. */
+export const bandTone = (hex) => {
+  const h=(hex||"#60A8FF").replace("#","");
+  let [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  const lin=c=>c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+  const ratio=(R,G,B)=>1.05/(0.2126*lin(R)+0.7152*lin(G)+0.0722*lin(B)+0.05);
+  if(ratio(r,g,b)>=3) return `#${h.toUpperCase()}`;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let l=(mx+mn)/2,s=d?d/(1-Math.abs(2*l-1)):0,H=0;
+  if(d){ if(mx===r)H=60*(((g-b)/d)%6); else if(mx===g)H=60*((b-r)/d+2); else H=60*((r-g)/d+4); }
+  H=(H+360)%360; s=Math.max(s,0.75);
+  const toRgb=(L)=>{ const c=(1-Math.abs(2*L-1))*s,x=c*(1-Math.abs((H/60)%2-1)),m=L-c/2;
+    const [R,G,B]=H<60?[c,x,0]:H<120?[x,c,0]:H<180?[0,c,x]:H<240?[0,x,c]:H<300?[x,0,c]:[c,0,x];
+    return [R+m,G+m,B+m]; };
+  let rgb=toRgb(l);
+  while(ratio(...rgb)<3&&l>0.2){ l-=0.01; rgb=toRgb(l); }
+  return "#"+rgb.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+};
 export const headerTone = (hex, baseWf) => {
   const h=(hex||"#60A8FF").replace("#","");
   const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
