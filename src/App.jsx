@@ -23,6 +23,7 @@ import { NAV_ORDER_KEY, NAV_HINT_KEY, NAV_MID_DEFAULT, NAV_HINT_MIN_VISITS, norm
 import TimeField from "./components/parent/TimeField.jsx";
 import AcAccordion from "./components/parent/AcAccordion.jsx";
 import AbsenceTab from "./components/parent/AbsenceTab.jsx";
+import { CHILD_NAME_MAX, ACADEMY_NAME_MAX, MISSION_TEXT_MAX, REWARD_TITLE_MAX } from "./data/inputLimits.js";
 import DayItemsSheet from "./components/parent/DayItemsSheet.jsx";
 import HomeMemoPopup from "./components/parent/HomeMemoPopup.jsx";
 import AcademyManageTab from "./components/parent/AcademyManageTab.jsx";
@@ -5109,7 +5110,8 @@ export default function App() {
   /* [2026-12-03 A1] 저장 버튼을 빠르게 여러 번 누르면 창이 닫히기 전에 저장이 반복돼 같은 학원이 여러 개 생겼다
      → 한 번 저장하면 창을 다시 열 때까지 막는다 (openAdd·openEdit 에서 푼다) */
   const acSavingRef=useRef(false);
-  const saveAcademy=()=>{
+  const [dupAcAsk,setDupAcAsk]=useState(null);   // 같은 이름 학원 저장 확인 (이름)
+  const saveAcademy=(force)=>{
     if(acSavingRef.current) return;
     /* [사용자 확정 2026-08-09] 필수는 '종류'와 '수업 요일'. 이름은 선택이다 —
        비워 두면 종류 이름을 그대로 학원 이름으로 쓴다 (예: 피아노). */
@@ -5128,6 +5130,8 @@ export default function App() {
     if(!newAc.useCustomSchedule&&longDur(newAc.duration)){ showToast(`수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
     if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>longDur(s.duration))){ showToast(`요일별 수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
     const finalName=(newAc.name||"").trim() || kindLabel;
+    /* [사용자 확정 2026-12-10 QA⑤] 같은 이름 학원 — 같은 학원의 다른 반일 수 있어 막지는 않되, 저장 전에 한 번 묻는다 */
+    if(force!==true&&(curAc||[]).some(a=>a.id!==editTarget&&String(a.name||"").trim()===finalName)){ setDupAcAsk(finalName); return; }
     const cleaned={...newAc,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
     const savedId=editTarget!==null?editTarget:newId();
     /* 그날 준비물(항상 아님) — 학원 저장과 함께 그 날짜 칸에 넣는다. 미션·체크 상태는 그대로 둔다 */
@@ -5145,9 +5149,7 @@ export default function App() {
     });
     acSavingRef.current=true;
     setShowAddAcModal(false); setEditTarget(null); setNewAc({...EMPTY_AC,baseSupplies:[],baseHomeworks:[]});
-    /* [2026-12-03 A9] 같은 이름 학원 — 같은 학원의 다른 반일 수 있어 막지는 않고 알려만 준다 (사용자 확정) */
-    const dupName=(curAc||[]).some(a=>a.id!==savedId&&String(a.name||"").trim()===finalName);
-    showToast((editTarget?"수정됨 ✓":"추가됨 ✓")+(dupName?" · 같은 이름의 학원이 있어요":""));
+    showToast(editTarget?"수정됨 ✓":"추가됨 ✓");
   };
   const deleteAcademy=(id)=>{
     // 그 학원의 반복 미션 규칙도 함께 지운다 (2026-11-23)
@@ -7269,6 +7271,20 @@ export default function App() {
       )}
 
       {/* 보상 연령대 변경 확인 모달 (window.confirm 대체) */}
+      {dupAcAsk&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1200,padding:20}} onClick={()=>setDupAcAsk(null)}>
+          <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:20,padding:24,width:"100%",maxWidth:340,boxSizing:"border-box"}}>
+            <h3 style={{fontSize:FS.modalTitle,fontWeight:FW.bold,color:C.text,margin:"0 0 10px",textAlign:"center",wordBreak:"keep-all"}}>같은 이름의 학원이 있어요</h3>
+            <p style={{fontSize:FS.sub,...SUB_LABEL,textAlign:"center",lineHeight:1.6,margin:"0 0 18px",wordBreak:"keep-all"}}>
+              ‘<b style={{color:C.text}}>{dupAcAsk}</b>’ 학원이 이미 있어요.<br/>그래도 {editTarget?"이 이름으로 저장할까요?":"추가할까요?"}
+            </p>
+            <div style={{display:"flex",gap:8}}>
+              <button onClick={()=>setDupAcAsk(null)} style={{flex:"0 0 auto",padding:"12px 18px",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.bold,fontFamily:"inherit",cursor:"pointer"}}>취소</button>
+              <button onClick={()=>{ setDupAcAsk(null); saveAcademy(true); }} style={{flex:1,padding:12,borderRadius:RAD.md,border:"none",background:th.main,color:"#fff",fontSize:FS.body,fontWeight:FW.bold,fontFamily:"inherit",cursor:"pointer"}}>{editTarget?"그래도 저장":"그래도 추가"}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {pendingAgeChange&&(()=>{
         const {age:pAge,cid:pCid}=pendingAgeChange;
         const isCustom=pAge==="custom";
@@ -8170,7 +8186,7 @@ export default function App() {
               );
             })()}
             <label style={lbl}>보상 이름 *</label>
-            <input value={rewardForm.title} onChange={e=>setRewardForm(p=>({...p,title:e.target.value}))}
+            <input value={rewardForm.title} maxLength={REWARD_TITLE_MAX} onChange={e=>setRewardForm(p=>({...p,title:e.target.value}))}
               placeholder="예: 아이스크림, 게임 30분, 치킨"
               style={{...inp,marginBottom:16}}/>
             {/* (뺐음 2026-11-24 사용자 확정) '등급' 고르기 — 보상에 등급을 쓰지 않는다. 저장값 grade 는 'common' 그대로 둔다 */}
@@ -8476,7 +8492,7 @@ export default function App() {
             </div>
 
             <label style={lbl}>이름 *</label>
-            <input value={childForm.name} onChange={e=>setChildForm(p=>({...p,name:e.target.value}))} placeholder="예: 이연우" style={{...inp,marginBottom:20}}/>
+            <input value={childForm.name} maxLength={CHILD_NAME_MAX} onChange={e=>setChildForm(p=>({...p,name:e.target.value}))} placeholder="예: 이연우" style={{...inp,marginBottom:20}}/>
 
             <label style={lbl}>성별 *</label>
             <div style={{display:"flex",gap:12,marginBottom:20}}>
@@ -8761,7 +8777,7 @@ export default function App() {
 
             {/* 학원 이름 — 선택. 비우면 종류 이름이 그대로 학원 이름이 된다 */}
             <label style={acLbl}>학원 이름 <span style={{fontSize:FS.body,fontWeight:FW.normal,color:AC_HELP}}>(선택)</span></label>
-            <input value={newAc.name} onChange={e=>setNewAc(p=>({...p,name:e.target.value}))}
+            <input value={newAc.name} maxLength={ACADEMY_NAME_MAX} onChange={e=>setNewAc(p=>({...p,name:e.target.value}))}
               placeholder={newAc.kindLabel?`비우면 '${newAc.kindLabel}'${roJosa(newAc.kindLabel)} 표시돼요`:"예: 000영어학원"}
               style={{...acInp,marginBottom:16}}/>
             {acGuideBox("days","② 수업 요일을 모두 골라요",<>
@@ -9193,7 +9209,7 @@ export default function App() {
                     <span style={{position:"absolute",top:-15,right:12,zIndex:1,padding:"3px 10px",borderRadius:999,background:th.main,color:"#fff",
                       fontSize:FS.tag,fontWeight:FW.bold,whiteSpace:"nowrap",boxShadow:`0 2px 8px ${th.main}55`}}>④ 다 됐어요! 눌러서 저장해요</span>
                   )}
-                  <button onClick={saveAcademy} className="jelly-tap"
+                  <button onClick={()=>saveAcademy()} className="jelly-tap"
                     style={{flex:1,padding:14,borderRadius:RAD.md,border:"none",fontSize:FS.title,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit",
                       background:ready?th.grad:AC_OFF,color:ready?"#fff":AC_PH,
                       outline:acGuideStep==="save"?`2.5px solid ${th.main}`:"none",outlineOffset:3,
@@ -9566,7 +9582,7 @@ export default function App() {
                   <div style={{marginBottom:20,background:CT.faint,borderRadius:RAD.md,padding:"12px 12px 13px"}}>
                     {/* [사용자 확정 2026-12-05] 미션 내용은 가로 전체 폭 글상자(1~2줄, 길어지면 3줄까지 늘어남),
                         코인은 그 아래 줄에 '보상(코인)' 이름과 함께 — 빠른 선택 버튼은 두지 않는다 */}
-                    <textarea value={val} onChange={e=>setVal(e.target.value)} rows={1}
+                    <textarea value={val} maxLength={MISSION_TEXT_MAX} onChange={e=>setVal(e.target.value)} rows={1}
                       onKeyDown={e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){ e.preventDefault(); addMission(); } }}
                       ref={el=>{ if(!el) return; el.style.height="auto"; const cs=getComputedStyle(el);
                         const lh=parseFloat(cs.lineHeight)||20, extra=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);

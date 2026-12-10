@@ -21,6 +21,7 @@
      onSave(row, {text, coin})  onDelete(row)
    ════════════════════════════════════════════════════════════════════════ */
 
+import { MISSION_TEXT_MAX } from "../../data/inputLimits.js";
 import { useState } from "react";
 import { C, FS, FW, RAD, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, mixWhite } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
@@ -73,7 +74,7 @@ export default function MissionOverview({ dayItems = [], rules = [], th, TM, onS
             borderRadius: RAD.md, background: "#fff", border: `1px solid ${editing ? th.main + "55" : C.border}` }}>
             {editing ? (
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
-                <input value={edit.text} autoFocus onChange={e => setEdit(p => ({ ...p, text: e.target.value }))}
+                <input value={edit.text} maxLength={MISSION_TEXT_MAX} autoFocus onChange={e => setEdit(p => ({ ...p, text: e.target.value }))}
                   onKeyDown={e => e.key === "Enter" && save(row)} aria-label="미션 내용"
                   style={{ width: "100%", boxSizing: "border-box", ...editInp, padding: "8px 10px", fontWeight: 700 }} />
                 {/* [사용자 확정 2026-11-24] 코인 옆에 저장 · 삭제 · 취소 를 한 줄로 */}
