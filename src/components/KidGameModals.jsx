@@ -182,7 +182,12 @@ export function GameEventModal({ ev, more = 0, cute, th, GP, onClose, onWearGear
           {/* 헤더 */}
           <div style={{ position: "relative", overflow: "hidden", padding: "26px 20px 22px", color: cute ? "#6B4A5C" : head.ink, background: cute ? cuteHead : head.bg }}>
             <div style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, transparent, rgba(255,255,255,${cute ? 0.45 : 0.35}), transparent)`, animation: "shineMove 1.8s ease-in-out infinite" }} />
-            {ev.charImg
+            {ev.charImg && !ev.charImgPrev
+              ? <div style={{ margin: "0 0 6px", position: "relative", display: "flex", justifyContent: "center" }}>
+                  <img src={ev.charImg} alt="진화한 캐릭터" draggable={false}
+                    style={{ display: "block", height: 120, width: "auto", maxWidth: "none", filter: "drop-shadow(0 8px 14px rgba(0,0,0,0.25))", animation: "jellyIn 0.55s ease-out 0.15s backwards" }} />
+                </div>
+              : ev.charImg
               ? <div style={{ margin: "0 0 6px", position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 6 }}>
                   <img src={ev.charImgPrev || ev.charImg} alt="진화 전 캐릭터" draggable={false}
                     style={{ display: "block", height: 88, width: "auto", maxWidth: "none", opacity: 0.55, filter: "grayscale(0.35) drop-shadow(0 4px 8px rgba(0,0,0,0.18))", marginBottom: 10 }} />
@@ -220,10 +225,10 @@ export function GameEventModal({ ev, more = 0, cute, th, GP, onClose, onWearGear
             ) : cute ? (
               <button onClick={onClose}
                 style={{ width: "100%", border: "none", borderRadius: 14, padding: "13px", background: th.grad, color: "#fff", fontSize: 15, fontWeight: 900, cursor: "pointer" }}>
-                확인{moreTx}
+                {ev.buttonLabel || `확인${moreTx}`}
               </button>
             ) : (
-              <ExButton onClick={onClose}>확인{moreTx}</ExButton>
+              <ExButton onClick={onClose}>{ev.buttonLabel || `확인${moreTx}`}</ExButton>
             )}
           </div>
         </div>
