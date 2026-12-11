@@ -4302,7 +4302,7 @@ export default function App() {
       const desc=LEVEL_DESCRIPTION[L.level]
         ? LEVEL_DESCRIPTION[L.level]
         : `${prevName}에서 ${LV.name}으로 성장했어요!`;
-      const baseReward0=bonus>0?`🎁 레벨업 보너스\n${TM.xpEmoji} +${bonus}${TM.xpUnit} · ${TM.coinEmoji} +${bonus} ${TM.coin}`:"새로운 레벨 달성!";
+      const baseReward0=bonus>0?`${TM.xpEmoji} +${bonus}${TM.xpUnit} · ${TM.coinEmoji} +${bonus} ${TM.coin}`:"새로운 레벨 달성!";
       /* [사용자 요청 2026-12-11] 진화 팝업 → 진화 장비 선물 팝업이 이어지게: 'N단계 진화!' + 선물 안내 + [선물 받기 🎁] */
       const _evoStage=_evoUp?ADV_CHAR_STAGE_OF(L.level):null;
       const _hasGift=_evoUp&&!!growthStageOfLevel(L.level);
