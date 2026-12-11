@@ -357,7 +357,7 @@ export default function ParentHomeTab({
             <button onClick={e=>openDatePicker(e.currentTarget)} className="jelly-tap" aria-label={`${fullLabel}, 날짜 고르기`}
               style={{background:"none",border:"none",padding:"4px 6px",margin:"-4px -6px",borderRadius:RAD.sm,cursor:"pointer",
                 display:"inline-flex",alignItems:"center",gap:4,fontFamily:"inherit",position:"relative",minWidth:0}}>
-              <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap"}}>{fullLabel}</span>
+              <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 큰 글씨 설정에서 '오늘' 배지와 겹치지 않게 (QA 2026-12-10) */}
               <span aria-hidden="true" style={{fontSize:14,color:C.textSoft,lineHeight:1,marginTop:2}}>▾</span>
               <HitArea/>
             </button>
