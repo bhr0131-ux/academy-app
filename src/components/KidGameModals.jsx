@@ -101,6 +101,9 @@ function GearThumb({ id, gender }) {
 /* ── 상장 ─────────────────────────────────────────────────────────────── */
 function CertCard({ ev, cute, onClose, more }) {
   const rar = TITLE_RARITY[ev.rarity] || TITLE_RARITY.common;
+  /* [사용자 요청 2026-12-11] 전설 상장은 황금빛 특별 디자인 */
+  const isLegend = ev.rarity === "legendary";
+  if (isLegend) return <LegendCertCard ev={ev} cute={cute} onClose={onClose} more={more} rar={rar} />;
   const cFrame   = cute ? "linear-gradient(135deg,#f7c6d6,#f3a8c0)" : "linear-gradient(135deg,#1e2547,#0f1430)";
   const cPaper   = cute
     ? "radial-gradient(circle at 18% 12%, rgba(255,255,255,.6), transparent 45%), linear-gradient(160deg,#fff6f3,#ffeef2)"
@@ -150,6 +153,56 @@ function CertCard({ ev, cute, onClose, more }) {
             {ev.reward && <InfoCard ink={EX.navy} style={{ marginBottom: 14, fontWeight: 900 }}>{lines(ev.reward)}</InfoCard>}
             <ExButton tone="navy" onClick={onClose}>확인 {more > 0 ? `(${more}개 더)` : ""}</ExButton>
           </>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── 전설 상장 (황금빛 특별 디자인) ─────────────────────────────────────── */
+function LegendCertCard({ ev, cute, onClose, more, rar }) {
+  const frame   = cute ? "linear-gradient(135deg,#E8B84B,#F6C3D0,#D99B26)" : "linear-gradient(135deg,#C98A12,#FFE07D,#B8740A)";
+  const paper   = cute
+    ? "radial-gradient(circle at 18% 12%, rgba(255,255,255,.7), transparent 45%), linear-gradient(160deg,#FFFBF2,#FFF0D9)"
+    : "radial-gradient(circle at 20% 15%, rgba(255,224,125,.25), transparent 42%), linear-gradient(160deg,#FFFDF4,#FDF1CC)";
+  const border  = cute ? "rgba(217,155,38,.55)" : "rgba(212,155,20,.6)";
+  const eyebrow = cute ? "#C98A3A" : "#A8761A";
+  const title   = cute ? "#7A4A2A" : "#6B4400";
+  const name    = cute ? "#7A4A2A" : "#5A3A00";
+  const reason  = cute ? "#7D5F50" : "#5A4A2A";
+  const sealBg  = cute ? "radial-gradient(circle at 35% 30%,#FFE8A8,#E8B84B)" : "radial-gradient(circle at 35% 30%,#FFE07D,#C98A12)";
+  const btnBg   = cute ? "linear-gradient(135deg,#E8B84B,#D99B26)" : "linear-gradient(135deg,#8A5A00,#5A3A00)";
+  return (
+    <div style={{ width: "100%", maxWidth: 330, borderRadius: 18, overflow: "hidden", background: frame, padding: 9, animation: "gamePop .5s cubic-bezier(.18,.9,.32,1.2)", position: "relative",
+      boxShadow: "0 25px 90px rgba(245,179,1,.45), 0 0 28px rgba(255,216,107,.35)" }}>
+      <div style={{ position: "relative", borderRadius: 10, padding: "30px 26px 26px", textAlign: "center", background: paper }}>
+        <div style={{ position: "absolute", inset: 9, borderRadius: 5, border: `1.5px solid ${border}`, boxShadow: "inset 0 0 0 4px rgba(226,169,34,.14)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", inset: 0, borderRadius: 10, overflow: "hidden", pointerEvents: "none" }}>
+          <div style={{ position: "absolute", top: 0, left: "-60%", width: "45%", height: "100%", background: "linear-gradient(105deg,transparent,rgba(255,255,255,.65),transparent)", transform: "skewX(-18deg)", animation: "shineMove 2.6s ease-in-out infinite" }} />
+        </div>
+        <div style={{ position: "relative" }}>
+          <div style={{ lineHeight: 1, marginBottom: 6, filter: "drop-shadow(0 4px 10px rgba(201,138,18,.45))" }}><EmojiIcon emoji={ev.emoji} size={54} /></div>
+          <div style={{ fontSize: 10.5, letterSpacing: 3.5, fontWeight: 900, color: eyebrow, marginBottom: 6 }}>LEGENDARY CERTIFICATE</div>
+          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: 8, color: title, marginBottom: 4 }}>상 장</div>
+          <div style={{ display: "inline-block", height: 3, width: 64, borderRadius: 2, background: "linear-gradient(90deg,#C98A12,#FFE07D,#C98A12)", margin: "10px auto 16px" }} />
+          <div style={{ fontSize: 22, fontWeight: 900, color: name, marginBottom: 3 }}>{ev.name}</div>
+          <div style={{ fontSize: 11, fontWeight: 900, color: rar.color, marginBottom: 16 }}>{rar.icon} {rar.name}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.75, color: reason, marginBottom: 20, wordBreak: "keep-all", whiteSpace: "pre-line" }}>{ev.desc}</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, marginBottom: 16 }}>
+            <div className="km-keep" style={{ width: 52, height: 52, borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 900, flexShrink: 0,
+              transform: "rotate(-12deg)", background: sealBg, color: "#5A3A00", boxShadow: "0 3px 10px rgba(160,110,10,.45)" }}>
+              <span style={{ fontSize: 17, lineHeight: 1 }}>👑</span>수여
+            </div>
+          </div>
+          {ev.reward && (
+            <div style={{ borderRadius: 12, padding: "11px 12px", fontSize: 14, fontWeight: 900, marginBottom: 12, background: "#FFF8E1", color: cute ? "#9A6410" : "#6B4400", border: "1.5px solid #E2A922" }}>
+              {lines(ev.reward)}
+            </div>
+          )}
+          <button onClick={onClose}
+            style={{ width: "100%", border: "none", borderRadius: 13, padding: 13, fontSize: 15, fontWeight: 900, cursor: "pointer", background: btnBg, color: "#fff", boxShadow: "0 6px 16px rgba(120,80,0,.25)" }}>
+            확인 {more > 0 ? `(${more}개 더)` : ""}
+          </button>
         </div>
       </div>
     </div>
@@ -274,8 +327,8 @@ export function TreasureResultModal({ tm, cute, th, GP, TM, onClose }) {
             </InfoCard>
           ))}
           {cute
-            ? <button onClick={onClose} style={{ width: "100%", border: "none", borderRadius: 16, padding: "14px", background: th.grad, color: "#fff", fontWeight: 900, fontSize: 16, cursor: "pointer", boxShadow: "0 6px 18px rgba(0,0,0,.12)" }}>확인</button>
-            : <ExButton onClick={onClose}>확인</ExButton>}
+            ? <button onClick={onClose} style={{ width: "100%", border: "none", borderRadius: 16, padding: "14px", background: th.grad, color: "#fff", fontWeight: 900, fontSize: 16, cursor: "pointer", boxShadow: "0 6px 18px rgba(0,0,0,.12)" }}>{tm.titleReward ? "상장 받기 👑" : "확인"}</button>
+            : <ExButton onClick={onClose}>{tm.titleReward ? "상장 받기 👑" : "확인"}</ExButton>}
         </div>
       </div>
     </div>

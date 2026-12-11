@@ -4175,21 +4175,8 @@ export default function App() {
         });
         dropResult.title=pickedNow;
       }
-      // 상장 획득 팝업 중복 방지: 상자 결과 모달이 상장를 함께 보여주므로
-      // 상장 감지 useEffect가 같은 상장로 팝업을 다시 띄우지 않도록 '본 상장'로 미리 등록
-      if(dropResult.title){
-        const picked=dropResult.title;
-        setSeenTitles(sp=>{
-          const seen=sp[childId]||[];
-          if(seen.includes(picked.id)) return sp;
-          return {...sp,[childId]:[...seen,picked.id]};
-        });
-        setEarnedTitleIds(ep=>{
-          const curIds=ep[childId]||[];
-          if(curIds.includes(picked.id)) return ep;
-          return {...ep,[childId]:[...curIds,picked.id]};
-        });
-      }
+      /* [사용자 요청 2026-12-11] 예전엔 여기서 '본 상장'으로 미리 등록해 상장 팝업을 막았다 → 그 탓에 전설 상장 보너스(200점·100코인)가
+         지급되지 않았다. 이제 등록하지 않고, 상장 감지 effect 가 보너스 지급 + 전설 상장 팝업을 띄운다(상자 결과 창을 닫은 뒤 이어서). */
       // 천장 카운트: 실제 드롭 성공 여부에 맞춰 보정 (성공=0, 미획득=누적)
       nextLegendPity = dropResult.title ? 0 : pity;
     }
