@@ -133,7 +133,8 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const ONLY_COLOR = "#EA580C";   /* 이날만 준비물 — 주황 (늘 챙기는 건 기본 글자색) */
   const mText = (it, i) => (
     <span key={i}>{i ? Dot : ""}{it.k && <span style={{ fontSize: FS.sub, ...SUB_LABEL, color: SUBD, marginRight: 3 }}>{it.k}</span>}
-      <span style={{ color: it.done ? C.sub : it.only ? ONLY_COLOR : C.text, textDecoration: it.done ? "line-through" : "none" }}>{it.t}</span></span>
+      <span style={{ color: it.done ? C.sub : it.only ? ONLY_COLOR : C.text, textDecoration: it.done ? "line-through" : "none" }}>{it.t}</span>
+      {it.only && <span style={{ color: ONLY_COLOR, fontSize: FS.tag, fontWeight: 600, marginLeft: 2 }}>(이날만)</span>}</span>
   );
 
   /* ③ 메모·기타 */
@@ -184,8 +185,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   );
   const rows = [
     { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
-    sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: (<>{sup.map((x, i) => mText({ k: x.k, t: x.s, only: x.only }, i))}
-      {sup.some(x => x.only) && <span style={{ display: "block", marginTop: 2, fontSize: FS.tag, ...SUB_LABEL }}><span style={{ color: ONLY_COLOR, fontWeight: 700 }}>●</span> 이날만 챙겨요</span>}</>) },
+    sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s, only: x.only }, i)) },
     /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */
     acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션",
       body: <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{acadM.map((it, i) => <span key={i}>{mText(it, 0)}</span>)}</span> },
