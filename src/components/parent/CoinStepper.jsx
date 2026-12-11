@@ -21,7 +21,7 @@ export default function CoinStepper({ value, onChange, max = 999, disabled = fal
       {label && <span style={{ fontSize: FS.sub, fontWeight: FW.bold, color: C.text, flexShrink: 0, marginRight: 2 }}>{label}</span>}
       <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 34, padding: "0 8px", borderRadius: RAD.sm,
-          border: `1px solid ${C.border}`, background: "#fff", boxSizing: "border-box" }}>
+          border: "1px solid #E5E7EB", background: "#fff", boxSizing: "border-box" }}>
           <EmojiIcon emoji={coinEmoji} size={15} />
           <input type="number" inputMode="numeric" min="0" max={max} value={value} disabled={disabled} aria-label={ariaLabel} className="cs-nospin"
             onChange={e => onChange(e.target.value)}
