@@ -9575,7 +9575,9 @@ export default function App() {
                 const rep=missionRepeat;
                 /* 순서: 한 번(기본) · 매일 · 특정 요일 · 특정 날짜 · 학원 가는 날 (사용자 확정 2026-11-22 / 특정 날짜 2026-11-23) */
                 /* [사용자 확정 2026-12-05] 등록·수정 창 이름 통일 — 이날만 · 매일 · 매주 요일 선택 · 날짜 선택 · 수업일마다 */
-                const opts=[{k:"once",l:"이날만"},{k:"daily",l:"매일"},{k:"days",l:"매주 요일 선택"},{k:"dates",l:"날짜 선택"},...(isExtra?[]:[{k:"class",l:"수업일마다"}])];
+                /* [사용자 요청 2026-12-11] 첫 버튼은 날짜에 맞춰(오늘만 / 12월 10일만), 수업일마다는 두 번째로 */
+                const onceLabel=date===TODAY?"오늘만":`${fmtMD(date)}만`;
+                const opts=[{k:"once",l:onceLabel},...(isExtra?[]:[{k:"class",l:"수업일마다"}]),{k:"daily",l:"매일"},{k:"days",l:"매주 요일 선택"},{k:"dates",l:"날짜 선택"}];
                 /* 특정 날짜 — 고른 날짜마다 그날 미션으로 한 번씩 넣는다(규칙은 만들지 않는다). 오늘 이전은 못 고른다 */
                 const pickedDates=[...(rep.dates||[])].sort();
                 const dLabel=(d)=>{ const x=new Date(d.replace(/-/g,"/")); return `${x.getMonth()+1}/${x.getDate()}(${"일월화수목금토"[x.getDay()]})`; };
