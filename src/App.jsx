@@ -3392,7 +3392,10 @@ export default function App() {
       ?(r.dates||[]).filter(d=>d>=TODAY).sort().map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`).join("·"):`매주 ${(r.days||[]).join("·")}`;
     const mRepeat=(missionRules[cid]||[]).filter(r=>r.type!=="dates"||(r.dates||[]).some(d=>d>=TODAY)).map(r=>{
       const a=isLife(r.acId)?null:acOf(r.acId);
-      return {key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r),isLife:isLife(r.acId),isRepeat:true};
+      /* [사용자 요청 2026-12-11] 오늘 이미 한 반복 미션 — 취소선(done) 대신 '오늘 완료' 배지로 */
+      const te=dailyData[`${cid}-${r.acId}-${TODAY}`]||{};
+      const doneToday=[...(te.homeworks||[]),...(te.todos||[])].some(x=>String(x.ruleId)===String(r.id)&&x.done===true);
+      return {doneToday,key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r),isLife:isLife(r.acId),isRepeat:true};
     });
     const life=[], acad=[], dsup=[];
     for(const [k,e] of Object.entries(dailyData)){
@@ -3414,7 +3417,10 @@ export default function App() {
       }
     }
     const byDate=(x,y)=>x.date<y.date?-1:x.date>y.date?1:0;
-    life.sort(byDate); acad.sort(byDate); dsup.sort(byDate);
+    /* [사용자 요청 2026-12-11] 아직 안 한 미션이 먼저 — 일회성은 완료 여부 → 날짜, 반복은 오늘 완료 여부 */
+    const notDoneFirst=(x,y)=>((x.done?1:0)-(y.done?1:0))||byDate(x,y);
+    life.sort(notDoneFirst); acad.sort(notDoneFirst); dsup.sort(byDate);
+    mRepeat.sort((x,y)=>(x.doneToday?1:0)-(y.doneToday?1:0));
     const sRepeat=[
       ...curAc.flatMap(a=>(a.baseSupplies||[]).map((t,i)=>({key:`bs:${a.id}:${i}`,src:"base",acId:a.id,text:t,acName:a.kindLabel||a.name,acColor:a.color,when:"학원 가는 날",isRepeat:true}))),
       ...((supplyRules[cid]||[]).map(r=>{ const a=acOf(r.acId); return a?{key:`sr:${r.id}`,src:"srule",rule:r,acId:r.acId,text:r.text,acName:a.kindLabel||a.name,acColor:a.color,when:`매주 ${(r.days||[]).join("·")}`,isRepeat:true}:null; }).filter(Boolean)),
@@ -9457,11 +9463,18 @@ export default function App() {
           <div style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:300}} onClick={()=>setShowDailyModal(null)}>
             <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"24px 20px 48px",width:"100%",maxWidth:430,maxHeight:"88vh",overflowY:"auto",boxSizing:"border-box"}}>
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
-                <div style={{width:14,height:14,borderRadius:"50%",background:acColor}}/>
+                {!noAc&&<div style={{width:14,height:14,borderRadius:"50%",background:acColor}}/>}
                 <div style={{flex:1,minWidth:0}}>
+                  {/* [사용자 요청 2026-12-11] 아직 학원을 안 골랐으면 제목 자리에 질문 한 줄만 ('학원 선택 ▼' 알약과 아래 질문 줄을 합침).
+                      누르면 목록을 접었다 펼 수 있게 버튼으로 둔다 (생김새는 제목) */}
+                  {acPick&&noAc?(
+                    <button onClick={()=>setDailyAcListOpen(v=>!v)} aria-expanded={dailyAcListOpen}
+                      style={{display:"block",padding:0,border:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+                        fontWeight:FW.bold,fontSize:FS.modalTitle,color:C.text}}>어느 학원의 숙제인가요?</button>
+                  ):null}
                   {/* [사용자 확정 2026-10-06] '학원별 미션 추가'로 열면 제목(학원 이름)을 눌러 학원을 고른다 —
                       고르면 아래 미션이 그 학원 것으로 바뀐다 */}
-                  {acPick?(
+                  {acPick&&noAc?null:acPick?(
                     <button onClick={()=>setDailyAcListOpen(v=>!v)} aria-expanded={dailyAcListOpen} className="jelly-tap"
                       style={{display:"inline-flex",alignItems:"center",gap:8,maxWidth:"100%",padding:"7px 12px 7px 14px",borderRadius:RAD.pill,
                         border:`1.5px solid ${noAc?th.main:C.border}`,background:noAc?`${th.main}12`:"#fff",cursor:"pointer",fontFamily:"inherit"}}>
@@ -9478,9 +9491,6 @@ export default function App() {
                 <button aria-label="닫기" onClick={()=>setShowDailyModal(null)} style={CLOSE_BTN}>✕</button>
               </div>
               {/* [사용자 확정 2026-12-05] 학원을 아직 안 골랐으면 무엇을 고르는지 한 줄 */}
-              {acPick&&noAc&&dailyAcListOpen&&(
-                <p style={{margin:"-6px 0 8px",fontSize:FS.body,fontWeight:FW.semi,color:C.text}}>어느 학원의 숙제인가요?</p>
-              )}
               {acPick&&dailyAcListOpen&&(
                 <div style={{margin:noAc?"0 0 16px":"-8px 0 16px",border:`1px solid ${C.border}`,borderRadius:RAD.md,padding:"2px 12px"}}>
                   {curAc.map((a,i)=>(
@@ -9493,8 +9503,10 @@ export default function App() {
                         borderTop:i?`1px solid ${C.border}`:"none",background:"transparent",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
                       <span style={{width:9,height:9,borderRadius:"50%",background:a.color,flexShrink:0}}/>
                       <span style={{flex:1,minWidth:0,fontSize:FS.cardTitle,fontWeight:String(a.id)===String(academyId)?FW.bold:FW.normal,
-                        color:String(a.id)===String(academyId)?C.text:C.sub,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{a.name}</span>
-                      {String(a.id)===String(academyId)&&<span aria-hidden style={{flexShrink:0,color:th.main,fontWeight:900,fontSize:13}}>✓</span>}
+                        color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{a.name}</span>
+                      {String(a.id)===String(academyId)
+                        ?<span aria-hidden style={{flexShrink:0,color:th.main,fontWeight:900,fontSize:13}}>✓</span>
+                        :<span aria-hidden style={{flexShrink:0,color:"#B9B3AD",fontSize:16,fontWeight:700,lineHeight:1}}>›</span>}
                     </button>
                   ))}
                 </div>
@@ -9767,7 +9779,8 @@ export default function App() {
                   버튼 이름을 사실대로 '닫기'로 바꿨다. 그때 같이 붙였던
                   '넣거나 지우면 바로 저장돼요' 안내 줄은 사용자 요청으로 뺀다. */}
               {/* [사용자 확정 2026-11-26] 바꾼 게 없으면 '저장됨'을 띄우지 않는다 */}
-              <button onClick={()=>{ setShowDailyModal(null); if(dailyDirtyRef.current) showToast(); dailyDirtyRef.current=false; }} className="jelly-tap" style={{width:"100%",padding:15,borderRadius:RAD.md,border:"none",background:th.grad,color:"#fff",fontSize:FS.cardTitle,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>닫기</button>
+              {/* [사용자 요청 2026-12-11] 학원을 고르기 전엔 숨김(✕로 충분), 고른 뒤엔 연한 회색 보조 버튼 */}
+              {!(acPick&&noAc)&&<button onClick={()=>{ setShowDailyModal(null); if(dailyDirtyRef.current) showToast(); dailyDirtyRef.current=false; }} className="jelly-tap" style={{width:"100%",padding:15,borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#F3F4F6",color:C.text,fontSize:FS.cardTitle,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>닫기</button>}
             </div>
           </div>
         );
