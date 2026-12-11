@@ -134,7 +134,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const mText = (it, i) => (
     <span key={i}>{i ? Dot : ""}{it.k && <span style={{ fontSize: FS.sub, ...SUB_LABEL, color: SUBD, marginRight: 3 }}>{it.k}</span>}
       <span style={{ color: it.done ? C.sub : it.only ? ONLY_COLOR : C.text, textDecoration: it.done ? "line-through" : "none" }}>{it.t}</span>
-      {it.only && <span style={{ color: ONLY_COLOR, fontSize: FS.tag, fontWeight: 600, marginLeft: 2 }}>(이날만)</span>}</span>
+      {it.only && <span style={{ color: ONLY_COLOR, fontSize: FS.tag, fontWeight: 600, marginLeft: 2 }}>{isToday ? "(오늘만)" : "(이날만)"}</span>}</span>
   );
 
   /* ③ 메모·기타 */
