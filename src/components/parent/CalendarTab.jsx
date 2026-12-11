@@ -135,19 +135,7 @@ export default function CalendarTab({
             className="jelly-tap" aria-label={isWeek?"다음 주":"다음 달"}
             style={{background:"none",border:"none",borderRadius:RAD.sm,width:20,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0,padding:0}}>›</button>
         </div>
-        {/* [사용자 확정 2026-11-25] 돌아가기 버튼은 '↩ ○○로' 한 모양 — 주간 '↩ 이번 주로', 월간 '↩ 이번 달로' */}
-        {isWeek&&!(TODAY>=weekMon&&TODAY<=weekSun)&&(
-          <button onClick={()=>pickDate(TODAY)} className="jelly-tap"
-            style={{flexShrink:0,background:`${th.main}14`,border:`1px solid ${th.main}40`,borderRadius:RAD.sm,color:th.main,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 4px",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",letterSpacing:-0.3}}>
-            ↩ 이번 주로
-          </button>
-        )}
-        {!isWeek&&!(calDate.getFullYear()===parseLocal(TODAY).getFullYear()&&calDate.getMonth()===parseLocal(TODAY).getMonth())&&(
-          <button onClick={()=>{ const t=parseLocal(TODAY); setCalDate(new Date(t.getFullYear(),t.getMonth(),1)); setCalSelDate(null); }} className="jelly-tap"
-            style={{flexShrink:0,background:`${th.main}14`,border:`1px solid ${th.main}40`,borderRadius:RAD.sm,color:th.main,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 4px",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",letterSpacing:-0.3}}>
-            ↩ 이번 달로
-          </button>
-        )}
+        {/* [사용자 요청 2026-12-11] '↩ 이번 주로'·'↩ 이번 달로' 버튼은 뺐다 */}
       </div>
 
       {/* ── 월간 보기 ── */}

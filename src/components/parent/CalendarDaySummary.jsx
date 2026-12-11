@@ -201,16 +201,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
         <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
         </p>
-        {isToday && <span style={{ flexShrink: 0, fontSize: FS.tag, background: main, color: "#fff", borderRadius: RAD.sm, padding: "2px 8px", fontWeight: FW.semi }}>오늘</span>}
-        <span style={{ flex: 1 }} />
-        {/* 오늘이면 [오늘로] 대신 '오늘' 배지 — 360px 폰에서 요일까지 한 줄에 들어가게 */}
-        {!isToday && (
-          <button onClick={onToday} className="jelly-tap"
-            style={{ flexShrink: 0, background: `${main}14`, border: `1px solid ${main}40`, borderRadius: RAD.sm,
-              color: main, fontSize: FS.tag, fontWeight: FW.semi, padding: "3px 8px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-            ↩ 오늘로
-          </button>
-        )}
+        {/* [사용자 요청 2026-12-11] '오늘' 배지와 '↩ 오늘로' 버튼은 뺐다 */}
       </div>
 
       {rows.map((r, i) => (

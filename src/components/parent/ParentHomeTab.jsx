@@ -367,13 +367,7 @@ export default function ParentHomeTab({
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
               onChange={e=>{ if(e.target.value) setHomeDate(e.target.value); }} style={HIDDEN_DATE_INPUT}/>
           </span>
-          {dayTag&&<span style={{fontSize:FS.tag,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"2px 7px",fontWeight:FW.semi,flexShrink:0}}>{dayTag}</span>}
-          {!isToday&&(
-            <button onClick={()=>setHomeDate(TODAY)}
-              style={{background:"none",border:"none",color:th.main,fontSize:FS.tag,cursor:"pointer",padding:"2px 4px",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit",position:"relative"}}>
-              ↩ 오늘로<HitArea/>
-            </button>
-          )}
+          {/* [사용자 요청 2026-12-11] 날짜 옆 '오늘·내일·어제' 배지와 '↩ 오늘로' 버튼은 뺐다 */}
         </div>
         <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
           style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
