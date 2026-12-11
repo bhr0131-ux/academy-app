@@ -93,7 +93,7 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
 
         {isM && (<>
           <label style={lbl}>보상({coinLabel})</label>
-          {/* [사용자 요청 2026-12-11] − [💎 숫자] ＋  ⭐ 10점 — 미션 추가 팝업과 같은 모양. 완료한 미션은 전부 잠금 */}
+          {/* [사용자 요청 2026-12-11] [💎 숫자]  ⭐ 10점 — 미션 추가 팝업과 같은 모양. 완료한 미션은 잠금 */}
           <CoinStepper value={f.coin} onChange={v => set("coin", v)} max={f.coinMax || 999} disabled={!!f.done} label=""
             coinEmoji={coinEmoji} xpEmoji={xpEmoji} xpLabel={xpLabel} ariaLabel={`보상 ${coinLabel}`} />
           {f.done && <p style={{ margin: "4px 0 0", fontSize: FS.tag, ...SUB_LABEL }}>완료한 미션은 {coinLabel}·학원·날짜를 바꿀 수 없어요</p>}

@@ -9643,7 +9643,7 @@ export default function App() {
                       placeholder="미션 내용 입력" aria-label="미션 내용"
                       style={{...inp,display:"block",width:"100%",boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff",
                         lineHeight:1.45,resize:"none",fontFamily:"inherit"}}/>
-                    {/* [사용자 요청 2026-12-11] − [💎 숫자] ＋  ⭐ 10점 — 미션 탭 수정 창과 같은 모양 (CoinStepper) */}
+                    {/* [사용자 요청 2026-12-11] [💎 숫자]  ⭐ 10점 — 미션 탭 수정 창과 같은 모양 (CoinStepper) */}
                     <div style={{marginTop:10}}>
                       <CoinStepper value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={setMissionCoin} max={MISSION_COIN_MAX}
                         coinEmoji={TM.coinEmoji} xpEmoji={TM.xpEmoji} xpLabel={`${DEFAULT_HOMEWORK_SCORE}${TM.xpUnit}`} ariaLabel={`보상 ${TM.coin}`}/>
