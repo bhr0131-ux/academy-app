@@ -41,6 +41,7 @@ import ParentNav, { PARENT_NAV_H } from "./components/parent/ParentNav.jsx";
 import AcademyKindPicker from "./components/parent/AcademyKindPicker.jsx";
 import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx";
 import ChildFace from "./components/parent/ChildFace.jsx";
+import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
 import EmojiIcon, { EmojiText } from "./components/EmojiIcon.jsx";
@@ -616,6 +617,7 @@ export default function App() {
   const [memoEdit,               setMemoEdit]               = useState(null);             // 메모 쓰는 중인 날짜 키
   const [memoDraft,              setMemoDraft]              = useState("");
   const childStripRef = useRef(null);
+  const [showChildSwitch,setShowChildSwitch]=useState(false);   // [사용자 요청 2026-12-11] 아이 선택 시트
   /* 아이 선택 줄 오른쪽 페이드 — 넘쳐 있고 아직 끝까지 안 밀었을 때만 (2026-11-26) */
   const [childFade, setChildFade] = useState(false);
   const updateChildFade = () => { const b = childStripRef.current; if (!b) return; setChildFade(b.scrollWidth - b.clientWidth - b.scrollLeft > 4); };
@@ -7420,63 +7422,48 @@ export default function App() {
         </div>
       )}
 
-      {/* ── 맨 위 바 — [사용자 요청 2026-12-10] 시안처럼 흰 슬림 바, 오른쪽 끝 '아이용 보기'만.
-             (그라데이션 헤더·장식 블롭·탭 제목은 뺐다. 온보딩 가이드가 data-guide="kid-view"를 가리킨다) ── */}
-      <div style={{background:"#fff",padding:"8px 16px",display:"flex",justifyContent:"flex-end",alignItems:"center"}}>
+      {/* ── 아이 띠 — [사용자 요청 2026-12-11] 인스타그램처럼 '지금 아이 이름 ▾' 버튼 하나.
+             누르면 아이 선택 시트(바꾸기·수정·추가). 오른쪽엔 '아이용 보기'(전에는 맨 위 흰 바에 따로 있었다).
+             온보딩 가이드가 data-guide="kid-view"를 가리킨다. ── */}
+      {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); return (
+      <div style={{position:"relative",background:band,padding:"10px 12px 10px 16px",display:"flex",alignItems:"center",gap:10,zIndex:5}}>
+        <button onClick={()=>setShowChildSwitch(true)} className="jelly-tap" aria-label={`${curChild?.name||"아이"}, 아이 바꾸기`} aria-haspopup="dialog"
+          style={{flex:"0 1 auto",minWidth:0,display:"flex",alignItems:"center",gap:8,padding:0,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",position:"relative"}}>
+          <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",background:"#fff",boxShadow:`0 2px 6px ${raw}55`}}>
+            {curChild&&<ChildFace child={curChild} size={curChild.photo?38:30}/>}
+          </span>
+          <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:C.text,fontSize:16,fontWeight:900,lineHeight:1.25}}>{curChild?.name||"아이 추가"}</span>
+          <span aria-hidden="true" style={{flexShrink:0,color:ink,fontSize:13,lineHeight:1,marginTop:2}}>▼</span>
+        </button>
+        <span style={{flex:1}}/>
         <button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
-          style={{border:`1px solid ${C.border}`,background:"#fff",color:C.text,borderRadius:999,padding:"6px 11px 6px 10px",fontSize:12.5,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5,fontFamily:"inherit"}}>
+          style={{flexShrink:0,border:`1px solid ${raw}40`,background:"#fff",color:C.text,borderRadius:999,padding:"6px 11px 6px 10px",fontSize:12.5,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5,fontFamily:"inherit"}}>
           <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.6}}>›</span>
         </button>
-      </div>
-
-      {/* ── 아이 선택 띠 — [사용자 요청 2026-12-10] 화면 가로 전체를 채우는 아이 테마색 띠.
-             동그란 얼굴 + 이름, 고른 아이만 또렷하게(흰 굵은 글씨 + 밑줄), 나머지는 반투명.
-             밝은 테마(살구·연두 등)도 흰 글씨가 보이도록 bandTone 으로 명도를 낮춘다. ── */}
-      {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); /* [사용자 요청 2026-12-10] 띠는 연한 테마색, 글씨·밑줄·＋는 진한 테마색 */ return (
-      <div style={{position:"relative",background:band,padding:"10px 16px",display:"flex",alignItems:"center",gap:10,zIndex:5}}>
-        {/* 가로 스크롤 막대는 숨기고(.noscrollbar), 넘칠 때 오른쪽 끝을 흐리게(마스크) — 끝까지 밀면 마스크를 푼다 */}
-        <div className="noscrollbar" ref={childStripRef} onScroll={updateChildFade}
-          style={{display:"flex",flex:1,gap:14,overflowX:"auto",minWidth:0,paddingRight:childFade?18:0,
-            ...(childFade?{WebkitMaskImage:"linear-gradient(to right, #000 calc(100% - 30px), transparent)",maskImage:"linear-gradient(to right, #000 calc(100% - 30px), transparent)"}:{})}}>
-          {children.map(c=>{
-            const sel=childId===c.id;
-            return (
-              <button key={c.id} data-child={c.id} aria-pressed={sel}
-                onClick={()=>{ setChildId(c.id); setRewardDate(TODAY); }} className="jelly-tap"
-                style={{flex:"0 0 auto",display:"flex",alignItems:"center",gap:7,padding:0,cursor:"pointer",border:"none",background:"transparent",
-                  opacity:sel?1:0.7,transition:"opacity 0.2s",maxWidth:130,fontFamily:"inherit"}}>
-                <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",
-                  background:"#fff",boxShadow:sel?`0 2px 6px ${raw}55`:"none"}}>
-                  <ChildFace child={c} size={c.photo?38:30}/>
-                </span>
-                <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:sel?C.text:C.sub,fontSize:14.5,
-                  fontWeight:sel?900:700,/* 밑줄 — 앱 글꼴에서 text-decoration 밑줄이 그려지지 않아 아래 테두리로 긋는다 (글자에서 4px 띄움) */paddingBottom:2,borderBottom:sel?`2px solid ${ink}`:"2px solid transparent",lineHeight:1.25,
-                  }}>{c.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 ＋를 가리키며 한 번 알려 준다 (띠 아래 ＋ 바로 밑) */}
+        {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&(
-          <div style={{position:"absolute",top:"calc(100% + 8px)",right:10,zIndex:30,maxWidth:232,
+          <div style={{position:"absolute",top:"calc(100% + 8px)",left:12,zIndex:30,maxWidth:240,
             background:"#fff",color:"#374151",border:`1.5px solid ${mixWhite(th.main,0.35)}`,borderRadius:14,padding:"11px 13px 11px",
             boxShadow:`0 10px 26px ${th.main}33, 0 2px 8px rgba(0,0,0,0.06)`,animation:"popInUp .25s ease both"}}>
-            <span aria-hidden="true" style={{position:"absolute",top:-8,right:20,width:14,height:14,background:"#fff",
+            <span aria-hidden="true" style={{position:"absolute",top:-8,left:24,width:14,height:14,background:"#fff",
               borderLeft:`1.5px solid ${mixWhite(th.main,0.35)}`,borderTop:`1.5px solid ${mixWhite(th.main,0.35)}`,transform:"rotate(45deg)",borderRadius:"3px 0 0 0"}}/>
             <p style={{margin:0,fontSize:13.5,fontWeight:900,lineHeight:1.45,position:"relative"}}>
-              샘플은 <b style={{color:ink}}>＋</b>에서 삭제가 가능해요
+              <b style={{color:ink}}>이름</b>을 누르면 아이를 바꾸거나 추가할 수 있어요
             </p>
-            <p style={{margin:"3px 0 9px",fontSize:12,fontWeight:700,color:"#6B7280",lineHeight:1.45,position:"relative"}}>여러 기능을 마음껏 눌러 보세요!</p>
+            <p style={{margin:"3px 0 9px",fontSize:12,fontWeight:700,color:"#6B7280",lineHeight:1.45,position:"relative"}}>샘플은 [수정]에서 삭제할 수 있어요. 여러 기능을 마음껏 눌러 보세요!</p>
             <button onClick={()=>{ setSampleHintSeen(true); save(SAMPLE_HINT_KEY,"1"); }}
               style={{position:"relative",border:"none",borderRadius:10,background:ink,color:"#fff",fontSize:12.5,fontWeight:900,padding:"6px 14px",cursor:"pointer",fontFamily:"inherit",boxShadow:`0 3px 8px ${th.main}44`}}>알겠어요</button>
           </div>
         )}
-        {/* 아이 추가 — 배경 원 없이 흰 ＋ (누르는 자리 40×40) */}
-        <button onClick={openAddChild} className="jelly-tap"
-          style={{flexShrink:0,width:40,height:40,marginRight:-6,border:"none",background:"transparent",color:ink,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontSize:24,fontWeight:700,fontFamily:"inherit",padding:0}}
-          title="아이 추가" aria-label="아이 추가">＋</button>
       </div>
       ); })()}
+      {showChildSwitch&&(
+        <ChildSwitchSheet children={children} currentId={childId} getTheme={getChildTheme}
+          onPick={id=>{ setChildId(id); setRewardDate(TODAY); setShowChildSwitch(false); }}
+          onEdit={c=>{ setShowChildSwitch(false); setEditingChild(c.id); setChildForm({name:c.name,gender:c.gender,theme:c.theme||CHILD_THEME_COLORS[0],rewardAge:getChildRewardAge(c.id),photo:c.photo||""}); setShowChildMgr(true); }}
+          onAdd={()=>{ setShowChildSwitch(false); openAddChild(); }}
+          onClose={()=>setShowChildSwitch(false)}/>
+      )}
 
       {/* 탭 줄은 화면 맨 아래 고정 바(ParentNav)로 옮겼다 — 아래 </div> 바깥에 있다.
           본문은 그 바 높이 + 기기 안전영역만큼 아래를 비워 둬 마지막 내용이 안 가리게 한다. */}

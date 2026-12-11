@@ -58,7 +58,8 @@ const chipWrap={flex:1,minWidth:0,display:"flex",flexWrap:"wrap",alignItems:"cen
 /* 체크 버튼 — '준비물 확인' 창(TodayCareModals)의 버튼과 같은 모양·색 (사용자 확정 2026-11-23)
    안 한 것: 흰 바탕·회색 테두리·○ / 한 것: 초록 바탕·초록 글자·✓ / 미완료(실패): 흐린 회색, 못 누름 */
 /* accent — 체크된 칩 색. [사용자 요청 2026-12-07] 준비물은 차분한 파랑(#3B82F6), 미션은 초록(C.green) 그대로 */
-function CheckChip({ label, on, failed = false, onPress, accent = C.green }){
+const ONLY_COLOR="#EA580C";   /* 그날만 준비물 — 캘린더 선택한 날짜 카드와 같은 주황 */
+function CheckChip({ label, on, failed = false, onPress, accent = C.green, onlyTag = "" }){
   const G=accent;
   return (
     <button onClick={onPress||undefined} disabled={!onPress} className="jelly-tap"
@@ -71,7 +72,9 @@ function CheckChip({ label, on, failed = false, onPress, accent = C.green }){
       <span style={{flexShrink:0,display:"flex",alignSelf:"center",transform:"translateY(-0.5px)"}}><CareIcon name={on?"check":"checkEmpty"} size={14}/></span>
       {/* [사용자 확정 2026-11-27] 긴 글자는 두 줄까지 보이고, 그 이상만 '…' */}
       <span style={{minWidth:0,overflow:"hidden",whiteSpace:"normal",wordBreak:"keep-all",overflowWrap:"anywhere",textAlign:"left",lineHeight:1.3,
-        display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{label}</span>
+        display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",...(onlyTag&&!on&&!failed?{color:ONLY_COLOR}:{})}}>{label}
+        {/* [사용자 요청 2026-12-11] 그날만 챙기는 준비물 — 주황 글자 + (오늘만)/(이날만), 캘린더 카드와 같은 규칙 */}
+        {onlyTag&&<span style={{fontSize:FS.tag,fontWeight:600,color:on?"inherit":ONLY_COLOR,marginLeft:3}}>{onlyTag}</span>}</span>
       {/* [2026-12-05] 누르는 자리 40px 이상 — 보이는 칩 크기는 그대로 */}
       <HitArea/>
     </button>
@@ -638,7 +641,7 @@ export default function ParentHomeTab({
                     return (<>
                       {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
                         onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
-                      {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)}
+                      {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)} onlyTag={isToday?"(오늘만)":"(이날만)"}
                         onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,"+"+x):null}/>)}
                     </>);
                   })()}
