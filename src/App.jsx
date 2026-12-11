@@ -3392,7 +3392,10 @@ export default function App() {
       ?(r.dates||[]).filter(d=>d>=TODAY).sort().map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`).join("·"):`매주 ${(r.days||[]).join("·")}`;
     const mRepeat=(missionRules[cid]||[]).filter(r=>r.type!=="dates"||(r.dates||[]).some(d=>d>=TODAY)).map(r=>{
       const a=isLife(r.acId)?null:acOf(r.acId);
-      return {key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r),isLife:isLife(r.acId),isRepeat:true};
+      /* [사용자 요청 2026-12-11] 오늘 이미 한 반복 미션 — 취소선(done) 대신 '오늘 완료' 배지로 */
+      const te=dailyData[`${cid}-${r.acId}-${TODAY}`]||{};
+      const doneToday=[...(te.homeworks||[]),...(te.todos||[])].some(x=>String(x.ruleId)===String(r.id)&&x.done===true);
+      return {doneToday,key:`mr:${r.id}`,src:"mrule",rule:r,acName:isLife(r.acId)?"생활 미션":(a?a.kindLabel||a.name:"(지운 학원)"),acColor:isLife(r.acId)?th.main:(a?a.color:C.sub),text:r.text,when:repeatTextOf(r),isLife:isLife(r.acId),isRepeat:true};
     });
     const life=[], acad=[], dsup=[];
     for(const [k,e] of Object.entries(dailyData)){
@@ -3414,7 +3417,10 @@ export default function App() {
       }
     }
     const byDate=(x,y)=>x.date<y.date?-1:x.date>y.date?1:0;
-    life.sort(byDate); acad.sort(byDate); dsup.sort(byDate);
+    /* [사용자 요청 2026-12-11] 아직 안 한 미션이 먼저 — 일회성은 완료 여부 → 날짜, 반복은 오늘 완료 여부 */
+    const notDoneFirst=(x,y)=>((x.done?1:0)-(y.done?1:0))||byDate(x,y);
+    life.sort(notDoneFirst); acad.sort(notDoneFirst); dsup.sort(byDate);
+    mRepeat.sort((x,y)=>(x.doneToday?1:0)-(y.doneToday?1:0));
     const sRepeat=[
       ...curAc.flatMap(a=>(a.baseSupplies||[]).map((t,i)=>({key:`bs:${a.id}:${i}`,src:"base",acId:a.id,text:t,acName:a.kindLabel||a.name,acColor:a.color,when:"학원 가는 날",isRepeat:true}))),
       ...((supplyRules[cid]||[]).map(r=>{ const a=acOf(r.acId); return a?{key:`sr:${r.id}`,src:"srule",rule:r,acId:r.acId,text:r.text,acName:a.kindLabel||a.name,acColor:a.color,when:`매주 ${(r.days||[]).join("·")}`,isRepeat:true}:null; }).filter(Boolean)),

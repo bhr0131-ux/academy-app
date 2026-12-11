@@ -53,6 +53,8 @@ function Rows({ title, icon, rows, onEdit, th, more = false, hideAc = false }) {
                   {r.isRepeat && <span style={{ display: "flex", flexShrink: 0, color: main }}><CareIcon name="repeat" size={11} /></span>}
                   <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{r.when}</span>
                 </span>
+                {/* [사용자 요청 2026-12-11] 오늘 이미 한 반복 미션 — 제목은 그대로, 초록 배지로만 */}
+                {r.isRepeat && r.doneToday && <span style={{ flexShrink: 0, background: "#DCFCE7", color: "#15803D", fontSize: FS.tag, fontWeight: FW.bold, borderRadius: 999, padding: "1px 7px", whiteSpace: "nowrap" }}>오늘 완료</span>}
               </div>
             </div>
             {/* [2026-12-05] 누르는 자리 40px 이상 — 보이는 버튼(30px)은 그대로 */}
