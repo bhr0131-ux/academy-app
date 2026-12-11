@@ -1543,7 +1543,7 @@ export default function App() {
     // data = { childName, gender, parentGender, age, acKind, acKindLabel, acName, acDays:[], acTime,
     //          acDuration, supply, mission, missionKind }
     const cid="child_1";
-    setChildren([{ id:cid, name:(data.childName||"우리 아이").trim(), gender:data.gender||"boy" }]);
+    setChildren([{ id:cid, name:(data.childName||"우리 아이").trim(), gender:data.gender||"boy", ...(data.photo?{photo:data.photo}:{}) }]);
     setChildId(cid);
     setParentGender(data.parentGender||"mom");
 

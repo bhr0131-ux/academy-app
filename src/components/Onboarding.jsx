@@ -1,4 +1,6 @@
 import { useState } from "react";
+import ChildFace from "./parent/ChildFace.jsx";
+import PhotoCropSheet from "./parent/PhotoCropSheet.jsx";
 
 // 코치마크 직후 1회, 또는 설정에서 호출. onPick(skinId) 으로 선택 전달.
 /* ════════════════════════════════════════════════════════════════════════
@@ -63,6 +65,10 @@ export function OnboardingFlow({ onFinish }){
   const [childName,setChildName]=useState("");
   const [gender,setGender]=useState("boy");
   const [age,setAge]=useState("");  // kid | elem | teen
+  /* [사용자 요청 2026-12-11] 이름 넣을 때 프로필 사진도 (선택) — 앱 안 자르기 화면을 거쳐 128px 로 */
+  const [photo,setPhoto]=useState("");
+  const [cropFile,setCropFile]=useState(null);
+  const [photoMsg,setPhotoMsg]=useState("");
   const inp={width:"100%",padding:"15px 16px",borderRadius:14,border:"1.5px solid #E3E8F0",fontSize:17,boxSizing:"border-box",outline:"none",fontWeight:600};
   /* [사용자 확정 2026-12-08] 제목 22→20, 안내 아래 여백 24→16 — 키보드가 올라와도 이름 아래 질문까지 보이게 */
   const lbl={fontSize:20,fontWeight:900,color:"#1A1A35",margin:"0 0 6px",lineHeight:1.3};
@@ -91,7 +97,7 @@ export function OnboardingFlow({ onFinish }){
     else setStep(s=>s+1);
   };
   const prev=()=>setStep(s=>Math.max(0,s-1));
-  const finish=()=>onFinish({ childName, gender, parentGender, age });
+  const finish=()=>onFinish({ childName, gender, parentGender, age, photo });
 
   if(celebrating) return (
     <div style={{position:"fixed",inset:0,zIndex:9999,background:"#fff",display:"flex",flexDirection:"column",
@@ -131,6 +137,27 @@ export function OnboardingFlow({ onFinish }){
           <div>
             <p style={lbl}>{cur.title}</p>
             <p style={sub}>{cur.sub}</p>
+            {/* [사용자 요청 2026-12-11] 프로필 사진 (선택) — 안 넣으면 성별에 맞는 캐릭터 얼굴 */}
+            <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:14}}>
+              <span style={{width:64,height:64,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",background:TH.faint}}>
+                <ChildFace child={{gender,photo}} size={photo?64:50}/>
+              </span>
+              <div style={{minWidth:0}}>
+                <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                  <label style={{padding:"8px 13px",borderRadius:10,border:`1.5px solid ${TH.main}40`,background:TH.faint,color:TH.main,fontSize:14,fontWeight:800,cursor:"pointer"}}>
+                    📷 {photo?"사진 바꾸기":"사진 넣기"}
+                    <input type="file" accept="image/*" style={{display:"none"}} onChange={e=>{
+                      const f=e.target.files&&e.target.files[0]; e.target.value=""; setPhotoMsg("");
+                      if(!f) return; if(!/^image\//.test(f.type||"image/")){ setPhotoMsg("사진 파일이 아니에요"); return; }
+                      setCropFile(f); }}/>
+                  </label>
+                  {photo&&<button onClick={()=>setPhoto("")} style={{padding:"8px 13px",borderRadius:10,border:"1.5px solid #E3E8F0",background:"#fff",color:"#8890B0",fontSize:14,fontWeight:800,cursor:"pointer"}}>빼기</button>}
+                </div>
+                <p style={{margin:"6px 0 0",fontSize:12.5,fontWeight:600,color:photoMsg?"#E5484D":"#8890B0",lineHeight:1.4}}>
+                  {photoMsg||"선택이에요. 안 넣으면 캐릭터 얼굴로 보여요. 나중에 바꿀 수 있어요."}
+                </p>
+              </div>
+            </div>
             {/* [사용자 확정 2026-12-08] 키보드의 완료(Enter)는 다음 장으로 넘기지 않고 키보드만 닫는다 —
                 이름만 치고 바로 넘어가 아래 성별·보호자 질문을 못 보는 일이 있었다 */}
             <input autoFocus value={childName} onChange={e=>setChildName(e.target.value)} placeholder="예: 연우" style={inp}
@@ -183,6 +210,12 @@ export function OnboardingFlow({ onFinish }){
         )}
       </div>
 
+      {cropFile&&(
+        <PhotoCropSheet file={cropFile} th={TH} zIndex={10000}
+          onDone={url=>{ setPhoto(url); setCropFile(null); }}
+          onCancel={()=>setCropFile(null)}
+          onError={m=>{ setPhotoMsg(m); setCropFile(null); }}/>
+      )}
       <div style={{padding:"16px 24px 28px",display:"flex",gap:10}}>
         {step>0&&(
           <button onClick={prev} style={{flex:1,padding:16,borderRadius:14,border:"1.5px solid #E3E8F0",background:"#fff",color:"#8890B0",fontSize:16,fontWeight:800,cursor:"pointer"}}>← 뒤로</button>

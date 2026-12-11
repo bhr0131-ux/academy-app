@@ -14,7 +14,7 @@ import { loadPhotoSource, cropToDataURL } from "../../utils/photo.js";
 const V = 260;          // 화면 속 자르기 칸 크기(px)
 const ZMAX = 4;         // 최대 확대
 
-export default function PhotoCropSheet({ file, onDone, onCancel, onError, th }) {
+export default function PhotoCropSheet({ file, onDone, onCancel, onError, th, zIndex = 1300 }) {
   const main = th?.main || "#E8669A";
   const cvRef = useRef(null);
   const boxRef = useRef(null);
@@ -92,7 +92,7 @@ export default function PhotoCropSheet({ file, onDone, onCancel, onError, th }) 
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1300, background: "rgba(20,20,40,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+    <div style={{ position: "fixed", inset: 0, zIndex, background: "rgba(20,20,40,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
       onClick={onCancel}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: 20, padding: "20px 18px 18px", width: "100%", maxWidth: 340, boxSizing: "border-box" }}>
         <h3 style={{ margin: "0 0 4px", fontSize: FS.modalTitle, fontWeight: FW.bold, color: C.text, textAlign: "center" }}>사진 위치 맞추기</h3>
