@@ -7762,22 +7762,7 @@ export default function App() {
                         {/* (뺐음 2026-11-22) 엄마 권한 칸 — 미션 탭 자체를 비밀번호로 열므로 안쪽 잠금이 필요 없다.
                             '지난 미션 관리'는 상자 아래 따로 둔다(사용자 확정 2026-11-22). */}
                         </div>
-                        {/* [버그 수정 2026-11-24] 9e628bf 에서 실수로 빠졌던 '지난 미션 관리'를 되살린다 — 구매 승인 대기보다 위 (사용자 확정 2026-11-24) */}
-                        {/* ── 지난 미션 관리 — '미션 추가·관리' 상자와 떼어 아래에 따로 (예전 자리처럼) ── */}
-                        {missionSub==="mission"&&(()=>{
-                          const pastCnt=getPastQuestCandidates(childId,TODAY).length;
-                          return (
-                            /* 예전 모양 그대로 — 테마색을 옅게 깐 작은 한 줄 버튼, 오른쪽에 남은 개수 (사용자 확정 2026-11-22) */
-                            <button onClick={()=>setShowPastMissionModal(TODAY)} className="jelly-tap"
-                              style={{width:"100%",padding:"9px 12px",borderRadius:RAD.md,border:`1px solid ${th.main}33`,background:`${th.main}0E`,color:mixBlack(th.main,0.25),fontSize:12.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-                              <span style={{display:"flex",alignItems:"center",gap:5}}>
-                                <span style={{color:th.main,display:"flex"}}><CareIcon name="calendar" size={14}/></span> {pastCnt>0?`확인이 필요한 지난 미션 ${pastCnt}개`:"지난 미션 관리"}
-                              </span>
-                              {/* [사용자 확정 2026-12-05] 개수는 문구에 넣고, 오른쪽엔 › 만 */}
-                              <span aria-hidden="true" style={{flexShrink:0,fontSize:15,color:pastCnt>0?C.orange:"#B9B3AD",fontWeight:900,lineHeight:1}}>›</span>
-                            </button>
-                          );
-                        })()}
+                        {/* [사용자 요청 2026-12-11] '지난 미션 관리' 버튼은 '등록된 미션' 제목 오른쪽(MissionSupplyManage)으로 옮겼다 */}
                       </div>
                       )}
                       {/* ── 등록된 미션·준비물 관리 (사용자 확정 2026-11-30) — '오늘의 미션'·'반복 미션' 목록을 대신한다.
@@ -7787,7 +7772,8 @@ export default function App() {
                            .length 가 없다 → '미션 전체 보기'에 나오는 줄 수(생활+학원)를 더해 보상 관리 미리보기 조건으로 넘긴다 */
                         const m=rows.missions, manageMissionCount=m.lifeRepeat.length+m.life.length+m.acadRepeat.length+m.acad.length;
                         return (<>
-                        {missionSub!=="reward"&&<MissionSupplyManage view={missionSub} missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th} />}
+                        {missionSub!=="reward"&&<MissionSupplyManage view={missionSub} missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th}
+                          pastCount={getPastQuestCandidates(childId,TODAY).length} onOpenPast={()=>setShowPastMissionModal(TODAY)} />}
                       {/* ── 보상 서브탭 (사용자 확정 2026-12-05) — 구매 승인 대기(있을 때) + 보상 관리 전체 목록(접지 않음).
                           미션 탭은 비밀번호로 들어오므로 여기선 바로 고칠 수 있다(parentLocked=false). ── */}
                       {missionSub==="reward"&&(

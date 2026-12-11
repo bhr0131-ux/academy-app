@@ -16,7 +16,7 @@ import CareIcon from "./CareIcons.jsx";
 /* [사용자 확정 2026-08-16] 알약(연한 테마색 배경)을 벗기고 글씨는 검정으로.
    목록 위 제목이 버튼처럼 보여 눌러 보게 됐다 — 여기는 누를 데가 아니다.
    이름 뒤의 옅은 말(개수·연령대)과 오른쪽 가는 선은 그대로 둔다. */
-export default function SectionHead({ icon, label, note, th, style }) {
+export default function SectionHead({ icon, label, note, th, style, right }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 15px", ...style }}>
       <span className="pm-title" style={{
@@ -31,6 +31,8 @@ export default function SectionHead({ icon, label, note, th, style }) {
         {note ? <span style={{ fontSize: FS.sub, fontWeight: FW.normal, color: C.sub }}>{note}</span> : null}
       </span>
       <div style={{ flex: 1, height: 1, background: C.border }} />
+      {/* [사용자 요청 2026-12-11] 선 뒤 오른쪽 자리 (예: 미션 탭 '지난 미션' 버튼) */}
+      {right ? <div style={{ flexShrink: 0, display: "flex" }}>{right}</div> : null}
     </div>
   );
 }
