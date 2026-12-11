@@ -4306,7 +4306,7 @@ export default function App() {
       /* [사용자 요청 2026-12-11] 진화 팝업 → 진화 장비 선물 팝업이 이어지게: 'N단계 진화!' + 선물 안내 + [선물 받기 🎁] */
       const _evoStage=_evoUp?ADV_CHAR_STAGE_OF(L.level):null;
       const _hasGift=_evoUp&&!!growthStageOfLevel(L.level);
-      const baseReward=_hasGift?`${baseReward0}\n🎁 ${_evoStage}단계 진화 장비 선물도 도착했어요!`:baseReward0;
+      const baseReward=_hasGift?`${baseReward0}\n🎁 ${_evoStage}단계 진화 선물이 도착했어요!`:baseReward0;
       showGameEvent({
         type:"level",
         emoji:LV.emoji||"🎉",
