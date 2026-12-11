@@ -1395,8 +1395,10 @@ export default function App() {
           const last=names[names.length-1]; const code=last.charCodeAt(last.length-1)-0xAC00;
           const josa=(code>=0&&code<=11171&&code%28!==0)?"을":"를";
           const others=children.length>1?`${c.name} · `:"";
-          gearEvents.push({type:"gear",emoji:"🎉",cid,gender:g,ids,held,
-            title:`${growthStageOfLevel(lv)||""}단계 진화 달성!`,
+          /* [사용자 요청 2026-12-11] 폭죽 대신 방금 진화한 캐릭터 1장 + 'N단계 진화 선물!' */
+          const _charImg=(kidSkin==="cute"?BAKERY_CHAR_IMG:ADV_CHAR_IMG)[g]?.[ADV_CHAR_STAGE_OF(lv)]||null;
+          gearEvents.push({type:"gear",emoji:"🎉",cid,gender:g,ids,held,charImg:_charImg,
+            title:`${growthStageOfLevel(lv)||""}단계 진화 선물!`,
             name:`${names.join(" · ")}${josa} 받았어요!`,
             desc:held.length===0
               ?`${others}Lv.${lv} 성장 선물이에요. 바로 입혀 줬어요!`
@@ -1410,7 +1412,7 @@ export default function App() {
     setAvatarOwned(prev=>({...prev,...nextOwnedMap}));
     setAvatarEquipped(prev=>({...prev,...nextEqMap}));
     setGrowthGranted(nextGranted);
-    gearEvents.forEach(ev=>showGameEvent(ev));
+    if(gearEvents.length) setTimeout(()=>gearEvents.forEach(ev=>showGameEvent(ev)),200);   // 레벨업(진화) 팝업(50ms 뒤 큐에 들어감)보다 뒤에
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[loaded,growthGranted,children,scoreData,childId,avatarOwned]);   // avatarOwned: 백업 복원 뒤 빠진 성장 장비를 바로 메운다
   useEffect(()=>{ if(loaded) save("v6_reward",rewardData); },[rewardData,loaded]);
@@ -4300,11 +4302,16 @@ export default function App() {
       const desc=LEVEL_DESCRIPTION[L.level]
         ? LEVEL_DESCRIPTION[L.level]
         : `${prevName}에서 ${LV.name}으로 성장했어요!`;
-      const baseReward=bonus>0?`🎁 레벨업 보너스\n${TM.xpEmoji} +${bonus}${TM.xpUnit} · ${TM.coinEmoji} +${bonus} ${TM.coin}`:"새로운 레벨 달성!";
+      const baseReward0=bonus>0?`${_evoUp?"":"🎁 레벨업 보너스\n"}${TM.xpEmoji} +${bonus}${TM.xpUnit} · ${TM.coinEmoji} +${bonus} ${TM.coin}`:"새로운 레벨 달성!";
+      /* [사용자 요청 2026-12-11] 진화 팝업 → 진화 장비 선물 팝업이 이어지게: 'N단계 진화!' + 선물 안내 + [선물 받기 🎁] */
+      const _evoStage=_evoUp?ADV_CHAR_STAGE_OF(L.level):null;
+      const _hasGift=_evoUp&&!!growthStageOfLevel(L.level);
+      const baseReward=_hasGift?`${baseReward0}\n🎁 ${_evoStage}단계 진화 선물이 도착했어요!`:baseReward0;
       showGameEvent({
         type:"level",
         emoji:LV.emoji||"🎉",
-        title:_evoUp?"진화!":"레벨업!",
+        title:_evoUp?`${_evoStage}단계 진화!`:"레벨업!",
+        ...(_hasGift?{buttonLabel:"선물 받기 🎁"}:{}),
         charImg:_charImg,
         charImgPrev:_charImgPrev,
         name:`Lv.${LV.level} ${LV.name}`,
@@ -4722,10 +4729,14 @@ export default function App() {
     /* 팝업은 아이 화면에서만 그린다 — 엄마용 화면에 있는 동안 꺼내 두면 아이 화면을 여는 순간 안내 위로 바로 뜬다 */
     if(appMode!=="child"||showKidCoachmark||guideHold) return;
     if(eventQueue.length===0) return;
-    const nextEvent=eventQueue[0];
+    /* [사용자 요청 2026-12-11] 진화 팝업이 먼저, 진화 장비 선물 팝업이 그 뒤 — 큐 맨 앞이 장비 선물이고
+       뒤에 레벨업(진화) 팝업이 있으면 그것부터 꺼낸다 */
+    let pick=0;
+    if(eventQueue[0].type==="gear"){ const li=eventQueue.findIndex(e=>e.type==="level"); if(li>0) pick=li; }
+    const nextEvent=eventQueue[pick];
     setEventModal(nextEvent);
     if(appMode==="child"&&(nextEvent.type==="level"||nextEvent.type==="title")) playSfx("levelUp");   // 레벨업·상장 팡파르
-    setEventQueue(prev=>prev.slice(1));
+    setEventQueue(prev=>prev.filter(e=>e.id!==nextEvent.id));
   },[eventQueue,eventModal,openingTreasure,treasureModal,showKidCoachmark,appMode,guideHold]);
 
   // 첫 미션 안내창은 제거됨 (사탕 구매 유도 팝업 미사용)
