@@ -41,6 +41,7 @@ import ParentNav, { PARENT_NAV_H } from "./components/parent/ParentNav.jsx";
 import AcademyKindPicker from "./components/parent/AcademyKindPicker.jsx";
 import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx";
 import ChildFace from "./components/parent/ChildFace.jsx";
+import CoinStepper from "./components/parent/CoinStepper.jsx";
 import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
@@ -9332,7 +9333,7 @@ export default function App() {
         date={homeDate} th={th} CT={CT} getAllMemos={()=>getAllMemos(childId)}
         onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)} />
       {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
-      <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin}
+      <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin} coinEmoji={TM.coinEmoji} xpEmoji={TM.xpEmoji} xpLabel={`${DEFAULT_HOMEWORK_SCORE}${TM.xpUnit}`}
         academies={manageItem?(manageItem.kind==="mission"?[{id:EXTRA_QUEST_ID,name:"생활 미션",color:th.main},...curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))]:curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))):[]}
         onSave={saveManageItem} onDelete={deleteManageItem} onClose={()=>setManageItem(null)} />
       {(daySupplyEdit||dayMissionEdit)&&(()=>{
@@ -9642,10 +9643,10 @@ export default function App() {
                       placeholder="미션 내용 입력" aria-label="미션 내용"
                       style={{...inp,display:"block",width:"100%",boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff",
                         lineHeight:1.45,resize:"none",fontFamily:"inherit"}}/>
-                    <div style={{display:"flex",alignItems:"center",gap:8,marginTop:10}}>
-                      <span style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,flexShrink:0}}>보상({TM.coin})</span>
-                      <input type="number" value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={e=>setMissionCoin(e.target.value)} aria-label={`보상 ${TM.coin}`} min="0" max={MISSION_COIN_MAX}
-                        style={{...inp,width:64,flexShrink:0,fontSize:FS.body,padding:"8px 4px",minHeight:CTRL_H,boxSizing:"border-box",textAlign:"center",marginBottom:0,background:"#fff",color:"#2E8FD6",fontWeight:FW.bold}}/>
+                    {/* [사용자 요청 2026-12-11] − [💎 숫자] ＋  ⭐ 10점 — 미션 탭 수정 창과 같은 모양 (CoinStepper) */}
+                    <div style={{marginTop:10}}>
+                      <CoinStepper value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={setMissionCoin} max={MISSION_COIN_MAX}
+                        coinEmoji={TM.coinEmoji} xpEmoji={TM.xpEmoji} xpLabel={`${DEFAULT_HOMEWORK_SCORE}${TM.xpUnit}`} ariaLabel={`보상 ${TM.coin}`}/>
                     </div>
                     {/* 반복 설정 — 고르고 '추가'를 누르면 그 규칙으로 들어간다 */}
                     <p style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,margin:"12px 0 6px",display:"flex",alignItems:"center",gap:5}}>
