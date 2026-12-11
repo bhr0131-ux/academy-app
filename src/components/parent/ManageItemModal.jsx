@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CLOSE_BTN, C, FS, FW, RAD, SUB_LABEL } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
+import CoinStepper from "./CoinStepper.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
    ManageItemModal — [미션·준비물 관리] 탭의 추가·수정 창 (사용자 확정 2026-11-30)
@@ -20,7 +21,7 @@ const MISSION_SCHED_LABEL = { class: "수업일마다", daily: "매일", days: "
 const SCHED_LABEL = { class: "학원 가는 날마다", daily: "매일", days: "요일 고르기", date: "특정 날짜", dates: "정한 날짜들" };
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
-export default function ManageItemModal({ item, academies = [], onSave, onDelete, onClose, th, inp, coinLabel = "코인" }) {
+export default function ManageItemModal({ item, academies = [], onSave, onDelete, onClose, th, inp, coinLabel = "코인", coinEmoji = "💎", xpEmoji = "⭐", xpLabel = "10점" }) {
   const [f, setF] = useState(null);
   /* 연타로 같은 항목이 두 번 저장되지 않게 — 창이 새로 열릴 때(item 바뀜)만 다시 풀린다 (2026-12-04) */
   const savingRef = useRef(false);
@@ -92,8 +93,9 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
 
         {isM && (<>
           <label style={lbl}>보상({coinLabel})</label>
-          <input type="number" min="0" max={f.coinMax || undefined} value={f.coin} disabled={!!f.done} onChange={e => set("coin", e.target.value)}
-            style={{ ...inp, width: 110, fontSize: FS.title, marginBottom: 0, color: "#2E8FD6", opacity: f.done ? 0.5 : 1 }} />
+          {/* [사용자 요청 2026-12-11] [💎 숫자]  ⭐ 10점 — 미션 추가 팝업과 같은 모양. 완료한 미션은 잠금 */}
+          <CoinStepper value={f.coin} onChange={v => set("coin", v)} max={f.coinMax || 999} disabled={!!f.done} label=""
+            coinEmoji={coinEmoji} xpEmoji={xpEmoji} xpLabel={xpLabel} ariaLabel={`보상 ${coinLabel}`} />
           {f.done && <p style={{ margin: "4px 0 0", fontSize: FS.tag, ...SUB_LABEL }}>완료한 미션은 {coinLabel}·학원·날짜를 바꿀 수 없어요</p>}
         </>)}
 

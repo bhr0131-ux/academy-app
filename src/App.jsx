@@ -41,6 +41,7 @@ import ParentNav, { PARENT_NAV_H } from "./components/parent/ParentNav.jsx";
 import AcademyKindPicker from "./components/parent/AcademyKindPicker.jsx";
 import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx";
 import ChildFace from "./components/parent/ChildFace.jsx";
+import CoinStepper from "./components/parent/CoinStepper.jsx";
 import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
@@ -9332,7 +9333,7 @@ export default function App() {
         date={homeDate} th={th} CT={CT} getAllMemos={()=>getAllMemos(childId)}
         onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)} />
       {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
-      <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin}
+      <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin} coinEmoji={TM.coinEmoji} xpEmoji={TM.xpEmoji} xpLabel={`${DEFAULT_HOMEWORK_SCORE}${TM.xpUnit}`}
         academies={manageItem?(manageItem.kind==="mission"?[{id:EXTRA_QUEST_ID,name:"생활 미션",color:th.main},...curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))]:curAc.map(a=>({id:a.id,name:a.kindLabel||a.name,color:a.color}))):[]}
         onSave={saveManageItem} onDelete={deleteManageItem} onClose={()=>setManageItem(null)} />
       {(daySupplyEdit||dayMissionEdit)&&(()=>{
@@ -9628,9 +9629,9 @@ export default function App() {
                   setVal(""); setMissionRepeat({type:"once",days:[],dates:[]}); setMissionCoin(null);
                 };
                 const chipB=(on)=>({padding:"6px 11px",borderRadius:999,fontFamily:"inherit",fontSize:FS.sub,fontWeight:on?FW.bold:FW.semi,cursor:"pointer",
-                  border:`1.5px solid ${on?th.main:CT.faintB}`,background:on?`${th.main}16`:"#fff",color:on?th.main:C.sub});
+                  border:`1.5px solid ${on?th.main:"#E5E7EB"}`,background:on?`${th.main}16`:"#fff",color:on?th.main:C.sub});
                 return (
-                  <div style={{marginBottom:20,background:CT.faint,borderRadius:RAD.md,padding:"12px 12px 13px"}}>
+                  <div style={{marginBottom:20,background:"#fff",border:"1px solid #E5E7EB",borderRadius:RAD.md,padding:"12px 12px 13px"}}>
                     {/* [사용자 확정 2026-12-05] 미션 내용은 가로 전체 폭 글상자(1~2줄, 길어지면 3줄까지 늘어남),
                         코인은 그 아래 줄에 '보상(코인)' 이름과 함께 — 빠른 선택 버튼은 두지 않는다 */}
                     <textarea value={val} maxLength={MISSION_TEXT_MAX} onChange={e=>setVal(e.target.value)} rows={1}
@@ -9640,12 +9641,12 @@ export default function App() {
                         const min=lh*2+extra, max=lh*3+extra, h=el.scrollHeight+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
                         el.style.height=Math.max(min,Math.min(h,max))+"px"; el.style.overflowY=h>max?"auto":"hidden"; }}
                       placeholder="미션 내용 입력" aria-label="미션 내용"
-                      style={{...inp,display:"block",width:"100%",boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff",
+                      style={{...inp,display:"block",width:"100%",boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff",border:"1px solid #E5E7EB",
                         lineHeight:1.45,resize:"none",fontFamily:"inherit"}}/>
-                    <div style={{display:"flex",alignItems:"center",gap:8,marginTop:10}}>
-                      <span style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,flexShrink:0}}>보상({TM.coin})</span>
-                      <input type="number" value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={e=>setMissionCoin(e.target.value)} aria-label={`보상 ${TM.coin}`} min="0" max={MISSION_COIN_MAX}
-                        style={{...inp,width:64,flexShrink:0,fontSize:FS.body,padding:"8px 4px",minHeight:CTRL_H,boxSizing:"border-box",textAlign:"center",marginBottom:0,background:"#fff",color:"#2E8FD6",fontWeight:FW.bold}}/>
+                    {/* [사용자 요청 2026-12-11] [💎 숫자]  ⭐ 10점 — 미션 탭 수정 창과 같은 모양 (CoinStepper) */}
+                    <div style={{marginTop:10}}>
+                      <CoinStepper value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={setMissionCoin} max={MISSION_COIN_MAX}
+                        coinEmoji={TM.coinEmoji} xpEmoji={TM.xpEmoji} xpLabel={`${DEFAULT_HOMEWORK_SCORE}${TM.xpUnit}`} ariaLabel={`보상 ${TM.coin}`}/>
                     </div>
                     {/* 반복 설정 — 고르고 '추가'를 누르면 그 규칙으로 들어간다 */}
                     <p style={{fontSize:FS.sub,fontWeight:FW.bold,color:C.text,margin:"12px 0 6px",display:"flex",alignItems:"center",gap:5}}>
@@ -9665,7 +9666,7 @@ export default function App() {
                         {["월","화","수","목","금","토","일"].map(d=>{ const on=(rep.days||[]).includes(d); return (
                           <button key={d} onClick={()=>setMissionRepeat(p=>({...p,days:on?p.days.filter(x=>x!==d):[...(p.days||[]),d]}))} aria-pressed={on}
                             style={{flex:1,height:32,borderRadius:RAD.sm,fontFamily:"inherit",fontSize:FS.sub,fontWeight:FW.bold,cursor:"pointer",
-                              border:`1.5px solid ${on?th.main:CT.faintB}`,background:on?th.main:"#fff",color:on?"#fff":d==="일"?C.red:d==="토"?"#4A7BD8":C.sub}}>{d}</button>
+                              border:`1.5px solid ${on?th.main:"#E5E7EB"}`,background:on?th.main:"#fff",color:on?"#fff":d==="일"?C.red:d==="토"?"#4A7BD8":C.sub}}>{d}</button>
                         ); })}
                       </div>
                     )}
@@ -9714,7 +9715,7 @@ export default function App() {
                 </p>
               )}
               {hw.length===0&&todos.length===0&&(
-                <div style={{background:CT.faint,borderRadius:RAD.md,padding:"14px 14px",marginBottom:12,textAlign:"center"}}>
+                <div style={{background:"#F5F6F8",borderRadius:RAD.md,padding:"14px 14px",marginBottom:12,textAlign:"center"}}>
                   <p style={{fontSize:FS.cardTitle,fontWeight:FW.semi,color:C.text,margin:0}}>등록된 미션이 없어요</p>
                   <p style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,margin:"3px 0 0"}}>위에서 오늘 할 일을 추가할 수 있어요.</p>
                 </div>
