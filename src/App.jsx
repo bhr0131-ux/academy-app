@@ -9628,6 +9628,17 @@ export default function App() {
                   }
                   setVal(""); setMissionRepeat({type:"once",days:[],dates:[]}); setMissionCoin(null);
                 };
+                /* [사용자 요청 2026-12-11] 최근 미션 빠른 불러오기 — 이 아이·이 학원의 지난 기록에서 최근 3개(중복·[테스트] 제외) */
+                const recentMissions=(()=>{
+                  const pre=`${childId}-${academyId}-`, out=[];
+                  const keys=Object.keys(dailyData||{}).filter(k=>k.startsWith(pre)&&/^\d{4}-\d{2}-\d{2}$/.test(k.slice(pre.length))).sort().reverse();
+                  for(const k of keys){
+                    const e=dailyData[k]||{}; const l=(isExtra?e.todos:e.homeworks)||[];
+                    for(let i=l.length-1;i>=0;i--){ const t=String(l[i]?.text||"").trim();
+                      if(!t||t.startsWith("[테스트]")||out.includes(t)) continue; out.push(t); if(out.length>=3) return out; }
+                  }
+                  return out;
+                })();
                 const chipB=(on)=>({padding:"6px 11px",borderRadius:999,fontFamily:"inherit",fontSize:FS.sub,fontWeight:on?FW.bold:FW.semi,cursor:"pointer",
                   border:`1.5px solid ${on?th.main:"#E5E7EB"}`,background:on?`${th.main}16`:"#fff",color:on?th.main:C.sub});
                 return (
@@ -9640,9 +9651,22 @@ export default function App() {
                         const lh=parseFloat(cs.lineHeight)||20, extra=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
                         const min=lh*2+extra, max=lh*3+extra, h=el.scrollHeight+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
                         el.style.height=Math.max(min,Math.min(h,max))+"px"; el.style.overflowY=h>max?"auto":"hidden"; }}
-                      placeholder="미션 내용 입력" aria-label="미션 내용"
+                      id="mission-text-input" placeholder="미션 내용 입력" aria-label="미션 내용"
                       style={{...inp,display:"block",width:"100%",boxSizing:"border-box",fontSize:FS.cardTitle,padding:"10px 12px",marginBottom:0,background:"#fff",border:"1px solid #E5E7EB",
                         lineHeight:1.45,resize:"none",fontFamily:"inherit"}}/>
+                    {recentMissions.length>0&&(
+                      <div style={{marginTop:8,minWidth:0}}>
+                        <div style={{fontSize:FS.tag,color:C.sub,marginBottom:4}}>최근 미션</div>
+                        <div style={{display:"flex",flexWrap:"wrap",gap:5,minWidth:0}}>
+                          {recentMissions.map(t=>(
+                            <button key={t} type="button" title={t}
+                              onClick={()=>{ setVal(t); setTimeout(()=>{ const el=document.getElementById("mission-text-input"); if(el){ el.focus(); try{ el.setSelectionRange(t.length,t.length); }catch{} } },0); }}
+                              style={{flex:"0 1 auto",minWidth:0,maxWidth:"100%",padding:"4px 10px",borderRadius:999,border:"1px solid #E5E7EB",background:"#F9FAFB",
+                                color:C.text,fontSize:FS.tag,fontFamily:"inherit",cursor:"pointer",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t}</button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {/* [사용자 요청 2026-12-11] [💎 숫자]  ⭐ 10점 — 미션 탭 수정 창과 같은 모양 (CoinStepper) */}
                     <div style={{marginTop:10}}>
                       <CoinStepper value={missionCoin==null?String(questCoin(ptN)):missionCoin} onChange={setMissionCoin} max={MISSION_COIN_MAX}
