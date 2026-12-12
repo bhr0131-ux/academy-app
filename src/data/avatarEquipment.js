@@ -297,7 +297,7 @@ export const AVATAR_CATALOG = [
      여아 꼬마해적 모자(hat_pirate)는 그대로 두고 남아용 id 를 따로 둔다. 번개 캡모자와 같은 방식(hidesHead) —
      얼굴(눈~입) 템플릿 매칭(일치 0.972)으로 배율 0.712, 원점 (318,58). y404 아래 자름. 탑재 상자 (318,58,727,396).
      [2026-10-04] 사용자 조정 — 아래로 4·왼쪽으로 1(원점 (317,62)). 탑재 상자 (317,62,726,400). img ?v=2. */
-  { id: "hat_pirate_boy", slot: "hat",   label: "해적 모자", emoji: "🏴‍☠️", price:DECOR_PRICE.epic, rarity: "epic", theme: "pirate", forGender: "boy", hidesHead: true, img: "assets/avatar/hat/pirate-hat-boy.webp?v=2", thumb: "assets/avatar/thumb/hat_pirate_boy.webp?v=2" },
+  { id: "hat_pirate_boy", slot: "hat",   label: "해적 모자", emoji: "🏴‍☠️", price:DECOR_PRICE.epic, rarity: "epic", theme: "pirate", forGender: "boy", hidesHead: true, img: "assets/avatar/hat/pirate-hat-boy.webp?v=3", thumb: "assets/avatar/thumb/hat_pirate_boy.webp?v=2" },
   /* 도토리 모자 [2026-10-05] — 남아. 갈색 도토리 비니(새싹 꼭지) + 얼굴 한 장(사용자 원화 520×522).
      번개 캡모자와 같은 방식(hidesHead) — 얼굴(눈~입) 템플릿 매칭(일치 0.893)으로 배율 0.672, 원점 (341,46). y404 아래 자름.
      탑재 상자 (342,46,690,397).
