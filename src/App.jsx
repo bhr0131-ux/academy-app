@@ -1415,6 +1415,13 @@ export default function App() {
     if(gearEvents.length) setTimeout(()=>gearEvents.forEach(ev=>showGameEvent(ev)),200);   // 레벨업(진화) 팝업(50ms 뒤 큐에 들어감)보다 뒤에
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[loaded,growthGranted,children,scoreData,childId,avatarOwned]);   // avatarOwned: 백업 복원 뒤 빠진 성장 장비를 바로 메운다
+  /* [버그 수정 2026-12-12] 아이폰에서 아이 화면 아래쪽이 깜빡였다 — 페이지 끝 너머(문서 바탕)는 흰색인데 화면은 아이보리라,
+     끝까지 내려 통통 튈 때나 사파리 아래 주소창이 바탕색을 따라 바뀔 때 경계가 번쩍였다.
+     → 문서 바탕을 지금 화면의 맨 아래 색과 같게 맞춘다 (아이 탐험: 종이 아래색 / 그 밖: 앱 바탕색) */
+  useEffect(()=>{
+    const col=appMode==="child"&&kidSkin!=="cute"?"#F3E7DA":C.bg;
+    try{ document.documentElement.style.backgroundColor=col; document.body.style.backgroundColor=col; }catch(e){}
+  },[appMode,kidSkin]);
   useEffect(()=>{ if(loaded) save("v6_reward",rewardData); },[rewardData,loaded]);
   useEffect(()=>{ if(loaded) save("v6_reward_requests",rewardRequests); },[rewardRequests,loaded]);
   useEffect(()=>{ if(loaded) save("v6_unlocked_badges",unlockedBadgeIds); },[unlockedBadgeIds,loaded]);
