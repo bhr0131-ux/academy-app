@@ -85,6 +85,8 @@ import KidGuide from "./components/KidGuide.jsx";
 import KidTour from "./components/KidTour.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
+import { DAY_MOOD_KEY, DAY_MOOD_SKIP, DAY_MOOD_DELAY_MS } from "./data/dayMood.js";
+import DayMoodModal from "./components/DayMoodModal.jsx";
 import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase, shieldAskOk } from "./data/streakShield.js";
 import {
   AVATAR_OWNED_KEY, AVATAR_EQUIPPED_KEY, CHAR_DISPLAY_MODE_KEY,
@@ -466,6 +468,9 @@ export default function App() {
   const [sampleHintSeen,   setSampleHintSeen]  = useState(true);
   /* [사용자 확정 2026-11-30] 펫 만렙 뒤 보상 탭 '나의 펫' 카드에 '펫 구매 가능!' — 한 번 열어 보면 끝 (새 키 v6_petshop_hint {cid:true}) */
   const [petShopSeen,      setPetShopSeen]     = useState({});
+  const [dayMood,          setDayMood]         = useState(null);   // v6_day_mood — 오늘 하루 감정 스티커 {아이:{날짜:값}}
+  const [moodAsk,          setMoodAsk]         = useState(null);   // 띄울 차례를 기다리는 감정 스티커 {cid,date}
+  const [moodOpen,         setMoodOpen]        = useState(null);   // 지금 떠 있는 감정 스티커 {cid,date}
   /* [사용자 확정 2026-12-07] 보상 탭 '상장 보관함' NEW — 새 키 v6_title_new_seen {cid:[확인한 상장 id]}, null = 불러오기 전.
      기존 v6_seen_titles(seenTitles)는 지금 읽는 곳이 없어 값이 오래됐을 수 있어 쓰지 않는다 (기존 키 보호).
      기록이 없는 아이는 지금 받은 상장을 '확인함'으로 잡는다 (업데이트 직후 기존 상장에 NEW가 뜨지 않게) */
@@ -1102,6 +1107,7 @@ export default function App() {
       if(tipSeen) setFirstTipSeen(true);
       const pinHint=await load("v6_pin_hint_seen");
       if(pinHint) setPinHintSeen(true);
+      { const dm=await load(DAY_MOOD_KEY); setDayMood(dm&&typeof dm=="object"?dm:{}); }
       const shieldD=await load(STREAK_SHIELD_KEY);
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
@@ -1433,6 +1439,7 @@ export default function App() {
   useEffect(()=>{ if(loaded) save("v6_special_titles",specialTitles); },[specialTitles,loaded]);
   useEffect(()=>{ if(loaded) save("v6_best_streak",bestStreakData); },[bestStreakData,loaded]);
   useEffect(()=>{ if(loaded&&shieldData) save(STREAK_SHIELD_KEY,shieldData); },[shieldData,loaded]);
+  useEffect(()=>{ if(loaded&&dayMood) save(DAY_MOOD_KEY,dayMood); },[dayMood,loaded]);
   useEffect(()=>{ if(loaded) save("v6_owned_decor",ownedDecor); },[ownedDecor,loaded]);
   useEffect(()=>{ if(loaded) save("v6_equipped_decor",equippedDecor); },[equippedDecor,loaded]);
   useEffect(()=>{ if(loaded) save("v6_decor_prices",decorPrices); },[decorPrices,loaded]);
@@ -1446,7 +1453,7 @@ export default function App() {
     rewardData, rewardRequests,
     scoreData, bankData, petData, bestStreakData, streakShield:shieldData, treasureData, unlockedBadgeIds, lastLevelByChild,
     selectedTitles, seenTitles, earnedTitleIds, specialTitles, ownedDecor, equippedDecor, decorPrices, avatarOwned, avatarEquipped,
-    charDisplayMode, skinByChild, discoveryData, baseSeededKeys, growthGranted, growthRefund, petShopSeen,
+    charDisplayMode, skinByChild, discoveryData, baseSeededKeys, growthGranted, growthRefund, petShopSeen, dayMood:dayMood||{},
   };
   const applyFamilyField=(k,v)=>{
     const obj=(x)=>x&&typeof x==="object"?x:{};
@@ -1479,6 +1486,7 @@ export default function App() {
       case "petData": setPetData(obj(v)); break;
       case "bestStreakData": setBestStreakData(obj(v)); break;
       case "streakShield": setShieldData(obj(v)); break;
+      case "dayMood": setDayMood(obj(v)); break;
       case "treasureData": setTreasureData(obj(v)); break;
       case "unlockedBadgeIds": if(Array.isArray(v)) setUnlockedBadgeIds(v); break;
       case "lastLevelByChild": setLastLevelByChild(obj(v)); break;
@@ -2140,6 +2148,7 @@ export default function App() {
     // 연속기록·마지막 레벨 기록도 초기화
     setBestStreakData(prev=>({...prev,[cid]:0}));
     setShieldData(prev=>{ const n={...(prev||{})}; delete n[cid]; return n; });   // 보호권도 함께
+    setDayMood(prev=>{ if(!prev||!(cid in prev)) return prev; const n={...prev}; delete n[cid]; return n; });   // 감정 기록도
     setLastLevelByChild(prev=>({...prev,[cid]:undefined}));
     setAvatarOwned(prev=>({...prev,[cid]:normalizeOwned([])}));
     setAvatarEquipped(prev=>({...prev,[cid]:getDefaultEquipped()}));
@@ -2440,6 +2449,7 @@ export default function App() {
       specialTitles,
       bestStreakData,
       streakShield:shieldData||{},
+      dayMood:dayMood||{},
       vacations,
       templates,
       parentPin,
@@ -2578,6 +2588,7 @@ export default function App() {
         setBestStreakData(data.bestStreakData||{});
         if(data.navOrder!==undefined){ const o=normalizeNavOrder(data.navOrder); setNavOrder(o); save(NAV_ORDER_KEY,o); }   // 옛 백업이면 지금 순서 유지
         if(data.streakShield!==undefined) setShieldData(data.streakShield||{});   // 보호권이 없던 옛 백업이면 지금 값 유지
+        if(data.dayMood!==undefined) setDayMood(data.dayMood||{});   // 감정 기록이 없던 옛 백업이면 지금 값 유지
         setVacations(data.vacations||{});
         setTemplates(data.templates||SAMPLE_TMPL);
         setParentPin(data.parentPin||"1234");
@@ -3194,7 +3205,7 @@ export default function App() {
     [setAcademies,setAbsences,setScoreData,setRewardRequests,setRewardData,
      setTreasureData,setPetData,setSkinByChild,setSelectedTitles,setSeenTitles,setEarnedTitleIds,
      setSpecialTitles,setBestStreakData,setLastLevelByChild,setOwnedDecor,setEquippedDecor,
-     setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setGrowthGranted,setShieldData,
+     setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setGrowthGranted,setShieldData,setDayMood,
      setRepeatMissions,setSupplyRules].forEach(dropKey);
     /* 성장 장비 환불 표식은 저장 effect 없이 바로 저장하는 키라 여기서도 같이 저장한다 */
     setGrowthRefund(p=>{ if(!p||!(id in p)) return p; const n={...p}; delete n[id]; save(GROWTH_REFUND_KEY,n); return n; });   // 자주 쓰는 미션도 아이별 (2026-11-27 누락 보완)
@@ -4717,6 +4728,7 @@ export default function App() {
        결과 모달이 닫히면 이 effect 가 다시 돌아 진화 팝업이 이어서 뜬다. */
   useEffect(()=>{
     if(eventModal) return;
+    if(moodOpen) return;   // 감정 스티커가 떠 있는 동안은 다음 팝업을 잡아 둔다 (같은 높이라 겹친다)
     if(openingTreasure||treasureModal) return;
     /* [버그 수정 2026-11-28] 아이 첫 안내(코치마크, z9998) 위로 상장·레벨업 팝업(z10000)이 덮여
        안내의 '다음' 버튼을 누를 수 없었다 → 안내가 끝날 때까지 큐를 잡아 둔다 */
@@ -4731,7 +4743,36 @@ export default function App() {
     setEventModal(nextEvent);
     if(appMode==="child"&&(nextEvent.type==="level"||nextEvent.type==="title")) playSfx("levelUp");   // 레벨업·상장 팡파르
     setEventQueue(prev=>prev.filter(e=>e.id!==nextEvent.id));
-  },[eventQueue,eventModal,openingTreasure,treasureModal,showKidCoachmark,appMode,guideHold]);
+  },[eventQueue,eventModal,openingTreasure,treasureModal,showKidCoachmark,appMode,guideHold,moodOpen]);
+
+  /* ── 오늘 하루 감정·난이도 스티커 (사용자 확정 2026-12-12, data/dayMood.js) ──────────
+     아이 화면에서 오늘 미션이 '덜 끝남 → 모두 끝남'으로 바뀐 순간, 오늘 기록이 없으면 하루 한 번 묻는다.
+     · 앱을 켤 때·아이를 바꿀 때 처음 본 상태는 '바뀐 순간'이 아니라 묻지 않는다(이미 다 끝낸 날 앱을 다시 열어도 안 뜸).
+     · 체크를 풀었다 다시 끝내도 오늘 기록(고름·건너뛰기)이 있으면 다시 묻지 않는다.
+     · 레벨업·상자·상장 같은 축하 팝업과 '띠링'이 모두 닫힌 뒤 잠깐(DAY_MOOD_DELAY_MS) 기다렸다 띄운다.
+     · 아이 첫 안내(샘플 아이 체험) 중에는 묻지 않는다. */
+  const moodPrevRef=useRef({});
+  const todayAllDone=!!(loaded&&childId&&buildDayStates(childId).states[TODAY]==="ok");
+  useEffect(()=>{
+    if(!loaded||!childId||!dayMood) return;
+    const k=`${childId}|${TODAY}`;
+    const prev=moodPrevRef.current[k];
+    moodPrevRef.current[k]=todayAllDone;
+    if(!todayAllDone){ if(moodAsk&&moodAsk.cid===childId) setMoodAsk(null); return; }
+    if(prev!==false) return;
+    if(appMode!=="child"||kidTour||showKidCoachmark) return;
+    if((dayMood[childId]||{})[TODAY]) return;
+    setMoodAsk({cid:childId,date:TODAY});
+  },[todayAllDone,childId,loaded,dayMood,appMode]);
+  useEffect(()=>{
+    if(!moodAsk||moodOpen) return;
+    if(moodAsk.cid!==childId||moodAsk.date!==TODAY){ setMoodAsk(null); return; }
+    if(appMode!=="child"||eventModal||eventQueue.length>0||openingTreasure||treasureModal
+      ||showKidCoachmark||guideHold||kidTour||charCheer||questResultModal) return;
+    const t=setTimeout(()=>{ setMoodOpen(moodAsk); setMoodAsk(null); },DAY_MOOD_DELAY_MS);
+    return ()=>clearTimeout(t);
+  },[moodAsk,moodOpen,childId,appMode,eventModal,eventQueue,openingTreasure,treasureModal,showKidCoachmark,guideHold,kidTour,charCheer,questResultModal]);
+  const saveDayMood=(cid,date,val)=>setDayMood(prev=>{ const p=prev||{}; return {...p,[cid]:{...(p[cid]||{}),[date]:val}}; });
 
   // 첫 미션 안내창은 제거됨 (사탕 구매 유도 팝업 미사용)
   useEffect(()=>{
@@ -4887,7 +4928,7 @@ export default function App() {
         ...cur,
         xp:Math.max(0,curXp+p),
         coin:addCoinKeepDebt(cur.coin??cur.balance??cur.total??0,c),
-        history:[...(cur.history||[]),{id:newId(),point:p,xp:p,coin:c,date:TODAY,type,memo}]
+        history:[...(cur.history||[]),{id:newId(),point:p,xp:p,coin:c,date:TODAY,type,memo,doneAt:Date.now()}]   // [2026-12-12] doneAt = 완료 시각 (주간 리포트용)
       }};
     });
     // 상태 반영 후, 캡처한 정확한 before/after로 레벨업 판정
@@ -7145,6 +7186,10 @@ export default function App() {
       {/* 통합 게임 이벤트 팝업 — src/components/KidGameModals.jsx. 큐에서 한 번에 1개만 꺼내 그린다(위 effect). */}
       <GameEventModal ev={eventModal} more={eventQueue.length} cute={kidSkin==="cute"} th={th} GP={GP}
         onClose={()=>setEventModal(null)} onWearGear={wearGrowthGear} onShield={answerShield} />
+      {appMode==="child"&&<DayMoodModal open={!!moodOpen}
+        onPick={(key)=>{ if(moodOpen) saveDayMood(moodOpen.cid,moodOpen.date,key); }}
+        onSkip={()=>{ if(moodOpen) saveDayMood(moodOpen.cid,moodOpen.date,DAY_MOOD_SKIP); setMoodOpen(null); }}
+        onClose={()=>setMoodOpen(null)} />}
 
       </div>
     );
