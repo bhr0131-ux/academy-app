@@ -17,9 +17,12 @@ import EmojiIcon from "./EmojiIcon.jsx";
 import { discoveryArt } from "../data/discoveries.js";
 
 export default function DiscoveryIcon({ d, size = 24, style }) {
-  const [bad, setBad] = useState(false);
+  /* [버그 수정 2026-12-12] '그림 실패'는 그 그림(주소)에만 붙인다 — 같은 칸에 다른 그림이 오면 다시 시도 */
+  const [badSrc, setBadSrc] = useState(null);
   if (!d) return null;
   const src = discoveryArt(d);
+  const bad = !!src && badSrc === src;
+  const setBad = () => setBadSrc(src);
   if (!src || bad) return <EmojiIcon emoji={d.emoji} size={size} style={style} />;
   const len = typeof size === "number" ? `${size}px` : size;
   return (

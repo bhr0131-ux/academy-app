@@ -28,10 +28,13 @@ const G = {
 /* [2026-08-20] 남녀 그림이 다른 아이템(사파리 옷)이 생겨서 thumbGirl 을 본다 —
    남아에게 여아 블라우스 그림을 보여 주면 무슨 옷인지 헷갈린다. */
 function ItemThumb({ item, gender }) {
-  const [failed, setFailed] = useState(false);
+  /* [버그 수정 2026-12-12] '그림 실패'는 그 그림(주소)에만 붙인다 — 같은 칸에 다른 그림이 오면 다시 시도 */
+  const [failedSrc, setFailedSrc] = useState(null);
   const BOX = 52;
   const BOX_W = 72;
   const thumbSrc = (gender === "girl" && item.thumbGirl) || item.thumb;
+  const failed = !!thumbSrc && failedSrc === thumbSrc;
+  const setFailed = () => setFailedSrc(thumbSrc);
   if (thumbSrc && !failed) {
     return (
       <div style={{ width: BOX_W, maxWidth: "100%", height: BOX, display: "flex", alignItems: "center", justifyContent: "center" }}>

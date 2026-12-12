@@ -102,9 +102,13 @@ function AvatarLayer({ item, emojiPos, size, gender = "boy", noEmoji = false }) 
 
 /* 베이스 캐릭터 — 몸통+머리 2장 → 합본 1장 → 성장 캐릭터 → 이모지 폴백 */
 function BaseCharacter({ baseCharImg, size, gender = "boy", hideHead = false, bodyOverride = null }) {
-  const [baseFailed, setBaseFailed] = useState(false);   // 합본까지 실패
-  const [splitFailed, setSplitFailed] = useState(false); // 분리본만 실패 → 합본으로
   const girl = gender === "girl";
+  /* [버그 수정 2026-12-12] '그림 실패'는 그 그림(주소)에만 붙인다 — 같은 칸에 다른 그림이 오면 다시 시도 */
+  const fk = `${gender}|${bodyOverride || ""}`;
+  const [failMap, setFailMap] = useState({});
+  const baseFailed = failMap.base === fk, splitFailed = failMap.split === fk;
+  const setBaseFailed = () => setFailMap(m => ({ ...m, base: fk }));
+  const setSplitFailed = () => setFailMap(m => ({ ...m, split: fk }));
   const baseSrc = girl ? AVATAR_BASE_IMG_GIRL : AVATAR_BASE_IMG;
   const bodySrc = bodyOverride || (girl ? AVATAR_BASE_BODY_IMG_GIRL : AVATAR_BASE_BODY_IMG);
   const headSrc = girl ? AVATAR_BASE_HEAD_IMG_GIRL : AVATAR_BASE_HEAD_IMG;
