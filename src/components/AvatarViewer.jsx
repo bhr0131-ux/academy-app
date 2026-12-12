@@ -288,7 +288,9 @@ export default function AvatarViewer({ equipped = {}, size = 200, showFrame = tr
         /* 배경 슬롯은 몸을 가리는 것과 무관하므로 기다리지 않고 먼저 깔린다 */
         <div key={layer.key || layer.slot} style={{ position: "absolute", inset: 0, zIndex: layer.zIndex,
           ...(layer.slot === "background" ? null : { ...charVis, ...(layer.item?.stageShiftX ? null : shiftStyle) }) }}>
-          <AvatarLayer item={layer.item} emojiPos={layer.emojiPos} size={size} gender={gender} noEmoji={!!layer.front} />
+          {/* [버그 수정 2026-12-12] 장비마다 새로 그린다(key=장비 id) — 같은 칸(slot)이면 예전엔 한 번 그림 로드에 실패한
+              '실패' 표시가 다음 옷에도 남아, 그림이 멀쩡한 옷까지 이모지(🍓·🌈)로 보였다 */}
+          <AvatarLayer key={layer.item?.id || layer.slot} item={layer.item} emojiPos={layer.emojiPos} size={size} gender={gender} noEmoji={!!layer.front} />
         </div>
       ))}
       <div style={{ position: "absolute", inset: 0, zIndex: AVATAR_BASE_Z, ...charVis, ...shiftStyle }}>
