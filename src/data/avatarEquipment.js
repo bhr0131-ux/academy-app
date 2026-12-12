@@ -46,7 +46,7 @@ export const DEFAULT_CHAR_DISPLAY_MODE = CHAR_DISPLAY_AVATAR;
    꾸미기 전용 캐릭터 1장. 모자·안경·손지물 없이 맨몸(기본옷)으로 제작된
    1024×1024 이미지. 모든 장비는 이 위에 덧씌워진다.
    아트가 아직 없으면 뷰어가 성장 3단계 캐릭터 → 이모지 순으로 폴백한다. */
-export const AVATAR_BASE_IMG   = "assets/avatar/base/default.webp?v=15";        // 남아(머리+몸통 합본 — 폴백용)
+export const AVATAR_BASE_IMG   = "assets/avatar/base/default.webp?v=16";        // 남아(머리+몸통 합본 — 폴백용)
 export const AVATAR_BASE_IMG_GIRL = "assets/avatar/base/default-girl.webp?v=13"; // 여아(합본 — 폴백용)
 /* 베이스를 '몸통'과 '머리' 두 장으로 나눠 둔다 (사용자 확정).
    모자처럼 얼굴째 덮는 장비(hidesHead)를 쓰면 머리 장을 아예 안 그리고 그 자리에 장비 그림만 얹는다.
@@ -86,7 +86,7 @@ export const AVATAR_BASE_IMG_GIRL = "assets/avatar/base/default-girl.webp?v=13";
    원화가 1px 아래로 밀려 있어 그만큼 올려 같은 변환. body·default ?v=12.
    [2026-10-02] 세 번째 수정판 — 가랑이 가운데 세로 띠(원화 704px)를 투명하게 깎았다. 색은 그대로, 같은 변환. body·default ?v=13. */
 export const AVATAR_BASE_BODY_IMG      = "assets/avatar/base/body.webp?v=10";
-export const AVATAR_BASE_HEAD_IMG      = "assets/avatar/base/head.webp?v=15";
+export const AVATAR_BASE_HEAD_IMG      = "assets/avatar/base/head.webp?v=16";
 export const AVATAR_BASE_BODY_IMG_GIRL = "assets/avatar/base/body-girl.webp?v=13";
 export const AVATAR_BASE_HEAD_IMG_GIRL = "assets/avatar/base/head-girl.webp?v=10";
 export const AVATAR_BASE_EMOJI = "🧒";
@@ -297,7 +297,7 @@ export const AVATAR_CATALOG = [
      여아 꼬마해적 모자(hat_pirate)는 그대로 두고 남아용 id 를 따로 둔다. 번개 캡모자와 같은 방식(hidesHead) —
      얼굴(눈~입) 템플릿 매칭(일치 0.972)으로 배율 0.712, 원점 (318,58). y404 아래 자름. 탑재 상자 (318,58,727,396).
      [2026-10-04] 사용자 조정 — 아래로 4·왼쪽으로 1(원점 (317,62)). 탑재 상자 (317,62,726,400). img ?v=2. */
-  { id: "hat_pirate_boy", slot: "hat",   label: "해적 모자", emoji: "🏴‍☠️", price:DECOR_PRICE.epic, rarity: "epic", theme: "pirate", forGender: "boy", hidesHead: true, img: "assets/avatar/hat/pirate-hat-boy.webp?v=2", thumb: "assets/avatar/thumb/hat_pirate_boy.webp?v=2" },
+  { id: "hat_pirate_boy", slot: "hat",   label: "해적 모자", emoji: "🏴‍☠️", price:DECOR_PRICE.epic, rarity: "epic", theme: "pirate", forGender: "boy", hidesHead: true, img: "assets/avatar/hat/pirate-hat-boy.webp?v=4", thumb: "assets/avatar/thumb/hat_pirate_boy.webp?v=2" },
   /* 도토리 모자 [2026-10-05] — 남아. 갈색 도토리 비니(새싹 꼭지) + 얼굴 한 장(사용자 원화 520×522).
      번개 캡모자와 같은 방식(hidesHead) — 얼굴(눈~입) 템플릿 매칭(일치 0.893)으로 배율 0.672, 원점 (341,46). y404 아래 자름.
      탑재 상자 (342,46,690,397).
