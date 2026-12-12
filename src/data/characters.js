@@ -569,7 +569,7 @@ export const DECOR_GROUPS = [
         이미 보상된 questKey면 changed:false로 알려 호출부가 조기 반환하게 한다.
    적립 규칙(누적 10/30/50의 배수에서 상자 지급)을 한곳에 못박아, 화면 어디서
    호출하든 동일하게 동작하고 단독 테스트가 가능하다. */
-export const TREASURE_MILESTONE = { normal:8, rare:20, legend:32 };
+export const TREASURE_MILESTONE = { normal:10, rare:30, legend:50 };   // [사용자 확정 2026-12-12] 8/20/32 → 10/30/50 (상자가 너무 자주 나와서)
 
 /* ── rewardedQuestKeys 정리 (사용자 확정 2026-08-15) ──────────────────────
    이 배열은 '이미 상자를 준 미션'을 기억해 중복 지급을 막는다. 그런데 미션을
