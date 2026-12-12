@@ -29,7 +29,7 @@
 
 import HitArea from "./HitArea.jsx";
 import SegmentTabs from "./SegmentTabs.jsx";
-import { openDatePicker, HIDDEN_DATE_INPUT } from "../../utils/datePicker.js";
+import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from "../../utils/datePicker.js";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
@@ -365,7 +365,7 @@ export default function ParentHomeTab({
               <HitArea/>
             </button>
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
-              onChange={e=>{ if(e.target.value) setHomeDate(e.target.value); }} style={HIDDEN_DATE_INPUT}/>
+              onChange={e=>{ if(e.target.value) setHomeDate(e.target.value); }} style={IS_IOS?DATE_OVERLAY_INPUT:HIDDEN_DATE_INPUT}/>
           </span>
           {/* [사용자 요청 2026-12-11] 날짜 옆 '오늘·내일·어제' 배지와 '↩ 오늘로' 버튼은 뺐다 */}
         </div>

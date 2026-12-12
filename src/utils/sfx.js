@@ -36,8 +36,10 @@ const getCtx = () => {
 };
 
 if (typeof window !== "undefined") {
-  const unlock = () => { getCtx(); window.removeEventListener("pointerdown", unlock, true); };
-  window.addEventListener("pointerdown", unlock, true);
+  /* [2026-12-12] 아이폰은 touchend/click 에서만 소리를 깨울 수 있다 — 세 가지 다 듣고, 실제로 켜지면 그만 듣는다 */
+  const EVTS = ["pointerdown", "touchend", "click"];
+  const unlock = () => { const c = getCtx(); if (c && c.state === "running") EVTS.forEach(ev => window.removeEventListener(ev, unlock, true)); };
+  EVTS.forEach(ev => window.addEventListener(ev, unlock, true));
 }
 
 const tone = (c, { freq, start = 0, dur = 0.15, type = "sine", gain = 0.18, slideTo = null }) => {
