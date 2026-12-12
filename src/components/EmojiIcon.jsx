@@ -25,7 +25,10 @@ import { useState } from "react";
 import { emojiFileName, hasEmojiArt, customEmojiArt } from "../data/rewardEmoji.js";
 
 export default function EmojiIcon({ emoji, size = 24, style }) {
-  const [failed, setFailed] = useState(false);
+  /* [버그 수정 2026-12-12] '그림 실패'는 그 그림(주소)에만 붙인다 — 같은 칸에 다른 그림이 오면 다시 시도 */
+  const [failedKey, setFailedKey] = useState(null);
+  const failed = failedKey === emoji;
+  const setFailed = () => setFailedKey(emoji);
   const len = typeof size === "number" ? `${size}px` : size;
   const box = { width: len, height: len, flexShrink: 0, display: "inline-flex",
     alignItems: "center", justifyContent: "center", lineHeight: 1, ...style };

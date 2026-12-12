@@ -133,7 +133,7 @@ export default function HeroStage({ D }) {
                   아래 SVG 풍경이 그대로 보인다 (사용자 확정 2026-08-11: 그림이 없다고 기본
                   초원으로 떨어지면, 바다를 산 아이가 산을 보게 된다). */}
               {stageBgDeco?.img&&(
-                <img src={stageBgDeco.img} alt="" draggable={false}
+                <img key={stageBgDeco.img} src={stageBgDeco.img} alt="" draggable={false}
                   onError={e=>{ e.currentTarget.style.display="none"; }}
                   style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",
                     objectPosition:"center 68%",borderRadius:"inherit",pointerEvents:"none",zIndex:0}}/>
