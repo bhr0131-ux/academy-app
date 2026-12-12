@@ -36,7 +36,7 @@ export const SYNC_GROUPS = {
   kidProgress: ["scoreData", "bankData", "petData", "bestStreakData", "streakShield", "treasureData", "unlockedBadgeIds",
     "lastLevelByChild", "selectedTitles", "seenTitles", "earnedTitleIds", "specialTitles", "ownedDecor", "equippedDecor",
     "decorPrices", "avatarOwned", "avatarEquipped", "charDisplayMode", "skinByChild", "discoveryData", "baseSeededKeys",
-    "growthGranted", "growthRefund", "petShopSeen"],
+    "growthGranted", "growthRefund", "petShopSeen", "dayMood"],
 };
 export const GROUP_OF = Object.fromEntries(Object.entries(SYNC_GROUPS).flatMap(([g, ks]) => ks.map((k) => [k, g])));
 
