@@ -71,7 +71,7 @@ export default function BankSheet({ open, onClose, dark, today, bank = { deposit
 
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 4000,
-      background: "rgba(20,16,32,0.55)", backdropFilter: "blur(3px)",
+      background: "rgba(20,16,32,0.55)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)",
       display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 460, maxHeight: "calc(var(--am-vh, 100vh) * 0.9)",
         overflow: "hidden", background: dark ? CAMP_SHEET.bodyBg : "#fff", borderRadius: "24px 24px 0 0",

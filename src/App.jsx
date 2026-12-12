@@ -1,7 +1,7 @@
 import { CLOSE_BTN, DAYS, FS, FW, RAD, CTRL_H, DAY_COLORS, GENDER_THEME, CHILD_THEME_COLORS, C, mixWhite, mixBlack, headerTone, bandTone, softTint, dungeonTone, KID_PAPER, mixHex, makeThemeColors, SHADOW, SHADOW_PM, CHARACTER_CARD, GAME_MODAL_STYLE, PALETTE, parentTheme, DEFAULT_HOMEWORK_SCORE, MISSION_COIN_MAX, MANUAL_COIN_MAX, REWARD_POINT_MIN, EXTRA_QUEST_ID, EXTRA_QUEST_ICON, DEV_PIN, QUEST_COIN_MUL, RECOVERY_QUESTIONS, PREMIUM_ENABLED, FOUNDING_USER_IS_PREMIUM, FREE_THEME_COUNT, CAMP_SHEET, SUB_LABEL } from "./data/tokens.js";
 import { DEFAULT_LEVELS, levelView, SKINS, DEFAULT_SKIN, BAKERY_ENABLED, getSkin, getAcademyTheme, IslandMap, ACADEMY_KINDS, ACADEMY_KIND_CUSTOM, getAcademyKind, guessAcademyKind, CHARACTER_EVOLUTIONS, PET_STAGES, PET_STAGE_IMG, PET_STREAK_STAGES, petStageForStreak, nextPetStreakGoal, EVOLUTION_MESSAGES, BAKERY_EVOLUTIONS, evoView, petView, evoMsgView } from "./data/gameData.jsx";
 import { ADV_CHAR_STAGE_OF, ADV_CHAR_SIZE, AVATAR_HOME_SIZE, BAKERY_CHAR_SIZE, ADV_STAGE_BG_OF, ADV_STAGE_BG_ALL, DECOR_STAGE_BG_ALL, ADV_CHAR_IMG, BAKERY_CHAR_IMG, ADV_SIT_IMG, ADV_SIT_EMPTY_H, LEVEL_UP_REWARDS, LEVEL_DESCRIPTION, REWARD_GRADES, getRewardGrade, DEFAULT_REWARDS, REWARD_SETS_BY_AGE, getRewardsByAge, getBoxInfo, getRandomTreasureCoin, UI_TEXT, LEGENDARY_TITLES, TITLE_RARITY, DEFAULT_TITLES, titleView, DECOR_RARITY, BAKERY_HAT_ORDER, BAKERY_HAT_PRICE, BAKERY_HAT_RARITY, BAKERY_BGS, BAKERY_PETSKIN_ORDER, DECOR_GROUPS, TREASURE_MILESTONE, computeQuestTreasure, nextTreasureGoal, getDecorById, computeDecorPurchase, decorNeedsMaxPet, decorView, getTerms, getParentTerms, getHolidayName, fixRewardTitles } from "./data/characters.js";
-import { openDatePicker, HIDDEN_DATE_INPUT } from "./utils/datePicker.js";
+import { openDatePicker, HIDDEN_DATE_INPUT, IS_IOS } from "./utils/datePicker.js";
 import "./styles/parentTypography.css";   // 엄마 모드 글씨 (2026-12-05) — .pm-type 안에서만
 import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역 (2026-12-07) — .km-type 안에서만
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
@@ -5901,7 +5901,7 @@ export default function App() {
           const canAdd=!!kidAddAcId&&!!kidAddText.trim();
           const inputStyle={width:"100%",boxSizing:"border-box",background:fieldBg,border:`1.5px solid ${fieldBorder}`,borderRadius:cute?16:14,padding:"13px 14px",color:fieldText,fontSize:15,fontWeight:700,outline:"none",fontFamily:"inherit"};
           return (
-          <div onClick={()=>setShowKidAddModal(false)} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(20,16,28,0.55)",backdropFilter:"blur(3px)",display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
+          <div onClick={()=>setShowKidAddModal(false)} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(20,16,28,0.55)",backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)",display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
             <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:430,background:sheetBg,borderRadius:"28px 28px 0 0",boxShadow:"0 -10px 40px rgba(0,0,0,0.3)",padding:"22px 20px 40px",boxSizing:"border-box",animation:"popInUp .35s ease both"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
                 {/* 제목의 ✨ 는 운영체제 이모지라 수채화 화면에서 튀었다 → 글자만 (사용자 확정) */}
@@ -9958,7 +9958,8 @@ export default function App() {
                   {pill(absMkPick==="date","날짜 고르기",()=>{
                     setAbsMkPick("date");
                     /* [사용자 요청 2026-12-09] 누르면 바로 달력 — 칸이 그려진 뒤 날짜 고르기 창을 연다 (탭 직후라 브라우저가 허용) */
-                    setTimeout(()=>{ const el=document.querySelector('input[aria-label="보충 날짜"]'); if(!el) return;
+                    /* [버그 수정 2026-12-12] 아이폰은 탭 직후가 아니면(setTimeout) 달력을 막는다 — 아이폰은 펼쳐진 날짜 칸을 한 번 더 누른다 */
+                    if(!IS_IOS) setTimeout(()=>{ const el=document.querySelector('input[aria-label="보충 날짜"]'); if(!el) return;
                       try{ if(el.showPicker){ el.showPicker(); return; } }catch(e){}
                       el.focus(); el.click(); },30);
                   })}

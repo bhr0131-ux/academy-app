@@ -41,7 +41,7 @@ export default function DiscoveryBook({ open, onClose, data, childId, childName 
       onClick={onClose}
       style={{
         position: "fixed", inset: 0, zIndex: 4000,
-        background: "rgba(20,16,32,0.55)", backdropFilter: "blur(3px)",
+        background: "rgba(20,16,32,0.55)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 14,
       }}
     >
