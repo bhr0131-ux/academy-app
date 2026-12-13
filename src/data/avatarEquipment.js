@@ -230,7 +230,7 @@ export const AVATAR_CATALOG = [
      탑재 상자 (329,68,697,426). img ?v=4. */
   { id: "hat_picnic",     slot: "hat",   label: "딸기 밀짚모자", emoji: "👒", price:DECOR_PRICE.rare, rarity: "rare", theme: "picnic", forGender: "girl", hidesHead: true, img: "assets/avatar/hat/picnic-hat-girl.webp?v=4", thumb: "assets/avatar/thumb/hat_picnic.webp?v=2" },
   /* [사용자 원화 2026-12-13] 크리스마스 털 후드 — 여아 베이스 ×1.5 좌표(1536)라 1024로 줄이기만. 앞머리·양갈래를 함께 그려 hidesHead (얼굴은 몸통 장에 남음) */
-  { id: "hat_xmas_girl", addedAt: "2026-12-13", slot: "hat", label: "호랑가시 털 후드", emoji: "🎅", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", hidesHead: true, img: "assets/avatar/hat/xmas-hood-girl.webp", thumb: "assets/avatar/thumb/hat_xmas_girl.webp" },
+  { id: "hat_xmas_girl", addedAt: "2026-12-13", slot: "hat", label: "호랑가시 털 후드", emoji: "🎅", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", hidesHead: true, img: "assets/avatar/hat/xmas-hood-girl.webp?v=2", thumb: "assets/avatar/thumb/hat_xmas_girl.webp?v=2" },
   /* [2026-10-04] 꼬마해적 모자 새 원화로 교체 — 남색 삼각 해적모(주황 테두리·불가사리) + 얼굴·양갈래 머리 한 장(사용자 원화 521×517).
      들꽃 머리띠와 같은 방식(hidesHead) — 얼굴 템플릿 매칭(일치 0.948)으로 배율 0.700, 원점 (337,57). 아래는 자르지 않음.
      탑재 상자 (337,57,702,419). img ?v=4.
