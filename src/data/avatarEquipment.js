@@ -366,6 +366,11 @@ export const AVATAR_CATALOG = [
      베이커리룩과 같은 방식: 원화 목 외곽선 중심(x241.25)을 여아 목 중심 x512.5 에, 곧은 목선이 끝나는 원화 y15 를 y372 에 맞추고
      흰 수영복이 다 가려지는 배율 0.60(목 폭 기준 0.58 과 거의 같다). 원화 목은 페이드. */
   { id: "top_delivery_girl", slot: "top", label: "파랑 우편부",     emoji: "💌", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", coversBottom: true, img: "assets/avatar/top/delivery-outfit-girl.webp", thumb: "assets/avatar/thumb/top_delivery.webp?v=2" },
+  /* 크리스마스룩 [2026-12-13] — 체크 원피스(빨간 니트 소매·크림 프릴·꽈배기 타이츠) + 빨간 털 망토(초록 리본)(사용자 원화).
+     원화 1536 캔버스가 여아 베이스(1024)와 같은 좌표계 ×1.5 로 그려져 있어 1024 로 줄이기만 하면 제자리다(배율·이동 0).
+     옷(img)은 상의 z35, 망토(imgFront)는 zFront 42 — 진저브레드 가방(z38) 끈 위로 망토가 덮인다(사용자 확정: 원피스 → 가방 → 망토).
+     원피스 목 위 뾰족한 체크 조각은 망토·리본 밑에 가려 안 보인다. 원피스 상자 (364,417,658,943) · 망토 상자 (346,349,671,541). */
+  { id: "top_xmas_girl", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.epic, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp" },
   /* 우주복 — 옷이 흰색이라 '베이스와 색이 다른 픽셀' 규칙만으로는 안 떼어졌다.
      베이스 속옷도 희고 살색과도 가까워서다. 그래서 '베이스가 살색인 자리에서만 색차를 본다'로
      바꿔서 떼어냈다(art-src/README 참고). 팔·다리까지 다 덮는 한 벌이라 상의 슬롯 하나.
@@ -673,6 +678,9 @@ export const AVATAR_CATALOG = [
      [2026-10-14] 사용자 조정 — 위로 10·왼쪽으로 5(오른쪽 끝 x679·아래 끝 y570, ?v=2). 상자 (573,410,679,570).
      [2026-10-14] 위로 5 더(아래 끝 y565, ?v=3). 상자 (573,405,679,565). 배낭은 z15라 몸·머리(z20) 뒤 — 겹치는 양갈래 머리는 항상 가방 앞에 그려진다. */
   { id: "back_space_girl", slot: "back", label: "우주 가방", emoji: "🪐", price:DECOR_PRICE.rare, rarity: "rare", theme: "space", forGender: "girl", img: "assets/avatar/back/space-bag-girl.webp?v=3", thumb: "assets/avatar/thumb/back_space_girl.webp?v=2" },
+  /* 진저브레드 가방 [2026-12-13] — 크리스마스룩 짝 크로스백(사용자 원화 1024, 여아 베이스 좌표 그대로). 끈과 가방이 한 장.
+     z 38 — 옷(z35) 위, 크리스마스 망토(zFront 42) 아래. 다른 옷에는 원화 그대로 얹는다(사용자 확정). 상자 (445,374,618,662). */
+  { id: "back_gingerbread_girl", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", thumb: "assets/avatar/thumb/back_gingerbread_girl.webp" },
   /* 우주 부츠 — 우주복 바지 밑단(y1425 근처)에 발목깃이 물리게 맞췄다. */
   /* [2026-10-03] 새 원화로 교체 — 남색·흰 우주 부츠(하늘색 띠·주황 탭) 두 짝, 사용자 원화 352×173. 위 탑재값은 옛 판 기록.
      여아 신발과 같은 방식 — 두 짝을 따로 잘라 원화 부츠목 가운데(왼짝 x85 · 오른짝 x56.5)를 남아 다리 가운데(x450.5 · x574.5)에,
@@ -785,6 +793,9 @@ export const AVATAR_CATALOG = [
      [2026-10-03] 사용자 조정 — 두 짝 8% 크게(배율 0.7668, 밑창·부츠목 가운데 고정). 탑재 상자 (407,792,599,944). img ?v=2.
      [2026-10-03] 화면 왼쪽 짝만 왼쪽으로 5. 탑재 상자 (402,792,599,944). img ?v=3. */
   { id: "shoes_space_girl", slot: "shoes", label: "우주 부츠", emoji: "🥾", price:DECOR_PRICE.common, rarity: "common", theme: "space", forGender: "girl", z: 37, img: "assets/avatar/shoes/space-boots-girl.webp?v=3", thumb: "assets/avatar/thumb/shoes_space_girl.webp?v=2" },
+  /* 리본 털부츠 [2026-12-13] — 크리스마스룩 짝(사용자 원화, 1536 캔버스 = 여아 베이스 ×1.5 → 1024 로 줄이기만).
+     z 37 — 크리스마스 원피스의 꽈배기 타이츠(상의 z35) 위로 부츠가 올라온다. 상자 (410,809,602,952). */
+  { id: "shoes_xmas_girl", slot: "shoes", label: "리본 털부츠", emoji: "👢", price:DECOR_PRICE.common, rarity: "common", theme: "seasonal", forGender: "girl", z: 37, img: "assets/avatar/shoes/xmas-boots-girl.webp", thumb: "assets/avatar/thumb/shoes_xmas_girl.webp" },
 
 ];
 
