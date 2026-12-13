@@ -22,9 +22,10 @@ import EmojiIcon from "../EmojiIcon.jsx";
      logName  : 스킨별 이름 ("탐험 기록" 등)
      faint    : 베이커리 옅은 배경 (CT.faint)
      xpEmoji, coinEmoji, gold : 표기 토큰
+     onOpenReport : 있으면 맨 위에 '이번 주 성실도 리포트 보기' 버튼 (탐험 모드)
    ════════════════════════════════════════════════════════════════════════ */
 export default function HistorySheet({ open, onClose, dark, items = [], logInfo, logBar,
-  logName = "활동 기록", faint, xpEmoji = "⭐", coinEmoji = "💎", gold }) {
+  logName = "활동 기록", faint, xpEmoji = "⭐", coinEmoji = "💎", gold, onOpenReport }) {
   if (!open) return null;
 
   const list = items.slice().reverse().slice(0, 40);
@@ -56,6 +57,15 @@ export default function HistorySheet({ open, onClose, dark, items = [], logInfo,
         </div>
 
         <div style={{ padding: "14px 14px 26px", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+          {/* [브랜딩 3단계 2026-12-13] 이번 주 성실도 리포트 — 요일과 상관없이 언제든 (탐험 모드만) */}
+          {onOpenReport && (
+            <button type="button" onClick={onOpenReport}
+              style={{ width: "100%", marginBottom: 12, padding: "13px 14px", borderRadius: 14, cursor: "pointer", fontFamily: "inherit",
+                border: "1.5px solid #8CCB74", background: "linear-gradient(135deg, #F1FAEA, #DDF0D2)", color: "#2F6B33",
+                fontSize: 15.5, fontWeight: 900, boxShadow: "0 2px 0 rgba(76,148,80,0.25)" }}>
+              📊 이번 주 성실도 리포트 보기
+            </button>
+          )}
           {list.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px 10px" }}>
               <p style={{ fontSize: 42, marginBottom: 8 }}>📖</p>

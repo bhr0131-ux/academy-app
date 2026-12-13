@@ -86,6 +86,9 @@ import KidTour from "./components/KidTour.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
 import { DAY_MOOD_KEY, DAY_MOOD_SKIP, DAY_MOOD_DELAY_MS } from "./data/dayMood.js";
+import { MIND_CHARGE_SEEN_KEY, WEEKLY_REPORT_SEEN_KEY, REPORT_AUTO_DAY, REPORT_AUTO_HOUR, POPUP_DELAY_MS, needMindCharge, pickMindLine, computeWeeklyReport, weekMonday } from "./data/weeklyReport.js";
+import MindChargeModal from "./components/MindChargeModal.jsx";
+import WeeklyReportModal from "./components/WeeklyReportModal.jsx";
 import { computeGreetMetrics, pickGreet, GREET_FONT_MAX, GREET_FONT_MIN, GREET_FONT_3LINE } from "./data/greetPick.js";
 import DayMoodModal from "./components/DayMoodModal.jsx";
 import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase, shieldAskOk } from "./data/streakShield.js";
@@ -469,6 +472,10 @@ export default function App() {
   const [sampleHintSeen,   setSampleHintSeen]  = useState(true);
   /* [사용자 확정 2026-11-30] 펫 만렙 뒤 보상 탭 '나의 펫' 카드에 '펫 구매 가능!' — 한 번 열어 보면 끝 (새 키 v6_petshop_hint {cid:true}) */
   const [petShopSeen,      setPetShopSeen]     = useState({});
+  const [mindSeen,         setMindSeen]        = useState(null);   // v6_mind_charge_seen — 마음 충전소를 본 날 {아이:날짜}
+  const [reportSeen,       setReportSeen]      = useState(null);   // v6_weekly_report_seen — 일요일 자동 리포트를 본 날 {아이:날짜}
+  const [mindOpen,         setMindOpen]        = useState(null);   // 열린 마음 충전소 {cid,date,line}
+  const [reportOpen,       setReportOpen]      = useState(null);   // 열린 주간 리포트 {cid,auto}
   const [dayMood,          setDayMood]         = useState(null);   // v6_day_mood — 오늘 하루 감정 스티커 {아이:{날짜:값}}
   const [moodAsk,          setMoodAsk]         = useState(null);   // 띄울 차례를 기다리는 감정 스티커 {cid,date}
   const [moodOpen,         setMoodOpen]        = useState(null);   // 지금 떠 있는 감정 스티커 {cid,date}
@@ -1110,6 +1117,8 @@ export default function App() {
       const pinHint=await load("v6_pin_hint_seen");
       if(pinHint) setPinHintSeen(true);
       { const dm=await load(DAY_MOOD_KEY); setDayMood(dm&&typeof dm=="object"?dm:{}); }
+      { const ms=await load(MIND_CHARGE_SEEN_KEY); setMindSeen(ms&&typeof ms=="object"?ms:{}); }
+      { const rs=await load(WEEKLY_REPORT_SEEN_KEY); setReportSeen(rs&&typeof rs=="object"?rs:{}); }
       const shieldD=await load(STREAK_SHIELD_KEY);
       setShieldData(shieldD&&typeof shieldD==="object"?shieldD:{});
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
@@ -1442,6 +1451,8 @@ export default function App() {
   useEffect(()=>{ if(loaded) save("v6_best_streak",bestStreakData); },[bestStreakData,loaded]);
   useEffect(()=>{ if(loaded&&shieldData) save(STREAK_SHIELD_KEY,shieldData); },[shieldData,loaded]);
   useEffect(()=>{ if(loaded&&dayMood) save(DAY_MOOD_KEY,dayMood); },[dayMood,loaded]);
+  useEffect(()=>{ if(loaded&&mindSeen) save(MIND_CHARGE_SEEN_KEY,mindSeen); },[mindSeen,loaded]);
+  useEffect(()=>{ if(loaded&&reportSeen) save(WEEKLY_REPORT_SEEN_KEY,reportSeen); },[reportSeen,loaded]);
   useEffect(()=>{ if(loaded) save("v6_owned_decor",ownedDecor); },[ownedDecor,loaded]);
   useEffect(()=>{ if(loaded) save("v6_equipped_decor",equippedDecor); },[equippedDecor,loaded]);
   useEffect(()=>{ if(loaded) save("v6_decor_prices",decorPrices); },[decorPrices,loaded]);
@@ -3792,8 +3803,8 @@ export default function App() {
       if(String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date)) continue;
       const list=[...(entry?.homeworks||[]),...(entry?.todos||[])];
       if(!list.length) continue;
-      const c=m[date]||(m[date]={total:0,done:0});
-      for(const it of list){ c.total++; if(it.done&&!it.failed) c.done++; }
+      const c=m[date]||(m[date]={total:0,done:0,texts:[]});
+      for(const it of list){ c.total++; if(it.done&&!it.failed){ c.done++; c.texts.push(it.text||""); } }
     }
     return m;
   })());
@@ -4758,7 +4769,7 @@ export default function App() {
        결과 모달이 닫히면 이 effect 가 다시 돌아 진화 팝업이 이어서 뜬다. */
   useEffect(()=>{
     if(eventModal) return;
-    if(moodOpen) return;   // 감정 스티커가 떠 있는 동안은 다음 팝업을 잡아 둔다 (같은 높이라 겹친다)
+    if(moodOpen||mindOpen||reportOpen) return;   // 감정 스티커가 떠 있는 동안은 다음 팝업을 잡아 둔다 (같은 높이라 겹친다)
     if(openingTreasure||treasureModal) return;
     /* [버그 수정 2026-11-28] 아이 첫 안내(코치마크, z9998) 위로 상장·레벨업 팝업(z10000)이 덮여
        안내의 '다음' 버튼을 누를 수 없었다 → 안내가 끝날 때까지 큐를 잡아 둔다 */
@@ -4773,7 +4784,7 @@ export default function App() {
     setEventModal(nextEvent);
     if(appMode==="child"&&(nextEvent.type==="level"||nextEvent.type==="title")) playSfx("levelUp");   // 레벨업·상장 팡파르
     setEventQueue(prev=>prev.filter(e=>e.id!==nextEvent.id));
-  },[eventQueue,eventModal,openingTreasure,treasureModal,showKidCoachmark,appMode,guideHold,moodOpen]);
+  },[eventQueue,eventModal,openingTreasure,treasureModal,showKidCoachmark,appMode,guideHold,moodOpen,mindOpen,reportOpen]);
 
   /* ── 오늘 하루 감정·난이도 스티커 (사용자 확정 2026-12-12, data/dayMood.js) ──────────
      아이 화면에서 오늘 미션이 '덜 끝남 → 모두 끝남'으로 바뀐 순간, 오늘 기록이 없으면 하루 한 번 묻는다.
@@ -4797,13 +4808,36 @@ export default function App() {
     setMoodAsk({cid:childId,date:TODAY});
   },[dailyData,vacations,academies,childId,loaded,dayMood,appMode]);
   useEffect(()=>{
-    if(!moodAsk||moodOpen) return;
+    if(!moodAsk||moodOpen||mindOpen||reportOpen) return;
     if(moodAsk.cid!==childId||moodAsk.date!==TODAY){ setMoodAsk(null); return; }
     if(appMode!=="child"||eventModal||eventQueue.length>0||openingTreasure||treasureModal
       ||showKidCoachmark||guideHold||kidTour||charCheer||questResultModal) return;
     const t=setTimeout(()=>{ setMoodOpen(moodAsk); setMoodAsk(null); },DAY_MOOD_DELAY_MS);
     return ()=>clearTimeout(t);
-  },[moodAsk,moodOpen,childId,appMode,eventModal,eventQueue,openingTreasure,treasureModal,showKidCoachmark,guideHold,kidTour,charCheer,questResultModal]);
+  },[moodAsk,moodOpen,mindOpen,reportOpen,childId,appMode,eventModal,eventQueue,openingTreasure,treasureModal,showKidCoachmark,guideHold,kidTour,charCheer,questResultModal]);
+  /* ── 🌱 마음 충전소 · 📊 일요일 저녁 주간 리포트 (브랜딩 3단계 2026-12-13, data/weeklyReport.js) ──
+     아이 화면에서 다른 팝업(투어·축하·상자·감정 스티커)이 모두 닫혀 있을 때만, 하루(리포트는 한 주) 한 번.
+     마음 충전소가 먼저, 리포트는 그다음. */
+  const kidPopupBusy=appMode!=="child"||!!(kidTour||showKidCoachmark||guideHold||eventModal||eventQueue.length>0
+    ||openingTreasure||treasureModal||moodOpen||moodAsk||mindOpen||reportOpen||charCheer||questResultModal);
+  useEffect(()=>{
+    if(!loaded||!childId||!mindSeen||!reportSeen||kidPopupBusy) return;
+    const cid=childId;
+    let next=null;
+    if(mindSeen[cid]!==TODAY&&needMindCharge(getDayDoneCounts(cid),TODAY)) next="mind";
+    else{
+      const now=new Date();
+      if(now.getDay()===REPORT_AUTO_DAY&&now.getHours()>=REPORT_AUTO_HOUR&&!(reportSeen[cid]&&reportSeen[cid]>=weekMonday(TODAY))) next="report";
+    }
+    if(!next) return;
+    const t=setTimeout(()=>{
+      if(next==="mind") setMindOpen({cid,date:TODAY,line:pickMindLine(cid,TODAY)});
+      else{ setReportOpen({cid,auto:true}); setReportSeen(p=>({...(p||{}),[cid]:TODAY})); }
+    },POPUP_DELAY_MS);
+    return ()=>clearTimeout(t);
+  },[loaded,childId,mindSeen,reportSeen,kidPopupBusy,dailyData]);
+  const getWeeklyReport=(cid)=>computeWeeklyReport({ today:TODAY, dayCounts:getDayDoneCounts(cid),
+    history:scoreData[cid]?.history||[], moods:(dayMood||{})[cid]||{} });
   const saveDayMood=(cid,date,val)=>setDayMood(prev=>{ const p=prev||{}; return {...p,[cid]:{...(p[cid]||{}),[date]:val}}; });
 
   // 첫 미션 안내창은 제거됨 (사탕 구매 유도 팝업 미사용)
@@ -6107,7 +6141,8 @@ export default function App() {
           dark={kidSkin!=="cute"} items={getScoreHistory(childId)}
           logInfo={getAdventureLogInfo} logBar={getDungeonLogBar}
           logName={T.logName||"활동 기록"} faint={CT.faint}
-          xpEmoji={TM.xpEmoji} coinEmoji={TM.coinEmoji} gold={GP.gold} />
+          xpEmoji={TM.xpEmoji} coinEmoji={TM.coinEmoji} gold={GP.gold}
+          onOpenReport={kidSkin!=="cute"?()=>setReportOpen({cid:childId,auto:false}):undefined} />
         {/* 나의 펫 시트 — 캐릭터 탭 '나의 펫' 카드에서 연다 */}
         <PetSheet open={openPet} onClose={()=>setOpenPet(false)}
           dark={kidSkin!=="cute"} stage={getPetStage(childId)} skin={kidSkin}
@@ -7225,6 +7260,10 @@ export default function App() {
         onPick={(key)=>{ if(moodOpen) saveDayMood(moodOpen.cid,moodOpen.date,key); }}
         onSkip={()=>{ if(moodOpen) saveDayMood(moodOpen.cid,moodOpen.date,DAY_MOOD_SKIP); setMoodOpen(null); }}
         onClose={()=>setMoodOpen(null)} />}
+      {appMode==="child"&&<MindChargeModal open={!!mindOpen} line={mindOpen?.line}
+        onStart={()=>{ const m=mindOpen; if(m) setMindSeen(p=>({...(p||{}),[m.cid]:m.date})); setMindOpen(null); goKidMissionTab(); }} />}
+      {appMode==="child"&&<WeeklyReportModal open={!!reportOpen} report={reportOpen?getWeeklyReport(reportOpen.cid):null}
+        onClose={()=>setReportOpen(null)} />}
 
       </div>
     );
