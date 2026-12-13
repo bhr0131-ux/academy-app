@@ -966,16 +966,6 @@ export const isItemInShop = (it) => !it.starter;
 /* ── 상점 진열 순서 (사용자 확정 2026-10-02) ─────────────────────────────
    남녀 공용 id(해적·우주·사파리)가 성별마다 다른 자리에 오므로 순서표를 따로 둔다.
    표에 없는 아이템은 기본 지급(starter)이면 맨 앞, 아니면 카탈로그 순서대로 맨 뒤. */
-/* [사용자 요청 2026-12-13] 새로 넣은 아이템은 addedAt 날짜부터 NEW_BADGE_DAYS일 동안 상점 칸 우측 상단에 작은 NEW 표시 */
-export const NEW_BADGE_DAYS = 7;
-export function isNewItem(item, now = new Date()) {
-  if (!item?.addedAt) return false;
-  const [y, m, d] = item.addedAt.split("-").map(Number);
-  const start = new Date(y, m - 1, d);
-  const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 86400000);
-  return days >= 0 && days < NEW_BADGE_DAYS;
-}
-
 export const SHOP_ORDER = {
   boy:  ["top_vest", "top_hoodie_mint", "top_pirate", "top_board_boy", "top_acorn", "top_space", "top_beach_boy",
          /* [2026-10-04 사용자 확정] 신발도 짝이 되는 옷 순서대로 */
@@ -1002,6 +992,28 @@ export const getItemsByTab = (tabKey, gender) => {
     .sort((a, b) => (shopRank(a.it, gender) - shopRank(b.it, gender)) || (a.k - b.k))
     .map(x => x.it);
 };
+/* ── 상점 NEW 표시 (사용자 확정 2026-12-13) ─────────────────────────────
+   상장 보관함 NEW와 같은 방식 — '본 적 있는 아이템' 목록을 아이별로 들고(새 키 v6_shop_new_seen),
+   목록에 없는 상점 아이템에 NEW 를 단다. 상점 칸을 한 번이라도 누르면 그 아이템 NEW 는 사라진다.
+   성별 상점에 나오는 아이템만 따지므로 남아 아이템이 새로 나오면 남아만, 여아 것은 여아만 NEW.
+   처음(기록 없는 아이)에는 지금 있는 아이템을 다 '본 것'으로 잡되, addedAt 이 NEW_GRACE_DAYS 안인
+   막 추가된 아이템은 빼서 업데이트 직후에도 NEW 가 보이게 한다. 새 아이템엔 addedAt 만 적으면 된다. */
+export const NEW_GRACE_DAYS = 30;
+const daysSince = (ymd, now) => {
+  const [y, m, d] = String(ymd).split("-").map(Number);
+  return Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86400000);
+};
+/** 처음 기록을 만들 때 '이미 본 것'으로 잡을 id — 막 추가된(addedAt 이 NEW_GRACE_DAYS 안) 아이템만 뺀다 */
+export const shopNewBaseline = (now = new Date()) =>
+  AVATAR_CATALOG.filter(it => !(it.addedAt && daysSince(it.addedAt, now) < NEW_GRACE_DAYS)).map(it => it.id);
+/** 이 성별 상점에 진열되는 아이템 중 아직 안 본 것 */
+export const getNewShopItemIds = (gender, seen) => {
+  if (!Array.isArray(seen)) return [];
+  const out = [];
+  for (const t of SHOP_TABS) for (const it of getItemsByTab(t.key, gender)) if (!seen.includes(it.id)) out.push(it.id);
+  return out;
+};
+
 export const STARTER_ITEM_IDS = AVATAR_CATALOG.filter(it => it.starter).map(it => it.id);
 
 /** 신규 사용자 기본 장착: 스타터(하늘 배경)만. 장비 슬롯은 전부 비움 */
