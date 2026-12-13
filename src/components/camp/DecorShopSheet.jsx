@@ -55,7 +55,7 @@ export default function DecorShopSheet({
   open, onClose, kidSkin = "dungeon", th, TM,
   coin = 0, ownedCount = 0, avatarOwnedCount = 0, equipped = {},
   isOwned = () => false, priceOf = (it) => it.price,
-  maxPet = false, onBuy, onEquip, onOpenAvatarShop, gender = "boy",
+  maxPet = false, onBuy, onEquip, onOpenAvatarShop, gender = "boy", avatarNew = false,
 }) {
   /* 첫 화면은 늘 '고르기'(picker) — 시트를 새로 열 때마다 되돌아온다.
      '배경 꾸미기'를 누르면 이 시트 안에서 그리드로 전환된다(bg). */
@@ -109,7 +109,10 @@ export default function DecorShopSheet({
                 boxShadow:cute?`0 6px 16px ${th.main}22`:"0 6px 18px rgba(60,90,105,0.28)"}}>
               <span style={{flexShrink:0,display:"flex"}}><EmojiIcon emoji={dressUpEmoji(gender)} size={36}/></span>
               <span style={{flex:1,minWidth:0}}>
-                <span style={{display:"block",fontSize:17,fontWeight:900,color:cute?C.text:"#FFFFFF"}}>캐릭터 꾸미기</span>
+                <span style={{display:"block",fontSize:17,fontWeight:900,color:cute?C.text:"#FFFFFF"}}>캐릭터 꾸미기
+                  {/* [사용자 확정 2026-12-13] 안 본 새 아이템이 있으면 NEW */}
+                  {avatarNew&&<span style={{marginLeft:6,verticalAlign:"0.15em",background:"#FF5A5F",color:"#fff",fontSize:10,fontWeight:900,
+                    lineHeight:1,padding:"2px 5px",borderRadius:999,letterSpacing:0.3}}>NEW</span>}</span>
                 <span style={{display:"block",fontSize:12.5,fontWeight:800,color:cute?C.sub:"rgba(255,255,255,0.85)",marginTop:3}}>모자·옷·신발로 나만의 캐릭터를 꾸며요 · {avatarOwnedCount}개 보유</span>
               </span>
               <span style={{fontSize:19,color:cute?C.sub:"rgba(255,255,255,0.85)",flexShrink:0}}>›</span>

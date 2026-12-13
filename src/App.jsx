@@ -100,6 +100,7 @@ import {
   computeCharDisplayToggle, normalizeOwned, normalizeEquipped, getAvatarItem,
   AVATAR_RESET_KEY, computeAvatarRefund, getRefundInfo, itemLabel, itemEmoji, GROWTH_GEAR,
   GROWTH_GEAR_KEY, computeGrowthGrant, isGrowthGear, getGrowthGearLevel, growthStageOfLevel, computeWearItems, GROWTH_REFUND_KEY, computeGrowthRefund,
+  shopNewBaseline, getNewShopItemIds,
 } from "./data/avatarEquipment.js";
 
 import { Fragment, useState, useEffect, useRef, useMemo } from "react";
@@ -483,6 +484,9 @@ export default function App() {
      기존 v6_seen_titles(seenTitles)는 지금 읽는 곳이 없어 값이 오래됐을 수 있어 쓰지 않는다 (기존 키 보호).
      기록이 없는 아이는 지금 받은 상장을 '확인함'으로 잡는다 (업데이트 직후 기존 상장에 NEW가 뜨지 않게) */
   const [titleNewSeen,     setTitleNewSeen]    = useState(null);
+  /* [사용자 확정 2026-12-13] 꾸미기 상점 NEW — 새 키 v6_shop_new_seen {cid:{items:[칸을 눌러 본 id], menu:[보상 탭 칸 NEW 를 확인한 id]}}, null = 불러오기 전.
+     기록 없는 아이는 지금 상점 아이템을 '본 것'으로 잡는다 (막 추가된 addedAt 아이템은 빼서 NEW 유지) */
+  const [shopNewSeen,      setShopNewSeen]     = useState(null);
   const [guideHold,        setGuideHold]       = useState(false);
   /* [2026-12-08] 아이 화면 안내(KidTour) — 샘플 아이로 잠깐 바꿔 보여 준다. 끝나면 원래 아이로 되돌린다
      tour: { prev: 원래 아이 id | null, qLen: 시작할 때 쌓여 있던 팝업 수 } */
@@ -1124,6 +1128,7 @@ export default function App() {
       setSampleHintSeen(!!(await load(SAMPLE_HINT_KEY)));
       { const ps=await load("v6_petshop_hint"); setPetShopSeen(ps&&typeof ps==="object"?ps:{}); }
       { const tn=await load("v6_title_new_seen"); setTitleNewSeen(tn&&typeof tn==="object"?tn:{}); }
+      { const sn=await load("v6_shop_new_seen"); setShopNewSeen(sn&&typeof sn==="object"?sn:{}); }
       { const rs=await load("v6_child_reset_on"); setChildResetOn(rs&&typeof rs==="object"?rs:{}); }
       const gGranted=await load(GROWTH_GEAR_KEY);
       setGrowthGranted(gGranted&&typeof gGranted==="object"?gGranted:{});
@@ -3918,6 +3923,25 @@ export default function App() {
   const markTitlesSeen=(cid)=>{ if(!titleNewSeen||!hasNewTitle(cid)) return;
     const ids=new Set([...(titleNewSeen[cid]||[]),...getUnlockedTitles(cid).map(t=>t.id)]);
     const n={...titleNewSeen,[cid]:[...ids]}; setTitleNewSeen(n); save("v6_title_new_seen",n); };
+  // 꾸미기 상점 NEW — 기록 없는 아이는 지금 아이템을 '본 것'으로 (막 추가된 아이템 제외)
+  useEffect(()=>{
+    if(!loaded||!shopNewSeen) return;
+    const miss=(children||[]).filter(c=>!shopNewSeen[c.id]||!Array.isArray(shopNewSeen[c.id].items));
+    if(!miss.length) return;
+    const base=shopNewBaseline(); const n={...shopNewSeen};
+    miss.forEach(c=>{ n[c.id]={items:[...base],menu:[...base]}; });
+    setShopNewSeen(n); save("v6_shop_new_seen",n);
+  },[loaded,shopNewSeen,children]);
+  const genderOf=(cid)=>(children.find(c=>c.id===cid)?.gender)==="girl"?"girl":"boy";
+  const shopNewIds=(cid)=>getNewShopItemIds(genderOf(cid),shopNewSeen?.[cid]?.items);
+  const hasShopMenuNew=(cid)=>{ const m=shopNewSeen?.[cid]?.menu; return Array.isArray(m)&&shopNewIds(cid).some(id=>!m.includes(id)); };
+  const markShopSeen=(cid,kind,ids)=>{ if(!shopNewSeen?.[cid]) return;
+    const cur=shopNewSeen[cid][kind]||[]; const add=ids.filter(id=>!cur.includes(id)); if(!add.length) return;
+    const n={...shopNewSeen,[cid]:{...shopNewSeen[cid],[kind]:[...cur,...add]}}; setShopNewSeen(n); save("v6_shop_new_seen",n); };
+  // 꾸미기 상점을 열면 보상 탭 칸의 NEW 만 사라진다 (칸마다 NEW 는 그 아이템을 눌러야 사라진다)
+  useEffect(()=>{ if(showDecorShop&&childId) markShopSeen(childId,"menu",shopNewIds(childId));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[showDecorShop,childId,shopNewSeen]);
   // 상장 보관함이 열리면(보상 탭 칸·다른 곳 어디서 열든) 지금 아이의 상장을 '확인함'으로
   useEffect(()=>{ if(openTitle&&childId) markTitlesSeen(childId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -6086,6 +6110,7 @@ export default function App() {
           onBuy={buyDecor}
           onEquip={toggleEquipDecor}
           onOpenAvatarShop={()=>{ setShowDecorShop(false); setShowEquipShop(true); }}
+          avatarNew={shopNewIds(childId).length>0}
           gender={childGender}
         />
 
@@ -6192,6 +6217,8 @@ export default function App() {
           onBuyMany={buyAvatarItems}
           onToggle={toggleAvatarItem}
           level={getChildLevel(childId)?.level||1}
+          newIds={shopNewIds(childId)}
+          onSeeItem={(id)=>markShopSeen(childId,"items",[id])}
         />
         {/* 발견 도감 — 탐험일지의 '도감' 버튼으로 연다 */}
         <DiscoveryBook
@@ -7129,7 +7156,9 @@ export default function App() {
                       return [
                         { title:"모아둔 코인을 써봐요", items:[
                           { key:"deco", img:"st-deco.webp", name:"꾸미기 상점",
-                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`, onPress:()=>setShowDecorShop(true) },
+                            badge:`${getOwnedCount(childId)+getAvatarOwned(childId).length}개 보유`,
+                            /* [사용자 확정 2026-12-13] 이 아이 성별 상점에 안 본 새 아이템이 있으면 NEW — 상점을 열면 사라진다 */
+                            newBadge:hasShopMenuNew(childId), onPress:()=>setShowDecorShop(true) },
                           { key:"item", img:"st-item.webp", name:"선물 상점",
                             /* [2026-12-08] 저축 카드가 다시 생겨 저축 알림은 저축 카드가 맡는다 */
                             badge:getApprovedRewardCount(childId)>0?`구매 ${getApprovedRewardCount(childId)}개`:"",

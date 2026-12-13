@@ -7,7 +7,6 @@ import {
   AVATAR_RARITY, SHOP_TABS, getItemsByTab, getSlot, itemLabel, itemEmoji, getAvatarItem,
   isGrowthGear, getGrowthGearLevel,
   dressUpEmoji,
-  isNewItem,
 } from "../data/avatarEquipment.js";
 
 /* 탭 목록·순서는 데이터(SHOP_TABS)에서만 관리한다 — 배경·효과는 거기서 이미 빠져
@@ -147,7 +146,10 @@ export default function EquipmentShop({
   /* 코인 이름·그림은 스킨마다 다르다(탐험 💎 코인 / 베이커리 🍪 쿠키) — 여기서 하드코딩하면
      같은 화면에서 카드는 🪙, 안내는 💎 로 갈린다. App 이 TERMS 값을 내려 준다. */
   coinEmoji = "🪙",
+  /* [사용자 확정 2026-12-13] 아직 안 본 새 아이템 id — 칸 우측 상단 NEW, 누르면 onSeeItem(id) 로 '봄' 기록 */
+  newIds = [], onSeeItem,
 }) {
+  const newSet = new Set(newIds);
   /* [버그 수정 2026-09-26] 첫 탭을 고정(모자)으로 두었더니 **남아가 상점을 열면 빈 탭**이었다 —
      모자는 지금 여아 전용 3종뿐이라 남아에게는 아무것도 안 보인다.
      성별에 맞는 아이템이 있는 첫 탭에서 시작한다(남아는 상의, 여아는 모자). */
@@ -436,6 +438,11 @@ export default function EquipmentShop({
               >
                 <EmojiIcon emoji={s.emojiBoy && gender === "boy" ? s.emojiBoy : s.emoji} size={16}
                   style={{ verticalAlign: "-0.2em", marginRight: 5 }}/>{s.label}
+                {/* 이 탭에 안 본 새 아이템이 있으면 작은 빨간 점 */}
+                {getItemsByTab(s.key, gender).some((it) => newSet.has(it.id)) && (
+                  <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#FF5A5F",
+                    marginLeft: 4, verticalAlign: "0.45em" }}/>
+                )}
               </button>
             );
           })}
@@ -486,7 +493,7 @@ export default function EquipmentShop({
             return (
               <button
                 key={item.id}
-                onClick={() => pick(item)}
+                onClick={() => { pick(item); if (newSet.has(item.id) && onSeeItem) onSeeItem(item.id); }}
                 style={{
                   /* [사용자 확정 2026-12-07] 테두리 우선순위 — 미리 입어보는 중·고른 것(금색) > 실제 입는 중(초록) > 등급색.
                      예전엔 고른 칸만 초록이라 '지금 입은 옷'과 '입어보는 옷'이 구분되지 않았다 */
@@ -503,7 +510,7 @@ export default function EquipmentShop({
                     세트라면 모자·신발까지 갖춰야 세트다 (사용자 확정 2026-09-26). */}
 
                 {/* 파츠 그림 — thumb 우선, 없거나 로드 실패면 이모지 */}
-                {isNewItem(item) && (
+                {newSet.has(item.id) && (
                   <span style={{ position: "absolute", top: 4, right: 4, background: "#FF5A5F", color: "#fff",
                     fontSize: 8.5, fontWeight: 900, lineHeight: 1, padding: "2px 4px", borderRadius: 999, letterSpacing: 0.3 }}>NEW</span>
                 )}
