@@ -86,6 +86,7 @@ import KidTour from "./components/KidTour.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
 import { DAY_MOOD_KEY, DAY_MOOD_SKIP, DAY_MOOD_DELAY_MS } from "./data/dayMood.js";
+import { computeGreetMetrics, pickGreet, GREET_FONT_MAX, GREET_FONT_MIN } from "./data/greetPick.js";
 import DayMoodModal from "./components/DayMoodModal.jsx";
 import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase, shieldAskOk } from "./data/streakShield.js";
 import {
@@ -98,7 +99,7 @@ import {
   GROWTH_GEAR_KEY, computeGrowthGrant, isGrowthGear, getGrowthGearLevel, growthStageOfLevel, computeWearItems, GROWTH_REFUND_KEY, computeGrowthRefund,
 } from "./data/avatarEquipment.js";
 
-import { Fragment, useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef, useMemo } from "react";
 /* ════════════════════════════════════════════════════════════════════════
    개발자 도구 플래그
    ────────────────────────────────────────────────────────────────────────
@@ -502,6 +503,7 @@ export default function App() {
 
   // ── 도메인 G: auth (부모모드/PIN/프리미엄) ──────────────────────
   const [appMode,           setAppMode]           = useState(initAuth.appMode);
+  const greetSeed=useMemo(()=>Math.random().toString(36).slice(2,8),[appMode]);   // 아이 화면 진입 세션마다 새 seed (큰 문구 섞기)
   const [parentGender,      setParentGender]      = useState(initAuth.parentGender);
   const [confirmDelAc, setConfirmDelAc] = useState(false); // 학원 수정 모달 내 삭제 2단계 확인
   const [parentPin,         setParentPin]         = useState(initAuth.parentPin);
@@ -3779,15 +3781,43 @@ export default function App() {
 
   /* [사용자 확정 2026-12-07] 탐험 메인 헤더 인사말 — 오늘 미션 개수·남은 개수를 직접 알려준다.
      무대 말풍선(HeroStage)은 getProgressMessage 그대로 둔다. 문구는 SKINS[].greet (없으면 progress로 폴백). */
-  const getHeaderGreeting=(q,boxCount)=>{
+  /* [브랜딩 2단계 2026-12-13] 큰 문구 — 조건 맞는 후보를 모아 섞어 고른다 (data/greetPick.js).
+     같은 아이·날짜·단계·완료 수·아이 화면 진입 동안엔 같은 문구 (greetSeed는 아이 모드로 들어올 때마다 새로). */
+  const getDayDoneCounts=(cid)=>_rm["dc:"+cid]||(_rm["dc:"+cid]=(()=>{
+    const prefix=`${cid}-`, m={};
+    for(const [key,entry] of Object.entries(dailyData)){
+      if(!key.startsWith(prefix)) continue;
+      const date=key.slice(-10), academyId=key.slice(prefix.length,key.length-11);
+      if(!getAcademyById(cid,academyId)) continue;
+      if(String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date)) continue;
+      const list=[...(entry?.homeworks||[]),...(entry?.todos||[])];
+      if(!list.length) continue;
+      const c=m[date]||(m[date]={total:0,done:0});
+      for(const it of list){ c.total++; if(it.done&&!it.failed) c.done++; }
+    }
+    return m;
+  })());
+  const fitGreetLines=(el)=>{
+    if(!el) return;
+    let size=GREET_FONT_MAX; el.style.fontSize=size+"px";
+    const lines=el.querySelectorAll("br").length+1;   // 문구 줄 수 (보통 2)
+    const over=()=>el.getBoundingClientRect().height>size*1.3*lines+2;
+    while(size>GREET_FONT_MIN && over()){ size--; el.style.fontSize=size+"px"; }
+    if(over()) el.style.fontSize=GREET_FONT_MAX+"px";   // 줄여도 안 맞는 좁은 화면이면 원래 크기로 한 줄 더 쓴다 (작은 글씨 3줄보다 낫다)
+  };
+  const getHeaderGreeting=(q,boxCount,date=TODAY)=>{
     const g=T.greet; if(!g) return getProgressMessage(q.percent,q.total);
     const remain=Math.max(0,q.total-q.done);
-    const fill=(t)=>t.replace("{total}",q.total).replace("{done}",q.done).replace("{remain}",remain);
-    if(q.total===0) return g.rest;
-    if(q.done===0) return fill(g.start);
-    if(remain===1) return g.last;
-    if(remain>=2) return fill(q.percent<50?g.low:g.high);   // 절반 미만 / 절반 이상
-    return boxCount>0?g.doneBox:g.done;
+    let stage;
+    if(q.total===0) stage="rest";
+    else if(q.done===0) stage="start";
+    else if(remain===1) stage="last";
+    else if(remain>=2) stage=q.percent<50?"low":"high";
+    else stage=boxCount>0?"doneBox":"done";
+    const metrics=computeGreetMetrics({ date, dayCounts:getDayDoneCounts(childId), states:buildDayStates(childId).states,
+      history:scoreData[childId]?.history||[], moods:(dayMood||{})[childId]||{}, streak:getQuestStreak(childId) });
+    if(stage==="start"&&metrics.yesterdayZero&&g.comeback) stage="comeback";
+    return pickGreet(g[stage], metrics, {total:q.total,done:q.done,remain}, `${childId}|${date}|${stage}|${q.done}|${greetSeed}`);
   };
 
   /* 인사말을 누르면 미션 탭('today')으로 — 하단 시트도 화면 위로 올려 미션 목록이 바로 보이게 (2026-12-07) */
@@ -4752,9 +4782,11 @@ export default function App() {
      · 레벨업·상자·상장 같은 축하 팝업과 '띠링'이 모두 닫힌 뒤 잠깐(DAY_MOOD_DELAY_MS) 기다렸다 띄운다.
      · 아이 첫 안내(샘플 아이 체험) 중에는 묻지 않는다. */
   const moodPrevRef=useRef({});
-  const todayAllDone=!!(loaded&&childId&&buildDayStates(childId).states[TODAY]==="ok");
+  /* [버그 수정 2026-12-13] 판정은 effect 안에서 한다 — 렌더 본문에서 부르면 아래쪽에 선언된
+     isVacationDay 보다 먼저 실행돼 학원 미션이 있는 아이에서 화면이 멈췄다(TDZ). */
   useEffect(()=>{
     if(!loaded||!childId||!dayMood) return;
+    const todayAllDone=buildDayStatesRaw(childId).states[TODAY]==="ok";
     const k=`${childId}|${TODAY}`;
     const prev=moodPrevRef.current[k];
     moodPrevRef.current[k]=todayAllDone;
@@ -4763,7 +4795,7 @@ export default function App() {
     if(appMode!=="child"||kidTour||showKidCoachmark) return;
     if((dayMood[childId]||{})[TODAY]) return;
     setMoodAsk({cid:childId,date:TODAY});
-  },[todayAllDone,childId,loaded,dayMood,appMode]);
+  },[dailyData,vacations,academies,childId,loaded,dayMood,appMode]);
   useEffect(()=>{
     if(!moodAsk||moodOpen) return;
     if(moodAsk.cid!==childId||moodAsk.date!==TODAY){ setMoodAsk(null); return; }
@@ -6244,7 +6276,7 @@ export default function App() {
             ) : (()=>{
               // 개방감: 나침반·PLAYER·이름 대신 말풍선 문구를 헤더 텍스트로 (목업 스타일: 진한 글자 + 초록 2색)
               const _q=getTodayQuestProgress(childId,childDate||TODAY);
-              const _msg=getHeaderGreeting(_q,getTotalTreasureCount(childId));
+              const _msg=getHeaderGreeting(_q,getTotalTreasureCount(childId),childDate||TODAY);
               // 문구 끝 이모지는 글자보다 커 보여서 분리해 작게 표시
               const _em=_msg.match(/([\p{Extended_Pictographic}\u{FE0F}\u{200D}]+)\s*$/u);
               const _emoji=_em?_em[1]:"";
@@ -6285,8 +6317,11 @@ export default function App() {
                   // 밝은 무대: 흰 글로우 대신 옅은 웜브라운 그림자 — 흰 구름 위에서도 글자가 묻히지 않게
                   textShadow:_onDark?"0 1px 2px rgba(10,20,15,0.6), 0 3px 14px rgba(0,0,0,0.4)":"0 1px 0 rgba(255,255,255,0.65), 0 0 8px rgba(255,255,255,0.35)"}}>{/* 밝은 무대: 어두운 그림자 대신 옅은 흰 테두리 빛 — 깔끔하고 또렷하게 (2026-11-27) */}
                   {/* 줄 사이에 띄어쓰기를 함께 둔다 — 한 줄로 이어 읽힐 때 '신나는탐험'처럼 붙지 않게 (2026-11-26) */}
-                  {_lines.map((ln,i)=><Fragment key={i}>{i>0&&<>{" "}<br/></>}{ln}</Fragment>)}
-                  {_emoji&&<EmojiIcon emoji={_emoji} size="0.64em" style={{verticalAlign:"-0.08em",marginLeft:3}}/>}
+                  {/* [브랜딩 2단계 2026-12-13] 데이터 연동 문구는 줄이 길다 — 2줄을 넘으면 글자를 1px씩 줄여(최소 GREET_FONT_MIN) 2줄에 맞춘다 */}
+                  <span ref={fitGreetLines} style={{display:"block"}}>
+                    {_lines.map((ln,i)=><Fragment key={i}>{i>0&&<>{" "}<br/></>}{ln}</Fragment>)}
+                    {_emoji&&<EmojiIcon emoji={_emoji} size="0.64em" style={{verticalAlign:"-0.08em",marginLeft:3}}/>}
+                  </span>
                   {/* 발견·만남 줄은 응원 문구에서 한 뼘 떨어뜨린다 (사용자 조정: 9→18px) */}
                   {_ddi&&<span style={{display:"block",fontSize:13.5,marginTop:18,opacity:0.96}}><DiscoveryIcon d={_ddi} size={13.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{_ddi.msg}</span>}
                   {_dev&&<span style={{display:"block",fontSize:13.5,marginTop:_ddi?4:18,opacity:0.9}}><EmojiIcon emoji={_dev.emoji} size={13.5} style={{verticalAlign:"-0.18em",marginRight:3}}/>{_dev.msg}</span>}
