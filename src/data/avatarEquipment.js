@@ -230,7 +230,7 @@ export const AVATAR_CATALOG = [
      탑재 상자 (329,68,697,426). img ?v=4. */
   { id: "hat_picnic",     slot: "hat",   label: "딸기 밀짚모자", emoji: "👒", price:DECOR_PRICE.rare, rarity: "rare", theme: "picnic", forGender: "girl", hidesHead: true, img: "assets/avatar/hat/picnic-hat-girl.webp?v=4", thumb: "assets/avatar/thumb/hat_picnic.webp?v=2" },
   /* [사용자 원화 2026-12-13] 크리스마스 털 후드 — 여아 베이스 ×1.5 좌표(1536)라 1024로 줄이기만. 앞머리·양갈래를 함께 그려 hidesHead (얼굴은 몸통 장에 남음) */
-  { id: "hat_xmas_girl", addedAt: "2026-12-13", slot: "hat", label: "호랑가시 털 후드", emoji: "🎅", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", hidesHead: true, img: "assets/avatar/hat/xmas-hood-girl.webp?v=2", thumb: "assets/avatar/thumb/hat_xmas_girl.webp?v=2" },
+  { id: "hat_xmas_girl", addedAt: "2026-12-13", slot: "hat", label: "호랑가시 털 후드", emoji: "🎅", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", hidesHead: true, img: "assets/avatar/hat/xmas-hood-girl.webp?v=2", thumb: "assets/avatar/thumb/hat_xmas_girl.webp?v=3" },
   /* [2026-10-04] 꼬마해적 모자 새 원화로 교체 — 남색 삼각 해적모(주황 테두리·불가사리) + 얼굴·양갈래 머리 한 장(사용자 원화 521×517).
      들꽃 머리띠와 같은 방식(hidesHead) — 얼굴 템플릿 매칭(일치 0.948)으로 배율 0.700, 원점 (337,57). 아래는 자르지 않음.
      탑재 상자 (337,57,702,419). img ?v=4.
@@ -372,7 +372,7 @@ export const AVATAR_CATALOG = [
      원화 1536 캔버스가 여아 베이스(1024)와 같은 좌표계 ×1.5 로 그려져 있어 1024 로 줄이기만 하면 제자리다(배율·이동 0).
      옷(img)은 상의 z35, 망토(imgFront)는 zFront 42 — 진저브레드 가방(z38) 끈 위로 망토가 덮인다(사용자 확정: 원피스 → 가방 → 망토).
      원피스 목 위 뾰족한 체크 조각은 망토·리본 밑에 가려 안 보인다. 원피스 상자 (364,417,658,943) · 망토 상자 (346,349,671,541). */
-  { id: "top_xmas_girl", addedAt: "2026-12-13", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.epic, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp" },
+  { id: "top_xmas_girl", addedAt: "2026-12-13", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.epic, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp?v=2" },
   /* 우주복 — 옷이 흰색이라 '베이스와 색이 다른 픽셀' 규칙만으로는 안 떼어졌다.
      베이스 속옷도 희고 살색과도 가까워서다. 그래서 '베이스가 살색인 자리에서만 색차를 본다'로
      바꿔서 떼어냈다(art-src/README 참고). 팔·다리까지 다 덮는 한 벌이라 상의 슬롯 하나.
@@ -684,7 +684,7 @@ export const AVATAR_CATALOG = [
      z 38 — 옷(z35) 위, 크리스마스 망토(zFront 42) 아래. 상자 (445,374,618,662).
      [2026-12-13] 칼라가 끈 위로 (사용자 확정 — 다른 가방들처럼): 들꽃·해적·우주·소풍·베이커리·우비·우편·마법 옷마다
      그 옷 칼라·목 링·망토 모자 모양대로 끈을 지운 판(topVariant, art-src/tools/collar_cut.py). 그 밖의 옷·맨몸은 원화 그대로. */
-  { id: "back_gingerbread_girl", addedAt: "2026-12-13", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", topVariant: { top_vest: { img: "assets/avatar/back/gingerbread-bag-vest-girl.webp" }, top_pirate: { img: "assets/avatar/back/gingerbread-bag-pirate-girl.webp" }, top_space: { img: "assets/avatar/back/gingerbread-bag-space-girl.webp" }, top_picnic: { img: "assets/avatar/back/gingerbread-bag-picnic-girl.webp" }, top_bakery_girl: { img: "assets/avatar/back/gingerbread-bag-bakery-girl.webp" }, top_raincoat_girl: { img: "assets/avatar/back/gingerbread-bag-raincoat-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/gingerbread-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/gingerbread-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_gingerbread_girl.webp" },
+  { id: "back_gingerbread_girl", addedAt: "2026-12-13", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", topVariant: { top_vest: { img: "assets/avatar/back/gingerbread-bag-vest-girl.webp" }, top_pirate: { img: "assets/avatar/back/gingerbread-bag-pirate-girl.webp" }, top_space: { img: "assets/avatar/back/gingerbread-bag-space-girl.webp" }, top_picnic: { img: "assets/avatar/back/gingerbread-bag-picnic-girl.webp" }, top_bakery_girl: { img: "assets/avatar/back/gingerbread-bag-bakery-girl.webp" }, top_raincoat_girl: { img: "assets/avatar/back/gingerbread-bag-raincoat-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/gingerbread-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/gingerbread-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_gingerbread_girl.webp?v=2" },
   /* 우주 부츠 — 우주복 바지 밑단(y1425 근처)에 발목깃이 물리게 맞췄다. */
   /* [2026-10-03] 새 원화로 교체 — 남색·흰 우주 부츠(하늘색 띠·주황 탭) 두 짝, 사용자 원화 352×173. 위 탑재값은 옛 판 기록.
      여아 신발과 같은 방식 — 두 짝을 따로 잘라 원화 부츠목 가운데(왼짝 x85 · 오른짝 x56.5)를 남아 다리 가운데(x450.5 · x574.5)에,
@@ -799,7 +799,7 @@ export const AVATAR_CATALOG = [
   { id: "shoes_space_girl", slot: "shoes", label: "우주 부츠", emoji: "🥾", price:DECOR_PRICE.common, rarity: "common", theme: "space", forGender: "girl", z: 37, img: "assets/avatar/shoes/space-boots-girl.webp?v=3", thumb: "assets/avatar/thumb/shoes_space_girl.webp?v=2" },
   /* 리본 털부츠 [2026-12-13] — 크리스마스룩 짝(사용자 원화, 1536 캔버스 = 여아 베이스 ×1.5 → 1024 로 줄이기만).
      z 37 — 크리스마스 원피스의 꽈배기 타이츠(상의 z35) 위로 부츠가 올라온다. 상자 (410,809,602,952). */
-  { id: "shoes_xmas_girl", addedAt: "2026-12-13", slot: "shoes", label: "리본 털부츠", emoji: "👢", price:DECOR_PRICE.common, rarity: "common", theme: "seasonal", forGender: "girl", z: 37, img: "assets/avatar/shoes/xmas-boots-girl.webp", thumb: "assets/avatar/thumb/shoes_xmas_girl.webp" },
+  { id: "shoes_xmas_girl", addedAt: "2026-12-13", slot: "shoes", label: "리본 털부츠", emoji: "👢", price:DECOR_PRICE.common, rarity: "common", theme: "seasonal", forGender: "girl", z: 37, img: "assets/avatar/shoes/xmas-boots-girl.webp", thumb: "assets/avatar/thumb/shoes_xmas_girl.webp?v=2" },
 
 ];
 
