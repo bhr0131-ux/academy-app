@@ -86,7 +86,7 @@ import KidTour from "./components/KidTour.jsx";
 import { GameEventModal, TreasureResultModal, QuestFailModal, PastQuestModal, TreasureOpeningOverlay } from "./components/KidGameModals.jsx";
 import { SAMPLE_CHILD_ID, SAMPLE_HINT_KEY, isSampleChild, buildSampleChild } from "./data/sampleChild.js";
 import { DAY_MOOD_KEY, DAY_MOOD_SKIP, DAY_MOOD_DELAY_MS } from "./data/dayMood.js";
-import { computeGreetMetrics, pickGreet, GREET_FONT_MAX, GREET_FONT_MIN } from "./data/greetPick.js";
+import { computeGreetMetrics, pickGreet, GREET_FONT_MAX, GREET_FONT_MIN, GREET_FONT_3LINE } from "./data/greetPick.js";
 import DayMoodModal from "./components/DayMoodModal.jsx";
 import { STREAK_SHIELD_KEY, STREAK_SHIELD_PRICE, normShield, initialShield, useOwnedShield, countStreak, applyAutoShield, answerShieldAsk, findRecoverableMiss, applyShieldPurchase, shieldAskOk } from "./data/streakShield.js";
 import {
@@ -3803,7 +3803,7 @@ export default function App() {
     const lines=el.querySelectorAll("br").length+1;   // 문구 줄 수 (보통 2)
     const over=()=>el.getBoundingClientRect().height>size*1.3*lines+2;
     while(size>GREET_FONT_MIN && over()){ size--; el.style.fontSize=size+"px"; }
-    if(over()) el.style.fontSize=GREET_FONT_MAX+"px";   // 줄여도 안 맞는 좁은 화면이면 원래 크기로 한 줄 더 쓴다 (작은 글씨 3줄보다 낫다)
+    if(over()) el.style.fontSize=GREET_FONT_3LINE+"px";   // [사용자 확정 2026-12-13] 줄여도 안 맞으면 3줄 허용 — 글자가 많으니 살짝 작게
   };
   const getHeaderGreeting=(q,boxCount,date=TODAY)=>{
     const g=T.greet; if(!g) return getProgressMessage(q.percent,q.total);
