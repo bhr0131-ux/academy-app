@@ -159,11 +159,12 @@ export const SKINS = {
           "어제는 푹 쉬었네!\n다시 돌아온 게 진짜 용기야 🌱",
           "다시 온 것만으로도 대단해!\n오늘 1개만 해보자 🧭",
         ],
+        // [사용자 확정 2026-12-13] 기록 피드백 문구엔 '오늘 미션 N개'를 붙이지 않는다
         start:[
           {t:"{streak}일째 꾸준히 해냈어!\n오늘도 내 힘으로 1개 🔥", if:"streak"},
-          {t:"오늘 미션 {total}개!\n어려워도 버틴 날이 {hardDaysCount}번이나! 💪", if:"hard"},
-          {t:"오늘 미션 {total}개!\n지난주보다 {weekDiff}개 더 해냈어 ⭐", if:"weekUp"},
-          {t:"오늘 미션 {total}개!\n일찍 끝낸 날이 벌써 {earlyStreakDays}일째! 🔥", if:"early"},
+          {t:"지난주에는 어려워도\n버틴 날이 {hardDaysCount}번이나 있었어! 💪", if:"hard"},
+          {t:"지난주보다\n{weekDiff}개 더 해냈어 ⭐", if:"weekUp"},
+          {t:"일찍 끝낸 날이\n벌써 {earlyStreakDays}일째! 🔥", if:"early"},
           "오늘 미션 {total}개!\n신나는 탐험 출발 🧭",
           "오늘 할 일 {total}개!\n내 힘으로 하나씩 해내자 ⭐",
         ],

@@ -9,6 +9,7 @@ export const GREET_STREAK_MIN = 3;     // '{streak}일째 꾸준히' 후보가 �
 export const GREET_EARLY_MIN = 2;      // '일찍 끝낸 날 {n}일째' 후보가 들어가는 최소 일수
 export const GREET_FONT_MAX = 22;      // 큰 문구 기본 글자 크기(px)
 export const GREET_FONT_MIN = 19;      // 줄이 넘칠 때 줄여 맞추는 최소 크기(px)
+export const GREET_FONT_3LINE = 20;    // 2줄에 안 맞아 3줄로 쓸 때 크기(px)
 
 const QUEST_TYPES = new Set(["homework", "todo", "quest"]);
 const tsOf = (h) => Number(h?.doneAt) || Number(h?.id) || 0;
