@@ -679,8 +679,10 @@ export const AVATAR_CATALOG = [
      [2026-10-14] 위로 5 더(아래 끝 y565, ?v=3). 상자 (573,405,679,565). 배낭은 z15라 몸·머리(z20) 뒤 — 겹치는 양갈래 머리는 항상 가방 앞에 그려진다. */
   { id: "back_space_girl", slot: "back", label: "우주 가방", emoji: "🪐", price:DECOR_PRICE.rare, rarity: "rare", theme: "space", forGender: "girl", img: "assets/avatar/back/space-bag-girl.webp?v=3", thumb: "assets/avatar/thumb/back_space_girl.webp?v=2" },
   /* 진저브레드 가방 [2026-12-13] — 크리스마스룩 짝 크로스백(사용자 원화 1024, 여아 베이스 좌표 그대로). 끈과 가방이 한 장.
-     z 38 — 옷(z35) 위, 크리스마스 망토(zFront 42) 아래. 다른 옷에는 원화 그대로 얹는다(사용자 확정). 상자 (445,374,618,662). */
-  { id: "back_gingerbread_girl", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", thumb: "assets/avatar/thumb/back_gingerbread_girl.webp" },
+     z 38 — 옷(z35) 위, 크리스마스 망토(zFront 42) 아래. 상자 (445,374,618,662).
+     [2026-12-13] 칼라가 끈 위로 (사용자 확정 — 다른 가방들처럼): 들꽃·해적·우주·소풍·베이커리·우비·우편·마법 옷마다
+     그 옷 칼라·목 링·망토 모자 모양대로 끈을 지운 판(topVariant, art-src/tools/collar_cut.py). 그 밖의 옷·맨몸은 원화 그대로. */
+  { id: "back_gingerbread_girl", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", topVariant: { top_vest: { img: "assets/avatar/back/gingerbread-bag-vest-girl.webp" }, top_pirate: { img: "assets/avatar/back/gingerbread-bag-pirate-girl.webp" }, top_space: { img: "assets/avatar/back/gingerbread-bag-space-girl.webp" }, top_picnic: { img: "assets/avatar/back/gingerbread-bag-picnic-girl.webp" }, top_bakery_girl: { img: "assets/avatar/back/gingerbread-bag-bakery-girl.webp" }, top_raincoat_girl: { img: "assets/avatar/back/gingerbread-bag-raincoat-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/gingerbread-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/gingerbread-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_gingerbread_girl.webp" },
   /* 우주 부츠 — 우주복 바지 밑단(y1425 근처)에 발목깃이 물리게 맞췄다. */
   /* [2026-10-03] 새 원화로 교체 — 남색·흰 우주 부츠(하늘색 띠·주황 탭) 두 짝, 사용자 원화 352×173. 위 탑재값은 옛 판 기록.
      여아 신발과 같은 방식 — 두 짝을 따로 잘라 원화 부츠목 가운데(왼짝 x85 · 오른짝 x56.5)를 남아 다리 가운데(x450.5 · x574.5)에,
