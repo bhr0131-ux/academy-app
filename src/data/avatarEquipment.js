@@ -996,21 +996,24 @@ export const getItemsByTab = (tabKey, gender) => {
    상장 보관함 NEW와 같은 방식 — '본 적 있는 아이템' 목록을 아이별로 들고(새 키 v6_shop_new_seen),
    목록에 없는 상점 아이템에 NEW 를 단다. 상점 칸을 한 번이라도 누르면 그 아이템 NEW 는 사라진다.
    성별 상점에 나오는 아이템만 따지므로 남아 아이템이 새로 나오면 남아만, 여아 것은 여아만 NEW.
-   처음(기록 없는 아이)에는 지금 있는 아이템을 다 '본 것'으로 잡되, addedAt 이 NEW_GRACE_DAYS 안인
-   막 추가된 아이템은 빼서 업데이트 직후에도 NEW 가 보이게 한다. 새 아이템엔 addedAt 만 적으면 된다. */
-export const NEW_GRACE_DAYS = 30;
+   안 누르고 두면 addedAt 부터 NEW_BADGE_DAYS(7일) 지나면 저절로 사라진다 (사용자 확정 2026-12-13).
+   → NEW 는 addedAt 이 있는 아이템에만 붙는다. 새 아이템엔 addedAt: "YYYY-MM-DD" 를 꼭 적는다.
+   처음(기록 없는 아이)에는 지금 있는 아이템을 다 '본 것'으로 잡되, 기간 안의 막 추가된 아이템은 뺀다. */
 const daysSince = (ymd, now) => {
   const [y, m, d] = String(ymd).split("-").map(Number);
   return Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86400000);
 };
-/** 처음 기록을 만들 때 '이미 본 것'으로 잡을 id — 막 추가된(addedAt 이 NEW_GRACE_DAYS 안) 아이템만 뺀다 */
+export const NEW_BADGE_DAYS = 7;
+const isInNewWindow = (it, now) => !!it.addedAt && (() => { const d = daysSince(it.addedAt, now); return d >= 0 && d < NEW_BADGE_DAYS; })();
+/** 처음 기록을 만들 때 '이미 본 것'으로 잡을 id — 막 추가된(addedAt 부터 NEW_BADGE_DAYS 안) 아이템만 뺀다 */
 export const shopNewBaseline = (now = new Date()) =>
-  AVATAR_CATALOG.filter(it => !(it.addedAt && daysSince(it.addedAt, now) < NEW_GRACE_DAYS)).map(it => it.id);
+  AVATAR_CATALOG.filter(it => !isInNewWindow(it, now)).map(it => it.id);
 /** 이 성별 상점에 진열되는 아이템 중 아직 안 본 것 */
-export const getNewShopItemIds = (gender, seen) => {
+export const getNewShopItemIds = (gender, seen, now = new Date()) => {
   if (!Array.isArray(seen)) return [];
   const out = [];
-  for (const t of SHOP_TABS) for (const it of getItemsByTab(t.key, gender)) if (!seen.includes(it.id)) out.push(it.id);
+  for (const t of SHOP_TABS) for (const it of getItemsByTab(t.key, gender))
+    if (!seen.includes(it.id) && isInNewWindow(it, now)) out.push(it.id);
   return out;
 };
 
