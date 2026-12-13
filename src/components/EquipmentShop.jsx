@@ -7,6 +7,7 @@ import {
   AVATAR_RARITY, SHOP_TABS, getItemsByTab, getSlot, itemLabel, itemEmoji, getAvatarItem,
   isGrowthGear, getGrowthGearLevel,
   dressUpEmoji,
+  isNewItem,
 } from "../data/avatarEquipment.js";
 
 /* 탭 목록·순서는 데이터(SHOP_TABS)에서만 관리한다 — 배경·효과는 거기서 이미 빠져
@@ -502,6 +503,10 @@ export default function EquipmentShop({
                     세트라면 모자·신발까지 갖춰야 세트다 (사용자 확정 2026-09-26). */}
 
                 {/* 파츠 그림 — thumb 우선, 없거나 로드 실패면 이모지 */}
+                {isNewItem(item) && (
+                  <span style={{ position: "absolute", top: 4, right: 4, background: "#FF5A5F", color: "#fff",
+                    fontSize: 8.5, fontWeight: 900, lineHeight: 1, padding: "2px 4px", borderRadius: 999, letterSpacing: 0.3 }}>NEW</span>
+                )}
                 <ItemThumb item={item} gender={gender} />
 
                 <span style={{ fontSize: 11.5, fontWeight: 800, color: C.text, lineHeight: 1.25 }}>
