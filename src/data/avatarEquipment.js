@@ -370,7 +370,7 @@ export const AVATAR_CATALOG = [
      원화 1536 캔버스가 여아 베이스(1024)와 같은 좌표계 ×1.5 로 그려져 있어 1024 로 줄이기만 하면 제자리다(배율·이동 0).
      옷(img)은 상의 z35, 망토(imgFront)는 zFront 42 — 진저브레드 가방(z38) 끈 위로 망토가 덮인다(사용자 확정: 원피스 → 가방 → 망토).
      원피스 목 위 뾰족한 체크 조각은 망토·리본 밑에 가려 안 보인다. 원피스 상자 (364,417,658,943) · 망토 상자 (346,349,671,541). */
-  { id: "top_xmas_girl", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.epic, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp" },
+  { id: "top_xmas_girl", addedAt: "2026-12-13", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.epic, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp" },
   /* 우주복 — 옷이 흰색이라 '베이스와 색이 다른 픽셀' 규칙만으로는 안 떼어졌다.
      베이스 속옷도 희고 살색과도 가까워서다. 그래서 '베이스가 살색인 자리에서만 색차를 본다'로
      바꿔서 떼어냈다(art-src/README 참고). 팔·다리까지 다 덮는 한 벌이라 상의 슬롯 하나.
@@ -682,7 +682,7 @@ export const AVATAR_CATALOG = [
      z 38 — 옷(z35) 위, 크리스마스 망토(zFront 42) 아래. 상자 (445,374,618,662).
      [2026-12-13] 칼라가 끈 위로 (사용자 확정 — 다른 가방들처럼): 들꽃·해적·우주·소풍·베이커리·우비·우편·마법 옷마다
      그 옷 칼라·목 링·망토 모자 모양대로 끈을 지운 판(topVariant, art-src/tools/collar_cut.py). 그 밖의 옷·맨몸은 원화 그대로. */
-  { id: "back_gingerbread_girl", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", topVariant: { top_vest: { img: "assets/avatar/back/gingerbread-bag-vest-girl.webp" }, top_pirate: { img: "assets/avatar/back/gingerbread-bag-pirate-girl.webp" }, top_space: { img: "assets/avatar/back/gingerbread-bag-space-girl.webp" }, top_picnic: { img: "assets/avatar/back/gingerbread-bag-picnic-girl.webp" }, top_bakery_girl: { img: "assets/avatar/back/gingerbread-bag-bakery-girl.webp" }, top_raincoat_girl: { img: "assets/avatar/back/gingerbread-bag-raincoat-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/gingerbread-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/gingerbread-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_gingerbread_girl.webp" },
+  { id: "back_gingerbread_girl", addedAt: "2026-12-13", slot: "back", label: "진저브레드 가방", emoji: "🍪", price:DECOR_PRICE.rare, rarity: "rare", theme: "seasonal", forGender: "girl", z: 38, img: "assets/avatar/back/gingerbread-bag-girl.webp", topVariant: { top_vest: { img: "assets/avatar/back/gingerbread-bag-vest-girl.webp" }, top_pirate: { img: "assets/avatar/back/gingerbread-bag-pirate-girl.webp" }, top_space: { img: "assets/avatar/back/gingerbread-bag-space-girl.webp" }, top_picnic: { img: "assets/avatar/back/gingerbread-bag-picnic-girl.webp" }, top_bakery_girl: { img: "assets/avatar/back/gingerbread-bag-bakery-girl.webp" }, top_raincoat_girl: { img: "assets/avatar/back/gingerbread-bag-raincoat-girl.webp" }, top_delivery_girl: { img: "assets/avatar/back/gingerbread-bag-delivery-girl.webp" }, top_magic: { img: "assets/avatar/back/gingerbread-bag-magic-girl.webp" } }, thumb: "assets/avatar/thumb/back_gingerbread_girl.webp" },
   /* 우주 부츠 — 우주복 바지 밑단(y1425 근처)에 발목깃이 물리게 맞췄다. */
   /* [2026-10-03] 새 원화로 교체 — 남색·흰 우주 부츠(하늘색 띠·주황 탭) 두 짝, 사용자 원화 352×173. 위 탑재값은 옛 판 기록.
      여아 신발과 같은 방식 — 두 짝을 따로 잘라 원화 부츠목 가운데(왼짝 x85 · 오른짝 x56.5)를 남아 다리 가운데(x450.5 · x574.5)에,
@@ -797,7 +797,7 @@ export const AVATAR_CATALOG = [
   { id: "shoes_space_girl", slot: "shoes", label: "우주 부츠", emoji: "🥾", price:DECOR_PRICE.common, rarity: "common", theme: "space", forGender: "girl", z: 37, img: "assets/avatar/shoes/space-boots-girl.webp?v=3", thumb: "assets/avatar/thumb/shoes_space_girl.webp?v=2" },
   /* 리본 털부츠 [2026-12-13] — 크리스마스룩 짝(사용자 원화, 1536 캔버스 = 여아 베이스 ×1.5 → 1024 로 줄이기만).
      z 37 — 크리스마스 원피스의 꽈배기 타이츠(상의 z35) 위로 부츠가 올라온다. 상자 (410,809,602,952). */
-  { id: "shoes_xmas_girl", slot: "shoes", label: "리본 털부츠", emoji: "👢", price:DECOR_PRICE.common, rarity: "common", theme: "seasonal", forGender: "girl", z: 37, img: "assets/avatar/shoes/xmas-boots-girl.webp", thumb: "assets/avatar/thumb/shoes_xmas_girl.webp" },
+  { id: "shoes_xmas_girl", addedAt: "2026-12-13", slot: "shoes", label: "리본 털부츠", emoji: "👢", price:DECOR_PRICE.common, rarity: "common", theme: "seasonal", forGender: "girl", z: 37, img: "assets/avatar/shoes/xmas-boots-girl.webp", thumb: "assets/avatar/thumb/shoes_xmas_girl.webp" },
 
 ];
 
@@ -964,6 +964,16 @@ export const isItemInShop = (it) => !it.starter;
 /* ── 상점 진열 순서 (사용자 확정 2026-10-02) ─────────────────────────────
    남녀 공용 id(해적·우주·사파리)가 성별마다 다른 자리에 오므로 순서표를 따로 둔다.
    표에 없는 아이템은 기본 지급(starter)이면 맨 앞, 아니면 카탈로그 순서대로 맨 뒤. */
+/* [사용자 요청 2026-12-13] 새로 넣은 아이템은 addedAt 날짜부터 NEW_BADGE_DAYS일 동안 상점 칸 우측 상단에 작은 NEW 표시 */
+export const NEW_BADGE_DAYS = 7;
+export function isNewItem(item, now = new Date()) {
+  if (!item?.addedAt) return false;
+  const [y, m, d] = item.addedAt.split("-").map(Number);
+  const start = new Date(y, m - 1, d);
+  const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 86400000);
+  return days >= 0 && days < NEW_BADGE_DAYS;
+}
+
 export const SHOP_ORDER = {
   boy:  ["top_vest", "top_hoodie_mint", "top_pirate", "top_board_boy", "top_acorn", "top_space", "top_beach_boy",
          /* [2026-10-04 사용자 확정] 신발도 짝이 되는 옷 순서대로 */
@@ -972,11 +982,11 @@ export const SHOP_ORDER = {
          "hat_safari_boy", "hat_captain_boy", "hat_pirate_boy", "hat_cap_boy", "hat_acorn_boy", "hat_helmet_boy", "hat_visor_boy",
          /* [2026-11-21 사용자 확정] 남아 가방이 옷 순서와 어긋나 있었다 — 정글·바다·해적·번개·도토리·우주·썸머로 맞춤 */
          "back_xpack_boy", "hand_tank_boy", "back_explorer", "back_cross_boy", "back_acorn_boy", "back_rocket", "back_tube_boy"],
-  girl: ["top_vest", "top_picnic", "top_raincoat_girl", "top_delivery_girl", "top_bakery_girl", "top_space", "top_pirate", "top_magic",
-         "shoes_wildflower", "shoes_strawberry", "shoes_rain", "shoes_blue", "shoes_pink", "shoes_space_girl", "shoes_pirate_girl", "shoes_purple",
+  girl: ["top_vest", "top_xmas_girl", "top_picnic", "top_raincoat_girl", "top_delivery_girl", "top_bakery_girl", "top_space", "top_pirate", "top_magic",
+         "shoes_wildflower", "shoes_xmas_girl", "shoes_strawberry", "shoes_rain", "shoes_blue", "shoes_pink", "shoes_space_girl", "shoes_pirate_girl", "shoes_purple",
          "hat_safari", "hat_picnic", "hat_cloud_girl", "hat_post_girl", "hat_chef_girl", "hat_helmet_girl", "hat_pirate", "hat_wizard_girl",
          /* [2026-11-21 사용자 확정] 여아 가방도 옷 순서대로 — 들꽃·딸기·(우비 없음)·우편부(하늘)·파티시에(쿠키)·우주·해적 */
-         "back_crossbag_girl", "back_strawberry_girl", "back_sky_girl", "back_cookie_girl", "back_space_girl", "back_pirate_girl"],
+         "back_crossbag_girl", "back_gingerbread_girl", "back_strawberry_girl", "back_sky_girl", "back_cookie_girl", "back_space_girl", "back_pirate_girl"],
 };
 const shopRank = (it, gender) => {
   const i = (SHOP_ORDER[gender === "girl" ? "girl" : "boy"] || []).indexOf(it.id);
