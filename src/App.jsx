@@ -7,6 +7,7 @@ import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
 import useFamilySync from "./utils/useFamilySync.js";
+import { FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY } from "./utils/familySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
 import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
@@ -43,6 +44,7 @@ import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx
 import ChildFace from "./components/parent/ChildFace.jsx";
 import CoinStepper from "./components/parent/CoinStepper.jsx";
 import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
+import ResetAllConfirmModal from "./components/parent/ResetAllConfirmModal.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
 import EmojiIcon, { EmojiText } from "./components/EmojiIcon.jsx";
@@ -218,7 +220,12 @@ const addCoinKeepDebt = (cur, delta) => {
   return d >= 0 ? c + d : Math.max(Math.min(c, 0), c + d);
 };
 /* 수업 한 번의 최대 길이(분) — 2026-12-03 A8 */
-const MAX_CLASS_MIN = 600;
+const MAX_CLASS_MIN = 720;   /* [사용자 요청 2026-12-15] 종일반을 위해 10시간 → 12시간 */
+/* [사용자 요청 2026-12-15] 학원 창 시작~종료 시간 입력 — 저장은 그대로 time + duration(분).
+   종료 시간은 화면에서만 계산해 보여 주고, 고치면 duration 으로 바꿔 저장한다. */
+const hmToMin = (t) => { const m=/^(\d{1,2}):(\d{2})$/.exec(t||""); return m?Number(m[1])*60+Number(m[2]):null; };
+const minToHm = (n) => { const t=((n%1440)+1440)%1440; return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; };
+const endOfClass = (time, dur) => { const s=hmToMin(time); return s==null||!(Number(dur)>0) ? "" : minToHm(s+Number(dur)); };
 /* '으로/로' — 받침이 없거나 ㄹ 받침이면 '로' ('수학'으로, '미술'로, '영어'로) — 2026-12-03 A14 */
 const roJosa = (w) => {
   const ch = String(w || "").trim().slice(-1), code = ch.charCodeAt(0) - 0xAC00;
@@ -636,7 +643,8 @@ export default function App() {
   const [memoEdit,               setMemoEdit]               = useState(null);             // 메모 쓰는 중인 날짜 키
   const [memoDraft,              setMemoDraft]              = useState("");
   const childStripRef = useRef(null);
-  const [showChildSwitch,setShowChildSwitch]=useState(false);   // [사용자 요청 2026-12-11] 아이 선택 시트
+  const [showChildSwitch,setShowChildSwitch]=useState(false);
+  const [resetAllAsk,setResetAllAsk]=useState(false);   // [사용자 요청 2026-12-15] 전체 초기화 전 백업 확인 창   // [사용자 요청 2026-12-11] 아이 선택 시트
   /* 아이 선택 줄 오른쪽 페이드 — 넘쳐 있고 아직 끝까지 안 밀었을 때만 (2026-11-26) */
   const [childFade, setChildFade] = useState(false);
   const updateChildFade = () => { const b = childStripRef.current; if (!b) return; setChildFade(b.scrollWidth - b.clientWidth - b.scrollLeft > 4); };
@@ -2190,6 +2198,25 @@ export default function App() {
   };
 
   const resetAllAppData=()=>{
+    /* [사용자 요청 2026-12-15] 전체 초기화해도 가족 공유 연결은 끊지 않는다.
+       연결(또는 승인 대기) 중이면 화면 값을 비우지 않는다 — 비우는 순간 실시간 공유가 빈 값을
+       가족 서버로 올려 다른 가족 기기의 기록까지 지워질 수 있다.
+       대신 기기 저장소만 비우고 가족 연결 정보는 되살린 뒤 다시 연다 → 열리면 가족 데이터를 다시 받아온다.
+       (처음 설정 화면은 건너뛴다 — 거기서 만드는 아이·샘플이 가족 쪽으로 올라가면 안 된다)
+       이 기기에만 있는 설정(비밀번호·효과음·탭 순서·백업 기록 등)은 처음 상태로 돌아간다. */
+    if(family?.connected||family?.pending){
+      askPin(async()=>{
+        const FAM_KEYS=[FAMILY_ID_KEY,FAMILY_CODE_KEY,FAMILY_NICK_KEY,FAMILY_PENDING_KEY];
+        const keep={};
+        for(const k of FAM_KEYS){ keep[k]=await load(k); }
+        await clearAllStorage();
+        for(const k of FAM_KEYS){ if(keep[k]!=null) await save(k,keep[k]); }
+        await save("v6_onboarding_done","1"); await save("v6_sample_seeded","1");
+        showToast("이 기기를 초기화했어요. 가족 공유 데이터를 다시 받아올게요 🔄");
+        setTimeout(()=>{ try{ window.location.reload(); }catch{} },1300);
+      }, "💣 앱 전체 초기화 (가족 공유 연결은 유지)");
+      return;
+    }
     askPin(()=>{
     clearAllStorage();
     setChildren(DEFAULT_CHILDREN); setChildId("child_1");
@@ -2710,7 +2737,7 @@ export default function App() {
      팝업 뒤에 남아 있으면 눌러도 화면이 안 바뀌어 고장난 것처럼 보인다.
      (아이 모드 팝업은 하단 메뉴가 없으므로 여기 넣지 않는다) */
   const anyModalOpen = !!(
-    showSupplyCheck || showMissionCheck || showPastMissionModal ||
+    showSupplyCheck || showMissionCheck || showPastMissionModal || resetAllAsk ||
     showRewardModal || showPinChangeModal || showRecoverySetupModal || showRecoveryModal ||
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || feeDelAsk || showAddAcModal || showDetailModal ||
@@ -5331,12 +5358,16 @@ export default function App() {
     if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>badDur(s.duration))){ showToast("요일별 수업 시간은 1분 이상으로 적어 주세요"); return; }
     /* [2026-12-03 A8] 1500분도 저장되고 목록엔 17:00–18:00 처럼 24시간을 돌아 잘못 보였다 → 600분(10시간)까지 */
     const longDur=(v)=>Number(v)>MAX_CLASS_MIN;
-    if(!newAc.useCustomSchedule&&longDur(newAc.duration)){ showToast(`수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
-    if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>longDur(s.duration))){ showToast(`요일별 수업 시간은 ${MAX_CLASS_MIN}분(10시간)까지 적을 수 있어요`); return; }
+    if(!newAc.useCustomSchedule&&longDur(newAc.duration)){ showToast(`수업 시간은 ${MAX_CLASS_MIN}분(${MAX_CLASS_MIN/60}시간)까지 적을 수 있어요`); return; }
+    if(newAc.useCustomSchedule&&(newAc.schedules||[]).some(s=>longDur(s.duration))){ showToast(`요일별 수업 시간은 ${MAX_CLASS_MIN}분(${MAX_CLASS_MIN/60}시간)까지 적을 수 있어요`); return; }
+    /* [사용자 요청 2026-12-15] 종료 시간을 시작보다 이르게 적은 칸이 남아 있으면 저장하지 않는다 */
+    { const dr=newAc._endDraft||{}; const bad=newAc.useCustomSchedule?(newAc.schedules||[]).some(sc=>dr[sc.day]):!!dr.all;
+      if(bad){ showToast("종료 시간이 시작 시간보다 빨라요"); return; } }
     const finalName=(newAc.name||"").trim() || kindLabel;
     /* [사용자 확정 2026-12-10 QA⑤] 같은 이름 학원 — 같은 학원의 다른 반일 수 있어 막지는 않되, 저장 전에 한 번 묻는다 */
     if(force!==true&&(curAc||[]).some(a=>a.id!==editTarget&&String(a.name||"").trim()===finalName)){ setDupAcAsk(finalName); return; }
-    const cleaned={...newAc,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
+    const { _endDraft:_dropEndDraft, ...newAcPlain }=newAc;   // 화면 전용 임시값은 저장하지 않는다
+    const cleaned={...newAcPlain,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
     const savedId=editTarget!==null?editTarget:newId();
     /* 그날 준비물(항상 아님) — 학원 저장과 함께 그 날짜 칸에 넣는다. 미션·체크 상태는 그대로 둔다 */
     { const supD=acSupDateFor({...newAc,id:savedId});
@@ -7627,6 +7658,12 @@ export default function App() {
         )}
       </div>
       ); })()}
+      {resetAllAsk&&(
+        <ResetAllConfirmModal th={th} familyConnected={!!(family?.connected||family?.pending)}
+          onBackup={()=>{ setResetAllAsk(false); exportBackup(); }}
+          onReset={()=>{ setResetAllAsk(false); resetAllAppData(); }}
+          onClose={()=>setResetAllAsk(false)}/>
+      )}
       {showChildSwitch&&(
         <ChildSwitchSheet children={children} currentId={childId} getTheme={getChildTheme}
           onPick={id=>{ setChildId(id); setRewardDate(TODAY); setShowChildSwitch(false); }}
@@ -8046,7 +8083,7 @@ export default function App() {
               onExport:()=>exportBackup(), onShare:()=>exportBackup("share"), isNative:isNativeApp(),
               onImport:(f)=>importBackup(f) },
             onResetChild:()=>resetGameData(childId),
-            onResetAll:resetAllAppData,
+            onResetAll:()=>setResetAllAsk(true),   /* 백업 확인 창을 먼저 (개발자 도구 버튼은 바로 resetAllAppData) */
           }}/>
         )}
       </div>
@@ -9033,28 +9070,34 @@ export default function App() {
                 </button>
               </div>)}
 
-            {acGuideBox("time","③ 시작·수업 시간을 맞춰요",<>
-            {/* 공통 시간 입력 */}
-            {!newAc.useCustomSchedule&&(
-              /* [버그 수정 2026-12-02] 아이폰에서 시간 칸이 제 폭을 고집해 옆 '수업 시간' 칸 위로 겹쳤다 →
-                 두 칸 모두 minWidth:0 · 같은 높이(48), 시간 칸은 기본 모양(appearance)을 끄고 칸 안에 가둔다 */
-              <div style={{display:"flex",gap:10,marginBottom:12,minWidth:0}}>
-                <div style={{flex:1,minWidth:0}}><label style={acLbl}>시작 시간</label><input type="time" value={newAc.time||""} onChange={e=>setNewAc(p=>({...p,time:e.target.value}))}
-                  style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/></div>
-                <div style={{flex:1,minWidth:0}}><label style={acLbl}>수업 시간</label><div style={{position:"relative"}}><input type="number" min="1" value={newAc.duration===""?"":(newAc.duration||40)} onBlur={()=>{ if(acGuideStep==="time") setAcGuideTimeOk(true); }} onFocus={e=>e.target.select&&e.target.select()} onChange={e=>setNewAc(p=>({...p,duration:e.target.value===""?"":Number(e.target.value)}))}
-                  style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,paddingRight:38}}/>
-                  {/* [사용자 확정 2026-12-07] 단위는 라벨 '(분)' 대신 칸 안에 */}
-                  <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:FS.cardTitle,fontWeight:FW.normal,color:AC_HELP,pointerEvents:"none"}}>분</span></div></div>
-              </div>
-            )}
-            {/* [사용자 확정 2026-12-07] 시작 시간 + 수업 시간으로 끝나는 시각을 바로 보여 준다 (화면 표시만) */}
+            {acGuideBox("time","③ 시작·종료 시간을 맞춰요",<>
+            {/* 공통 시간 입력 — [사용자 요청 2026-12-15] 첫 줄 시작~종료, 둘째 줄 수업 시간(분). 셋은 서로 맞물려 움직인다.
+                 [버그 수정 2026-12-02] 아이폰에서 시간 칸이 제 폭을 고집해 겹쳤다 → minWidth:0 · 높이 48 · 기본 모양(appearance) 끔 */}
             {!newAc.useCustomSchedule&&(()=>{
-              const mt=/^(\d{1,2}):(\d{2})$/.exec(newAc.time||""); const du=Number(newAc.duration);
-              /* 저장이 막히는 길이(10시간 초과)면 보여 주지 않는다 · 자정을 넘기면 '다음 날'을 붙인다 */
-              if(!mt||!(du>0)||du>MAX_CLASS_MIN) return null;
-              const tt=Number(mt[1])*60+Number(mt[2])+du, t=tt%(24*60), h=Math.floor(t/60), mi=t%60;
-              const txt=`${tt>=24*60?"다음 날 ":""}${h<12?"오전":"오후"} ${h%12===0?12:h%12}:${String(mi).padStart(2,"0")}`;
-              return <p style={{margin:"-4px 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>{txt}에 끝나요</p>;
+              const durV=newAc.duration===""?"":(newAc.duration||40);
+              const draft=(newAc._endDraft||{}).all;
+              const endV=draft!=null?draft:endOfClass(newAc.time,durV);
+              const tInp={...acInp,display:"block",width:"100%",minWidth:0,height:48,WebkitAppearance:"none",appearance:"none",textAlign:"left"};
+              const setDraft=(v)=>setNewAc(p=>{ const d={...(p._endDraft||{})}; if(v==null) delete d.all; else d.all=v; return {...p,_endDraft:d}; });
+              const guideOk=()=>{ if(acGuideStep==="time") setAcGuideTimeOk(true); };
+              return (<>
+              <div style={{display:"flex",alignItems:"flex-end",gap:8,marginBottom:6,minWidth:0}}>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>시작 시간</label>
+                  <input type="time" value={newAc.time||""} style={tInp}
+                    onChange={e=>{ const v=e.target.value; setNewAc(p=>{ const d={...(p._endDraft||{})}; delete d.all; return {...p,time:v,_endDraft:d}; }); }}/></div>
+                <span aria-hidden="true" style={{flexShrink:0,height:48,display:"flex",alignItems:"center",fontSize:FS.title,color:AC_HELP}}>~</span>
+                <div style={{flex:1,minWidth:0}}><label style={acLbl}>종료 시간</label>
+                  <input type="time" value={endV} onBlur={guideOk} style={{...tInp,...(draft!=null?{borderColor:C.red}:{})}}
+                    onChange={e=>{ const v=e.target.value; const sm=hmToMin(newAc.time), em=hmToMin(v);
+                      if(sm==null||em==null) { setDraft(v||null); return; }
+                      if(em<=sm){ setDraft(v); return; }
+                      setNewAc(p=>{ const d={...(p._endDraft||{})}; delete d.all; return {...p,duration:em-sm,_endDraft:d}; }); }}/></div>
+              </div>
+              {/* [사용자 요청 2026-12-15] 수업 시간 칸은 뺐다 — 시작~종료로 계산한 총 시간만 작게 보여 준다 (저장은 time + duration 그대로) */}
+              {draft!=null
+                ? <p style={{margin:"0 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:C.red}}>{hmToMin(newAc.time)==null?"시작 시간을 먼저 넣어 주세요":"종료 시간이 시작 시간보다 빨라요"}</p>
+                : (Number(durV)>0&&<p style={{margin:"0 0 12px",fontSize:FS.sub,fontWeight:FW.normal,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>총 {Number(durV)}분 수업</p>)}
+              </>);
             })()}
             </>,
               <div style={{display:"flex",justifyContent:"flex-end",margin:"-4px 0 10px"}}>
@@ -9089,17 +9132,25 @@ export default function App() {
                 {/* [사용자 확정 2026-08-17] 고른 순서대로 쌓여 목·금·토·일·월… 처럼 뒤섞였다 →
                     늘 월화수목금토일 순으로 보여 준다 (저장 순서는 건드리지 않는다). */}
                 {[...(newAc.schedules||[])].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)).map(sc=>(
-                  <div key={sc.day} style={{display:"flex",alignItems:"center",gap:8,background:"#fff",border:`1.5px solid ${DAY_COLORS[sc.day]}40`,borderRadius:RAD.sm,padding:"8px 10px"}}>
-                    <span style={{width:28,fontSize:FS.title,fontWeight:FW.normal,color:DAY_COLORS[sc.day],flexShrink:0}}>{sc.day}</span>
-                    <input type="time" value={sc.time}
-                      onChange={e=>setNewAc(p=>({...p,schedules:(p.schedules||[]).map(s=>s.day===sc.day?{...s,time:e.target.value}:s)}))}
-                      style={{...acInp,flex:1,width:0,minWidth:0,fontSize:FS.body,padding:"7px 10px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"}}/>
-                    <input type="number" min="1" value={sc.duration}
-                      onChange={e=>setNewAc(p=>({...p,schedules:(p.schedules||[]).map(s=>s.day===sc.day?{...s,duration:e.target.value===""?"":Number(e.target.value)}:s)}))}  /* 비울 수 있게 — 비운 채 저장하면 40분 (아래 저장 시 정리) */
-                      style={{...acInp,width:65,fontSize:FS.body,padding:"7px 8px",height:34,boxSizing:"border-box"}}/>
-                    <span style={{fontSize:FS.body,color:AC_HELP,flexShrink:0}}>분</span>
+                  <div key={sc.day} style={{display:"flex",flexWrap:"wrap",alignItems:"center",columnGap:6,rowGap:2,background:"#fff",border:`1.5px solid ${DAY_COLORS[sc.day]}40`,borderRadius:RAD.sm,padding:"8px 10px 6px"}}>
+                    <span style={{width:24,fontSize:FS.title,fontWeight:FW.normal,color:DAY_COLORS[sc.day],flexShrink:0}}>{sc.day}</span>
+                    {/* [사용자 요청 2026-12-15] [요일] [시작] ~ [종료] — 저장은 시작 + duration(분), 오른쪽에 계산된 분을 작게 */}
+                    {(()=>{ const draft=(newAc._endDraft||{})[sc.day]; const du=sc.duration===""?"":(sc.duration||40);
+                      const endV=draft!=null?draft:endOfClass(sc.time,du);
+                      const ti={...acInp,flex:1,width:0,minWidth:0,fontSize:FS.body,padding:"7px 8px",height:34,boxSizing:"border-box",WebkitAppearance:"none",appearance:"none",textAlign:"left"};
+                      const upd=(fn)=>setNewAc(p=>{ const d={...(p._endDraft||{})}; const r2=fn(p,d); return {...p,...r2,_endDraft:d}; });
+                      return (<>
+                    <input type="time" value={sc.time||""} aria-label={`${sc.day} 시작 시간`} style={ti}
+                      onChange={e=>{ const v=e.target.value; upd((p,d)=>{ delete d[sc.day]; return {schedules:(p.schedules||[]).map(x=>x.day===sc.day?{...x,time:v}:x)}; }); }}/>
+                    <span aria-hidden="true" style={{flexShrink:0,color:AC_HELP}}>~</span>
+                    <input type="time" value={endV} aria-label={`${sc.day} 종료 시간`} style={{...ti,...(draft!=null?{borderColor:C.red}:{})}}
+                      onChange={e=>{ const v=e.target.value; const sm=hmToMin(sc.time), em=hmToMin(v);
+                        upd((p,d)=>{ if(sm==null||em==null||em<=sm){ d[sc.day]=v; return {}; } delete d[sc.day]; return {schedules:(p.schedules||[]).map(x=>x.day===sc.day?{...x,duration:em-sm}:x)}; }); }}/>
+                    <span style={{flexBasis:"100%",textAlign:"right",fontSize:FS.tag,lineHeight:1.3,color:draft!=null?C.red:AC_HELP}}>{draft!=null?"종료 시간을 확인해 주세요":(du?`${du}분 수업`:"")}</span>
+                      </>); })()}
                   </div>
                 ))}
+                {(newAc.schedules||[]).some(sc=>(newAc._endDraft||{})[sc.day]!=null)&&<p style={{margin:"2px 2px 0",fontSize:FS.sub,fontWeight:FW.semi,color:C.red}}>종료 시간이 시작 시간보다 빨라요</p>}
                 {(newAc.schedules||[]).length===0&&<p style={{fontSize:FS.body,color:AC_HELP,margin:0,textAlign:"center"}}>위에서 요일을 먼저 선택해주세요</p>}
               </div>
             )}
