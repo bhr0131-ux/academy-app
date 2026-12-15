@@ -44,6 +44,7 @@ import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx
 import ChildFace from "./components/parent/ChildFace.jsx";
 import CoinStepper from "./components/parent/CoinStepper.jsx";
 import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
+import ResetAllConfirmModal from "./components/parent/ResetAllConfirmModal.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
 import EmojiIcon, { EmojiText } from "./components/EmojiIcon.jsx";
@@ -642,7 +643,8 @@ export default function App() {
   const [memoEdit,               setMemoEdit]               = useState(null);             // 메모 쓰는 중인 날짜 키
   const [memoDraft,              setMemoDraft]              = useState("");
   const childStripRef = useRef(null);
-  const [showChildSwitch,setShowChildSwitch]=useState(false);   // [사용자 요청 2026-12-11] 아이 선택 시트
+  const [showChildSwitch,setShowChildSwitch]=useState(false);
+  const [resetAllAsk,setResetAllAsk]=useState(false);   // [사용자 요청 2026-12-15] 전체 초기화 전 백업 확인 창   // [사용자 요청 2026-12-11] 아이 선택 시트
   /* 아이 선택 줄 오른쪽 페이드 — 넘쳐 있고 아직 끝까지 안 밀었을 때만 (2026-11-26) */
   const [childFade, setChildFade] = useState(false);
   const updateChildFade = () => { const b = childStripRef.current; if (!b) return; setChildFade(b.scrollWidth - b.clientWidth - b.scrollLeft > 4); };
@@ -2735,7 +2737,7 @@ export default function App() {
      팝업 뒤에 남아 있으면 눌러도 화면이 안 바뀌어 고장난 것처럼 보인다.
      (아이 모드 팝업은 하단 메뉴가 없으므로 여기 넣지 않는다) */
   const anyModalOpen = !!(
-    showSupplyCheck || showMissionCheck || showPastMissionModal ||
+    showSupplyCheck || showMissionCheck || showPastMissionModal || resetAllAsk ||
     showRewardModal || showPinChangeModal || showRecoverySetupModal || showRecoveryModal ||
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
     paySheet || feeEdit || feeDelAsk || showAddAcModal || showDetailModal ||
@@ -7656,6 +7658,12 @@ export default function App() {
         )}
       </div>
       ); })()}
+      {resetAllAsk&&(
+        <ResetAllConfirmModal th={th} familyConnected={!!(family?.connected||family?.pending)}
+          onBackup={()=>{ setResetAllAsk(false); exportBackup(); }}
+          onReset={()=>{ setResetAllAsk(false); resetAllAppData(); }}
+          onClose={()=>setResetAllAsk(false)}/>
+      )}
       {showChildSwitch&&(
         <ChildSwitchSheet children={children} currentId={childId} getTheme={getChildTheme}
           onPick={id=>{ setChildId(id); setRewardDate(TODAY); setShowChildSwitch(false); }}
@@ -8075,7 +8083,7 @@ export default function App() {
               onExport:()=>exportBackup(), onShare:()=>exportBackup("share"), isNative:isNativeApp(),
               onImport:(f)=>importBackup(f) },
             onResetChild:()=>resetGameData(childId),
-            onResetAll:resetAllAppData,
+            onResetAll:()=>setResetAllAsk(true),   /* 백업 확인 창을 먼저 (개발자 도구 버튼은 바로 resetAllAppData) */
           }}/>
         )}
       </div>
