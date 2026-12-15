@@ -198,7 +198,8 @@ export default function RegisteredAcademyList({
             <div style={{ flex: 1, minWidth: 0 }}>
 
               {/* 접힌 줄 — '오늘의 학원'과 같은 자리·같은 크기. 시간 앞에 요일만 더 붙는다. */}
-              <button onClick={() => setOpen(p => (p[ac.id] ? {} : { [ac.id]: true }))} className="jelly-tap"
+              <button onClick={() => setOpen(p => { if (!p[ac.id]) return { [ac.id]: true };   /* 펼칠 땐 이 학원만 (아코디언) */
+                const n = { ...p }; delete n[ac.id]; return n; })}   /* 접을 땐 이 학원만 — '모두 펼치기' 뒤에도 하나씩 접힌다 */ className="jelly-tap"
                 aria-expanded={isOpen} aria-label={`${ac.name} 상세보기`}
                 style={{ width: "100%", border: "none", background: "transparent", padding: "10px 16px 10px 12px",
                   display: "flex", alignItems: "center", gap: 9, cursor: "pointer", textAlign: "left", fontFamily: "inherit",

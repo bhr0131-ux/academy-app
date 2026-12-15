@@ -42,7 +42,28 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
 
       {view === "list" && (<>
       {/* ② 전체 학원 */}
-      <SectionHead icon="school" label="전체 학원" th={th} note={curAc.length > 0 ? `${curAc.length}곳` : null} />
+      {(() => {
+        /* [사용자 요청 2026-12-15] 제목줄 오른쪽 끝 화살표 — 학원 카드를 한꺼번에 펼치기/접기.
+           하나라도 접혀 있으면 '모두 펼치기', 모두 펼쳐져 있으면 '모두 접기' */
+        const allOpen = curAc.length > 0 && curAc.every(a => open[a.id]);
+        const toggleAll = () => setOpen(allOpen ? {} : Object.fromEntries(curAc.map(a => [a.id, true])));
+        return (
+          <SectionHead icon="school" label="전체 학원" th={th} note={curAc.length > 0 ? `${curAc.length}곳` : null}
+            right={curAc.length > 0 ? (
+              <button type="button" onClick={toggleAll} className="jelly-tap" aria-expanded={allOpen}
+                aria-label={allOpen ? "학원 모두 접기" : "학원 모두 펼치기"}
+                style={{ width: 32, height: 28, marginRight: 4, border: "none", background: "transparent", cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center", padding: 0, fontFamily: "inherit",
+                  color: "#9A93A8" }}>
+                {/* 글자 ⌄ 는 뒤집으면 자리가 틀어져서 선 그림으로 — 펼친 상태면 위로 뒤집힌다 */}
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden
+                  style={{ transition: "transform .2s", transform: allOpen ? "rotate(180deg)" : "none" }}>
+                  <path d="M3 5.2 L7 9.2 L11 5.2" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            ) : null} />
+        );
+      })()}
       {curAc.length === 0 ? (
         <div style={{ textAlign: "center", padding: "22px 16px", background: "#fff", borderRadius: RAD.lg, border: `1.5px dashed ${th.main}40`,
           fontSize: FS.cardTitle, ...SUB_LABEL }}>등록된 학원이 없어요</div>
