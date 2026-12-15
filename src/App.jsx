@@ -1629,7 +1629,7 @@ export default function App() {
     }
 
     /* [사용자 확정 2026-11-27] 샘플 아이 — 만든 아이 옆에 하나 더. 기능을 골고루 눌러 볼 수 있게
-       학원 2곳·미션·반복·메모·결석·학원비·점수·보상·펫·보호권까지 채운다 (data/sampleChild.js).
+       기관 10곳·미션·반복·메모·결석·휴원·학원비·점수·보상·펫까지 채운다 (data/sampleChild.js, 2026-12-15 개편).
        엄마용 화면 ＋(아이 관리)에서 지울 수 있다. */
     {
       const S=buildSampleChild(TODAY,ageRewards,petStageForStreak);
@@ -1639,6 +1639,9 @@ export default function App() {
       setAbsences(prev=>({...prev,[sc]:S.absences}));
       setDailyData(prev=>({...prev,...S.dailyData}));
       setMissionRules(prev=>({...prev,[sc]:S.missionRules}));
+      /* [2026-12-15] 샘플 개편 — 요일 반복 준비물 · 휴원(재량휴업일·휴강) */
+      setSupplyRules(prev=>({...prev,[sc]:S.supplyRules||[]}));
+      setVacations(prev=>({...prev,...(S.vacations||{})}));
       setMemoList(prev=>({...prev,[sc]:S.memoList}));
       setRepeatMissions(prev=>({...prev,[sc]:S.repeatMissions}));
       setPaidStatus(prev=>({...prev,...S.paidStatus}));
