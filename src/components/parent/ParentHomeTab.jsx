@@ -39,6 +39,7 @@ import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import ShareTodaySheet, { KidMark } from "./ShareTodaySheet.jsx";
 import SectionHead from "./SectionHead.jsx";
+import Chevron from "./Chevron.jsx";
 
 /* [사용자 확정 2026-08-10] 카드 안 보조 글자가 너무 연해 잘 안 읽혔다 →
    C.sub(#8890B0)보다 한 단계 진한 청회색. 칩은 펼친 카드에서 한 모양으로 쓴다. */
@@ -485,8 +486,8 @@ export default function ParentHomeTab({
           if(goingCount>0) return <>{shortDayLabel} 학원 일정<span style={{...sub,color:th.main}}>{goingCount}곳</span>{tail&&<span style={{...sub,color:C.sub}}>{tail}</span>}</>;
           return <>{shortDayLabel} 수업 없음<span style={{...sub,color:C.sub}}>{tail}</span></>;
         })()}
-        <span aria-hidden="true" style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:15,lineHeight:1,
-          color:mixBlack(th.main,0.15),opacity:0.75}}>{allCardsOpen?"⌃":"⌄"}</span>
+        <span aria-hidden="true" style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",display:"flex",
+          color:mixBlack(th.main,0.15),opacity:0.75}}><Chevron open={allCardsOpen} size={14}/></span>
       </button>
 
       {/* ── '오늘의 학원' — 그 날 일정이 없으면 빈 칸을 대신 보여 준다.
@@ -557,18 +558,10 @@ export default function ParentHomeTab({
                 {ac.name===acKindLabel(ac)&&!ac._absent&&!ac._vacation&&!ac._makeup&&sc?.duration&&(
                   <span style={{flexShrink:0,fontSize:FS.sub,...SUB_LABEL}}>{sc.duration}분</span>)}
               </span>
-              {/* [사용자 확정 2026-08-10] '✓'와 '0/1'이 섞여 기준이 달라 보였다.
-                  무엇의 상태인지까지 적어 한 벌로 맞춘다. 미션이 없으면 배지 자체를 안 그린다. */}
-              {totalTodoCnt>0&&(
-                <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
-                  background:allDone?`${C.green}14`:`${C.orange}14`,color:allDone?DONE_INK:C.orange}}>
-                  {allDone?"미션 완료 ✓":`미션 ${doneCnt}/${totalTodoCnt}`}
-                </span>
-              )}
+              {/* (삭제 2026-12-15, 사용자 요청) 머리 줄 '미션 n/m · 미션 완료 ✓' 배지 — 펼친 카드 안 미션 칩으로 충분 */}
               {/* [사용자 확정 2026-12-02] '미션 n/m' 배지와 붙어 있었다 → 꺾쇠에 여백(4px 6px)·왼쪽 간격을 줘 누르기 쉽게 */}
               <span aria-hidden style={{flexShrink:0,width:24,height:24,padding:"4px 6px",marginLeft:2,display:"flex",
-                alignItems:"center",justifyContent:"center",fontSize:12,color:"#B9B3AD",fontWeight:FW.bold,
-                transition:"transform .2s",transform:isCardOpen(ac)?"rotate(180deg)":"none"}}>⌄</span>
+                alignItems:"center",justifyContent:"center",color:"#B9B3AD",boxSizing:"content-box"}}><Chevron open={isCardOpen(ac)} size={13}/></span>
             </button>
             {isCardOpen(ac)&&(
             /* [사용자 확정 2026-08-10] 줄마다 한 항목씩 세로로 늘어놔 카드가 너무 길었다.
@@ -766,12 +759,8 @@ export default function ParentHomeTab({
                 aria-expanded={lifeOpen} aria-label={`생활 미션 ${lifeOpen?"접기":"펼치기"}`}
                 style={{display:"flex",alignItems:"center",gap:8,marginBottom:lifeOpen?10:0,cursor:"pointer"}}>
                 <span className="pm-title" style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
-                <span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 8px",borderRadius:RAD.sm,
-                  ...(empty?{background:"#F1F5F9",color:"#64748B"}
-                    :{background:done===life.length?`${C.green}14`:`${C.orange}14`,color:done===life.length?DONE_INK:C.orange})}}>
-                  {empty?"없음":done===life.length?"완료 ✓":`미션 ${done}/${life.length}`}
-                </span>
-                <span aria-hidden="true" style={{flexShrink:0,width:16,textAlign:"center",fontSize:15,lineHeight:1,color:SUBD,opacity:0.75}}>{lifeOpen?"⌃":"⌄"}</span>
+                {/* (삭제 2026-12-15, 사용자 요청) '미션 n/m · 완료 ✓ · 없음' 배지 */}
+                <span aria-hidden="true" style={{flexShrink:0,width:16,display:"flex",justifyContent:"center",color:SUBD,opacity:0.75}}><Chevron open={lifeOpen} size={14}/></span>
               </div>
               {lifeOpen&&(<>
               {empty?(

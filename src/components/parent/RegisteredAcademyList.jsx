@@ -30,6 +30,7 @@ import { TODAY } from "../../utils/dates.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import { dayGroupLabel, Row, RowAct } from "./AcademyTab.jsx";
+import Chevron from "./Chevron.jsx";
 
 /* 학원 등록월 "YYYY-MM" → "2026년 3월" (형식이 아니면 빈 문자열) */
 const enrolledText = (v) => /^\d{4}-\d{2}$/.test(v || "") ? `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월` : "";
@@ -198,7 +199,8 @@ export default function RegisteredAcademyList({
             <div style={{ flex: 1, minWidth: 0 }}>
 
               {/* 접힌 줄 — '오늘의 학원'과 같은 자리·같은 크기. 시간 앞에 요일만 더 붙는다. */}
-              <button onClick={() => setOpen(p => (p[ac.id] ? {} : { [ac.id]: true }))} className="jelly-tap"
+              <button onClick={() => setOpen(p => { if (!p[ac.id]) return { [ac.id]: true };   /* 펼칠 땐 이 학원만 (아코디언) */
+                const n = { ...p }; delete n[ac.id]; return n; })}   /* 접을 땐 이 학원만 — '모두 펼치기' 뒤에도 하나씩 접힌다 */ className="jelly-tap"
                 aria-expanded={isOpen} aria-label={`${ac.name} 상세보기`}
                 style={{ width: "100%", border: "none", background: "transparent", padding: "10px 16px 10px 12px",
                   display: "flex", alignItems: "center", gap: 9, cursor: "pointer", textAlign: "left", fontFamily: "inherit",
@@ -221,8 +223,7 @@ export default function RegisteredAcademyList({
                     겹치면 눌림 표시만 나고 클릭이 취소된다 (실기기에서 재현·해결 확인).
                     오른쪽 여백을 줄이면 증상이 돌아온다. 자세한 내력은 ParentHomeTab 의 같은 줄. */}
                 <span aria-hidden style={{ flexShrink: 0, width: 24, height: 24, display: "flex",
-                  alignItems: "center", justifyContent: "center", fontSize: 12, color: "#B9B3AD", fontWeight: FW.bold,
-                  transition: "transform .2s", transform: isOpen ? "rotate(180deg)" : "none" }}>⌄</span>
+                  alignItems: "center", justifyContent: "center", color: "#B9B3AD" }}><Chevron open={isOpen} size={13}/></span>
               </button>
 
               {isOpen && (
