@@ -1,6 +1,7 @@
 import { addDays } from "../utils/dates.js";
 import { EMPTY_AC } from "./sampleData.js";
 import { EXTRA_QUEST_ID } from "./tokens.js";
+import { getHolidayName } from "./holidays.js";
 
 /* ════════════════════════════════════════════════════════════════════════
    샘플 아이 (사용자 확정 2026-11-27 · 2026-12-15 개편)
@@ -166,6 +167,16 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
     [`${cid}-${ID.robot}`]: [{ id: nid(), start: offMon, end: offMon }],
     [`${cid}-${ID.eng}`]: [{ id: nid(), start: engOff, end: engOff }],
   };
+  /* [버그점검 2026-12-15] 공휴일(신정·설날 등)에 학교·늘봄·방과후가 정상 수업으로 나왔다 →
+     샘플이 보이는 기간(지난 1주 ~ 앞으로 6주)의 공휴일은 학교 쪽만 쉬는 날로 둔다 (학원은 그대로) */
+  for (let i = -7; i <= 42; i++) {
+    const d = addDays(today, i);
+    if (!getHolidayName(d)) continue;
+    [ID.school, ID.care, ID.robot, ID.sci, ID.soccer].forEach(aId => {
+      const k = `${cid}-${aId}`;
+      if (!(vacations[k] || []).some(v => v.start <= d && d <= v.end)) (vacations[k] = vacations[k] || []).push({ id: nid(), start: d, end: d });
+    });
+  }
   const isOff = (aId, d) => (vacations[`${cid}-${aId}`] || []).some(v => v.start <= d && d <= v.end);
 
   /* 지난 7일 — 수업 있던 날은 대표 숙제 1개 + 생활 미션 1개 완료 (연속 달성) */
