@@ -9081,7 +9081,7 @@ export default function App() {
               const setDraft=(v)=>setNewAc(p=>{ const d={...(p._endDraft||{})}; if(v==null) delete d.all; else d.all=v; return {...p,_endDraft:d}; });
               const guideOk=()=>{ if(acGuideStep==="time") setAcGuideTimeOk(true); };
               return (<>
-              <div style={{display:"flex",alignItems:"flex-end",gap:8,marginBottom:draft!=null?4:10,minWidth:0}}>
+              <div style={{display:"flex",alignItems:"flex-end",gap:8,marginBottom:6,minWidth:0}}>
                 <div style={{flex:1,minWidth:0}}><label style={acLbl}>시작 시간</label>
                   <input type="time" value={newAc.time||""} style={tInp}
                     onChange={e=>{ const v=e.target.value; setNewAc(p=>{ const d={...(p._endDraft||{})}; delete d.all; return {...p,time:v,_endDraft:d}; }); }}/></div>
@@ -9093,13 +9093,10 @@ export default function App() {
                       if(em<=sm){ setDraft(v); return; }
                       setNewAc(p=>{ const d={...(p._endDraft||{})}; delete d.all; return {...p,duration:em-sm,_endDraft:d}; }); }}/></div>
               </div>
-              {draft!=null&&<p style={{margin:"0 0 10px",fontSize:FS.sub,fontWeight:FW.semi,color:C.red}}>{hmToMin(newAc.time)==null?"시작 시간을 먼저 넣어 주세요":"종료 시간이 시작 시간보다 빨라요"}</p>}
-              <div style={{marginBottom:12,minWidth:0}}><label style={acLbl}>수업 시간</label>
-                <div style={{position:"relative"}}><input type="number" min="1" value={durV} onBlur={guideOk} onFocus={e=>e.target.select&&e.target.select()}
-                  onChange={e=>{ const v=e.target.value===""?"":Number(e.target.value); setNewAc(p=>{ const d={...(p._endDraft||{})}; delete d.all; return {...p,duration:v,_endDraft:d}; }); }}
-                  style={{...acInp,display:"block",width:"100%",minWidth:0,height:48,paddingRight:38}}/>
-                  {/* [사용자 확정 2026-12-07] 단위는 라벨 '(분)' 대신 칸 안에 */}
-                  <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:FS.cardTitle,fontWeight:FW.normal,color:AC_HELP,pointerEvents:"none"}}>분</span></div></div>
+              {/* [사용자 요청 2026-12-15] 수업 시간 칸은 뺐다 — 시작~종료로 계산한 총 시간만 작게 보여 준다 (저장은 time + duration 그대로) */}
+              {draft!=null
+                ? <p style={{margin:"0 0 12px",fontSize:FS.sub,fontWeight:FW.semi,color:C.red}}>{hmToMin(newAc.time)==null?"시작 시간을 먼저 넣어 주세요":"종료 시간이 시작 시간보다 빨라요"}</p>
+                : (Number(durV)>0&&<p style={{margin:"0 0 12px",fontSize:FS.sub,fontWeight:FW.normal,color:AC_HELP,display:"flex",alignItems:"center",gap:5}}><CareIcon name="clock" size={13}/>총 {Number(durV)}분 수업</p>)}
               </>);
             })()}
             </>,
