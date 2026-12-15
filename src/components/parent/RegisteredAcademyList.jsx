@@ -30,6 +30,7 @@ import { TODAY } from "../../utils/dates.js";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import { dayGroupLabel, Row, RowAct } from "./AcademyTab.jsx";
+import Chevron from "./Chevron.jsx";
 
 /* 학원 등록월 "YYYY-MM" → "2026년 3월" (형식이 아니면 빈 문자열) */
 const enrolledText = (v) => /^\d{4}-\d{2}$/.test(v || "") ? `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월` : "";
@@ -222,8 +223,7 @@ export default function RegisteredAcademyList({
                     겹치면 눌림 표시만 나고 클릭이 취소된다 (실기기에서 재현·해결 확인).
                     오른쪽 여백을 줄이면 증상이 돌아온다. 자세한 내력은 ParentHomeTab 의 같은 줄. */}
                 <span aria-hidden style={{ flexShrink: 0, width: 24, height: 24, display: "flex",
-                  alignItems: "center", justifyContent: "center", fontSize: 12, color: "#B9B3AD", fontWeight: FW.bold,
-                  transition: "transform .2s", transform: isOpen ? "rotate(180deg)" : "none" }}>⌄</span>
+                  alignItems: "center", justifyContent: "center", color: "#B9B3AD" }}><Chevron open={isOpen} size={13}/></span>
               </button>
 
               {isOpen && (

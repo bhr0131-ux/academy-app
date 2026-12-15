@@ -3,6 +3,7 @@ import { C, FS, FW, RAD, SHADOW, SHADOW_PM, SUB_LABEL } from "../../data/tokens.
 import RegisteredAcademyList from "./RegisteredAcademyList.jsx";
 import SectionHead from "./SectionHead.jsx";
 import SegmentTabs from "./SegmentTabs.jsx";
+import Chevron from "./Chevron.jsx";
 
 /* ════════════════════════════════════════════════════════════════════════
    AcademyManageTab — 엄마용 하단 [학원 관리] 탭 (사용자 확정 2026-11-30, 1단계)
@@ -55,11 +56,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
                 style={{ width: 32, height: 28, marginRight: 4, border: "none", background: "transparent", cursor: "pointer",
                   display: "flex", alignItems: "center", justifyContent: "center", padding: 0, fontFamily: "inherit",
                   color: "#9A93A8" }}>
-                {/* 글자 ⌄ 는 뒤집으면 자리가 틀어져서 선 그림으로 — 펼친 상태면 위로 뒤집힌다 */}
-                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden
-                  style={{ transition: "transform .2s", transform: allOpen ? "rotate(180deg)" : "none" }}>
-                  <path d="M3 5.2 L7 9.2 L11 5.2" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
+                <Chevron open={allOpen} size={14}/>
               </button>
             ) : null} />
         );
