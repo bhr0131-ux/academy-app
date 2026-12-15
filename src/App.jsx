@@ -7,6 +7,7 @@ import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
 import useFamilySync from "./utils/useFamilySync.js";
+import { FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY } from "./utils/familySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
 import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
@@ -2190,6 +2191,25 @@ export default function App() {
   };
 
   const resetAllAppData=()=>{
+    /* [사용자 요청 2026-12-15] 전체 초기화해도 가족 공유 연결은 끊지 않는다.
+       연결(또는 승인 대기) 중이면 화면 값을 비우지 않는다 — 비우는 순간 실시간 공유가 빈 값을
+       가족 서버로 올려 다른 가족 기기의 기록까지 지워질 수 있다.
+       대신 기기 저장소만 비우고 가족 연결 정보는 되살린 뒤 다시 연다 → 열리면 가족 데이터를 다시 받아온다.
+       (처음 설정 화면은 건너뛴다 — 거기서 만드는 아이·샘플이 가족 쪽으로 올라가면 안 된다)
+       이 기기에만 있는 설정(비밀번호·효과음·탭 순서·백업 기록 등)은 처음 상태로 돌아간다. */
+    if(family?.connected||family?.pending){
+      askPin(async()=>{
+        const FAM_KEYS=[FAMILY_ID_KEY,FAMILY_CODE_KEY,FAMILY_NICK_KEY,FAMILY_PENDING_KEY];
+        const keep={};
+        for(const k of FAM_KEYS){ keep[k]=await load(k); }
+        await clearAllStorage();
+        for(const k of FAM_KEYS){ if(keep[k]!=null) await save(k,keep[k]); }
+        await save("v6_onboarding_done","1"); await save("v6_sample_seeded","1");
+        showToast("이 기기를 초기화했어요. 가족 공유 데이터를 다시 받아올게요 🔄");
+        setTimeout(()=>{ try{ window.location.reload(); }catch{} },1300);
+      }, "💣 앱 전체 초기화 (가족 공유 연결은 유지)");
+      return;
+    }
     askPin(()=>{
     clearAllStorage();
     setChildren(DEFAULT_CHILDREN); setChildId("child_1");
