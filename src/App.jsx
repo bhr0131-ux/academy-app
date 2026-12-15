@@ -7424,6 +7424,7 @@ export default function App() {
         /* [사용자 요청 2026-12-11] '사용 가이드 다시 보기'는 이미 해 둔 단계도 1단계부터 보여 준다.
            다시 보기 중에는 실제로 입력하지 않아도 [다음]으로 넘어간다 (guideReplayStep 1→2→3) */
         const replay=guideReplayStep>0;
+        const gSample=children.find(c=>isSampleChild(c));
         const phase=replay?guideReplayStep:(!gHasAc?1:!gHasMission?2:3);
         const nextOn=(cond,to)=>replay&&cond?{onNext:()=>setGuideReplayStep(to)}:{};
         const g=phase===1
@@ -7436,10 +7437,16 @@ export default function App() {
               : { target:"nav-mission", text:"이제 미션 탭으로 가볼까요?",
                   /* 미션 탭은 비밀번호로 열린다 — 누르기 전에 미리 알려 준다 (사용자 요청 2026-12-07) */
                   sub:(!rewardUnlocked&&parentPin==="1234")?"🔒 미션 탭은 비밀번호로 잠겨 있어요.\n처음 비밀번호는 1234예요.":"" })
-          : { target:"kid-view", text:"잘 하셨어요! 이제 아이용 화면을 구경해 볼까요?" };
+          /* [사용자 요청 2026-12-15] 아이용 보기 전에 샘플 아이로 바꾸게 한다 —
+             이름 버튼 → (시트) 샘플 아이 줄 → 아이용 보기. 샘플이 없거나 이미 샘플이면 바로 아이용 보기 */
+          : (gSample&&!isSampleChild(curChild))
+            ? (showChildSwitch
+                ? { target:"child-sample", text:"샘플 아이를 눌러 주세요!", sub:"샘플로 마음껏 눌러 보고, 다 보면 [수정]에서 지울 수 있어요." }
+                : { target:"child-switch", text:"이름을 누르면 아이를 바꿀 수 있어요.\n샘플 아이로 바꿔 볼까요?" })
+            : { target:"kid-view", text:"잘 하셨어요! 이제 아이용 화면을 구경해 볼까요?" };
         return (
           <ParentGuide target={g.target} text={g.text} sub={g.sub} stepNo={phase} total={3} accent={th.main} onNext={g.onNext}
-            hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal||familyModalOpen}
+            hidden={anyModalOpen||!!gateAction||moreMenuOpen||showSettingsModal||familyModalOpen||(showChildSwitch&&g.target!=="child-sample")}
             onSkip={()=>setShowCoachmark(false)}/>
         );
       })()}
@@ -7590,7 +7597,7 @@ export default function App() {
              온보딩 가이드가 data-guide="kid-view"를 가리킨다. ── */}
       {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); return (
       <div style={{position:"relative",background:band,padding:"10px 12px 10px 16px",display:"flex",alignItems:"center",gap:10,zIndex:5}}>
-        <button onClick={()=>setShowChildSwitch(true)} className="jelly-tap" aria-label={`${curChild?.name||"아이"}, 아이 바꾸기`} aria-haspopup="dialog"
+        <button data-guide="child-switch" onClick={()=>setShowChildSwitch(true)} className="jelly-tap" aria-label={`${curChild?.name||"아이"}, 아이 바꾸기`} aria-haspopup="dialog"
           style={{flex:"0 1 auto",minWidth:0,display:"flex",alignItems:"center",gap:8,padding:0,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",position:"relative"}}>
           <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",background:"#fff",boxShadow:`0 2px 6px ${raw}55`}}>
             {curChild&&<ChildFace child={curChild} size={curChild.photo?38:30}/>}
@@ -7604,7 +7611,7 @@ export default function App() {
           <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.6}}>›</span>
         </button>
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
-        {!sampleHintSeen&&isSampleChild(curChild)&&(
+        {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
           <div style={{position:"absolute",top:"calc(100% + 8px)",left:12,zIndex:30,maxWidth:240,
             background:"#fff",color:"#374151",border:`1.5px solid ${mixWhite(th.main,0.35)}`,borderRadius:14,padding:"11px 13px 11px",
             boxShadow:`0 10px 26px ${th.main}33, 0 2px 8px rgba(0,0,0,0.06)`,animation:"popInUp .25s ease both"}}>
@@ -8773,6 +8780,13 @@ export default function App() {
             <button onClick={saveChild} style={{width:"100%",padding:15,borderRadius:14,border:"none",background:`linear-gradient(165deg, ${headerTone(childForm.theme?.main||GENDER_THEME[childForm.gender].main,0.42)} 0%, ${headerTone(childForm.theme?.main||GENDER_THEME[childForm.gender].main,0.64)} 100%)`,color:mixBlack(childForm.theme?.main||GENDER_THEME[childForm.gender].main,0.45),fontSize:17,fontWeight:800,cursor:"pointer",boxShadow:`0 4px 16px ${(childForm.theme?.main||GENDER_THEME[childForm.gender].main)}40`}}>
               {editingChild?"수정 완료 ✓":"추가하기"}
             </button>
+
+            {/* [사용자 요청 2026-12-15] 아이 정보 수정 화면에서도 바로 삭제 — 목록의 삭제와 같은 비밀번호 확인을 거친다 */}
+            {editingChild&&children.length>1&&(()=>{ const ec=children.find(c=>c.id===editingChild); if(!ec) return null; return (
+              <button onClick={()=>askPin(()=>{ deleteChild(ec.id); setEditingChild(null); setShowChildMgr(false); },`'${ec.name}' 삭제 — 모든 기록이 지워져요`)}
+                style={{width:"100%",marginTop:10,padding:12,borderRadius:14,border:`1px solid ${C.red}30`,background:`${C.red}0A`,color:C.red,fontSize:15,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>
+                {ec.sample?"샘플 아이 삭제하기":"이 아이 삭제하기"}
+              </button>); })()}
 
             {/* 등록된 아이 목록 */}
             {!editingChild&&children.length>0&&(

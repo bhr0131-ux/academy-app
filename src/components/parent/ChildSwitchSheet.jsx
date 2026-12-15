@@ -27,7 +27,7 @@ export default function ChildSwitchSheet({ children = [], currentId, getTheme, o
           const main = getTheme(c).main;
           return (
             <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: `1px solid ${C.border}` }}>
-              <button onClick={() => onPick(c.id)} aria-pressed={sel} className="jelly-tap"
+              <button data-guide={c.sample ? "child-sample" : undefined} onClick={() => onPick(c.id)} aria-pressed={sel} className="jelly-tap"
                 style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
                 <span style={{ width: 46, height: 46, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden",
                   background: mixWhite(main, 0.82), boxShadow: sel ? `0 0 0 2px #fff, 0 0 0 4px ${main}` : "none" }}>
