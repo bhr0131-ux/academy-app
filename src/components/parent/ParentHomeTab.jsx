@@ -31,7 +31,7 @@ import HitArea from "./HitArea.jsx";
 import SegmentTabs from "./SegmentTabs.jsx";
 import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from "../../utils/datePicker.js";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID } from "../../data/tokens.js";
+import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID, MEMO_INLINE_MAX } from "../../data/tokens.js";
 import { TODAY, addDays } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
@@ -419,9 +419,12 @@ export default function ParentHomeTab({
                 <p style={{fontSize:16,fontWeight:FW.bold,margin:0,color:C.text}}>{label}</p>
                 {shareBtn}
               </div>
-              {alerts.map((a,i)=>(
+              {alerts.map((a,i)=>{
+                /* [사용자 요청 2026-12-15] 메모는 맨 아래 줄 — 한 줄을 넘으면 항목명 아래 줄부터 가로 꽉 채워 쓴다 */
+                const stack=a.memo&&(String(a.items[0]).includes("\n")||String(a.items[0]).length>MEMO_INLINE_MAX);
+                return (
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"flex-start",gap:10,padding:"6px 0",border:"none",
+                  style={{width:"100%",display:"flex",flexWrap:stack?"wrap":"nowrap",alignItems:"flex-start",gap:10,rowGap:4,padding:"6px 0",border:"none",
                     /* [사용자 요청 2026-12-08] 구분선은 성격(group)이 바뀌는 곳에만.
                        [버그 2026-12-08] 값을 빼 버리면(스프레드로 없앰) 목록이 바뀔 때 React 가 border-top 을 비우며
                        브라우저 기본 버튼 테두리(2px 회색)가 드러났다 → 없을 때도 none·0 을 늘 적어 준다 */
@@ -434,7 +437,8 @@ export default function ParentHomeTab({
                   </span>
                   {/* [사용자 확정 2026-11-23] 대시보드는 누르지 않아도 다 보이게 — 길면 줄을 넘겨 다 쓴다 */}
                   {/* [사용자 요청 2026-12-07] 본문은 힘을 빼고(500), 학원 일정의 시간만 굵게 */}
-                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5,paddingTop:1}}>{/* 600 — 이 앱의 FW.semi 는 800 이라 시간(900)과 구분이 안 돼 숫자로 */}
+                  {stack&&<span style={{flex:1}}/>}
+                  <span style={{flex:stack?"1 0 100%":1,order:stack?3:0,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5,paddingTop:1}}>{/* 600 — 이 앱의 FW.semi 는 800 이라 시간(900)과 구분이 안 돼 숫자로 */}
                     {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
                     {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
                     :a.rows?<span style={{display:"flex",flexDirection:"column",gap:4}}>{a.rows.map((r,k)=>(
@@ -451,7 +455,7 @@ export default function ParentHomeTab({
                     padding:"2px 7px",borderRadius:999,whiteSpace:"nowrap"}}>{a.badge}</span>}
                   <span aria-hidden="true" style={{flexShrink:0,fontSize:12,color:"#C4C9D4",fontWeight:400,lineHeight:1.6,paddingTop:1}}>›</span>
                 </button>
-              ))}
+              ); })}
             </div>
           );
         })()}
