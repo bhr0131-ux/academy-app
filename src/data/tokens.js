@@ -564,3 +564,6 @@ export const FOUNDING_USER_IS_PREMIUM = true;
 // 무료로 열어줄 테마 개수 (앞에서부터 N개는 무료, 나머지는 프리미엄 잠금)
 // [사용자 확정 2026-08-09] 색을 넷으로 줄이면서 네 개 다 무료로 연다.
 export const FREE_THEME_COUNT = 4;
+/* [사용자 요청 2026-12-15] '메모' 줄 — 이 글자 수를 넘거나 여러 줄이면 항목명 아래 줄부터 가로 꽉 채워 쓴다
+   (항목명 옆 칸은 휴대폰에서 한글 14자 남짓) */
+export const MEMO_INLINE_MAX = 14;

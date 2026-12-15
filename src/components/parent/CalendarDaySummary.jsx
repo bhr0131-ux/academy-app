@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite, MEMO_INLINE_MAX } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
@@ -191,7 +191,9 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
       body: <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{acadM.map((it, i) => <span key={i}>{mText(it, 0)}</span>)}</span> },
     lifeM.length > 0 && { g: "mission", icon: "mission", color: "#7C6CF6", label: "생활 미션", body: lifeM.map(mText) },
     /* [사용자 확정 2026-12-05] 메모 줄은 늘 둔다 — 학원이 없는 날에도 [＋ 메모 추가]로 바로 쓴다 */
-    (memos.length > 0 || onAddMemo) && { g: "etc", icon: "memo", color: "#D97706", label: "메모", body: memoBody },
+    (memos.length > 0 || onAddMemo) && { g: "etc", icon: "memo", color: "#D97706", label: "메모", body: memoBody,
+      /* [사용자 요청 2026-12-15] 한 줄을 넘으면 '메모' 아래 줄부터 가로 꽉 채워 */
+      stack: memos.length > 1 || memos.some(mm => String(mm.text || "").includes("\n") || (memoAcPrefix(mm, curAc, acKindLabel) + (mm.text || "")).length > MEMO_INLINE_MAX) },
     etc.length > 0 && { g: "etc", icon: "info", color: "#64748B", label: "기타", body: etc.map((x, i) => <span key={i}>{i ? Dot : ""}{x}</span>) },
   ].filter(Boolean);
 
@@ -205,14 +207,14 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
       </div>
 
       {rows.map((r, i) => (
-        <div key={r.label} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "6px 0",
+        <div key={r.label} style={{ display: "flex", flexWrap: r.stack ? "wrap" : "nowrap", alignItems: "flex-start", gap: 10, rowGap: 4, padding: "6px 0",
           ...(i > 0 && rows[i - 1].g !== r.g ? { borderTop: `1px solid ${main}18`, marginTop: 4, paddingTop: 9 } : { borderTop: "none", marginTop: 0 }) }}>
           <span style={{ width: 92, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FS.sub, fontWeight: 500, color: C.sub }}>
             <span style={{ width: 22, height: 22, borderRadius: "50%", background: `${r.color}16`, color: r.color, flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "center" }}><CareIcon name={r.icon} size={12} /></span>
             {r.label}
           </span>
-          <div style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: 1, overflowWrap: "anywhere" }}>{r.body}</div>
+          <div style={{ flex: r.stack ? "1 0 100%" : 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: C.text, lineHeight: 1.5, paddingTop: 1, overflowWrap: "anywhere" }}>{r.body}</div>
         </div>
       ))}
     </div>
