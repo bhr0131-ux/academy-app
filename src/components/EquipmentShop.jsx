@@ -519,6 +519,7 @@ export default function EquipmentShop({
                 <span style={{ fontSize: 11.5, fontWeight: 800, color: C.text, lineHeight: 1.25 }}>
                   {itemLabel(item, gender)}
                 </span>
+                {item.note && <span style={{ fontSize: 9.5, fontWeight: 800, color: "#E5484D", lineHeight: 1.2 }}>{item.note}</span>}
                 <span style={{ fontSize: 11.5, fontWeight: 900, color: status.color, lineHeight: 1.1 }}>
                   <EmojiText>{status.text}</EmojiText>
                 </span>
