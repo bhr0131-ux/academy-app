@@ -372,7 +372,7 @@ export const AVATAR_CATALOG = [
      원화 1536 캔버스가 여아 베이스(1024)와 같은 좌표계 ×1.5 로 그려져 있어 1024 로 줄이기만 하면 제자리다(배율·이동 0).
      옷(img)은 상의 z35, 망토(imgFront)는 zFront 42 — 진저브레드 가방(z38) 끈 위로 망토가 덮인다(사용자 확정: 원피스 → 가방 → 망토).
      원피스 목 위 뾰족한 체크 조각은 망토·리본 밑에 가려 안 보인다. 원피스 상자 (364,417,658,943) · 망토 상자 (346,349,671,541). */
-  { id: "top_xmas_girl", addedAt: "2026-12-13", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.epic, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp?v=2" },
+  { id: "top_xmas_girl", addedAt: "2026-12-13", slot: "top", label: "크리스마스 망토룩", emoji: "🎄", price:DECOR_PRICE.rare /* [사용자 요청 2026-12-16] 480 → 280 */, rarity: "epic", theme: "seasonal", forGender: "girl", coversBottom: true, img: "assets/avatar/top/xmas-dress-girl.webp", imgFront: "assets/avatar/top/xmas-cape-girl.webp", zFront: 42, thumb: "assets/avatar/thumb/top_xmas_girl.webp?v=2" },
   /* 우주복 — 옷이 흰색이라 '베이스와 색이 다른 픽셀' 규칙만으로는 안 떼어졌다.
      베이스 속옷도 희고 살색과도 가까워서다. 그래서 '베이스가 살색인 자리에서만 색차를 본다'로
      바꿔서 떼어냈다(art-src/README 참고). 팔·다리까지 다 덮는 한 벌이라 상의 슬롯 하나.
@@ -520,6 +520,10 @@ export const AVATAR_CATALOG = [
      [2026-10-11] 사용자가 고른 후보 — 고리 끝을 지우지 않은 판, 같은 원점 (364,628)(?v=3).
      [2026-10-11] 달빛 마법사 — 옷 그림이 손을 따로(치마를 쥔 모양, 왼쪽 18) 그려서 몸 그림 손을 덮으면 손이 잘려 보였다 → 옷 그림의 손으로 덮고 우산도 왼쪽 18(topVariant).
      [2026-10-13] 손잡이 오른쪽(곧은 대)이 엄지와 검지 사이로 들어가게 왼쪽 16(원점 (348,628), ?v=4). 마법사 판은 그대로. */
+  /* 쏭쏭핑 인형 [사용자 요청 2026-12-16] — 여아 소품, 100코인. 사용자 원화(1254×1254, art-src/songsongping-doll-src.webp)를
+     배율 0.20으로 줄여 캐릭터 왼발 옆 바닥에 앉힌다(사용자 요청 — 처음엔 손에 쥔 모양이었다). 상자 (153,695,~400,945), 바닥 y 945, 몸 뒤 z 12.
+     킥보드·자전거처럼 왼쪽으로 나가므로 같은 stageShiftX 0.038. */
+  { id: "hand_doll_songsong", addedAt: "2026-12-16", slot: "hand", label: "쏭쏭핑 인형", emoji: "🧸", price: 100, rarity: "common", theme: "common", forGender: "girl", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/songsongping-doll-girl.webp?v=2", thumb: "assets/avatar/thumb/hand_doll_songsong.webp" },
   { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp?v=2" },
   /* 킥보드 [2026-10-14] — 남녀 공용. 민트·크림 킥보드(주황 손잡이, 사용자 원화 1222×1287 → 반투명 잡티 지우고 오림 647×1198).
      사용자 배치 그림(홈 화면 캡처, 얼굴 매칭 0.992)대로 캐릭터 왼쪽 땅에 세워 둠 — 배율 0.33·원점 (113,511), 상자 (113,511,327,906), 몸 뒤 z 12.
@@ -978,7 +982,9 @@ export const SHOP_ORDER = {
          "shoes_wildflower", "shoes_xmas_girl", "shoes_strawberry", "shoes_rain", "shoes_blue", "shoes_pink", "shoes_space_girl", "shoes_pirate_girl", "shoes_purple",
          "hat_safari", "hat_xmas_girl", "hat_picnic", "hat_cloud_girl", "hat_post_girl", "hat_chef_girl", "hat_helmet_girl", "hat_pirate", "hat_wizard_girl",
          /* [2026-11-21 사용자 확정] 여아 가방도 옷 순서대로 — 들꽃·딸기·(우비 없음)·우편부(하늘)·파티시에(쿠키)·우주·해적 */
-         "back_crossbag_girl", "back_gingerbread_girl", "back_strawberry_girl", "back_sky_girl", "back_cookie_girl", "back_space_girl", "back_pirate_girl"],
+         "back_crossbag_girl", "back_gingerbread_girl", "back_strawberry_girl", "back_sky_girl", "back_cookie_girl", "back_space_girl", "back_pirate_girl",
+         /* [2026-12-16] 소품 탭 맨 앞 — 쏭쏭핑 인형 */
+         "hand_doll_songsong"],
 };
 const shopRank = (it, gender) => {
   const i = (SHOP_ORDER[gender === "girl" ? "girl" : "boy"] || []).indexOf(it.id);
