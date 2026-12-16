@@ -217,7 +217,8 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
     e.supplies = [...(e.supplies || []), "빈 페트병 1개"]; }
   missionRules.forEach(r => { delete r._dn; delete r._life; });
 
-  /* 메모 — 요일별 하원 담당·가족 전달(매주) + 특별 상황(한 번) */
+  /* 메모 — 요일별 하원 담당(매주 1개) + 특별 상황(한 번).
+     [사용자 요청 2026-12-16] 하루에 메모가 1~2개만 보이게 줄였다 (매주 메모 1개 + 그날 특별 메모 최대 1개, 날짜 겹치지 않게) */
   const W = { "월": 1, "화": 2, "수": 3, "목": 4, "금": 5 };
   let mk = 0;
   const weekly = (dn, text, academyId) => ({ id: `memo_sample_w${mk++}_${stamp}`, text, date: today, repeat: "weekly", days: [W[dn]], skip: [],
@@ -226,21 +227,13 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
     ...(academyId ? { academyId } : {}) });
   const memoList = [
     weekly("월", "👵→👨 하원: 할머니(15:40 102동 앞) → 아빠(17:15 105동 놀이터 앞)"),
-    weekly("월", "할머니, 영어차는 102동 앞 하차 · 태권도차는 정문 경비실 앞 탑승이에요. 도복은 가방 안에 있어요. 아빠는 영어 숙제 부탁해요."),
     weekly("화", "👩 하원: 엄마(재택) — 15:25 피아노학원 1층 약국 앞, 수학은 엄마가 직접 등원"),
-    weekly("화", "방문학습 선생님 오시기 전에 지난주 교재 식탁에 꺼내 두기 · 15:25부터 외출이라 회의 잡지 않기"),
     weekly("수", "👵 하원: 할머니 — 17:15 105동 놀이터 앞 → 할머니 댁 저녁, 19:30 엄마가 데리러 가요"),
-    weekly("수", "할머니, 생명과학 화분은 흙이 쏟아지지 않게 따로 들어 주세요. 숙제는 제가 데려와서 할게요."),
     weekly("목", "👨 하원: 아빠 — 18:15 105동 놀이터 앞 (태권도가 월요일보다 1시간 늦게 끝나요)"),
-    weekly("목", "아빠, 피아노 가방·학교 가방 두 개 다 있는지 확인해 주세요. 내일 축구라 운동복 세탁도 부탁해요."),
     weekly("금", "👵→👩 하원: 할머니(15:40 102동 앞) → 엄마(17:00 아파트 중앙놀이터) · 18:00 가족 외식"),
-    weekly("금", "할머니, 축구 끝나고 땀을 많이 흘렸으면 가방에 있는 여벌 옷으로 갈아입혀 주세요."),
     once(today, "영어학원에 두고 온 물통 찾아오기", ID.eng),
-    once(today, "피아노 발표회 참석 여부 회신하기", ID.piano),
-    once(today, "아파트 도로 공사로 이번 주는 103동 앞에서 하차해요", ID.eng),
     once(nextDow("목"), "피아노 발표회 참가 신청 마감일", ID.piano),
     once(nextDow("수"), "12:30 수학 선생님 전화 상담", ID.math),
-    once(nextDow("목"), "아빠 야근 — 오늘은 할머니가 대신 18:15 픽업", ID.tkd),
     once(offMon, "학교 재량휴업일 — 늘봄·창의로봇도 쉬어요 (영어·태권도는 정상)", ID.school),
     once(nextDow("수", 2), "태권도 승급심사로 30분 늦게 하원 (17:45)", ID.tkd),
     once(engOff, "영어 선생님 연수로 휴강", ID.eng),
