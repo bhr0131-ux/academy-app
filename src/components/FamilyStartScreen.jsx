@@ -8,7 +8,7 @@
    방장이 승인하면 useFamilySync 가 가족 데이터를 내려받고, App 이 온보딩을 끝낸다(역할에 맞는 화면으로).
    저장은 하지 않는다 — 대기 상태는 useFamilySync 의 v6_family_pending 이 맡는다.
    ════════════════════════════════════════════════════════════════════════ */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import WhoPicker from "./parent/FamilyWhoPicker.jsx";
 import { whoLabel } from "../data/familyRoles.js";
 
@@ -30,6 +30,14 @@ export default function FamilyStartScreen({ family, initialCode = "", onClearCod
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => { if (initialCode) onClearCode(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* 대기가 저절로 풀리면(방장이 거절·요청 삭제) 알려 준다 — 이 화면에선 앱의 알림(토스트)이 안 보인다 */
+  const wasPending = useRef(!!f.pending), cancelling = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !f.pending && !f.connected && !cancelling.current) {
+      setStep("join"); setErr("참여 요청이 거절됐어요. 코드를 확인하고 다시 보내 주세요");
+    }
+    wasPending.current = !!f.pending; cancelling.current = false;
+  }, [f.pending, f.connected]);
 
   const lookup = async () => {
     if (!/^\d{6}$/.test(code.trim())) { setErr("6자리 숫자 코드를 적어 주세요"); return; }
@@ -49,7 +57,7 @@ export default function FamilyStartScreen({ family, initialCode = "", onClearCod
     catch (e) { setErr(friendly(e)); }
     setBusy(false);
   };
-  const cancel = async () => { setBusy(true); try { await f.cancelRequest(); } catch (e) { /* 대기는 풀린다 */ } setBusy(false); setStep("join"); };
+  const cancel = async () => { cancelling.current = true; setBusy(true); setErr(""); try { await f.cancelRequest(); } catch (e) { /* 대기는 풀린다 */ } setBusy(false); setStep("join"); };
 
   const wrap = { position: "fixed", inset: 0, zIndex: 9999, background: "#fff", display: "flex", flexDirection: "column", wordBreak: "keep-all" };
   const body = { flex: 1, overflowY: "auto", padding: "28px 24px 12px", boxSizing: "border-box", width: "100%", maxWidth: 480, margin: "0 auto" };
