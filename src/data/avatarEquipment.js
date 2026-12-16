@@ -523,8 +523,8 @@ export const AVATAR_CATALOG = [
   /* 쏭쏭핑 인형 [사용자 요청 2026-12-16] — 여아 소품, 100코인. 사용자 원화(1254×1254, art-src/songsongping-doll-src.webp)를
      배율 0.20으로 줄여 캐릭터 왼발 옆 바닥에 앉힌다(사용자 요청 — 처음엔 손에 쥔 모양이었다). 상자 (153,695,~400,945), 바닥 y 945, 몸 뒤 z 12.
      킥보드·자전거처럼 왼쪽으로 나가므로 같은 stageShiftX 0.038. */
-  { id: "hand_doll_songsong", addedAt: "2026-12-16", slot: "hand", label: "소민이선물", emoji: "🧸", price: 10,
-    /* [사용자 요청 2026-12-16] 이름 '소민이선물'·10코인, 12월까지만 — 1월 1일부터 상점에서 빠지고 입고 있어도 벗겨진다(산 기록은 남긴다) */
+  { id: "hand_doll_songsong", addedAt: "2026-12-16", slot: "hand", label: "소민이 선물", emoji: "🧸", price: 10,
+    /* [사용자 요청 2026-12-16] 이름 '소민이 선물'·10코인, 12월까지만 — 1월 1일부터 상점에서 빠지고 입고 있어도 벗겨진다(산 기록은 남긴다) */
     expiresAfter: "2026-12-31", note: "12월이 지나면 없어져요", rarity: "common", theme: "common", forGender: "girl", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/songsongping-doll-girl.webp?v=2", thumb: "assets/avatar/thumb/hand_doll_songsong.webp" },
   { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp?v=2" },
   /* 킥보드 [2026-10-14] — 남녀 공용. 민트·크림 킥보드(주황 손잡이, 사용자 원화 1222×1287 → 반투명 잡티 지우고 오림 647×1198).
