@@ -8,6 +8,8 @@
 //  · [방장 넘기기] 방장만, 이미 구성원인 사람에게만 넘길 수 있다
 //  · [비상 이어받기] 지금 방장이 구성원 목록에 없을 때만, 남은 구성원 본인이 방장이 될 수 있다
 //  · [가족 방 삭제] 방장만 가족 문서와 가족 코드를 지울 수 있다 (2026-12-10)
+//  · [역할·권한 2026-12-16] 구성원 문서의 role · allowedChildIds · permissions 는 방장만 바꾼다.
+//    본인은 닉네임·활동 시각만. 아이(child)·제한 보호자(guest)는 비상 이어받기로 방장이 될 수 없다.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -51,10 +53,14 @@ service cloud.firestore {
         allow create: if isOwner(fid)
                       || (signedIn() && request.auth.uid == uid && !exists(famPath(fid))
                           && getAfter(famPath(fid)).data.ownerUid == uid && request.resource.data.role == 'owner');
-        // 본인은 닉네임·활동 시각만 (역할은 못 바꾼다), 방장은 누구든 (방장 넘기기 포함)
+        // 본인은 닉네임·활동 시각만 (역할·허용 아이·허용 화면은 못 바꾼다), 방장은 누구든 (방장 넘기기 포함)
         // 이어받기 — 같은 묶음에서 가족 문서의 방장이 나로 바뀔 때만 내 role 을 owner 로 (가족 문서 쪽 규칙이 '방장 부재'를 확인)
-        allow update: if (signedIn() && request.auth.uid == uid && request.resource.data.role == resource.data.role)
+        //           아이·제한 보호자는 이어받을 수 없다 (예전 'member' 는 엄마·아빠로 본다)
+        allow update: if (signedIn() && request.auth.uid == uid
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'lastActiveAt']))
                       || (signedIn() && request.auth.uid == uid && request.resource.data.role == 'owner'
+                          && resource.data.role in ['member', 'parent']
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
                           && getAfter(famPath(fid)).data.ownerUid == uid)
                       || isOwner(fid);
         allow delete: if (signedIn() && request.auth.uid == uid) || isOwner(fid);

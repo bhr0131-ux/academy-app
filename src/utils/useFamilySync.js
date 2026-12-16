@@ -17,9 +17,14 @@ import {
   SYNC_GROUPS, FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY, enc, splitDailyByDate,
   createFamily, findFamilyByCode, downloadFamily, joinFamily, uploadFields, uploadDailyDates,
   subscribeFamily, subscribeMembers, touchMember, setMemberNickname, leaveFamily, deleteFamilyRoom,
-  isMemberOf, subscribeOwner, transferOwner as fsTransferOwner, claimOwner as fsClaimOwner, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
+  isMemberOf, subscribeOwner, updateMemberAccess, getMember, transferOwner as fsTransferOwner, claimOwner as fsClaimOwner, requestJoin, watchJoinRequest, cancelJoinRequest, subscribeJoinRequests, approveJoin, rejectJoin,
 } from "./familySync.js";
 import { ensureAnonAuth } from "./firebase.js";
+import { accessOf, FULL_ACCESS } from "../data/familyRoles.js";
+
+/* [2026-12-16] 이 기기에 적용된 권한(역할·허용 아이·허용 화면)을 기기에 기억 — 켤 때 서버 답을 받기 전에도
+   아이·제한 보호자 기기에서 엄마 화면이 잠깐 보이지 않게 한다 (새 키, 기존 키는 건드리지 않음) */
+export const FAMILY_ACCESS_KEY = "v6_family_access";
 
 const ALL_KEYS = Object.values(SYNC_GROUPS).flat();
 const UPLOAD_DELAY = 700;
@@ -32,8 +37,10 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   const [ownerUid, setOwnerUid] = useState(null);       // null = 아직 모름 · "" = 방장 없음
   const reqOffRef = useRef(null);                        // 방장일 때만 — 참여 요청 구독
   const [requests, setRequests] = useState([]);         // 방장 기기 — 대기 중인 참여 요청
-  const [pending, setPending] = useState(null);         // 요청한 기기 — {familyId, code, nickname} 승인 대기
-  const [ready, setReady] = useState(false);            // 기기에 저장된 연결·대기 정보를 다 읽었다 (초대 링크 처리 전에 확인)
+  const [pending, setPending] = useState(null);
+  const [cachedFid, setCachedFid] = useState("");        // 저장된 가족 id (권한을 저장해 둔 기기만 — 연결 전 권한 적용용)         // 요청한 기기 — {familyId, code, nickname} 승인 대기
+  const [ready, setReady] = useState(false);
+  const [access, setAccess] = useState(null);           // 기기에 기억한 권한 (null = 아직 모름 → 제한 없음)            // 기기에 저장된 연결·대기 정보를 다 읽었다 (초대 링크 처리 전에 확인)
   const pendOffRef = useRef(null);
   const noticeRef = useRef(onNotice); noticeRef.current = onNotice;
   const clearLocalRef = useRef(null);
@@ -78,6 +85,8 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     offRef.current.push(subscribeMembers(fid, (list, fromCache) => {
       if (!fromCache && list.length && !list.some((m) => m.uid === uid)) { kicked(); return; }
       setMembers(list);
+      const me = list.find((m) => m.uid === uid);
+      if (me) { const a = accessOf(me); setAccess(a); save(FAMILY_ACCESS_KEY, a); }
     }, (e) => { if (e && e.code === "permission-denied") kicked(); }));
     touchMember(fid, uid);
     /* 방장 uid 를 실시간으로 — 내가 방장일 때만 대기 중인 참여 요청을 구독 (넘기거나 이어받으면 바로 바뀐다) */
@@ -142,6 +151,7 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     const onOnline = () => connect();
     (async () => {
       fid = await load(FAMILY_ID_KEY);
+      if (fid) { const a = await load(FAMILY_ACCESS_KEY); if (a && typeof a === "object" && !dead) { setAccess(a); setCachedFid(fid); } }
       if (!fid) {
         const p = await load(FAMILY_PENDING_KEY);              // 승인 대기 중에 앱을 껐다 켰으면 계속 기다린다
         if (p && p.familyId && !dead) { setPending(p); watchPending(p); }
@@ -214,10 +224,10 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   /* 1단계: 코드 확인만 (교체 안내 전에) */
   const lookup = async (code) => findFamilyByCode(code);
   /* 2단계: 참여 요청을 남기고 방장의 승인을 기다린다 (데이터는 아직 안 바꾼다) */
-  const requestToJoin = async (code, familyId, nickname) => {
+  const requestToJoin = async (code, familyId, nickname, who = "") => {
     setError("");
-    await requestJoin({ familyId, nickname });
-    const p = { familyId, code: String(code), nickname };
+    await requestJoin({ familyId, nickname, who });
+    const p = { familyId, code: String(code), nickname, who };
     await save(FAMILY_PENDING_KEY, p);
     setPending(p); watchPending(p);
   };
@@ -251,6 +261,8 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     setStatus("connecting");
     try {
       const uid = await joinFamily({ familyId: p.familyId, nickname: p.nickname });   // 방장이 만든 구성원 문서에 닉네임·활동 시각만
+      /* 데이터를 바꾸기 전에 권한부터 — 아이·제한 보호자 기기에서 엄마 화면이 잠깐도 열리지 않게 */
+      try { const me = await getMember(p.familyId, uid); if (me) { const a = accessOf(me); setAccess(a); await save(FAMILY_ACCESS_KEY, a); } } catch (e) { /* 구독에서 다시 받는다 */ }
       const dl = await downloadFamily(p.familyId);
       applyDownloaded(dl, true);
       await save(FAMILY_ID_KEY, p.familyId); await save(FAMILY_CODE_KEY, p.code); await save(FAMILY_NICK_KEY, p.nickname);
@@ -271,7 +283,14 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     await clearPending();
   };
   /* 방장 — 수락·거절 */
-  const approve = async (req) => { const f = famRef.current; await approveJoin(f.familyId, req, f.uid); };
+  const approve = async (req, acc) => { const f = famRef.current; await approveJoin(f.familyId, req, f.uid, acc); };
+  /* 방장 — 구성원의 역할·허용 아이·허용 화면 고치기 */
+  const setMemberAccess = async (uid, acc) => {
+    const f = famRef.current;
+    if (!f.familyId || !uid || uid === f.uid) return;
+    if (ownerUid !== f.uid) throw new Error("방장만 바꿀 수 있어요");
+    await updateMemberAccess(f.familyId, uid, acc);
+  };
   const reject = async (req) => { const f = famRef.current; await rejectJoin(f.familyId, req.uid); };
 
   /* 방장 넘기기 · 비상 이어받기 */
@@ -314,6 +333,7 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
     lastJson.current = {}; lastDaily.current = {}; upQueue.current = { fields: {}, dates: {} };
     await save(FAMILY_ID_KEY, null); await save(FAMILY_CODE_KEY, null); await save(FAMILY_NICK_KEY, null);
     setFam({ familyId: "", code: "", nickname: "", uid: "" }); setMembers([]); setRequests([]); setOwnerUid(null);
+    setAccess(null); setCachedFid(""); await save(FAMILY_ACCESS_KEY, null);
     setStatus("off"); setError("");
   };
   clearLocalRef.current = clearLocal;
@@ -321,7 +341,12 @@ export default function useFamilySync({ loaded, values, dailyData, applyField, a
   /* 방장이 구성원 목록에 없음 — 방장 uid 와 구성원 목록을 둘 다 받은 뒤에만 판단 (불러오는 중엔 false) */
   const ownerMissing = !!fam.familyId && status === "live" && ownerUid !== null && members.length > 0
     && !members.some((m) => m.uid === ownerUid);
-  return { ...fam, ready, status, members, error, connected: !!fam.familyId, isOwner: !!fam.uid && ownerUid === fam.uid,
+  /* 이 기기에 적용할 권한 — 연결 안 됨이면 제한 없음. 방장이면 저장된 값과 상관없이 제한 없음 */
+  const isOwnerNow = !!fam.uid && ownerUid === fam.uid;
+  /* 오프라인으로 켜서 아직 못 이었어도, 이 기기에 가족 연결이 저장돼 있으면 저장된 권한을 먼저 쓴다
+     (아이·제한 보호자 기기에서 연결 전 잠깐 엄마 화면이 열리지 않게) */
+  const myAccess = (!fam.familyId && !cachedFid) || isOwnerNow ? FULL_ACCESS : (access || FULL_ACCESS);
+  return { ...fam, ready, status, members, error, connected: !!fam.familyId, isOwner: isOwnerNow, access: myAccess, setMemberAccess,
     ownerUid, ownerMissing, requests, pending, start, lookup, requestToJoin, cancelRequest, approve, reject,
     transferOwner, claimOwner, removeMember, rename, leave, deleteRoom };
 }

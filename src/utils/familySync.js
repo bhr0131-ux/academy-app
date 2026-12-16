@@ -152,8 +152,9 @@ export const transferOwner = async (fid, myUid, targetUid) => {
   if (!t.exists()) throw new Error("그 가족은 이미 연결을 끊었어요");
   const b = writeBatch(db);
   b.update(famRef(fid), { ownerUid: targetUid, updatedAt: serverTimestamp() });
-  b.update(memberRef(fid, myUid), { role: "member" });
-  b.update(memberRef(fid, targetUid), { role: "owner" });
+  /* [2026-12-16] 넘긴 사람은 엄마·아빠(전체) 역할로, 받은 사람은 제한을 모두 푼다 */
+  b.update(memberRef(fid, myUid), { role: "parent", allowedChildIds: null, permissions: null });
+  b.update(memberRef(fid, targetUid), { role: "owner", allowedChildIds: null, permissions: null });
   await b.commit();
 };
 /* 이어받기: 방장이 구성원 목록에 없을 때(나갔거나 앱을 지움)만, 남은 구성원이 직접 방장이 된다 */
@@ -175,10 +176,14 @@ export const isMemberOf = async (fid, uid) => {
   catch (e) { return e && e.code === "permission-denied" ? false : null; }
 };
 
+/* 내 구성원 문서 (없으면 null) — 승인 직후 권한을 먼저 읽어 둔다 */
+export const getMember = async (fid, uid) => { const s = await getDoc(memberRef(fid, uid)); return s.exists() ? s.data() : null; };
+
 /* ── 참여 요청 (요청하는 기기) ── */
-export const requestJoin = async ({ familyId, nickname }) => {
+export const requestJoin = async ({ familyId, nickname, who = "" }) => {
   const uid = await ensureAnonAuth();
-  await setDoc(reqRef(familyId, uid), { uid, nickname, status: "pending", requestedAt: serverTimestamp() });
+  /* who — '나는 누구인가요?' (엄마·아빠·아이·할머니할아버지·기타). 방장 승인 화면의 추천 역할로만 쓴다 */
+  await setDoc(reqRef(familyId, uid), { uid, nickname, who, status: "pending", requestedAt: serverTimestamp() });
   return uid;
 };
 /* cb(요청 문서 | null, 기기 캐시에서 온 것인가) — 오프라인일 때 캐시의 '없음'은 진짜 없음이 아닐 수 있다 */
@@ -195,13 +200,21 @@ export const subscribeJoinRequests = (fid, cb, onError) =>
     cb(list);
   }, onError);
 /* 수락 — 구성원 문서를 만들고 요청을 approved 로 (한 묶음) */
-export const approveJoin = async (fid, req, ownerUid) => {
+/* [2026-12-16] 방장이 고른 역할·허용 아이·허용 화면을 구성원 문서에 함께 넣는다 */
+const accessFields = (a = {}) => ({
+  role: a.role === "child" || a.role === "guest" ? a.role : "parent",
+  allowedChildIds: (a.role === "child" || a.role === "guest") && Array.isArray(a.allowedChildIds) && a.allowedChildIds.length ? a.allowedChildIds.map(String) : null,
+  permissions: a.role === "guest" ? { tabs: Array.isArray(a.permissions?.tabs) ? a.permissions.tabs : ["home", "calendar"], calendarManage: !!a.permissions?.calendarManage } : null,
+});
+export const approveJoin = async (fid, req, ownerUid, access) => {
   const b = writeBatch(db);
-  b.set(memberRef(fid, req.uid), { uid: req.uid, nickname: req.nickname || "가족", role: "member",
+  b.set(memberRef(fid, req.uid), { uid: req.uid, nickname: req.nickname || "가족", who: req.who || "", ...accessFields(access),
     joinedAt: serverTimestamp(), lastActiveAt: serverTimestamp(), approvedBy: ownerUid });
   b.update(reqRef(fid, req.uid), { status: "approved", decidedAt: serverTimestamp() });
   await b.commit();
 };
+/* 방장 — 승인한 뒤에도 역할·허용 아이·허용 화면을 고친다 (상대 기기에 실시간 반영) */
+export const updateMemberAccess = (fid, uid, access) => updateDoc(memberRef(fid, uid), accessFields(access));
 export const rejectJoin = (fid, reqUid) => updateDoc(reqRef(fid, reqUid), { status: "rejected", decidedAt: serverTimestamp() });
 
 /* 승인된 뒤 — 구성원 문서는 방장이 만들었으니 내 닉네임·활동 시각만 고친다 */
