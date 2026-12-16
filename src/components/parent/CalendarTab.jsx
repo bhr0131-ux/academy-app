@@ -56,6 +56,7 @@ export default function CalendarTab({
   dayMemos = {}, setDayMemos, memoEdit, setMemoEdit, memoDraft, setMemoDraft,
   mKey, isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
+  canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(calendarManage:false)는 메모·방학 관리 메뉴를 숨긴다
   getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
   openMemoReq = false, onMemoReqDone, onDayAction,
 }) {
@@ -402,10 +403,10 @@ export default function CalendarTab({
       )}
 
       {/* [사용자 확정 2026-11-30] 카드 아래 관리 메뉴 — 메모 관리 > · 방학 기간 관리 > (결석·보충 관리 ⌄ 는 App 이 이어서 그린다) */}
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginTop:12}}>
+      {canManage&&<div style={{display:"flex",flexDirection:"column",gap:8,marginTop:12}}>
         <ManageMenuButton label="메모 관리" icon="memo" th={th} onClick={()=>setMemoList(true)}/>
         <ManageMenuButton label="방학 기간 관리" icon="vacation" th={th} onClick={onVacation}/>
-      </div>
+      </div>}
     </div>
   );
 }

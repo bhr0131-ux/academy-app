@@ -37,18 +37,19 @@ export default function ChildSwitchSheet({ children = [], currentId, getTheme, o
                 {sel && <span aria-hidden="true" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", background: main, color: "#fff", fontSize: 13, fontWeight: 900,
                   display: "flex", alignItems: "center", justifyContent: "center" }}>✓</span>}
               </button>
-              <button onClick={() => onEdit(c)} className="jelly-tap" aria-label={`${c.name} 정보 수정`}
-                style={{ flexShrink: 0, padding: "6px 12px", borderRadius: RAD.sm, border: `1px solid ${C.border}`, background: "#fff", color: C.sub, fontSize: FS.sub, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>수정</button>
+              {onEdit && <button onClick={() => onEdit(c)} className="jelly-tap" aria-label={`${c.name} 정보 수정`}
+                style={{ flexShrink: 0, padding: "6px 12px", borderRadius: RAD.sm, border: `1px solid ${C.border}`, background: "#fff", color: C.sub, fontSize: FS.sub, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>수정</button>}
             </div>
           );
         })}
 
-        <button onClick={onAdd} className="jelly-tap"
+        {/* 가족 공유 제한 기기(할머니 등)는 수정·추가 없이 고르기만 (onEdit·onAdd 를 안 넘긴다) */}
+        {onAdd && <button onClick={onAdd} className="jelly-tap"
           style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, background: "none", border: "none", padding: "12px 0 4px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
           <span aria-hidden="true" style={{ width: 46, height: 46, borderRadius: "50%", flexShrink: 0, border: `1.5px dashed ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 24, color: C.sub, lineHeight: 1 }}>＋</span>
           <span style={{ fontSize: 16, fontWeight: 800, color: C.text }}>아이 추가</span>
-        </button>
+        </button>}
       </div>
     </div>
   );

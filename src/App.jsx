@@ -6,12 +6,14 @@ import "./styles/parentTypography.css";   // 엄마 모드 글씨 (2026-12-05) �
 import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역 (2026-12-07) — .km-type 안에서만
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
-import useFamilySync from "./utils/useFamilySync.js";
+import useFamilySync, { FAMILY_ACCESS_KEY } from "./utils/useFamilySync.js";
+import { FULL_ACCESS, canOpenTab } from "./data/familyRoles.js";
 import { FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY } from "./utils/familySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
 import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
 import { ModeSelect, OnboardingFlow } from "./components/Onboarding.jsx";
+import FamilyStartScreen from "./components/FamilyStartScreen.jsx";
 import ParentGuide from "./components/parent/ParentGuide.jsx";
 import AvatarViewer from "./components/AvatarViewer.jsx";
 import EquipmentShop from "./components/EquipmentShop.jsx";
@@ -1544,8 +1546,24 @@ export default function App() {
   const family=useFamilySync({ loaded, values:familyValues, dailyData,
     applyField:applyFamilyField, applyDaily:applyFamilyDaily, replaceDaily:(d)=>setDailyData(d&&typeof d==="object"?d:{}),
     onNotice:(m)=>showToast(m,2600) });
-  /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 */
-  useEffect(()=>{ if(children.length&&!children.some(c=>c.id===childId)) setChildId(children[0].id); },[children,childId]);
+  /* [사용자 요청 2026-12-16] 가족 공유 권한 — 방장이 정한 역할·허용 아이·허용 화면 (연결 안 됨·방장·엄마아빠는 제한 없음)
+     기기 화면에서만 가린다 — 가족 데이터는 그대로 다 받는다 */
+  const famAccess=family.access||FULL_ACCESS;
+  const famIds=famAccess.allowedChildIds;
+  const kidsView=(Array.isArray(famIds)&&famIds.length&&children.some(c=>famIds.includes(String(c.id))))
+    ? children.filter(c=>famIds.includes(String(c.id))) : children;
+  const isKidOnly=famAccess.role==="child";
+  const isGuest=famAccess.role==="guest";
+  /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 (허용된 아이 안에서) */
+  useEffect(()=>{ if(kidsView.length&&!kidsView.some(c=>c.id===childId)) setChildId(kidsView[0].id); },[kidsView,childId]);
+  /* 아이 역할 기기는 아이 화면만, 제한 보호자는 엄마 화면의 허용된 탭만 */
+  useEffect(()=>{
+    if(!loaded||showOnboarding) return;
+    if(isKidOnly&&appMode!=="child") setAppMode("child");
+    if(isGuest&&appMode==="child") setAppMode("parent");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loaded,showOnboarding,isKidOnly,isGuest,appMode]);
+  useEffect(()=>{ if(isGuest&&!canOpenTab(famAccess,tab)){ setTab("home"); window.scrollTo(0,0); } },[isGuest,famAccess,tab]);
 
   const showToast=(msg="저장됨 ✓",ms=1600)=>{ setToast(msg); setTimeout(()=>setToast(""),ms); };
 
@@ -2206,7 +2224,7 @@ export default function App() {
        이 기기에만 있는 설정(비밀번호·효과음·탭 순서·백업 기록 등)은 처음 상태로 돌아간다. */
     if(family?.connected||family?.pending){
       askPin(async()=>{
-        const FAM_KEYS=[FAMILY_ID_KEY,FAMILY_CODE_KEY,FAMILY_NICK_KEY,FAMILY_PENDING_KEY];
+        const FAM_KEYS=[FAMILY_ID_KEY,FAMILY_CODE_KEY,FAMILY_NICK_KEY,FAMILY_PENDING_KEY,FAMILY_ACCESS_KEY];   // 권한도 남긴다 — 아이·제한 기기에서 초기화 직후 엄마 화면이 열리지 않게
         const keep={};
         for(const k of FAM_KEYS){ keep[k]=await load(k); }
         await clearAllStorage();
@@ -2699,6 +2717,18 @@ export default function App() {
      [사용자 요청 2026-12-08] 첫 사용 가이드는 끄지 않고, 가족 공유 창이 떠 있는 동안만 숨긴다(familyModalOpen) —
      연결 창을 닫거나 요청을 보내면 가이드가 이어진다. 승인돼 가족 데이터로 바뀌면 이미 한 단계는 저절로 건너뛴다 */
   const [familyModalOpen,setFamilyModalOpen]=useState(false);
+  /* 첫 실행 시작 화면에서 고른 길 ("" = 아직 · "new" = 새 가족). 저장하지 않는 화면 상태 */
+  const [startPick,setStartPick]=useState("");
+  /* 시작 화면에서 참여 요청 → 방장 승인으로 연결되면 온보딩을 끝내고 역할에 맞는 화면으로 (아이는 아이 화면, 나머지는 홈) */
+  useEffect(()=>{
+    if(!showOnboarding||startPick==="new"||!family.connected) return;
+    save("v6_onboarding_done","1");
+    setShowOnboarding(false); setShowCoachmark(false);
+    if(family.access?.role==="child"){ setAppMode("child"); }
+    else { setAppMode("parent"); setTab("home"); }
+    window.scrollTo(0,0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[showOnboarding,startPick,family.connected]);
   const [guideReplayStep,setGuideReplayStep]=useState(0);   // 사용 가이드 다시 보기 단계 (0 = 평소 — 데이터로 단계 판단)
   useEffect(()=>{ if(!showCoachmark) setGuideReplayStep(0); },[showCoachmark]);
   useEffect(()=>{
@@ -5807,7 +5837,10 @@ export default function App() {
     </div>
   );
 
-  if(showOnboarding) return <OnboardingFlow onFinish={finishOnboarding} />;
+  /* [사용자 요청 2026-12-16] 온보딩 앞 시작 화면 — [새 가족 시작하기] 면 기존 온보딩, [가족 코드로 들어가기] 면 참여 요청·승인 대기 */
+  if(showOnboarding) return startPick==="new"
+    ? <OnboardingFlow onFinish={finishOnboarding} />
+    : <FamilyStartScreen family={family} initialCode={pendingJoinCode} onClearCode={()=>setPendingJoinCode("")} onNew={()=>setStartPick("new")} />;
 
   if(appMode==="child") {
     const childDt=new Date(childDate+"T00:00:00");
@@ -6433,10 +6466,10 @@ export default function App() {
                   [사용자 확정 2026-09-28] 보호자 호칭(엄마/아빠)에 맞춰 뱃지 그림 자체가 바뀐다 —
                   btn-parent.webp(엄마모드) / btn-parent-dad.webp(아빠모드), 둘 다 그림 안에 글자가
                   박혀 있다. */}
-              {kidSkin==="cute"?(
+              {isKidOnly?null:kidSkin==="cute"?(
               <div style={{display:"flex",gap:7,alignItems:"center",justifyContent:"flex-end"}}>
                 <button onClick={()=>{ setAppMode("parent"); setTab("home"); }}
-                  style={{...jellyChip({border:`1.5px solid ${GP.chipBorder}`,background:GP.chipBg,borderRadius:14}),flex:children.length>1?1:"none",color:GP.chipText,padding:"9px 13px",fontSize:13,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",boxShadow:`0 3px 9px ${th.main}26`,textShadow:"none"}}>
+                  style={{...jellyChip({border:`1.5px solid ${GP.chipBorder}`,background:GP.chipBg,borderRadius:14}),flex:kidsView.length>1?1:"none",color:GP.chipText,padding:"9px 13px",fontSize:13,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",boxShadow:`0 3px 9px ${th.main}26`,textShadow:"none"}}>
                   <EmojiIcon emoji={PT.emoji} size={13} style={{verticalAlign:"-0.15em",marginRight:4}}/>{PT.chip}
                 </button>
               </div>
@@ -6447,7 +6480,7 @@ export default function App() {
                   style={{width:47,height:"auto",display:"block",filter:"drop-shadow(0 3px 9px rgba(155,114,74,0.30))"}}/>
               </button>
               )}
-              {children.length>1&&(kidSkin==="cute"?(
+              {kidsView.length>1&&(kidSkin==="cute"?(
                 <select value={childId} onChange={e=>{
                   setChildId(e.target.value);
                   setChildDate(TODAY);
@@ -6456,7 +6489,7 @@ export default function App() {
                   setShowChildXP(false);
                   setOpenRewardId(null);
                 }} style={{...jellyChip({border:`1.5px solid ${GP.chipBorder}`,background:GP.chipBg,borderRadius:14}),width:"100%",boxSizing:"border-box",color:GP.chipText,padding:"9px 10px",fontSize:13,fontWeight:900,outline:"none",boxShadow:`0 3px 9px ${th.main}26`,textShadow:"none"}}>
-                  {children.map(c=>(
+                  {kidsView.map(c=>(
                     <option key={c.id} value={c.id} style={{color:C.text}}>{getGenderEmoji(c)} {c.name}</option>
                   ))}
                 </select>
@@ -6480,7 +6513,7 @@ export default function App() {
                       style={{position:"absolute",top:"100%",right:0,marginTop:6,zIndex:1,minWidth:134,maxWidth:230,
                         background:GP.boxSolid,border:`1px solid ${GP.boxBorder}`,borderRadius:14,padding:5,
                         boxShadow:"0 12px 28px rgba(0,0,0,0.38)",lineHeight:1.2,animation:"popInUp .18s ease both"}}>
-                      {children.map(c=>{
+                      {kidsView.map(c=>{
                         const on=c.id===childId;
                         return (
                           <button key={c.id} role="option" aria-selected={on}
@@ -7637,10 +7670,10 @@ export default function App() {
           <span aria-hidden="true" style={{flexShrink:0,color:ink,fontSize:13,lineHeight:1,marginTop:2}}>▼</span>
         </button>
         <span style={{flex:1}}/>
-        <button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
+        {!isGuest&&<button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
           style={{flexShrink:0,border:`1px solid ${raw}40`,background:"#fff",color:C.text,borderRadius:999,padding:"6px 11px 6px 10px",fontSize:12.5,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5,fontFamily:"inherit"}}>
           <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.6}}>›</span>
-        </button>
+        </button>}
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
           <div style={{position:"absolute",top:"calc(100% + 8px)",left:12,zIndex:30,maxWidth:240,
@@ -7665,10 +7698,10 @@ export default function App() {
           onClose={()=>setResetAllAsk(false)}/>
       )}
       {showChildSwitch&&(
-        <ChildSwitchSheet children={children} currentId={childId} getTheme={getChildTheme}
+        <ChildSwitchSheet children={kidsView} currentId={childId} getTheme={getChildTheme}
           onPick={id=>{ setChildId(id); setRewardDate(TODAY); setShowChildSwitch(false); }}
-          onEdit={c=>{ setShowChildSwitch(false); setEditingChild(c.id); setChildForm({name:c.name,gender:c.gender,theme:c.theme||CHILD_THEME_COLORS[0],rewardAge:getChildRewardAge(c.id),photo:c.photo||""}); setShowChildMgr(true); }}
-          onAdd={()=>{ setShowChildSwitch(false); openAddChild(); }}
+          onEdit={isGuest?undefined:c=>{ setShowChildSwitch(false); setEditingChild(c.id); setChildForm({name:c.name,gender:c.gender,theme:c.theme||CHILD_THEME_COLORS[0],rewardAge:getChildRewardAge(c.id),photo:c.photo||""}); setShowChildMgr(true); }}
+          onAdd={isGuest?undefined:()=>{ setShowChildSwitch(false); openAddChild(); }}
           onClose={()=>setShowChildSwitch(false)}/>
       )}
 
@@ -7805,6 +7838,7 @@ export default function App() {
             getWeeklySchedule={getWeeklySchedule} acKindLabel={acKindLabel} toggleMakeup={toggleMakeup}
             isFeePaidOn={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
+            canManage={!isGuest||!!famAccess.permissions?.calendarManage}
             onVacation={()=>{ setVacPastN(10); setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }}
             /* [사용자 확정 2026-12-05] 요약 카드 학원 줄 ⋮ — 그 학원·그 날짜를 미리 넣고 연다 */
             onDayAction={(kind,ac,ds)=>{
@@ -7826,7 +7860,7 @@ export default function App() {
         {/* ════ 결석·보충 탭 ════ */}
         {/* [2026-08-17] 화면 본문을 components/parent/AbsenceTab.jsx 로 옮겼다
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
-        {(tab==="calendar"||tab==="absence")&&(
+        {(tab==="calendar"||tab==="absence")&&(!isGuest||!!famAccess.permissions?.calendarManage)&&(
           /* [사용자 확정 2026-11-26] 홈 '학원비'와 같은 그룹 카드로 감싼다 — 배경은 깔끔한 흰색, 얇은 테두리·그림자만 */
           /* [사용자 확정 2026-12-03] 세 번째 관리 메뉴 [결석·보충 관리 ›] — 위 '메모 관리'·'방학 기간 관리'와 같은 버튼·같은 바텀시트.
              (2026-11-30 의 '카드 안에서 아래로 펼치기'를 바꿨다) */
@@ -8139,7 +8173,7 @@ export default function App() {
               items:MORE_TABS.map(m=>({ key:m.k, label:m.l, icon:MORE_ICON[m.k], active:tab===m.k,
                 onPress:()=>{ setMoreMenuOpen(false); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab(m.k); setTab(m.k); } })),
             }}
-            items={fullNavOrder(navOrder).map(k=>NAV_ITEM[k])}/>
+            items={fullNavOrder(navOrder).filter(k=>canOpenTab(famAccess,k)).map(k=>NAV_ITEM[k])}/>
         </>);
       })()}
 

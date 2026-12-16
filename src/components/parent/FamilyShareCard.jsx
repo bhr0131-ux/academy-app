@@ -12,6 +12,9 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, SUB_LABEL, CLOSE_BTN } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
+import FamilyApproveSheet from "./FamilyApproveSheet.jsx";
+import WhoPicker from "./FamilyWhoPicker.jsx";
+import { whoLabel, roleLabel, normRole } from "../../data/familyRoles.js";
 
 /* 초대 링크는 항상 공개 웹 주소로 — 앱(설치판) 안의 주소는 localhost 라 받는 쪽에서 열리지 않음 */
 const INVITE_BASE_URL = "https://academy-app-253.pages.dev";
@@ -19,7 +22,7 @@ const INVITE_BASE_URL = "https://academy-app-253.pages.dev";
 const GREEN = "#1F9D55";
 
 export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {},
-  initialJoinCode = "", onClearJoinCode = () => {}, onModalChange = () => {}, askPin }) {
+  initialJoinCode = "", onClearJoinCode = () => {}, onModalChange = () => {}, askPin, kids = [] }) {
   const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave | member | transfer | kick | leaveTransfer | deleteRoom
   const [target, setTarget] = useState(null);    // 방장을 넘길 구성원 {uid, nickname}
   const [nick, setNick] = useState("");
@@ -27,12 +30,26 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   const [foundId, setFoundId] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [who, setWho] = useState("");             // 참여할 때 '나는 누구인가요?' (familyRoles JOIN_WHO)
+  const [sheet, setSheet] = useState(null);       // 승인 설정 창 {mode:"approve", req} | {mode:"edit", member}
+  const [qr, setQr] = useState("");               // 초대 링크 QR (data URL)
 
   const f = family || {};
   const live = f.status === "live";
   /* 승인 대기 창은 대기가 끝나면(수락·거절·취소) 저절로 닫는다 */
   useEffect(() => { if (modal === "waiting" && !f.pending) setModal(null); }, [f.pending, modal]);
   const [deciding, setDeciding] = useState("");   // 수락·거절 누르는 중인 요청 uid
+  /* [사용자 요청 2026-12-16] 수락은 바로 하지 않고 '승인 설정' 창 → 미리보기 → [이대로 승인하기] 에서 끝난다 */
+  const confirmSheet = async (acc) => {
+    if (sheet.mode === "approve") {
+      await f.approve(sheet.req, acc);
+      showToast(`${sheet.req.nickname || "가족"} 님을 가족으로 받았어요 ✓`);
+    } else {
+      await f.setMemberAccess(sheet.member.uid, acc);
+      showToast(`${sheet.member.nickname || "가족"} 님 권한을 바꿨어요 ✓`);
+    }
+    setSheet(null);
+  };
   const decide = async (req, ok) => {
     setDeciding(req.uid);
     try { await (ok ? f.approve(req) : f.reject(req)); showToast(ok ? `${req.nickname || "가족"} 님을 가족으로 받았어요 ✓` : "참여 요청을 거절했어요"); }
@@ -54,6 +71,14 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   }, [initialJoinCode, f.ready]);
 
   /* [사용자 요청 2026-12-08] 초대하기 — 링크(?join=코드)와 코드를 함께 보낸다. 공유 창이 없으면 문구 전체를 복사 */
+  const inviteUrl = f.code ? `${INVITE_BASE_URL}/?join=${f.code}` : "";
+  useEffect(() => {
+    if (!inviteUrl || !f.isOwner) { setQr(""); return; }
+    let dead = false;
+    import("qrcode").then((m) => (m.default || m).toDataURL(inviteUrl, { margin: 1, width: 240, errorCorrectionLevel: "M" }))
+      .then((u) => { if (!dead) setQr(u); }).catch(() => {});
+    return () => { dead = true; };
+  }, [inviteUrl, f.isOwner]);
   const invite = async () => {
     const inviteUrl = `${INVITE_BASE_URL}/?join=${f.code}`;
     const shareText = `미션팡 가족 공유에 초대해요!\n아래 링크를 누르면 바로 연결할 수 있어요.\n${inviteUrl}\n(직접 입력할 땐 코드: ${f.code})`;
@@ -82,6 +107,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   };
   const doLookup = async () => {
     if (!/^\d{6}$/.test(code.trim())) { setErr("6자리 숫자 코드를 적어 주세요"); return; }
+    if (!who) { setErr("‘나는 누구인가요?’를 골라 주세요"); return; }
     if (!nickOk) { setErr("닉네임을 1~10자로 적어 주세요"); return; }
     setBusy(true); setErr("");
     try {
@@ -92,7 +118,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   };
   const doJoin = async () => {
     setBusy(true); setErr("");
-    try { await f.requestToJoin(code.trim(), foundId, nick.trim()); setBusy(false); setModal("waiting"); return; }
+    try { await f.requestToJoin(code.trim(), foundId, nick.trim(), who); setBusy(false); setModal("waiting"); return; }
     catch (e) { setErr(friendly(e)); }
     setBusy(false);
   };
@@ -110,6 +136,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   };
   /* 방장 넘기기 — 다른 구성원 칩을 눌러서 */
   const others = (f.members || []).filter((m) => m.uid !== f.uid);
+  const heirs = others.filter((m) => normRole(m.role) === "parent");   // 방장을 받을 수 있는 가족 (엄마·아빠 역할)
   const askMember = (m) => { setTarget(m); open("member"); };   // 방장: 다른 가족 칩 → [방장 넘기기] / [내보내기]
   const doKick = async () => {
     if (!target) return;
@@ -137,7 +164,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   };
   /* 연결 끊기 — 방장이고 다른 가족이 남아 있으면 먼저 넘길 사람을 고르게 한다 */
   const askLeave = () => {
-    if (f.isOwner && others.length > 0) { setTarget(null); open("leaveTransfer"); }
+    if (f.isOwner && heirs.length > 0) { setTarget(null); open("leaveTransfer"); }
     else open("leave");
   };
   const doLeaveTransfer = async () => {
@@ -202,11 +229,11 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
         </p>
         <button onClick={() => { setNick(defaultNick); open("start"); }} className="jelly-tap"
           style={{ ...btnMain, border: "none", background: th.main, color: "#fff", marginBottom: 9 }}>가족 공유 시작하기</button>
-        <button onClick={() => { setNick(""); setCode(""); open("join"); }} className="jelly-tap"
+        <button onClick={() => { setNick(""); setCode(""); setWho(""); open("join"); }} className="jelly-tap"
           style={{ ...btnMain, border: `1.5px solid ${th.main}35`, background: "#fff", color: th.main }}>가족 코드로 연결하기</button>
       </>) : (<>
         {/* 비상 — 방장이 구성원 목록에 없을 때 (방장이 나갔거나 앱을 지움). 자동으로 넘기지 않고 사람이 직접 이어받는다 */}
-        {f.ownerMissing && (
+        {f.ownerMissing && !(f.access && f.access.limited) && (
           <div style={{ margin: "8px 0 10px", padding: "12px 14px", borderRadius: RAD.md, background: "#FFF1F0", border: `1.5px solid ${C.red}55` }}>
             <p style={{ margin: "0 0 10px", fontSize: FS.sub, fontWeight: FW.semi, color: C.text, lineHeight: 1.5, wordBreak: "keep-all" }}>
               현재 방장이 없어 새 참여 요청을 수락할 수 없어요
@@ -221,14 +248,14 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
           <div key={req.uid} style={{ margin: "8px 0 10px", padding: "12px 14px", borderRadius: RAD.md, background: "#FFF6E5",
             border: "1.5px solid #FFB547" }}>
             <p style={{ margin: "0 0 10px", fontSize: FS.body, fontWeight: FW.bold, color: C.text, wordBreak: "keep-all" }}>
-              🔔 <b>{req.nickname || "가족"}</b> 님이 가족 공유를 요청했어요
+              🔔 <b>{req.nickname || "가족"}</b> 님{req.who ? `(${whoLabel(req.who)})` : ""}이 가족 공유를 요청했어요
             </p>
             <div style={{ display: "flex", gap: 8 }}>
               <button disabled={deciding === req.uid} onClick={() => decide(req, false)} className="jelly-tap"
                 style={{ ...btnMain, flex: 1, width: "auto", padding: 10, border: `1px solid ${C.border}`, background: "#fff", color: C.sub }}>거절</button>
-              <button disabled={deciding === req.uid} onClick={() => decide(req, true)} className="jelly-tap"
+              <button disabled={deciding === req.uid} onClick={() => setSheet({ mode: "approve", req })} className="jelly-tap"
                 style={{ ...btnMain, flex: 2, width: "auto", padding: 10, border: "none", background: th.main, color: "#fff",
-                  opacity: deciding === req.uid ? 0.6 : 1 }}>{deciding === req.uid ? "잠시만요…" : "수락"}</button>
+                  opacity: deciding === req.uid ? 0.6 : 1 }}>{deciding === req.uid ? "잠시만요…" : "승인 설정"}</button>
             </div>
           </div>
         ))}
@@ -252,8 +279,17 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
         {/* 방장 — 다른 기기 연결 방법 한 줄 안내 */}
         {f.isOwner && (
           <p style={{ fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.45, margin: "0 0 10px", wordBreak: "keep-all" }}>
-            다른 폰의 설정 → 가족 공유 → '가족 코드로 연결하기'에 코드를 넣은 뒤, 여기서 수락해 주세요.
+            다른 폰의 설정 → 가족 공유 → '가족 코드로 연결하기'에 코드를 넣은 뒤, 여기서 승인해 주세요.
           </p>
+        )}
+        {/* [사용자 요청 2026-12-16] 초대 링크 QR — 다른 폰 카메라로 찍으면 참여 화면이 바로 열린다 */}
+        {f.isOwner && qr && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 12px", padding: "10px 12px", borderRadius: RAD.md,
+            border: `1px solid ${C.border}`, background: "#fff" }}>
+            <img src={qr} alt="가족 초대 QR 코드" width={96} height={96} style={{ display: "block", flexShrink: 0, imageRendering: "pixelated" }} />
+            <span style={{ fontSize: FS.sub, ...SUB_LABEL, lineHeight: 1.5, wordBreak: "keep-all" }}>
+              다른 폰 카메라로 찍으면<br />바로 참여 화면이 열려요</span>
+          </div>
         )}
         {/* 연결된 가족 */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "0 0 8px" }}>
@@ -281,6 +317,9 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
                 fontSize: FS.sub, fontWeight: FW.semi, color: C.text, fontFamily: "inherit", cursor: canGive ? "pointer" : "default" }}>
                 {isOwnerChip && <span aria-label="방장" title="방장">👑</span>}
                 {m.nickname || "가족"}{me && <span style={{ color: th.main, fontWeight: FW.bold }}>(나)</span>}
+                {!isOwnerChip && normRole(m.role) !== "parent" && (
+                  <span style={{ fontSize: FS.tag, fontWeight: FW.semi, color: C.sub }}>· {roleLabel(m.role)}</span>
+                )}
                 {me && (
                   <button onClick={() => { setNick(f.nickname || m.nickname || ""); open("rename"); }} aria-label="내 닉네임 수정"
                     style={{ border: "none", background: "#fff", color: C.sub, fontSize: FS.tag, fontWeight: FW.semi, padding: "2px 7px",
@@ -294,7 +333,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
 
         {f.isOwner && others.length > 0 && (
           <p style={{ margin: "-6px 0 12px", fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.45, wordBreak: "keep-all" }}>
-            다른 가족 이름을 누르면 방장을 넘기거나 내보낼 수 있어요.
+            다른 가족 이름을 누르면 권한을 바꾸거나 방장을 넘기거나 내보낼 수 있어요.
           </p>
         )}
         <button onClick={askLeave} className="jelly-tap"
@@ -308,6 +347,13 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
         )}
       </>)}
 
+      {sheet && (
+        <FamilyApproveSheet mode={sheet.mode} th={th} children={kids}
+          person={sheet.mode === "approve" ? sheet.req : sheet.member}
+          initial={sheet.mode === "edit" ? sheet.member : null}
+          onConfirm={async (acc) => { try { await confirmSheet(acc); } catch (e) { throw new Error(friendly(e)); } }}
+          onClose={() => setSheet(null)} />
+      )}
       {modal && createPortal(
         <div onClick={close} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.55)", display: "flex", alignItems: "center",
           justifyContent: "center", zIndex: 3000, padding: 20 }}>
@@ -333,7 +379,9 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
               <label style={lbl}>가족 코드 (6자리)</label>
               <input value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))} inputMode="numeric"
                 placeholder="예: 123456" style={{ ...inp, letterSpacing: 4, marginBottom: 12 }} />
-              <label style={lbl}>내 닉네임</label>
+              <label style={lbl}>나는 누구인가요?</label>
+              <WhoPicker value={who} onChange={setWho} th={th} />
+              <label style={{ ...lbl, marginTop: 12 }}>내 닉네임</label>
               <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={10} placeholder="예: 아빠, 지우" style={inp} />
             </>)}
             {modal === "joinConfirm" && (
@@ -378,8 +426,14 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
             )}
             {modal === "member" && target && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <button onClick={() => open("transfer")} className="jelly-tap"
-                  style={{ ...btnMain, border: `1.5px solid ${th.main}35`, background: th.light, color: th.main }}>👑 방장 넘기기</button>
+                <button onClick={() => { const m = target; setModal(null); setSheet({ mode: "edit", member: m }); }} className="jelly-tap"
+                  style={{ ...btnMain, border: `1.5px solid ${th.main}35`, background: th.light, color: th.main }}>🔐 권한 설정 (볼 아이·화면)</button>
+                {normRole(target.role) === "parent" ? (
+                  <button onClick={() => open("transfer")} className="jelly-tap"
+                    style={{ ...btnMain, border: `1.5px solid ${th.main}35`, background: "#fff", color: th.main }}>👑 방장 넘기기</button>
+                ) : (
+                  <span style={{ fontSize: FS.tag, ...SUB_LABEL, textAlign: "center" }}>방장은 ‘엄마·아빠’ 역할에게만 넘길 수 있어요</span>
+                )}
                 <button onClick={() => open("kick")} className="jelly-tap"
                   style={{ ...btnMain, border: `1px solid ${C.red}44`, background: "#fff", color: C.red }}>가족 공유에서 내보내기</button>
               </div>
@@ -395,7 +449,7 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
                 내가 나가도 가족 공유가 이어지도록 남은 가족 중 한 명에게 방장을 넘겨요. 이 기기에 있는 기록은 그대로 남아요.
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                {others.map((m) => {
+                {heirs.map((m) => {
                   const on = target && target.uid === m.uid;
                   return (
                     <button key={m.uid} onClick={() => { setTarget(m); setErr(""); }} className="jelly-tap"
