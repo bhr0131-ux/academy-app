@@ -89,6 +89,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
+  canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(캘린더 관리 꺼짐)는 [출결·메모] 메뉴를 숨긴다
   onAcAttendAction,   // [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — kind: "absent" | "makeup" | "vacation"
   onGoCalendar,   // [사용자 요청 2026-12-09] [주간]·[월간] → 캘린더 탭 (그 날짜가 든 달·주)
   onEditMission,   // [2026-11-28] 미션 수정(학원·생활) — App 이 미션 창을 연다 (2026-12-03 부터 홈에서는 비밀번호 없이)
@@ -679,7 +680,7 @@ export default function ParentHomeTab({
               {/* [사용자 요청 2026-12-09] 오른쪽 끝에 같은 모양 세 버튼 — 출결·메모 · 미션 수정 · 준비물 수정.
                   [출결·메모]는 버튼 위쪽으로 작은 메뉴(결석·보충 등록 / 방학 설정 / 메모 추가) — 카드가 overflow:hidden 이라 위로 연다 */}
               <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap",gap:6}}>
-                {(onAcAttendAction||onGoMemo)&&(()=>{
+                {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
                   const mk=String(ac._key||ac.id), open=attendMenuKey===mk;
                   const items=[
                     onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},

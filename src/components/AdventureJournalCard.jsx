@@ -1,7 +1,10 @@
 /* ════════════════════════════════════════════════════════════════════════
    AdventureJournalCard — 탐험일지 학원 카드 (스프링 노트 원화 오버레이)
    ────────────────────────────────────────────────────────────────────────
-   사용자 원화(assets/journal-card.webp, 1254×1254 정사각)에는 종이·제본링·
+   [2026-12-16] 원화를 위(journal-top)·가운데 링 한 칸(journal-mid)·아래(journal-bot)로 자르고
+   아이콘 네 개를 오려(journal-ic-*) 줄마다 놓는다 — 글자가 많으면 수첩이 아래로 늘어난다.
+   아래 실측은 자르기 전 정사각 원화(art-src/journal-card-v6-src.webp) 기준.
+   사용자 원화(1254×1254 정사각)에는 종이·제본링·
    나침반·발자국 장식과 왼쪽 아이콘 네 개만 그려져 있다. 글자는 전부 앱이
    아이콘 오른쪽에 얹는다. 라벨(제목 글자)은 원화에 없으므로 쓰지 않는다 —
    아이콘이 곧 라벨이다.
@@ -33,7 +36,7 @@
      missionTone : string  요약 글자색
    ════════════════════════════════════════════════════════════════════════ */
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import EmojiIcon from "./EmojiIcon.jsx";
 
 // 앱 전체 글씨체(카페24 써라운드)로 통일 — 제목·값 모두 (사용자 확정)
@@ -41,17 +44,8 @@ const F_HAND = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-seri
 /* [사용자 확정 2026-12-07] 본문 정보(시간·차량·미션 요약)는 고딕 — 제목(던전명)만 써라운드 */
 const F_BODY = "'PretendardKS','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 
-// 글자 열 — 왼쪽 아이콘 오른쪽에서 시작해 종이 오른쪽 끝 전까지
-const COL_L = "31%";
-const COL_R = "7%";       // right 값 (= x 93%)
-
-// 아이콘 네 개의 중심 y (원화 실측)
-/* [사용자 요청 2026-10-05] 제목과 내용이 구분되게 네 줄 간격을 좁혀(약 15.8% → 13.5%) 아래로 모았다.
-   원화 속 아이콘도 같은 자리로 옮겨 그렸다(journal-card.webp ?v=3). */
-const Y_TIME    = "42.5%";
-const Y_SHUTTLE = "56%";
-const Y_SUPPLY  = "69.5%";
-const Y_MISSION = "83%";
+// 글자 열 오른쪽 끝 (= x 93%)
+const COL_R = "7%";
 
 // onPrev/onNext: 좌우 스와이프로 시간순 이전/다음 학원 일지로 전환 (App이 순환 이동 전달)
 // 카드가 학원 전환으로 다시 마운트될 때(key=학원 id) 페이지 넘김 애니메이션 재생
@@ -69,6 +63,17 @@ export default function AdventureJournalCard({
 }) {
   const touch = useRef(null);
   const badge = REMAIN_BADGE[remainTone];
+  /* 카드 폭 — 줄 최소 높이·제목 자리·아이콘 크기를 폭 비율로 잡는다 (예전 정사각 원화 비율 그대로) */
+  const boxRef = useRef(null);
+  const [w, setW] = useState(360);
+  useEffect(() => {
+    const el = boxRef.current; if (!el) return;
+    const upd = () => { const x = el.clientWidth; if (x) setW(x); };
+    upd();
+    if (typeof ResizeObserver === "undefined") { window.addEventListener("resize", upd); return () => window.removeEventListener("resize", upd); }
+    const ro = new ResizeObserver(upd); ro.observe(el); return () => ro.disconnect();
+  }, []);
+  const px = (pct) => w * pct / 100;
   return (
     <div
       onTouchStart={(e) => { const t = e.touches[0]; touch.current = [t.clientX, t.clientY]; }}
@@ -81,12 +86,19 @@ export default function AdventureJournalCard({
           if (dx < 0) { onNext && onNext(); } else { onPrev && onPrev(); }
         }
       }}
-      style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", marginBottom: 14, touchAction: "pan-y" }}>
+      ref={boxRef}
+      style={{ position: "relative", width: "100%", marginBottom: 14, touchAction: "pan-y" }}>
 
-      {/* v6 스프링 노트 원화 (1254×1254) — 왼쪽 아이콘 네 개만 있고 글자는 전부 앱이 얹는다 */}
-      <img src="assets/journal-card.webp?v=3" alt="" draggable={false}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block",
-          filter: "drop-shadow(0 6px 14px rgba(74,90,37,0.22))" }} />
+      {/* [사용자 요청 2026-12-16] 칸이 모자라면 수첩이 위아래로 늘어난다 — 원화를 위·가운데(제본링 한 칸)·아래로 잘라
+          가운데 조각을 링 간격대로 되풀이한다. 아이콘 네 개도 따로 오려 각 줄 높이에 맞춰 함께 내려간다.
+          글자가 적으면 예전 정사각형 그대로 (가운데 조각 1칸). */}
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", pointerEvents: "none",
+        filter: "drop-shadow(0 6px 14px rgba(74,90,37,0.22))" }}>
+        <img src="assets/journal-top.webp" alt="" draggable={false} style={{ display: "block", width: "100%", height: "auto", flexShrink: 0 }} />
+        <div style={{ flex: 1, minHeight: 0, backgroundImage: "url(assets/journal-mid.webp)", backgroundSize: "100% auto",
+          backgroundRepeat: "no-repeat round" }} />
+        <img src="assets/journal-bot.webp" alt="" draggable={false} style={{ display: "block", width: "100%", height: "auto", flexShrink: 0 }} />
+      </div>
 
       {/* 제목 — [사용자 확정 2026-08-13] 한 줄로 폈다: 학원 이모지 · 던전명 · 학원명.
           예전엔 가운데 정렬 두 줄(던전명 / 그 아래 학원명)이었는데, 아래 네 줄(시계·버스·
@@ -96,7 +108,7 @@ export default function AdventureJournalCard({
           크기도 한 단계 키웠다(약 +20%). 이모지는 던전명보다 크게(1.35배),
           학원명은 예전처럼 던전명보다 작은 비율(0.61)을 그대로 지킨다.
           top 16% → 13% — 사용자 요청대로 약간 위로. */}
-      <div style={{ position: "absolute", left: "14.1%", right: COL_R, top: "13%", height: "13%",
+      <div style={{ position: "absolute", left: "14.1%", right: COL_R, top: px(13), height: px(13),
         display: "flex", alignItems: "center", pointerEvents: "none" }}>
         {/* 이모지 칸 14.1~31% — 이모지 글자가 자체 여백 때문에 왼쪽으로 치우쳐서, 칸을 아래 아이콘 네 개의 중심과 맞는다.
             칸 오른쪽 끝은 31%(COL_L)라 글자는 아래 글자열과 같은 자리에서 시작한다. */}
@@ -113,52 +125,63 @@ export default function AdventureJournalCard({
         </div>
       </div>
 
-      {/* 탐험 시작 (시계) — 시각은 왼쪽, 남은시간은 줄 맨 오른쪽 끝에 (사용자 확정: 시각에 붙이지 말고 떼서 우측).
-          marginLeft:auto로 밀어 두면 남는 폭이 좁아졌을 때만 아랫줄로 내려가고, 그때도 우측 정렬이 유지된다. */}
-      <div style={{ position: "absolute", left: COL_L, right: COL_R, top: Y_TIME, transform: "translateY(-50%)",
-        display: "flex", alignItems: "baseline", flexWrap: "wrap", justifyContent: "space-between",
-        columnGap: 8, rowGap: 0, pointerEvents: "none" }}>
+      {/* 네 줄 — 시계·버스·배낭·과녁. 줄마다 최소 높이는 예전 간격(폭의 13.5%), 글자가 많으면 그 줄만 늘어난다 */}
+      <div style={{ position: "relative", padding: "35.75% 7% 10.25% 0" }}>
+        <Row w={w} ic="time">
+          <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", justifyContent: "space-between",
+            columnGap: 8, rowGap: 2, pointerEvents: "none" }}>
         <span style={{ fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11px, 3.7vw, 15.4px)",
-          color: "#4E432A", lineHeight: 1.15, whiteSpace: "nowrap", flexShrink: 0 }}>{time}</span>
-        {remain && (badge
-          ? <span style={{ fontFamily: F_BODY, fontSize: "clamp(8.8px, 3vw, 12.1px)", color: badge.color,
-              whiteSpace: "nowrap", marginLeft: "auto", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4,
-              background: badge.bg, border: `1px solid ${badge.border}`, borderRadius: 999, padding: "2px 9px" }}>
-              {remainTone === "done" && (
-                <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" style={{ flexShrink: 0 }}>
-                  <path d="m5.5 12.6 4.2 4.2 8.8-9.6" fill="none" stroke="currentColor" strokeWidth="3"
-                    strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-              {remain}
-            </span>
-          : <span style={{ fontFamily: F_BODY, fontSize: "clamp(8.8px, 3vw, 12.1px)", color: "#7A6E48",
-              whiteSpace: "nowrap", marginLeft: "auto", flexShrink: 0 }}>{remain}</span>)}
+            color: "#4E432A", lineHeight: 1.15, whiteSpace: "nowrap", flexShrink: 0 }}>{time}</span>
+          {remain && (badge
+            ? <span style={{ fontFamily: F_BODY, fontSize: "clamp(8.8px, 3vw, 12.1px)", color: badge.color,
+                whiteSpace: "nowrap", marginLeft: "auto", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4,
+                background: badge.bg, border: `1px solid ${badge.border}`, borderRadius: 999, padding: "2px 9px" }}>
+                {remainTone === "done" && (
+                  <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" style={{ flexShrink: 0 }}>
+                    <path d="m5.5 12.6 4.2 4.2 8.8-9.6" fill="none" stroke="currentColor" strokeWidth="3"
+                      strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+                {remain}
+              </span>
+            : <span style={{ fontFamily: F_BODY, fontSize: "clamp(8.8px, 3vw, 12.1px)", color: "#7A6E48",
+                whiteSpace: "nowrap", marginLeft: "auto", flexShrink: 0 }}>{remain}</span>)}
+            </div>
+        </Row>
+        <Row w={w} ic="bus">
+          <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11px, 3.7vw, 15.4px)",
+            color: "#4E432A", lineHeight: 1.3, wordBreak: "keep-all", overflowWrap: "anywhere" }}>{shuttle}</p>
+        </Row>
+        <Row w={w} ic="bag">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5, alignContent: "center", justifyContent: "flex-start" }}>
+            {supplies}
+          </div>
+        </Row>
+        <Row w={w} ic="goal">
+          <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11.6px, 4vw, 16.5px)",
+            color: missionTone, lineHeight: 1.3, pointerEvents: "none" }}>{missionText}</p>
+        </Row>
       </div>
+    </div>
+  );
+}
 
-      {/* 셔틀 (버스) */}
-      <div style={{ position: "absolute", left: COL_L, right: COL_R, top: Y_SHUTTLE, transform: "translateY(-50%)",
-        textAlign: "left", pointerEvents: "none" }}>
-        <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11px, 3.7vw, 15.4px)",
-          color: "#4E432A", lineHeight: 1.3,
-          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{shuttle}</p>
-      </div>
-
-      {/* 준비물 (배낭) — 체크 칩 (App이 토글 포함해 내려줌, 많으면 스크롤).
-          배낭 중심(69.5%)에 맞춰 가운데를 두되, 좁은 폰에서 칩이 두 줄로 접히므로
-          높이를 15%까지 준다 — 아래 과녁이 77.5%쯤에서 시작하니 77%까지는 안 부딪친다. */}
-      <div style={{ position: "absolute", left: COL_L, right: COL_R, top: "62%", height: "15%",
-        display: "flex", flexWrap: "wrap", gap: 5, alignContent: "center", justifyContent: "flex-start",
-        overflowY: "auto" }}>
-        {supplies}
-      </div>
-
-      {/* 남은 미션 (과녁) */}
-      <div style={{ position: "absolute", left: COL_L, right: COL_R, top: Y_MISSION, transform: "translateY(-50%)",
-        pointerEvents: "none" }}>
-        <p style={{ margin: 0, fontFamily: F_BODY, fontWeight: 500, fontSize: "clamp(11.6px, 4vw, 16.5px)",
-          color: missionTone, whiteSpace: "nowrap" }}>{missionText}</p>
-      </div>
+/* 오려 낸 아이콘 (원화 1254px 기준 크기) — 원화와 같은 크기로 그린다 */
+const ICON = {
+  time: { src: "assets/journal-ic-time.webp", w: 152 },
+  bus:  { src: "assets/journal-ic-bus.webp",  w: 144 },
+  bag:  { src: "assets/journal-ic-bag.webp",  w: 119 },
+  goal: { src: "assets/journal-ic-goal.webp", w: 137 },
+};
+/* 한 줄 — 아이콘 칸(폭 14~31%) + 글자 칸(31%~). 최소 높이는 폭의 13.5% */
+function Row({ w, ic, children }) {
+  const I = ICON[ic];
+  return (
+    <div style={{ display: "flex", alignItems: "center", minHeight: w * 0.135, padding: "3px 0", boxSizing: "border-box" }}>
+      <span style={{ width: "31%", flexShrink: 0, paddingLeft: "14%", boxSizing: "border-box", display: "flex", justifyContent: "center" }}>
+        <img src={I.src} alt="" aria-hidden="true" draggable={false} style={{ display: "block", width: w * I.w / 1254, height: "auto" }} />
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
     </div>
   );
 }

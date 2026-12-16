@@ -373,9 +373,9 @@ export default function CalendarTab({
         <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
           isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
-          onToday={()=>pickDate(null)} onOpenMemos={()=>setMemoList(true)}
-          onAddMemo={()=>setMemoSheet({memo:null})}
-          onAcAction={(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>
+          onToday={()=>pickDate(null)} onOpenMemos={canManage?()=>setMemoList(true):undefined}
+          onAddMemo={canManage?()=>setMemoSheet({memo:null}):undefined}
+          onAcAction={!canManage?undefined:(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>
         </div>
       )}
 
