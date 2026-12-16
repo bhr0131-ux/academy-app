@@ -14,6 +14,7 @@ import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasC
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
 import { ModeSelect, OnboardingFlow } from "./components/Onboarding.jsx";
 import FamilyStartScreen from "./components/FamilyStartScreen.jsx";
+import FamilyNoKidsScreen from "./components/FamilyNoKidsScreen.jsx";
 import ParentGuide from "./components/parent/ParentGuide.jsx";
 import AvatarViewer from "./components/AvatarViewer.jsx";
 import EquipmentShop from "./components/EquipmentShop.jsx";
@@ -1550,10 +1551,13 @@ export default function App() {
      기기 화면에서만 가린다 — 가족 데이터는 그대로 다 받는다 */
   const famAccess=family.access||FULL_ACCESS;
   const famIds=famAccess.allowedChildIds;
-  const kidsView=(Array.isArray(famIds)&&famIds.length&&children.some(c=>famIds.includes(String(c.id))))
-    ? children.filter(c=>famIds.includes(String(c.id))) : children;
+  const allowedKids=(Array.isArray(famIds)&&famIds.length) ? children.filter(c=>famIds.includes(String(c.id))) : children;
+  /* 허용된 아이가 모두 지워졌으면 다른 아이를 보여 주지 않고 안내 화면으로 막는다 (참여 직후 데이터를 받는 중엔 기다린다) */
+  const noAllowedKids=famAccess.limited&&allowedKids.length===0&&!family.pending;
+  const kidsView=allowedKids.length?allowedKids:(noAllowedKids?[]:children);
   const isKidOnly=famAccess.role==="child";
   const isGuest=famAccess.role==="guest";
+  const canManageCal=!isGuest||!!famAccess.permissions?.calendarManage;   // 캘린더 관리(메모·방학·결석·보충 등록) 허용
   /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 (허용된 아이 안에서) */
   useEffect(()=>{ if(kidsView.length&&!kidsView.some(c=>c.id===childId)) setChildId(kidsView[0].id); },[kidsView,childId]);
   /* 아이 역할 기기는 아이 화면만, 제한 보호자는 엄마 화면의 허용된 탭만 */
@@ -5842,6 +5846,9 @@ export default function App() {
     ? <OnboardingFlow onFinish={finishOnboarding} />
     : <FamilyStartScreen family={family} initialCode={pendingJoinCode} onClearCode={()=>setPendingJoinCode("")} onNew={()=>setStartPick("new")} />;
 
+  /* [사용자 요청 2026-12-16] 가족 공유로 볼 수 있는 아이가 하나도 없으면(방장이 지움) 다른 아이를 보여 주지 않는다 */
+  if(noAllowedKids) return <FamilyNoKidsScreen family={family} />;
+
   if(appMode==="child") {
     const childDt=new Date(childDate+"T00:00:00");
     const childTodayDN=["일","월","화","수","목","금","토"][childDt.getDay()];
@@ -7713,7 +7720,7 @@ export default function App() {
         {/* [2026-08-09] 화면 본문을 components/parent/ParentHomeTab.jsx 로 옮겼다
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {tab==="home"&&(
-          <ParentHomeTab onToast={(m)=>showToast(m)}
+          <ParentHomeTab onToast={(m)=>showToast(m)} canManage={canManageCal}
             familyRequests={family?.isOwner?(family.requests||[]):[]}
             onGoFamily={()=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab("etc"); setTimeout(()=>{ const el=document.querySelector('[data-family-card]'); if(el) el.scrollIntoView({block:"start"}); else window.scrollTo(0,0); },250); }}
             /* [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — 캘린더 요약 카드 ⋮ 와 같은 방식으로 그 학원·그 날짜를 넣고 연다 */
@@ -7761,6 +7768,7 @@ export default function App() {
             /* openMemo=true: '오늘 챙길 일'의 메모 줄 — 캘린더로 가면서 [메모 관리] 창까지 바로 연다 (사용자 확정 2026-12-03) */
             onGoMemo={(openMemo,acId)=>{
               /* [사용자 확정 2026-12-03] 메모 줄은 다른 줄(준비물·미션)처럼 홈에 머문 채 팝업만 띄운다. 휴원 줄(인자 없음)은 그대로 캘린더로 */
+              if(openMemo===true&&!canManageCal) openMemo=false;   // 캘린더 관리가 없는 기기는 메모 창 대신 그 날짜 캘린더로
               if(openMemo===true){ setHomeMemoAcId(acId?String(acId):""); setHomeMemoOpen(true); return; }
               const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
             onToggleSupply={(acId,date,key)=>toggleSupplyChecked(childId,acId,date,key)}
@@ -7838,7 +7846,7 @@ export default function App() {
             getWeeklySchedule={getWeeklySchedule} acKindLabel={acKindLabel} toggleMakeup={toggleMakeup}
             isFeePaidOn={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
-            canManage={!isGuest||!!famAccess.permissions?.calendarManage}
+            canManage={canManageCal}
             onVacation={()=>{ setVacPastN(10); setVacForm({academyId:"",start:TODAY,end:TODAY}); setShowVacModal({date:TODAY,acList:curAc}); }}
             /* [사용자 확정 2026-12-05] 요약 카드 학원 줄 ⋮ — 그 학원·그 날짜를 미리 넣고 연다 */
             onDayAction={(kind,ac,ds)=>{
@@ -7860,7 +7868,7 @@ export default function App() {
         {/* ════ 결석·보충 탭 ════ */}
         {/* [2026-08-17] 화면 본문을 components/parent/AbsenceTab.jsx 로 옮겼다
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
-        {(tab==="calendar"||tab==="absence")&&(!isGuest||!!famAccess.permissions?.calendarManage)&&(
+        {(tab==="calendar"||tab==="absence")&&canManageCal&&(
           /* [사용자 확정 2026-11-26] 홈 '학원비'와 같은 그룹 카드로 감싼다 — 배경은 깔끔한 흰색, 얇은 테두리·그림자만 */
           /* [사용자 확정 2026-12-03] 세 번째 관리 메뉴 [결석·보충 관리 ›] — 위 '메모 관리'·'방학 기간 관리'와 같은 버튼·같은 바텀시트.
              (2026-11-30 의 '카드 안에서 아래로 펼치기'를 바꿨다) */
