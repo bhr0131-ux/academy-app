@@ -523,7 +523,9 @@ export const AVATAR_CATALOG = [
   /* 쏭쏭핑 인형 [사용자 요청 2026-12-16] — 여아 소품, 100코인. 사용자 원화(1254×1254, art-src/songsongping-doll-src.webp)를
      배율 0.20으로 줄여 캐릭터 왼발 옆 바닥에 앉힌다(사용자 요청 — 처음엔 손에 쥔 모양이었다). 상자 (153,695,~400,945), 바닥 y 945, 몸 뒤 z 12.
      킥보드·자전거처럼 왼쪽으로 나가므로 같은 stageShiftX 0.038. */
-  { id: "hand_doll_songsong", addedAt: "2026-12-16", slot: "hand", label: "쏭쏭핑 인형", emoji: "🧸", price: 100, rarity: "common", theme: "common", forGender: "girl", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/songsongping-doll-girl.webp?v=2", thumb: "assets/avatar/thumb/hand_doll_songsong.webp" },
+  { id: "hand_doll_songsong", addedAt: "2026-12-16", slot: "hand", label: "소민이선물", emoji: "🧸", price: 10,
+    /* [사용자 요청 2026-12-16] 이름 '소민이선물'·10코인, 12월까지만 — 1월 1일부터 상점에서 빠지고 입고 있어도 벗겨진다(산 기록은 남긴다) */
+    expiresAfter: "2026-12-31", note: "12월이 지나면 없어져요", rarity: "common", theme: "common", forGender: "girl", z: 12, stageShiftX: 0.038, img: "assets/avatar/hand/songsongping-doll-girl.webp?v=2", thumb: "assets/avatar/thumb/hand_doll_songsong.webp" },
   { id: "hand_umbrella_girl", slot: "hand", label: "무지개 우산", emoji: "🌂", price:DECOR_PRICE.rare, rarity: "rare", theme: "common", forGender: "girl", z: 48, img: "assets/avatar/hand/rainbow-umbrella-girl.webp?v=4", topVariant: { top_magic: { img: "assets/avatar/hand/rainbow-umbrella-magic-girl.webp" } }, thumb: "assets/avatar/thumb/hand_umbrella_girl.webp?v=2" },
   /* 킥보드 [2026-10-14] — 남녀 공용. 민트·크림 킥보드(주황 손잡이, 사용자 원화 1222×1287 → 반투명 잡티 지우고 오림 647×1198).
      사용자 배치 그림(홈 화면 캡처, 얼굴 매칭 0.992)대로 캐릭터 왼쪽 땅에 세워 둠 — 배율 0.33·원점 (113,511), 상자 (113,511,327,906), 몸 뒤 z 12.
@@ -914,6 +916,12 @@ export const isItemInSeason = (it) => !it.season || ACTIVE_SEASONS.includes(it.s
    forGender가 붙은 아이템("girl"/"boy")은 그 성별에게만 상점에 나온다.
    시즌과 같은 방식이라 getAvatarItem/레이어 조회는 성별과 무관하게 동작한다
    → 이미 산·입은 아이템은 성별을 바꿔도 그대로 유지된다(데이터 안 깨짐).      */
+/* ── 기간 한정 아이템 (사용자 요청 2026-12-16) ─────────────────────────
+   expiresAfter("YYYY-MM-DD")가 지나면 상점에서 빠지고 착용도 풀린다. 산 기록(owned)은 지우지 않는다(CLAUDE.md 8).
+   note 는 사거나 입을 때 띄우는 안내 문구. */
+const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+export const isItemExpired = (it) => !!(it && it.expiresAfter && todayLocal() > it.expiresAfter);
+
 export const isItemForGender = (it, gender) => !it.forGender || !gender || it.forGender === gender;
 
 /* [2026-10-02] 남아 옷 7벌의 상점 목록 그림(thumb)을 사용자가 따로 그린 아이콘 그림으로 바꿨다.
@@ -955,7 +963,7 @@ export const isItemArtReady = (it) => !it.artPending;
    gender를 안 넘기면 예전처럼 전부 돌려준다(기존 호출부 보호).
    (getAvatarItem/레이어 조회는 시즌·성별과 무관하게 그대로 동작 → 보유·착용 데이터 안 깨짐) */
 export const getItemsBySlot = (slotKey, gender) =>
-  AVATAR_CATALOG.filter(it => it.slot === slotKey && isItemInSeason(it) && isItemForGender(it, gender) && isItemArtReady(it));
+  AVATAR_CATALOG.filter(it => it.slot === slotKey && isItemInSeason(it) && isItemForGender(it, gender) && isItemArtReady(it) && !isItemExpired(it));
 
 /* [사용자 확정 2026-09-26] 기본 지급 옷(기본 반팔티·기본 반바지)은 **상점 목록에
    안 띄운다.** 처음부터 가지고 있고, 벗을 수도 없어서(starter) 상점에서 할 수 있는
@@ -1081,7 +1089,7 @@ export const normalizeEquipped = (equippedMap, ownedList) => {
   for (const slot of AVATAR_SLOTS) {
     const cur = src[slot.key] || moved[slot.key];
     const item = cur ? getAvatarItem(cur) : null;
-    out[slot.key] = (item && item.slot === slot.key && owned.has(cur)) ? cur : null;
+    out[slot.key] = (item && item.slot === slot.key && owned.has(cur) && !isItemExpired(item)) ? cur : null;
   }
   for (const it of AVATAR_CATALOG) {
     if (it.starter && !out[it.slot]) out[it.slot] = it.id;
@@ -1243,6 +1251,7 @@ export const getAvatarLayers = (equippedMap = {}, gender = "boy") => {
       if (hideBottom && slot.key === "bottom") return null;
       const id = equippedMap[slot.key];
       let item = id ? getAvatarItem(id) : null;
+      if (item && isItemExpired(item)) return null;   // 기간이 끝난 한정 아이템은 그리지 않는다 (가족 공유로 받은 착용 값 포함)
       /* 아이템에 z가 있으면 슬롯 기본 z보다 우선 — 원화가 '앞에서 본 모습'이라
          슬롯 기본 순서로는 몸통에 가려지는 장비(탐험 배낭의 어깨끈 등)를 위해. */
       if (!item) return null;

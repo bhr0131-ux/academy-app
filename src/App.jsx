@@ -4187,7 +4187,7 @@ export default function App() {
     spendCoin(cid,res.cost,`${itemName} 꾸미기 파츠 구매`);
     setAvatarOwned(prev=>({...prev,[cid]:res.nextOwned}));
     setAvatarEquipped(prev=>({...prev,[cid]:res.nextEquipped}));
-    showToast(`${itemName} 획득! 🎉`);
+    showToast(item.note?`${itemName} 획득! 🎉 ${item.note}`:`${itemName} 획득! 🎉`, item.note?3200:1600);
   };
 
   /* [사용자 확정 2026-11-21] 입어본 것 한번에 구매 — ids 중 안 가진 것만 사고, 이미 가진 건 입기만 한다.
@@ -4218,7 +4218,8 @@ export default function App() {
     spendCoin(cid,total,`꾸미기 한번에 구매 ${toBuy.length}개 (${toBuy.map(it=>itemLabel(it,g)).join(", ")})`);
     setAvatarOwned(prev=>({...prev,[cid]:owned}));
     setAvatarEquipped(prev=>({...prev,[cid]:equipped}));
-    showToast(`${toBuy.length}개 한번에 획득! 🎉`);
+    const noted=toBuy.find(it=>it.note);
+    showToast(noted?`${toBuy.length}개 한번에 획득! 🎉 ${itemLabel(noted,g)}은(는) ${noted.note}`:`${toBuy.length}개 한번에 획득! 🎉`, noted?3200:1600);
     return true;
   };
 
@@ -4236,6 +4237,9 @@ export default function App() {
     const res=computeAvatarEquipToggle(owned, equipped, itemId);
     if(!res.ok) return;
     setAvatarEquipped(prev=>({...prev,[cid]:res.nextEquipped}));
+    /* 기간 한정 아이템을 입을 때 안내 (예: 12월이 지나면 없어져요) */
+    const it=getAvatarItem(itemId);
+    if(it?.note&&res.nextEquipped[it.slot]===itemId) showToast(`${itemLabel(it,(children.find(c=>c.id===cid)?.gender)==="girl"?"girl":"boy")} — ${it.note}`,2800);
   };
 
   /* 홈 캐릭터 표시 모드 토글 (성장 ↔ 아바타) */
