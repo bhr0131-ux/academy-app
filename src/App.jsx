@@ -8072,6 +8072,7 @@ export default function App() {
             onPinChange:()=>setShowPinChangeModal(true),
             family, familyDefaultNick:parentGender==="dad"?"아빠":"엄마", showToast,
             joinCode:pendingJoinCode, onClearJoinCode:()=>setPendingJoinCode(""), onFamilyModal:setFamilyModalOpen,
+            askPin,   /* [사용자 요청 2026-12-16] 방장 넘기기 전 비밀번호 확인 */
             onCopyText:(txt)=>copyText(txt).then(ok=>showToast(ok?"가족 코드를 복사했어요":"복사할 수 없어요")),
             onOpenNavOrder:()=>setShowNavOrder(true), navOrderCustom:!isDefaultNavOrder(navOrder),
             sfx:{ on:sfxOn, toggle:()=>{ const v=!sfxOn; setSfxOn(v); setSfxEnabled(v); save("v6_sfx_on",v); if(v) playSfx("discovery"); } },

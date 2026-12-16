@@ -19,7 +19,7 @@ const INVITE_BASE_URL = "https://academy-app-253.pages.dev";
 const GREEN = "#1F9D55";
 
 export default function FamilyShareCard({ family, th, card, title, defaultNick = "엄마", onCopy, showToast = () => {},
-  initialJoinCode = "", onClearJoinCode = () => {}, onModalChange = () => {} }) {
+  initialJoinCode = "", onClearJoinCode = () => {}, onModalChange = () => {}, askPin }) {
   const [modal, setModal] = useState(null);      // start | join | joinConfirm | waiting | rename | leave | member | transfer | kick | leaveTransfer | deleteRoom
   const [target, setTarget] = useState(null);    // 방장을 넘길 구성원 {uid, nickname}
   const [nick, setNick] = useState("");
@@ -118,8 +118,18 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
     catch (e) { setErr(e?.code === "permission-denied" ? "권한이 없어요 (방장만 내보낼 수 있어요)" : "내보내지 못했어요. 잠시 뒤 다시 해 주세요"); }
     setBusy(false);
   };
+  /* [사용자 요청 2026-12-16] 방장을 넘길 때는 보호자 비밀번호를 한 번 더 확인한다.
+     비밀번호 창(App)이 이 창보다 아래 층이라, 먼저 이 창을 닫고 비밀번호가 맞으면 넘긴다 */
+  const withPin = (run) => {
+    if (!askPin) return false;
+    setModal(null);
+    askPin(async () => { try { await run(); } catch (e) { showToast(friendly(e)); } }, "👑 방장 넘기기");
+    return true;
+  };
   const doTransfer = async () => {
     if (!target) return;
+    const t = target;
+    if (withPin(async () => { await f.transferOwner(t.uid); showToast(`${t.nickname || "가족"} 님이 이제 방장이에요 ✓`); })) return;
     setBusy(true); setErr("");
     try { await f.transferOwner(target.uid); setModal(null); showToast(`${target.nickname || "가족"} 님이 이제 방장이에요 ✓`); }
     catch (e) { setErr(friendly(e)); }
@@ -132,6 +142,8 @@ export default function FamilyShareCard({ family, th, card, title, defaultNick =
   };
   const doLeaveTransfer = async () => {
     if (!target) { setErr("방장을 넘길 가족을 골라 주세요"); return; }
+    const t = target;
+    if (withPin(async () => { await f.transferOwner(t.uid); await f.leave(); showToast(`${t.nickname || "가족"} 님에게 방장을 넘기고 연결을 끊었어요`); })) return;
     setBusy(true); setErr("");
     try {
       await f.transferOwner(target.uid);

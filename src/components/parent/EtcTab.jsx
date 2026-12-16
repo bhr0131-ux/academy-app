@@ -39,7 +39,7 @@ import FamilyShareCard from "./FamilyShareCard.jsx";
 
 export default function EtcTab({ D }) {
   const {
-    th, CT, TM, childId, children = [], kidSkin, getSkin, bakeryEnabled, skinChosen,
+    th, CT, TM, childId, children = [], kidSkin, getSkin, bakeryEnabled, skinChosen, askPin,
     onOpenGuide, onOpenModeSelect,
     smsOpen, setSmsOpen, templates = [], onNewTmpl, onEditTmpl, onDeleteTmpl,
     onPinChange, onOpenNavOrder, navOrderCustom = false, onOpenExternal, onRecoverySetup, recoveryQuestion, sfx,
@@ -127,7 +127,7 @@ export default function EtcTab({ D }) {
       {/* ② 가족 공유 [사용자 확정 2026-12-08] — 6자리 가족 코드 + 닉네임으로 기기끼리 실시간 공유 */}
       {family && (
         <FamilyShareCard family={family} th={th} card={card} title={title} defaultNick={familyDefaultNick}
-          onCopy={onCopyText} showToast={showToast} initialJoinCode={joinCode} onClearJoinCode={onClearJoinCode} onModalChange={onFamilyModal}/>
+          onCopy={onCopyText} showToast={showToast} askPin={askPin} initialJoinCode={joinCode} onClearJoinCode={onClearJoinCode} onModalChange={onFamilyModal}/>
       )}
 
       {/* ③ 보호자 설정 (예전 '보안') */}
