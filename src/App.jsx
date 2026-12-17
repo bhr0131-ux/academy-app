@@ -9624,7 +9624,13 @@ export default function App() {
           const has=(v)=>day.includes(v)||shownBase.includes(v);
           /* [사용자 요청 2026-12-17] '언제' — once(그날만, 예전 그대로) · class(학원 가는 날마다) · days(요일) · date(특정 날짜). 나머지는 미션 관리 저장 규칙 그대로 */
           onAdd=(v,when="once",opt={})=>{
-            if(when==="class") return saveManageItem({row:{src:"new"},text:v,acId:ac.id,sched:"class",days:[],date:TODAY})?true:false;
+            if(when==="class"){
+              if(!saveManageItem({row:{src:"new"},text:v,acId:ac.id,sched:"class",days:[],date:TODAY})) return false;
+              /* [버그 점검 2026-12-17] 그날만 넣어 둔 같은 이름이 있으면 '항상'으로 올린 셈 — 그날 것은 거둬 두 번 안 보이게 (체크는 '항상' 이름으로 옮긴다) */
+              if(day.includes(v)){ const ck=(entry.checkedSupplies||[]); const on=ck.includes("+"+v);
+                setDailyEntry(childId,ac.id,d,{...entry,supplies:day.filter(x=>x!==v),checkedSupplies:[...ck.filter(x=>x!=="+"+v),...(on?[v]:[])]}); }
+              return true;
+            }
             if(when==="days"){ if(!(opt.days||[]).length){ showToast("요일을 골라 주세요"); return false; }
               return saveManageItem({row:{src:"new"},text:v,acId:ac.id,sched:"days",days:opt.days,date:TODAY})?true:false; }
             if(when==="date"){ if(!opt.date){ showToast("날짜를 골라 주세요"); return false; }
