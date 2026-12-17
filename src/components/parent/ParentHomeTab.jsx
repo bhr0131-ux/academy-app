@@ -213,6 +213,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07] 준비물도 미션처럼 — 체크한 것은 빠지고, 다 챙기면 '완료' 한 줄.
              체크 키 규칙은 탐험일지·준비물 확인과 같다 (기본 준비물은 이름 그대로, 그날 추가분은 '+이름') */
           let todaySupplyTotal=0;
+          const supColor=new Map();   /* [미리보기 2026-12-17] 한눈에 보기 — 준비물 앞 점을 학원색으로 */
           const todaySupplies=homeSupplyAc.flatMap(ac=>{
             const entry=getDailyEntry(childId,ac.id,homeDate);
             const hidden=entry.hiddenBase||[];
@@ -220,7 +221,9 @@ export default function ParentHomeTab({
             const base=(ac.baseSupplies||[]).filter(x=>!hidden.includes(x));
             const day=entry.supplies||[];
             todaySupplyTotal+=base.length+day.length;
-            return [...base.filter(x=>!checked.includes(x)),...day.filter(x=>!checked.includes("+"+x))];
+            const left=[...base.filter(x=>!checked.includes(x)),...day.filter(x=>!checked.includes("+"+x))];
+            left.forEach(x=>{ if(!supColor.has(x)) supColor.set(x,ac.color); });
+            return left;
           });
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
           const alerts=[];
@@ -235,7 +238,8 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
-          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,allDone:todaySupplies.length===0,doneN:todaySupplyTotal,
+          const supList=[...supCount].map(([x,n])=>({text:n>1?`${x}(${n}곳)`:x,color:supColor.get(x)}));
+          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
@@ -245,7 +249,10 @@ export default function ParentHomeTab({
             const pend=list.filter(it=>!it.done&&!it.failed).length;
             if(pend>0||list.some(it=>it.done)) alerts.push({icon:name==="학원 미션"?"guide":"mission",name,group:"mission",   /* 학원 미션은 펼친 책 — 생활 미션과 구분 (2026-12-08) */
               items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,doneN:list.filter(it=>it.done).length,
-              kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
+              kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),
+              /* [미리보기 2026-12-17] 한눈에 보기 — 한 것·안 한 것을 모두 보여 주고 오른쪽 체크로 구분 */
+              list:list.filter(it=>!it.failed).map(it=>{ const a=curAc.find(x=>String(x.id)===String(it.academyId));
+                return {text:it.label,color:a?a.color:th.main,done:!!it.done,kid:!!it.byKid}; }),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
           /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
@@ -269,7 +276,9 @@ export default function ParentHomeTab({
           /* 그날 달력 메모 — 맨 아래 (사용자 확정 2026-11-23 순서). 줄바꿈도 그대로 보여 준다 */
           /* [사용자 확정 2026-12-09] 학원 메모는 앞에 '(학원명) ' — 예: (과학) 실험복 챙기기 */
           const memoText=dayMemosList?dayMemosList.map(mm=>{ const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }).join("\n"):dayMemo;
-          if(memoText) alerts.push({icon:"memo",name:"메모",group:"action",items:[memoText],memo:true,label:"메모",color:"#D97706",go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
+          const memoList=dayMemosList?dayMemosList.map(mm=>{ const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId));
+            return {text:`${a?`(${acKindLabel(a)}) `:""}${mm.text}`,color:a?a.color:"#9CA3AF"}; }):(dayMemo?[{text:dayMemo,color:"#9CA3AF"}]:[]);
+          if(memoText) alerts.push({icon:"memo",name:"메모",group:"action",items:[memoText],memo:true,list:memoList,label:"메모",color:"#D97706",go:()=>onGoMemo&&onGoMemo(true)});   /* 메모 줄은 [메모 관리] 창까지 연다 (2026-12-03) */
           /* [사용자 요청 2026-12-08] 성격별로 모아 그룹 사이에만 구분선 — 일정·준비 → 미션 → 할 일(보상 승인·메모).
              같은 그룹 안의 순서는 그대로 (안정 정렬) */
           /* [사용자 요청 2026-12-08] 방학·결석·보충(학원 변동)도 따로 묶어 선 하나 더 */
@@ -411,52 +420,44 @@ export default function ParentHomeTab({
               {shareBtn}
             </div>
           );
-          /* 한 항목 = 한 줄: [아이콘 이름] 가방 · 문제집 · 악보 … ›  (길면 말줄임) */
+          /* [미리보기 2026-12-17] '오늘 일정 한눈에 보기' — 왼쪽 연보라 알약 이름표 + 오른쪽 점 목록.
+             미션은 한 것·안 한 것을 다 쓰고 오른쪽 체크(한 것 = 테마색, 안 한 것 = 연회색)로 구분.
+             줄을 누르면 예전과 같은 처리 화면이 열린다 (버튼 동작은 그대로) */
+          const PILL_BG=mixWhite(th.main,0.86);
+          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:6,height:6,borderRadius:"50%",background:c||"#9CA3AF",marginTop:8}}/>);
+          const Check=({on})=>(<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" style={{flexShrink:0,marginTop:2}}>
+            <path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke={on?th.main:"#D7DAE0"} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"/></svg>);
+          const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
           return (
-            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"12px 15px 8px",boxShadow:SHADOW_PM.sm}}>
-              {/* 오른쪽 위 공유 아이콘 — 오늘 일정을 이미지로 (사용자 요청 2026-11-26) */}
-              <div style={{display:"flex",alignItems:"center",gap:8,margin:"-4px 0 4px"}}>
-                {/* [사용자 요청 2026-12-07] 카드 제목을 16px 굵게, 본문색으로 */}
-                <p style={{fontSize:16,fontWeight:FW.bold,margin:0,color:C.text}}>{label}</p>
+            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"12px 14px 4px",boxShadow:SHADOW_PM.sm}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,paddingBottom:10,borderBottom:`1px solid ${C.border}`}}>
+                <span aria-hidden="true" style={{flexShrink:0,width:26,height:26,borderRadius:8,background:PILL_BG,color:th.main,
+                  display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name="calendar" size={15}/></span>
+                <p style={{fontSize:16,fontWeight:FW.bold,margin:0,color:C.text}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
                 {shareBtn}
               </div>
-              {alerts.map((a,i)=>{
-                /* [사용자 요청 2026-12-15] 메모는 맨 아래 줄 — 한 줄을 넘으면 항목명 아래 줄부터 가로 꽉 채워 쓴다 */
-                const stack=a.memo&&(String(a.items[0]).includes("\n")||String(a.items[0]).length>MEMO_INLINE_MAX);
-                return (
+              {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",flexWrap:stack?"wrap":"nowrap",alignItems:"flex-start",gap:10,rowGap:4,padding:"6px 0",border:"none",
-                    /* [사용자 요청 2026-12-08] 구분선은 성격(group)이 바뀌는 곳에만.
-                       [버그 2026-12-08] 값을 빼 버리면(스프레드로 없앰) 목록이 바뀔 때 React 가 border-top 을 비우며
-                       브라우저 기본 버튼 테두리(2px 회색)가 드러났다 → 없을 때도 none·0 을 늘 적어 준다 */
-                    ...(i>0&&alerts[i-1].group!==a.group?{borderTop:`1px solid ${C.border}`,marginTop:4,paddingTop:9}:{borderTop:"none",marginTop:0,paddingTop:6}),
-                    background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                  {/* 왼쪽: 색 동그라미 아이콘 + 힘 뺀 항목명 — 내용에 먼저 눈이 가게 */}
-                  <span style={{flexShrink:0,width:92,display:"inline-flex",alignItems:"center",gap:6,fontSize:FS.sub,fontWeight:500,color:C.sub,lineHeight:1.45}}>
-                    <span aria-hidden="true" style={{flexShrink:0,width:22,height:22,borderRadius:"50%",background:`${a.color}16`,color:a.color,
-                      display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name={a.icon} size={12}/></span>{a.name}
+                  style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"11px 0",border:"none",
+                    borderTop:i>0?`1px solid ${C.border}`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+                  <span style={{flexShrink:0,width:74,padding:"7px 0",borderRadius:999,background:PILL_BG,textAlign:"center",
+                    fontSize:FS.sub,fontWeight:FW.bold,color:mixBlack(th.main,0.55),whiteSpace:"nowrap"}}>{a.name}</span>
+                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5}}>
+                    {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:14,rowGap:3}}>{a.rows.map((r2,k)=>(
+                      <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:6}}><Dot c={r2.color||a.color}/>
+                        <span>{r2.time&&<b style={{fontWeight:FW.bold,marginRight:4}}>{r2.time}</b>}{r2.name}</span></span>))}</span>
+                    :(a.allDone&&!(a.list&&a.list.some(x=>"done" in x)))?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
+                    :<span style={{display:"flex",flexDirection:"column",gap:3}}>
+                      {(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
+                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:7}}><Dot c={it.color}/>
+                          <span style={lineTx}>{it.text}{it.kid&&!it.done?<KidMark/>:null}</span>
+                          {"done" in it&&<Check on={it.done}/>}</span>))}
+                    </span>}
                   </span>
-                  {/* [사용자 확정 2026-11-23] 대시보드는 누르지 않아도 다 보이게 — 길면 줄을 넘겨 다 쓴다 */}
-                  {/* [사용자 요청 2026-12-07] 본문은 힘을 빼고(500), 학원 일정의 시간만 굵게 */}
-                  {stack&&<span style={{flex:1}}/>}
-                  <span style={{flex:stack?"1 0 100%":1,order:stack?3:0,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5,paddingTop:1}}>{/* 600 — 이 앱의 FW.semi 는 800 이라 시간(900)과 구분이 안 돼 숫자로 */}
-                    {/* 낱말 중간이나 '·' 앞에서 줄이 갈리지 않게 — 항목마다 '이름 ·'를 한 덩어리로 */}
-                    {a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
-                    :a.rows?<span style={{display:"flex",flexDirection:"column",gap:4}}>{a.rows.map((r,k)=>(
-                      <span key={k} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
-                        <span aria-hidden="true" style={{flexShrink:0,width:6,height:6,borderRadius:"50%",background:r.color||a.color}}/>
-                        <span style={{flexShrink:0,fontWeight:FW.bold}}>{r.time}</span>
-                        <span style={{minWidth:0,overflowWrap:"anywhere"}}>{r.name}</span>
-                      </span>))}</span>
-                    :a.memo?<span style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{a.items[0]}</span>:a.items.map((t,k)=>(
-                      <Fragment key={k}><span style={String(t).length>16?{whiteSpace:"normal",overflowWrap:"anywhere"}:{whiteSpace:"nowrap"}}>{t}{a.kid&&a.kid[k]?<KidMark/>:null}{k<a.items.length-1?<span style={{color:C.sub,marginLeft:5}}>·</span>:null}</span>{k<a.items.length-1?" ":null}</Fragment>
-                    ))}
-                  </span>
-                  {a.badge&&<span style={{flexShrink:0,alignSelf:"flex-start",marginTop:2,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,
+                  {a.badge&&<span style={{flexShrink:0,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,
                     padding:"2px 7px",borderRadius:999,whiteSpace:"nowrap"}}>{a.badge}</span>}
-                  <span aria-hidden="true" style={{flexShrink:0,fontSize:12,color:"#C4C9D4",fontWeight:400,lineHeight:1.6,paddingTop:1}}>›</span>
                 </button>
-              ); })}
+              ))}
             </div>
           );
         })()}
