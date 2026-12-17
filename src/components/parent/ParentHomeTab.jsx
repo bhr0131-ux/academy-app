@@ -436,26 +436,26 @@ export default function ParentHomeTab({
           /* [사용자 확정 2026-12-17] '오늘 일정 한눈에 보기' — 왼쪽 연보라 알약 이름표 + 오른쪽 점 목록.
              미션·준비물은 한 것이 빠지고, 다 하면 'N개 완료 ✓' 한 줄 (사용자 확정 2026-12-17 — 체크 표시는 뺐다).
              줄을 누르면 예전과 같은 처리 화면이 열린다 (버튼 동작은 그대로) */
-          /* [사용자 요청 2026-12-17] 글꼴·간격을 시안에 맞춤 — 시스템 고딕(보통 굵기) 15px, 줄 사이 넉넉히, 연보라 알약 80px */
+          /* [사용자 요청 2026-12-17] 글꼴·간격을 시안에 맞춤 — 시스템 고딕(보통 굵기). 2026-12-17 두 단계 줄임: 본문 13px · 알약 66px/12.5px · 제목 15px */
           const PILL_BG=mixWhite(th.main,0.8);
           const SANS="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
-          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:5,height:5,borderRadius:"50%",background:c||"#9CA3AF",marginTop:8}}/>);
+          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:5,height:5,borderRadius:"50%",background:c||"#9CA3AF",marginTop:6.5}}/>);
           const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
           return (
-            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"16px 16px 2px",boxShadow:SHADOW_PM.sm,fontFamily:SANS}}>
-              <div style={{display:"flex",alignItems:"center",gap:9,padding:"0 2px 15px",borderBottom:`1px solid #ECECEF`}}>
+            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"14px 15px 2px",boxShadow:SHADOW_PM.sm,fontFamily:SANS}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 2px 12px",borderBottom:`1px solid #ECECEF`}}>
                 <span aria-hidden="true" style={{flexShrink:0,width:24,height:24,borderRadius:7,background:PILL_BG,color:th.main,
                   display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name="calendar" size={15}/></span>
-                <p style={{fontSize:17,fontWeight:500,letterSpacing:"-0.2px",margin:0,color:"#1F2024"}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
+                <p style={{fontSize:15,fontWeight:500,letterSpacing:"-0.2px",margin:0,color:"#1F2024"}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
                 {shareBtn}
               </div>
               {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"center",gap:22,padding:"17px 2px",border:"none",
+                  style={{width:"100%",display:"flex",alignItems:"center",gap:13,padding:"11px 2px",border:"none",
                     borderTop:i>0?`1px solid #ECECEF`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                  <span style={{flexShrink:0,width:80,padding:"8px 0",borderRadius:999,background:PILL_BG,textAlign:"center",
-                    fontSize:15,fontWeight:500,color:"#2A2B30",whiteSpace:"nowrap"}}>{a.name}</span>
-                  <span style={{flex:1,minWidth:0,fontSize:15,fontWeight:400,color:"#1F2024",lineHeight:1.4,letterSpacing:"-0.2px"}}>
+                  <span style={{flexShrink:0,width:66,padding:"5px 0",borderRadius:999,background:PILL_BG,textAlign:"center",
+                    fontSize:12.5,fontWeight:500,color:"#2A2B30",whiteSpace:"nowrap"}}>{a.name}</span>
+                  <span style={{flex:1,minWidth:0,fontSize:13,fontWeight:400,color:"#1F2024",lineHeight:1.4,letterSpacing:"-0.2px"}}>
                     {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:18,rowGap:4}}>{a.rows.map((r2,k)=>(
                       <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:9}}><Dot c={r2.color||a.color}/>
                         <span>{r2.time&&<span style={{fontWeight:600,marginRight:4}}>{r2.time}</span>}{r2.name}</span></span>))}</span>
