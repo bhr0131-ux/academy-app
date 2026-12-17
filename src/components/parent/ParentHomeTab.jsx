@@ -82,16 +82,21 @@ function CheckChip({ label, on, failed = false, onPress, accent = C.green, onlyT
   );
 }
 
-/* [사용자 요청 2026-12-17] 홈 학원 타임라인 한 줄 = 회색 둥근 띠: [학원색 알약 이름표] 내용 … [✎] */
-function TLRow({ label, children, edit, bg, ink }){
-  return (
-    <div style={{display:"flex",alignItems:"center",gap:10,background:"#F5F6F8",borderRadius:20,padding:"5px 6px 5px 5px",minHeight:40}}>
-      <span style={{flexShrink:0,alignSelf:"flex-start",width:58,padding:"6px 0",borderRadius:999,background:bg,color:ink,
-        textAlign:"center",fontSize:FS.sub,fontWeight:FW.bold,whiteSpace:"nowrap"}}>{label}</span>
-      <div style={{...chipWrap,padding:"2px 0"}}>{children}</div>
-      {edit||<span style={{width:4,flexShrink:0}}/>}
+/* [사용자 확정 2026-12-17] 홈 학원 타임라인 한 줄 — 시안 그대로: 연회색 둥근 띠 안에 [학원색 파스텔 알약] 글자 한 줄 … [✎].
+   알약 높이 = 띠 높이(28px). 글이 길면 띠가 아래로 늘고 알약은 위에 붙는다. 비율은 시안(본문 15 : 알약 61×35)을 본문 13px 에 맞춰 줄였다 */
+const TL_SANS="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
+function TLRow({ label, children, edit, bg, onClick }){
+  const body=(
+    <div style={{display:"flex",alignItems:"flex-start",background:"#F6F6F7",borderRadius:14,minHeight:28}}>
+      <span style={{flexShrink:0,width:52,height:28,borderRadius:14,background:bg,color:"#2B2B2E",display:"flex",alignItems:"center",justifyContent:"center",
+        fontSize:12.5,fontWeight:500,whiteSpace:"nowrap"}}>{label}</span>
+      <div style={{flex:1,minWidth:0,padding:"5px 8px 5px 12px",fontSize:13,fontWeight:400,lineHeight:"18px",color:"#1F2024",overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>{children}</div>
+      {edit||<span style={{width:8,flexShrink:0}}/>}
     </div>
   );
+  return onClick
+    ? <button onClick={onClick} className="jelly-tap" style={{display:"block",width:"100%",border:"none",background:"none",padding:0,cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>{body}</button>
+    : body;
 }
 
 export default function ParentHomeTab({
@@ -376,7 +381,7 @@ export default function ParentHomeTab({
   });
   const shareBtn=(
     <button onClick={()=>setShareData(buildShareData())} aria-label="일정 이미지로 공유하기" className="jelly-tap"
-      style={{flexShrink:0,marginLeft:"auto",width:32,height:32,borderRadius:"50%",border:"none",background:mixWhite(th.main,0.8),color:mixBlack(th.main,0.35),   /* 시안처럼 연보라 동그라미 (2026-12-17) */
+      style={{flexShrink:0,marginLeft:"auto",width:28,height:28,borderRadius:"50%",border:"none",background:mixWhite(th.main,0.8),color:mixBlack(th.main,0.35),   /* 시안처럼 연보라 동그라미 (2026-12-17) */
         
         display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
       <CareIcon name="share" size={15}/>
@@ -451,33 +456,33 @@ export default function ParentHomeTab({
           /* [사용자 확정 2026-12-17] '오늘 일정 한눈에 보기' — 왼쪽 연보라 알약 이름표 + 오른쪽 점 목록.
              미션·준비물은 한 것이 빠지고, 다 하면 'N개 완료 ✓' 한 줄 (사용자 확정 2026-12-17 — 체크 표시는 뺐다).
              줄을 누르면 예전과 같은 처리 화면이 열린다 (버튼 동작은 그대로) */
-          /* [사용자 요청 2026-12-17] 글꼴·간격을 시안에 맞춤 — 시스템 고딕(보통 굵기). 2026-12-17 두 단계 줄임: 본문 13px · 알약 66px/12.5px · 제목 15px */
+          /* [사용자 요청 2026-12-17] 글꼴·간격을 시안에 맞춤 — 시스템 고딕(보통 굵기). 2026-12-17 두 단계 줄임: 본문 13px · 알약 66px/12.5px · 제목 15px. 이어서 비율만 시안대로(알약 높이 28 · 줄 최소 70 · 줄 간 1.3 · 점 4) */
           const PILL_BG=mixWhite(th.main,0.8);
           const SANS="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
-          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:5,height:5,borderRadius:"50%",background:c||"#9CA3AF",marginTop:6.5}}/>);
+          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:4,height:4,borderRadius:"50%",background:c||"#9CA3AF",marginTop:6.5}}/>);   /* 시안 비율: 점 ≈ 글씨의 0.3 */
           const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
           return (
             <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"14px 15px 2px",boxShadow:SHADOW_PM.sm,fontFamily:SANS}}>
-              <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 2px 12px",borderBottom:`1px solid #ECECEF`}}>
-                <span aria-hidden="true" style={{flexShrink:0,width:24,height:24,borderRadius:7,background:PILL_BG,color:th.main,
+              <div style={{display:"flex",alignItems:"center",gap:8,padding:"2px 2px 16px",borderBottom:`1px solid #E8E8EA`}}>
+                <span aria-hidden="true" style={{flexShrink:0,width:20,height:20,borderRadius:6,background:PILL_BG,color:th.main,
                   display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name="calendar" size={15}/></span>
                 <p style={{fontSize:15,fontWeight:500,letterSpacing:"-0.2px",margin:0,color:"#1F2024"}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
                 {shareBtn}
               </div>
               {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"center",gap:13,padding:"11px 2px",border:"none",
-                    borderTop:i>0?`1px solid #ECECEF`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                  <span style={{flexShrink:0,width:66,padding:"5px 0",borderRadius:999,background:PILL_BG,textAlign:"center",
+                  style={{width:"100%",display:"flex",alignItems:"center",gap:20,padding:"12px 2px",minHeight:70,boxSizing:"border-box",border:"none",
+                    borderTop:i>0?`1px solid #E8E8EA`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+                  <span style={{flexShrink:0,width:66,height:28,display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:999,background:PILL_BG,textAlign:"center",
                     fontSize:12.5,fontWeight:500,color:"#2A2B30",whiteSpace:"nowrap"}}>{a.name}</span>
-                  <span style={{flex:1,minWidth:0,fontSize:13,fontWeight:400,color:"#1F2024",lineHeight:1.4,letterSpacing:"-0.2px"}}>
-                    {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:18,rowGap:4}}>{a.rows.map((r2,k)=>(
-                      <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:9}}><Dot c={r2.color||a.color}/>
+                  <span style={{flex:1,minWidth:0,fontSize:13,fontWeight:400,color:"#1F2024",lineHeight:1.3,letterSpacing:"-0.2px"}}>
+                    {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:14,rowGap:3}}>{a.rows.map((r2,k)=>(
+                      <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:8}}><Dot c={r2.color||a.color}/>
                         <span>{r2.time&&<span style={{fontWeight:600,marginRight:4}}>{r2.time}</span>}{r2.name}</span></span>))}</span>
                     :a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
-                    :<span style={{display:"flex",flexDirection:"column",gap:4}}>
+                    :<span style={{display:"flex",flexDirection:"column",gap:2}}>
                       {(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
-                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:9}}><Dot c={it.color}/>
+                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:8}}><Dot c={it.color}/>
                           <span style={lineTx}>{it.text}{it.kid?<KidMark/>:null}</span></span>))}
                     </span>}
                   </span>
@@ -545,98 +550,74 @@ export default function ParentHomeTab({
           )}
         </div>
       )}
-      {/* [사용자 요청 2026-12-17] 학원 카드 → 타임라인 — 학원마다 [아이콘 과목 시간] 머리 + 학원색 점선 + 회색 줄(알약 이름표 · 내용 · ✎).
-             버튼은 하나도 빼지 않는다: 머리 누르면 접기/펼치기, [출결·메모] 메뉴, 준비물·미션 체크 칩,
-             준비물 ✎(준비물 수정) · 미션 ✎(미션 수정) · 메모 줄/✎(메모 관리). 학원비 납부일이면 학원비 줄(누르면 학원비 칸) */}
+      {/* [사용자 확정 2026-12-17] 학원 카드 → 타임라인, 시안 그대로 (글자 한 줄).
+             머리 [아이콘 과목 시간] · 학원색 점선 · 줄마다 [파스텔 알약] 글자 … [✎].
+             홈에서 바로 누르던 체크 칩은 뺐다(사용자 선택) — 체크는 ✎ 창·아이 화면에서. 챙긴 준비물·한 미션은 연한 회색 글자.
+             남긴 버튼: 머리 누르면 접기/펼치기 · 준비물 ✎ · 미션 ✎ · 학원비 줄(학원비 칸) · 메모 ✎ · 셔틀 줄 · 맨 아래 [출결·메모] */}
       {homeAc.length>0&&(
-      <div style={{background:"#fff",borderRadius:RAD.md,marginBottom:14,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,padding:"14px 12px 6px"}}>
+      <div style={{background:"#fff",borderRadius:RAD.md,marginBottom:14,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,padding:"16px 14px 4px 8px",fontFamily:TL_SANS}}>
       {homeAc.map((ac,hi)=>{
-        const {sc,timeText,hw,todos,sup,totalTodoCnt,doneCnt,allDone,baseSup,acKey,missionAll,checkedSup}=acDetail(ac);   // 계산은 위 acDetail (공유 이미지도 같은 값)
-        const missionChips=missionAll;
+        const {sc,timeText,hw,todos,sup,totalTodoCnt,baseSup,acKey,missionAll,checkedSup}=acDetail(ac);   // 계산은 위 acDetail (공유 이미지도 같은 값)
         const open=isCardOpen(ac);
         const last=hi===homeAc.length-1;
-        const pillBg=mixWhite(ac.color,0.62), pillInk=mixBlack(ac.color,0.5);
+        const pillBg=mixWhite(ac.color,0.55);
         const acMemos=(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id));
         const feeDue=feeDueAc.some(x=>String(x.id)===String(ac.id));
         const pencil=(onClick,label)=>(
-          <button onClick={onClick} className="jelly-tap" aria-label={label}
-            style={{flexShrink:0,alignSelf:"center",position:"relative",width:30,height:30,borderRadius:"50%",border:"none",background:"transparent",
-              color:"#8A8F99",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
-            <CareIcon name="pencil" size={15}/><HitArea/>
+          <button onClick={e=>{ e.stopPropagation(); onClick(); }} className="jelly-tap" aria-label={label}
+            style={{flexShrink:0,position:"relative",width:30,height:28,border:"none",background:"transparent",
+              color:"#55585F",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
+            <CareIcon name="pencil" size={13}/><HitArea/>
           </button>
         );
         const shuttleText=(!ac._absent&&!ac._vacation)?getShuttleText(ac,hDN):"";
+        const gray={color:"#B4B8C0"};
+        const join=(arr)=>arr.map((x,i)=><Fragment key={i}>{i>0?", ":""}{x}</Fragment>);
+        const supNodes=[...baseSup.map(x=><span key={"b"+x} style={checkedSup.includes(x)?gray:undefined}>{x}</span>),
+          ...sup.map(x=><span key={"d"+x} style={checkedSup.includes("+"+x)?gray:{color:"#D9771E"}}>{x}<span style={{fontSize:11}}>{isToday?"(오늘만)":"(이날만)"}</span></span>)];
+        const misNodes=missionAll.map((mc,i)=><span key={i} style={mc.failed?{...gray,textDecoration:"line-through"}:mc.done?gray:undefined}>{mc.text}</span>);
+        const none=<span style={gray}>없음</span>;
         return (
-          <div key={ac._key||ac.id} style={{position:"relative"}}>
-            {/* 머리: 아이콘 + 과목 + 시간 (누르면 접기/펼치기) · 오른쪽 [출결·메모] */}
-            <div style={{display:"flex",alignItems:"center",gap:6}}>
-              <button onClick={()=>{ const o=isCardOpen(ac); setHomeAcOpen(p=>({...p,[acKey]:!o})); }} className="jelly-tap"
-                aria-expanded={open} aria-label={`${ac.name} 자세히`}
-                style={{flex:1,minWidth:0,border:"none",background:"transparent",padding:"4px 0",display:"flex",alignItems:"center",gap:8,
-                  cursor:"pointer",textAlign:"left",fontFamily:"inherit",touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none"}}>
-                <span style={{flexShrink:0,width:28,display:"flex",justifyContent:"center"}}>
-                  <EmojiIcon emoji={getAcademyTheme(ac.name,kidSkin,ac.kind).icon} size={22}/></span>
-                <span style={{minWidth:0,display:"flex",alignItems:"baseline",gap:6,overflow:"hidden",whiteSpace:"nowrap"}}>
-                  <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(ac)}</span>
-                  <span style={{flexShrink:0,fontSize:FS.sub,fontWeight:FW.semi,
-                    color:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:C.textSoft}}>{timeText.replace("–"," - ")}</span>
-                </span>
-                <span aria-hidden style={{flexShrink:0,marginLeft:"auto",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",color:"#B9B3AD"}}>
-                  <Chevron open={open} size={12}/></span>
-              </button>
-            </div>
+          <div key={ac._key||ac.id}>
+            {/* 머리: 아이콘 + 과목 + 시간 (누르면 접기/펼치기) */}
+            <button onClick={()=>{ const o=isCardOpen(ac); setHomeAcOpen(p=>({...p,[acKey]:!o})); }} className="jelly-tap"
+              aria-expanded={open} aria-label={`${ac.name} 자세히`}
+              style={{width:"100%",border:"none",background:"transparent",padding:0,display:"flex",alignItems:"center",gap:6,minHeight:28,
+                cursor:"pointer",textAlign:"left",fontFamily:"inherit",touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none"}}>
+              <span style={{flexShrink:0,width:26,display:"flex",justifyContent:"center"}}>
+                <EmojiIcon emoji={getAcademyTheme(ac.name,kidSkin,ac.kind).icon} size={20}/></span>
+              <span style={{minWidth:0,display:"flex",alignItems:"baseline",gap:5,overflow:"hidden",whiteSpace:"nowrap",marginLeft:6}}>
+                <span style={{fontSize:15,fontWeight:500,color:"#1F2024",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{acKindLabel(ac)}</span>
+                <span style={{flexShrink:0,fontSize:11,fontWeight:400,
+                  color:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:"#3A3C42"}}>{timeText.replace("–"," - ")}</span>
+              </span>
+              <span aria-hidden style={{flexShrink:0,marginLeft:"auto",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",color:"#C9CCD2"}}>
+                <Chevron open={open} size={11}/></span>
+            </button>
             {/* 학원색 점선 + 줄들 */}
-            <div style={{marginLeft:13,borderLeft:`2px dotted ${ac.color}99`,padding:open?"8px 0 18px 19px":"0 0 14px 19px",minHeight:last&&!open?0:10}}>
-              {open&&(<div style={{display:"flex",flexDirection:"column",gap:8}}>
-                {(ac.name!==acKindLabel(ac)||sc?.duration||shuttleText)&&(
-                  <p style={{margin:"0 0 2px",fontSize:FS.sub,color:SUBD,lineHeight:1.45,display:"flex",flexDirection:"column",gap:2}}>
-                    {(ac.name!==acKindLabel(ac)||sc?.duration)&&<span>{ac.name!==acKindLabel(ac)&&<span style={{fontWeight:FW.bold,color:C.text}}>{ac.name}</span>}
-                      {sc?.duration&&<span style={SUB_LABEL}>{ac.name!==acKindLabel(ac)?" · ":""}{sc.duration}분 수업</span>}</span>}
-                    {shuttleText&&(()=>{ const m=shuttleText.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/); const arr=getShuttleArrive(ac,hDN);
-                      return <span style={{display:"flex",alignItems:"flex-start",gap:5}}><span style={{marginTop:1,flexShrink:0}}><CareIcon name="shuttle" size={13}/></span>
-                        <span style={{minWidth:0,whiteSpace:"pre-wrap"}}>{m?<><b style={{color:C.text}}>{m[1]} 출발</b>{arr&&<b style={{color:C.text}}> · {arr} 도착</b>}{"  "}<span style={SUB_LABEL}>{m[2]}</span></>:<>{shuttleText}{arr&&<b style={{color:C.text}}> · {arr} 도착</b>}</>}</span></span>; })()}
-                  </p>)}
-                <TLRow bg={pillBg} ink={pillInk} label="준비물" edit={pencil(()=>onEditDaily(ac,homeDate),"준비물 수정")}>
-                  {baseSup.length+sup.length===0?<span style={{...noneTxt,padding:"5px 0 0"}}>없음</span>:(<>
-                    {baseSup.map((x,i)=><CheckChip key={`b${i}`} label={x} accent="#3B82F6" on={checkedSup.includes(x)}
-                      onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,x):null}/>)}
-                    {sup.map((x,i)=><CheckChip key={`d${i}`} label={x} accent="#3B82F6" on={checkedSup.includes("+"+x)} onlyTag={isToday?"(오늘만)":"(이날만)"}
-                      onPress={onToggleSupply?()=>onToggleSupply(ac.id,homeDate,"+"+x):null}/>)}
-                  </>)}
-                </TLRow>
-                <TLRow bg={pillBg} ink={pillInk} label="미션" edit={onEditMission?pencil(()=>onEditMission(ac,homeDate),"미션 수정"):null}>
-                  {totalTodoCnt===0?<span style={{...noneTxt,padding:"5px 0 0"}}>없음</span>
-                    :missionChips.map((mc,i)=>(
-                      <CheckChip key={`m${i}`} label={mc.text} on={!!mc.done} failed={!!mc.failed}
-                        onPress={onToggleQuest&&!mc.failed?()=>onToggleQuest({...mc,academyId:ac.id,date:homeDate}):null}/>))}
-                </TLRow>
-                {feeDue&&(
-                  <button onClick={()=>goFeeSection(feeMonth)} className="jelly-tap" aria-label={`${acKindLabel(ac)} 학원비 확인`}
-                    style={{border:"none",background:"none",padding:0,cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                    <TLRow bg={pillBg} ink={pillInk} label="학원비"><span style={{fontSize:FS.body,fontWeight:600,color:C.text}}>{isToday?"오늘":"이날"} {acKindLabel(ac)} 납부일</span></TLRow>
-                  </button>)}
+            <div style={{marginLeft:12,borderLeft:`2px dotted ${mixWhite(ac.color,0.3)}`,padding:open?"14px 0 26px 21px":"0 0 18px 21px",minHeight:last&&!open?0:8}}>
+              {open&&(<div style={{display:"flex",flexDirection:"column",gap:7}}>
+                {shuttleText&&(()=>{ const m=shuttleText.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/); const arr=getShuttleArrive(ac,hDN);
+                  return <TLRow bg={pillBg} label="셔틀">{m?<>{m[1]} 출발{arr?` · ${arr} 도착`:""} <span style={{color:"#8A8F99"}}>{m[2]}</span></>:<>{shuttleText}{arr?` · ${arr} 도착`:""}</>}</TLRow>; })()}
+                <TLRow bg={pillBg} label="준비물" edit={pencil(()=>onEditDaily(ac,homeDate),"준비물 수정")}>{supNodes.length?join(supNodes):none}</TLRow>
+                <TLRow bg={pillBg} label="미션" edit={onEditMission?pencil(()=>onEditMission(ac,homeDate),"미션 수정"):null}>{totalTodoCnt?join(misNodes):none}</TLRow>
+                {feeDue&&<TLRow bg={pillBg} label="학원비" onClick={()=>goFeeSection(feeMonth)}>{isToday?"오늘":"이날"} {acKindLabel(ac)} 납부일</TLRow>}
                 {acMemos.length>0&&(
-                  <TLRow bg={pillBg} ink={pillInk} label="메모" edit={onGoMemo?pencil(()=>onGoMemo(true),"메모 관리"):null}>
-                    <button onClick={onGoMemo?()=>onGoMemo(true):undefined}
-                      style={{flex:1,minWidth:0,border:"none",background:"none",padding:"4px 0",textAlign:"left",cursor:onGoMemo?"pointer":"default",fontFamily:"inherit",
-                        display:"flex",flexDirection:"column",gap:3,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.45}}>
-                      {acMemos.map((mm,i)=><span key={mm.id||i} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{mm.text}</span>)}
-                    </button>
+                  <TLRow bg={pillBg} label="메모" edit={onGoMemo?pencil(()=>onGoMemo(true),"메모 관리"):null}>
+                    {acMemos.map(mm=>mm.text).join("\n")}
                   </TLRow>)}
-                {/* [사용자 요청 2026-12-17] [출결·메모]는 머리 줄이 아니라 줄들 아래 오른쪽 끝 — 메뉴는 위로 연다 */}
-                {canManage&&(onAcAttendAction||onGoMemo)&&(
-                <div style={{display:"flex",justifyContent:"flex-end",marginTop:-2}}>
-                  {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
-                    const mk=String(ac._key||ac.id), mOpen=attendMenuKey===mk;
-                    const items=[
-                      onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
-                      onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
-                      onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
-                    ].filter(Boolean);
-                    return (
-                      <span style={{position:"relative",display:"inline-flex",flexShrink:0,marginRight:2}}>
-                        <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={mOpen} style={editChip(C.textSoft)}>
-                          <CareIcon name="absent" size={12}/>출결·메모<HitArea/>
+                {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
+                  const mk=String(ac._key||ac.id), mOpen=attendMenuKey===mk;
+                  const items=[
+                    onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
+                    onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
+                    onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
+                  ].filter(Boolean);
+                  return (
+                    <div style={{display:"flex",justifyContent:"flex-end",marginTop:-1}}>
+                      <span style={{position:"relative",display:"inline-flex"}}>
+                        <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={mOpen} style={{...editChip("#8A8F99"),fontWeight:500}}>
+                          <CareIcon name="absent" size={11}/>출결·메모<HitArea/>
                         </button>
                         {mOpen&&(<>
                           <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
@@ -652,9 +633,9 @@ export default function ParentHomeTab({
                           </span>
                         </>)}
                       </span>
-                    );
-                  })()}
-                </div>)}
+                    </div>
+                  );
+                })()}
               </div>)}
             </div>
           </div>
