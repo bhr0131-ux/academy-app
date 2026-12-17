@@ -569,34 +569,6 @@ export default function ParentHomeTab({
                 <span aria-hidden style={{flexShrink:0,marginLeft:"auto",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",color:"#B9B3AD"}}>
                   <Chevron open={open} size={12}/></span>
               </button>
-              {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
-                const mk=String(ac._key||ac.id), mOpen=attendMenuKey===mk;
-                const items=[
-                  onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
-                  onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
-                  onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
-                ].filter(Boolean);
-                return (
-                  <span style={{position:"relative",display:"inline-flex",flexShrink:0,marginRight:12}}>
-                    <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={mOpen} style={editChip(C.textSoft)}>
-                      <CareIcon name="absent" size={12}/>출결·메모<HitArea/>
-                    </button>
-                    {mOpen&&(<>
-                      <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
-                      <span role="menu" style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:41,minWidth:150,background:"#fff",
-                        border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:"0 8px 24px rgba(20,24,60,0.14)",padding:4,display:"flex",flexDirection:"column"}}>
-                        {items.map(it=>(
-                          <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); it.go(); }}
-                            style={{display:"flex",alignItems:"center",gap:8,minHeight:40,padding:"0 10px",border:"none",borderRadius:RAD.sm,background:"transparent",
-                              cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.semi,color:C.text,textAlign:"left",whiteSpace:"nowrap"}}>
-                            <span style={{color:th.main,display:"flex"}}><CareIcon name={it.icon} size={14}/></span>{it.l}
-                          </button>
-                        ))}
-                      </span>
-                    </>)}
-                  </span>
-                );
-              })()}
             </div>
             {/* 학원색 점선 + 줄들 */}
             <div style={{marginLeft:13,borderLeft:`2px dotted ${ac.color}99`,padding:open?"8px 0 18px 19px":"0 0 14px 19px",minHeight:last&&!open?0:10}}>
@@ -636,6 +608,38 @@ export default function ParentHomeTab({
                       {acMemos.map((mm,i)=><span key={mm.id||i} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{mm.text}</span>)}
                     </button>
                   </TLRow>)}
+                {/* [사용자 요청 2026-12-17] [출결·메모]는 머리 줄이 아니라 줄들 아래 오른쪽 끝 — 메뉴는 위로 연다 */}
+                {canManage&&(onAcAttendAction||onGoMemo)&&(
+                <div style={{display:"flex",justifyContent:"flex-end",marginTop:-2}}>
+                  {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
+                    const mk=String(ac._key||ac.id), mOpen=attendMenuKey===mk;
+                    const items=[
+                      onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
+                      onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
+                      onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
+                    ].filter(Boolean);
+                    return (
+                      <span style={{position:"relative",display:"inline-flex",flexShrink:0,marginRight:2}}>
+                        <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={mOpen} style={editChip(C.textSoft)}>
+                          <CareIcon name="absent" size={12}/>출결·메모<HitArea/>
+                        </button>
+                        {mOpen&&(<>
+                          <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
+                          <span role="menu" style={{position:"absolute",right:0,bottom:"calc(100% + 6px)",zIndex:41,minWidth:150,background:"#fff",
+                            border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:"0 8px 24px rgba(20,24,60,0.14)",padding:4,display:"flex",flexDirection:"column"}}>
+                            {items.map(it=>(
+                              <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); it.go(); }}
+                                style={{display:"flex",alignItems:"center",gap:8,minHeight:40,padding:"0 10px",border:"none",borderRadius:RAD.sm,background:"transparent",
+                                  cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.semi,color:C.text,textAlign:"left",whiteSpace:"nowrap"}}>
+                                <span style={{color:th.main,display:"flex"}}><CareIcon name={it.icon} size={14}/></span>{it.l}
+                              </button>
+                            ))}
+                          </span>
+                        </>)}
+                      </span>
+                    );
+                  })()}
+                </div>)}
               </div>)}
             </div>
           </div>
