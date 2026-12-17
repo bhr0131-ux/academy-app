@@ -3652,6 +3652,7 @@ export default function App() {
       showToast("준비물을 추가했어요 🎒");
     }
     setManageItem(null);
+    return true;   // 홈 준비물 시트의 '언제'가 성공 여부를 본다 (2026-12-17)
   };
   const deleteManageItem=()=>{
     const cid=childId, row=(manageItem&&manageItem.row)||{};
@@ -9621,7 +9622,14 @@ export default function App() {
           const shownBase=(ac.baseSupplies||[]).filter(x=>!hidden.includes(x));
           items=[...shownBase.map(x=>({key:`b:${x}`,text:x,always:true})),...day.map((x,i)=>({key:`d:${i}:${x}`,text:x,always:false,idx:i}))];
           const has=(v)=>day.includes(v)||shownBase.includes(v);
-          onAdd=(v)=>{ if(has(v)){ showToast("이미 있는 준비물이에요"); return; } setDailyEntry(childId,ac.id,d,{...entry,supplies:[...day,v]}); };
+          /* [사용자 요청 2026-12-17] '언제' — once(그날만, 예전 그대로) · class(학원 가는 날마다) · days(요일) · date(특정 날짜). 나머지는 미션 관리 저장 규칙 그대로 */
+          onAdd=(v,when="once",opt={})=>{
+            if(when==="class") return saveManageItem({row:{src:"new"},text:v,acId:ac.id,sched:"class",days:[],date:TODAY})?true:false;
+            if(when==="days"){ if(!(opt.days||[]).length){ showToast("요일을 골라 주세요"); return false; }
+              return saveManageItem({row:{src:"new"},text:v,acId:ac.id,sched:"days",days:opt.days,date:TODAY})?true:false; }
+            if(when==="date"){ if(!opt.date){ showToast("날짜를 골라 주세요"); return false; }
+              return saveManageItem({row:{src:"new"},text:v,acId:ac.id,sched:"date",date:opt.date,days:[]})?true:false; }
+            if(has(v)){ showToast("이미 있는 준비물이에요"); return false; } setDailyEntry(childId,ac.id,d,{...entry,supplies:[...day,v]}); };
           /* [버그 수정 2026-12-03 · B12] 체크 표시(checkedSupplies)는 이름으로 기억한다 — 항상 준비물은 '이름', 그날 준비물은 '+이름'.
              이름을 바꾸면 체크가 풀리고 옛 이름이 남았다 → 바꿀 때 체크도 새 이름으로 옮기고, 지울 때는 함께 덜어낸다. */
           const chk=entry.checkedSupplies||[];
@@ -9656,7 +9664,7 @@ export default function App() {
         }
         return (
           <DayItemsSheet kind={isM?"mission":"supply"} name={ac.name} color={ac.color} dateText={dateText} dateLabel={short}
-            items={items} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete} onClose={close} th={th} inp={inp} />
+            items={items} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete} onClose={close} th={th} inp={inp} minDate={TODAY} />
         );
       })()}
       {showDailyModal&&(()=>{
