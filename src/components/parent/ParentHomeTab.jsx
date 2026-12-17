@@ -361,7 +361,8 @@ export default function ParentHomeTab({
   });
   const shareBtn=(
     <button onClick={()=>setShareData(buildShareData())} aria-label="일정 이미지로 공유하기" className="jelly-tap"
-      style={{flexShrink:0,marginLeft:"auto",width:30,height:30,borderRadius:"50%",border:"none",background:"#F3F4F6",color:SUBD,
+      style={{flexShrink:0,marginLeft:"auto",width:32,height:32,borderRadius:"50%",border:"none",background:mixWhite(th.main,0.8),color:mixBlack(th.main,0.35),   /* 시안처럼 연보라 동그라미 (2026-12-17) */
+        
         display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
       <CareIcon name="share" size={15}/>
     </button>
@@ -435,31 +436,33 @@ export default function ParentHomeTab({
           /* [사용자 확정 2026-12-17] '오늘 일정 한눈에 보기' — 왼쪽 연보라 알약 이름표 + 오른쪽 점 목록.
              미션·준비물은 한 것이 빠지고, 다 하면 'N개 완료 ✓' 한 줄 (사용자 확정 2026-12-17 — 체크 표시는 뺐다).
              줄을 누르면 예전과 같은 처리 화면이 열린다 (버튼 동작은 그대로) */
-          const PILL_BG=mixWhite(th.main,0.86);
-          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:6,height:6,borderRadius:"50%",background:c||"#9CA3AF",marginTop:8}}/>);
+          /* [사용자 요청 2026-12-17] 글꼴·간격을 시안에 맞춤 — 시스템 고딕(보통 굵기) 15px, 줄 사이 넉넉히, 연보라 알약 80px */
+          const PILL_BG=mixWhite(th.main,0.8);
+          const SANS="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
+          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:5,height:5,borderRadius:"50%",background:c||"#9CA3AF",marginTop:8}}/>);
           const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
           return (
-            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"12px 14px 4px",boxShadow:SHADOW_PM.sm}}>
-              <div style={{display:"flex",alignItems:"center",gap:8,paddingBottom:10,borderBottom:`1px solid ${C.border}`}}>
-                <span aria-hidden="true" style={{flexShrink:0,width:26,height:26,borderRadius:8,background:PILL_BG,color:th.main,
+            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"16px 16px 2px",boxShadow:SHADOW_PM.sm,fontFamily:SANS}}>
+              <div style={{display:"flex",alignItems:"center",gap:9,padding:"0 2px 15px",borderBottom:`1px solid #ECECEF`}}>
+                <span aria-hidden="true" style={{flexShrink:0,width:24,height:24,borderRadius:7,background:PILL_BG,color:th.main,
                   display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name="calendar" size={15}/></span>
-                <p style={{fontSize:16,fontWeight:FW.bold,margin:0,color:C.text}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
+                <p style={{fontSize:17,fontWeight:500,letterSpacing:"-0.2px",margin:0,color:"#1F2024"}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
                 {shareBtn}
               </div>
               {alerts.map((a,i)=>(
                 <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"11px 0",border:"none",
-                    borderTop:i>0?`1px solid ${C.border}`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                  <span style={{flexShrink:0,width:74,padding:"7px 0",borderRadius:999,background:PILL_BG,textAlign:"center",
-                    fontSize:FS.sub,fontWeight:FW.bold,color:mixBlack(th.main,0.55),whiteSpace:"nowrap"}}>{a.name}</span>
-                  <span style={{flex:1,minWidth:0,fontSize:FS.body,fontWeight:600,color:C.text,lineHeight:1.5}}>
-                    {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:14,rowGap:3}}>{a.rows.map((r2,k)=>(
-                      <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:6}}><Dot c={r2.color||a.color}/>
-                        <span>{r2.time&&<b style={{fontWeight:FW.bold,marginRight:4}}>{r2.time}</b>}{r2.name}</span></span>))}</span>
+                  style={{width:"100%",display:"flex",alignItems:"center",gap:22,padding:"17px 2px",border:"none",
+                    borderTop:i>0?`1px solid #ECECEF`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+                  <span style={{flexShrink:0,width:80,padding:"8px 0",borderRadius:999,background:PILL_BG,textAlign:"center",
+                    fontSize:15,fontWeight:500,color:"#2A2B30",whiteSpace:"nowrap"}}>{a.name}</span>
+                  <span style={{flex:1,minWidth:0,fontSize:15,fontWeight:400,color:"#1F2024",lineHeight:1.4,letterSpacing:"-0.2px"}}>
+                    {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:18,rowGap:4}}>{a.rows.map((r2,k)=>(
+                      <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:9}}><Dot c={r2.color||a.color}/>
+                        <span>{r2.time&&<span style={{fontWeight:600,marginRight:4}}>{r2.time}</span>}{r2.name}</span></span>))}</span>
                     :a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
-                    :<span style={{display:"flex",flexDirection:"column",gap:3}}>
+                    :<span style={{display:"flex",flexDirection:"column",gap:4}}>
                       {(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
-                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:7}}><Dot c={it.color}/>
+                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:9}}><Dot c={it.color}/>
                           <span style={lineTx}>{it.text}{it.kid?<KidMark/>:null}</span></span>))}
                     </span>}
                   </span>
