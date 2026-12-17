@@ -190,6 +190,21 @@ export default function ParentHomeTab({
     });
   })():[];
   const tomorrowSupplyCount=tomorrowSupplyList.length;
+  /* [사용자 요청 2026-12-17] 한눈에 보기 — 같은 학원 준비물은 한 줄에 옆으로 (학원색 점 하나) */
+  const tomorrowSupplyGroups=showTomorrowSupply?(()=>{
+    const td=new Date(tomorrow.replace(/-/g,"/"));
+    const tDN=["일","월","화","수","목","금","토"][td.getDay()];
+    const plan=getDayPlan(curAc,curAbs,tomorrow,tDN,(acId)=>isVacationDay(childId,acId,tomorrow));
+    const acs=[...plan.filter(ac=>!ac._absent).reduce((m,ac)=>m.set(String(ac.id),ac),new Map()).values()];
+    return acs.map(ac=>{ const entry=getDailyEntry(childId,ac.id,tomorrow); const hidden=entry.hiddenBase||[];
+      return {color:ac.color,items:[...(ac.baseSupplies||[]).filter(x=>!hidden.includes(x)),...(entry.supplies||[])]}; }).filter(g=>g.items.length);
+  })():[];
+  /* 학원별 묶음 → 한 줄씩. 이름이 같은 준비물은 처음 나온 학원 줄에만 '연필(2곳)'으로 (2026-12-07 B안 유지) */
+  const groupSupplyLines=(groups)=>{
+    const cnt=new Map(); groups.forEach(g=>g.items.forEach(x=>cnt.set(x,(cnt.get(x)||0)+1)));
+    const seen=new Set();
+    return groups.map(g=>({color:g.color,text:g.items.filter(x=>!seen.has(x)&&seen.add(x)).map(x=>cnt.get(x)>1?`${x}(${cnt.get(x)}곳)`:x).join(", ")})).filter(l=>l.text);
+  };
   /* [사용자 요청 2026-12-07] 학원 카드 목록·생활 미션 카드 접기/펼치기 (화면 상태만, 저장 안 함 — 기본 펼침) */
   /* [사용자 확정 2026-12-07] 알약은 목록을 통째로 숨기지 않는다 — 학원 카드(와 생활 미션)를 모두 '머리 줄만' 남게 접거나 모두 펼친다.
      학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
@@ -225,7 +240,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07] 준비물도 미션처럼 — 체크한 것은 빠지고, 다 챙기면 '완료' 한 줄.
              체크 키 규칙은 탐험일지·준비물 확인과 같다 (기본 준비물은 이름 그대로, 그날 추가분은 '+이름') */
           let todaySupplyTotal=0;
-          const supColor=new Map();   /* [미리보기 2026-12-17] 한눈에 보기 — 준비물 앞 점을 학원색으로 */
+          const supGroups=[];   /* [사용자 요청 2026-12-17] 한눈에 보기 — 같은 학원 준비물은 한 줄에 옆으로 */
           const todaySupplies=homeSupplyAc.flatMap(ac=>{
             const entry=getDailyEntry(childId,ac.id,homeDate);
             const hidden=entry.hiddenBase||[];
@@ -234,7 +249,7 @@ export default function ParentHomeTab({
             const day=entry.supplies||[];
             todaySupplyTotal+=base.length+day.length;
             const left=[...base.filter(x=>!checked.includes(x)),...day.filter(x=>!checked.includes("+"+x))];
-            left.forEach(x=>{ if(!supColor.has(x)) supColor.set(x,ac.color); });
+            if(left.length) supGroups.push({color:ac.color,items:left});
             return left;
           });
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
@@ -250,7 +265,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
-          const supList=[...supCount].map(([x,n])=>({text:n>1?`${x}(${n}곳)`:x,color:supColor.get(x)}));
+          const supList=groupSupplyLines(supGroups);
           if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
@@ -268,7 +283,7 @@ export default function ParentHomeTab({
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
           /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
-          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.blue||"#3B82F6",
+          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,list:groupSupplyLines(tomorrowSupplyGroups),label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.blue||"#3B82F6",
             go:()=>onOpenSupplyCheck(tomorrow)});
           // [사용자 요청 2026-12-10] 방장에게만: 가족 공유 참여 요청 (familyRequests는 App에서 방장일 때만 채워 넘긴다)
           if(familyRequests.length>0) alerts.push({icon:"share",name:"가족 공유",group:"action",badge:"승인 대기",items:familyRequests.map(r=>`${r.nickname||"가족"} 님 요청`),label:`가족공유 요청 ${familyRequests.length}개`,color:"#F59E0B",go:onGoFamily});
