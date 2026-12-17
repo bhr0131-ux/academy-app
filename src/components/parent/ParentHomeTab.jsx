@@ -231,7 +231,7 @@ export default function ParentHomeTab({
           const goingAc=homeAc.filter(isGoing);
           /* [사용자 요청 2026-12-07] 한 학원에 한 줄씩 — [학원색 점] [굵은 시간] [학원명]. rows 는 화면·공유 이미지가 같이 그린다
              (items 문자열은 그대로 둔다 — 다른 곳에서 글자로 쓸 때 대비) */
-          if(goingAc.length>0) alerts.push({icon:"school",name:"학원 일정",group:"schedule",
+          if(goingAc.length>0) alerts.push({icon:"school",name:"수업 일정",group:"schedule",
             items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
             rows:goingAc.map(a=>({time:a._makeup?(a._label||"보충"):(a._time||""),name:acKindLabel(a),color:a.color})),
             label:`학원 일정 ${goingAc.length}곳`,color:"#3B82F6",go:goAcList});
@@ -245,14 +245,14 @@ export default function ParentHomeTab({
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
           /* [사용자 확정 2026-11-28] 미션을 '학원 미션'과 '생활 미션' 두 줄로 나눈다 */
           const isLife=(it)=>String(it.academyId)===String(EXTRA_QUEST_ID);
-          [{name:"학원 미션",list:homeQuestItems.filter(it=>!isLife(it))},{name:"생활 미션",list:homeQuestItems.filter(isLife)}].forEach(({name,list})=>{
+          [{name:"숙제 미션",list:homeQuestItems.filter(it=>!isLife(it))},{name:"생활 미션",list:homeQuestItems.filter(isLife)}].forEach(({name,list})=>{
             const pend=list.filter(it=>!it.done&&!it.failed).length;
-            if(pend>0||list.some(it=>it.done)) alerts.push({icon:name==="학원 미션"?"guide":"mission",name,group:"mission",   /* 학원 미션은 펼친 책 — 생활 미션과 구분 (2026-12-08) */
+            if(pend>0||list.some(it=>it.done)) alerts.push({icon:name==="숙제 미션"?"guide":"mission",name,group:"mission",   /* 학원 미션은 펼친 책 — 생활 미션과 구분 (2026-12-08) */
               items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,doneN:list.filter(it=>it.done).length,
               kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),
-              /* [미리보기 2026-12-17] 한눈에 보기 — 한 것·안 한 것을 모두 보여 주고 오른쪽 체크로 구분 */
-              list:list.filter(it=>!it.failed).map(it=>{ const a=curAc.find(x=>String(x.id)===String(it.academyId));
-                return {text:it.label,color:a?a.color:th.main,done:!!it.done,kid:!!it.byKid}; }),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
+              /* [사용자 확정 2026-12-17] 한눈에 보기 — 점은 학원색. 한 미션은 지금처럼 빠지고(체크 표시 없음), 다 하면 'N개 완료 ✓' */
+              list:list.filter(it=>!it.done&&!it.failed).map(it=>{ const a=curAc.find(x=>String(x.id)===String(it.academyId));
+                return {text:it.label,color:a?a.color:th.main,kid:!!it.byKid}; }),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
           /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
@@ -420,13 +420,11 @@ export default function ParentHomeTab({
               {shareBtn}
             </div>
           );
-          /* [미리보기 2026-12-17] '오늘 일정 한눈에 보기' — 왼쪽 연보라 알약 이름표 + 오른쪽 점 목록.
-             미션은 한 것·안 한 것을 다 쓰고 오른쪽 체크(한 것 = 테마색, 안 한 것 = 연회색)로 구분.
+          /* [사용자 확정 2026-12-17] '오늘 일정 한눈에 보기' — 왼쪽 연보라 알약 이름표 + 오른쪽 점 목록.
+             미션·준비물은 한 것이 빠지고, 다 하면 'N개 완료 ✓' 한 줄 (사용자 확정 2026-12-17 — 체크 표시는 뺐다).
              줄을 누르면 예전과 같은 처리 화면이 열린다 (버튼 동작은 그대로) */
           const PILL_BG=mixWhite(th.main,0.86);
           const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:6,height:6,borderRadius:"50%",background:c||"#9CA3AF",marginTop:8}}/>);
-          const Check=({on})=>(<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" style={{flexShrink:0,marginTop:2}}>
-            <path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke={on?th.main:"#D7DAE0"} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"/></svg>);
           const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
           return (
             <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"12px 14px 4px",boxShadow:SHADOW_PM.sm}}>
@@ -446,12 +444,11 @@ export default function ParentHomeTab({
                     {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:14,rowGap:3}}>{a.rows.map((r2,k)=>(
                       <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:6}}><Dot c={r2.color||a.color}/>
                         <span>{r2.time&&<b style={{fontWeight:FW.bold,marginRight:4}}>{r2.time}</b>}{r2.name}</span></span>))}</span>
-                    :(a.allDone&&!(a.list&&a.list.some(x=>"done" in x)))?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
+                    :a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
                     :<span style={{display:"flex",flexDirection:"column",gap:3}}>
                       {(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
                         <span key={k} style={{display:"flex",alignItems:"flex-start",gap:7}}><Dot c={it.color}/>
-                          <span style={lineTx}>{it.text}{it.kid&&!it.done?<KidMark/>:null}</span>
-                          {"done" in it&&<Check on={it.done}/>}</span>))}
+                          <span style={lineTx}>{it.text}{it.kid?<KidMark/>:null}</span></span>))}
                     </span>}
                   </span>
                   {a.badge&&<span style={{flexShrink:0,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,
