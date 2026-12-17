@@ -190,6 +190,21 @@ export default function ParentHomeTab({
     });
   })():[];
   const tomorrowSupplyCount=tomorrowSupplyList.length;
+  /* [사용자 요청 2026-12-17] 한눈에 보기 — 같은 학원 준비물은 한 줄에 옆으로 (학원색 점 하나) */
+  const tomorrowSupplyGroups=showTomorrowSupply?(()=>{
+    const td=new Date(tomorrow.replace(/-/g,"/"));
+    const tDN=["일","월","화","수","목","금","토"][td.getDay()];
+    const plan=getDayPlan(curAc,curAbs,tomorrow,tDN,(acId)=>isVacationDay(childId,acId,tomorrow));
+    const acs=[...plan.filter(ac=>!ac._absent).reduce((m,ac)=>m.set(String(ac.id),ac),new Map()).values()];
+    return acs.map(ac=>{ const entry=getDailyEntry(childId,ac.id,tomorrow); const hidden=entry.hiddenBase||[];
+      return {color:ac.color,items:[...(ac.baseSupplies||[]).filter(x=>!hidden.includes(x)),...(entry.supplies||[])]}; }).filter(g=>g.items.length);
+  })():[];
+  /* 학원별 묶음 → 한 줄씩. 이름이 같은 준비물은 처음 나온 학원 줄에만 '연필(2곳)'으로 (2026-12-07 B안 유지) */
+  const groupSupplyLines=(groups)=>{
+    const cnt=new Map(); groups.forEach(g=>g.items.forEach(x=>cnt.set(x,(cnt.get(x)||0)+1)));
+    const seen=new Set();
+    return groups.map(g=>({color:g.color,text:g.items.filter(x=>!seen.has(x)&&seen.add(x)).map(x=>cnt.get(x)>1?`${x}(${cnt.get(x)}곳)`:x).join(", ")})).filter(l=>l.text);
+  };
   /* [사용자 요청 2026-12-07] 학원 카드 목록·생활 미션 카드 접기/펼치기 (화면 상태만, 저장 안 함 — 기본 펼침) */
   /* [사용자 확정 2026-12-07] 알약은 목록을 통째로 숨기지 않는다 — 학원 카드(와 생활 미션)를 모두 '머리 줄만' 남게 접거나 모두 펼친다.
      학원 카드 하나하나의 펼침은 예전 그대로 homeAcOpen(App 상태)을 쓴다 */
@@ -225,7 +240,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07] 준비물도 미션처럼 — 체크한 것은 빠지고, 다 챙기면 '완료' 한 줄.
              체크 키 규칙은 탐험일지·준비물 확인과 같다 (기본 준비물은 이름 그대로, 그날 추가분은 '+이름') */
           let todaySupplyTotal=0;
-          const supColor=new Map();   /* [미리보기 2026-12-17] 한눈에 보기 — 준비물 앞 점을 학원색으로 */
+          const supGroups=[];   /* [사용자 요청 2026-12-17] 한눈에 보기 — 같은 학원 준비물은 한 줄에 옆으로 */
           const todaySupplies=homeSupplyAc.flatMap(ac=>{
             const entry=getDailyEntry(childId,ac.id,homeDate);
             const hidden=entry.hiddenBase||[];
@@ -234,7 +249,7 @@ export default function ParentHomeTab({
             const day=entry.supplies||[];
             todaySupplyTotal+=base.length+day.length;
             const left=[...base.filter(x=>!checked.includes(x)),...day.filter(x=>!checked.includes("+"+x))];
-            left.forEach(x=>{ if(!supColor.has(x)) supColor.set(x,ac.color); });
+            if(left.length) supGroups.push({color:ac.color,items:left});
             return left;
           });
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
@@ -250,7 +265,7 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
-          const supList=[...supCount].map(([x,n])=>({text:n>1?`${x}(${n}곳)`:x,color:supColor.get(x)}));
+          const supList=groupSupplyLines(supGroups);
           if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
@@ -268,7 +283,7 @@ export default function ParentHomeTab({
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
           /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
-          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.blue||"#3B82F6",
+          if(tomorrowSupplyCount>0) alerts.push({icon:"bag",name:"내일 준비물",group:"schedule",items:tomorrowSupplyList,list:groupSupplyLines(tomorrowSupplyGroups),label:`내일 준비물 ${tomorrowSupplyCount}개`,color:C.blue||"#3B82F6",
             go:()=>onOpenSupplyCheck(tomorrow)});
           // [사용자 요청 2026-12-10] 방장에게만: 가족 공유 참여 요청 (familyRequests는 App에서 방장일 때만 채워 넘긴다)
           if(familyRequests.length>0) alerts.push({icon:"share",name:"가족 공유",group:"action",badge:"승인 대기",items:familyRequests.map(r=>`${r.nickname||"가족"} 님 요청`),label:`가족공유 요청 ${familyRequests.length}개`,color:"#F59E0B",go:onGoFamily});
@@ -569,34 +584,6 @@ export default function ParentHomeTab({
                 <span aria-hidden style={{flexShrink:0,marginLeft:"auto",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",color:"#B9B3AD"}}>
                   <Chevron open={open} size={12}/></span>
               </button>
-              {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
-                const mk=String(ac._key||ac.id), mOpen=attendMenuKey===mk;
-                const items=[
-                  onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
-                  onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
-                  onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
-                ].filter(Boolean);
-                return (
-                  <span style={{position:"relative",display:"inline-flex",flexShrink:0,marginRight:12}}>
-                    <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={mOpen} style={editChip(C.textSoft)}>
-                      <CareIcon name="absent" size={12}/>출결·메모<HitArea/>
-                    </button>
-                    {mOpen&&(<>
-                      <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
-                      <span role="menu" style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:41,minWidth:150,background:"#fff",
-                        border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:"0 8px 24px rgba(20,24,60,0.14)",padding:4,display:"flex",flexDirection:"column"}}>
-                        {items.map(it=>(
-                          <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); it.go(); }}
-                            style={{display:"flex",alignItems:"center",gap:8,minHeight:40,padding:"0 10px",border:"none",borderRadius:RAD.sm,background:"transparent",
-                              cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.semi,color:C.text,textAlign:"left",whiteSpace:"nowrap"}}>
-                            <span style={{color:th.main,display:"flex"}}><CareIcon name={it.icon} size={14}/></span>{it.l}
-                          </button>
-                        ))}
-                      </span>
-                    </>)}
-                  </span>
-                );
-              })()}
             </div>
             {/* 학원색 점선 + 줄들 */}
             <div style={{marginLeft:13,borderLeft:`2px dotted ${ac.color}99`,padding:open?"8px 0 18px 19px":"0 0 14px 19px",minHeight:last&&!open?0:10}}>
@@ -636,6 +623,38 @@ export default function ParentHomeTab({
                       {acMemos.map((mm,i)=><span key={mm.id||i} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{mm.text}</span>)}
                     </button>
                   </TLRow>)}
+                {/* [사용자 요청 2026-12-17] [출결·메모]는 머리 줄이 아니라 줄들 아래 오른쪽 끝 — 메뉴는 위로 연다 */}
+                {canManage&&(onAcAttendAction||onGoMemo)&&(
+                <div style={{display:"flex",justifyContent:"flex-end",marginTop:-2}}>
+                  {canManage&&(onAcAttendAction||onGoMemo)&&(()=>{
+                    const mk=String(ac._key||ac.id), mOpen=attendMenuKey===mk;
+                    const items=[
+                      onAcAttendAction&&{k:"absent",l:"결석·보충 등록",icon:"absent",go:()=>onAcAttendAction("absent",ac,homeDate)},
+                      onAcAttendAction&&{k:"vacation",l:"방학 설정",icon:"vacation",go:()=>onAcAttendAction("vacation",ac,homeDate)},
+                      onGoMemo&&{k:"memo",l:"메모 추가",icon:"memo",go:()=>onGoMemo(true,ac.id)},
+                    ].filter(Boolean);
+                    return (
+                      <span style={{position:"relative",display:"inline-flex",flexShrink:0,marginRight:2}}>
+                        <button onClick={()=>setAttendMenuKey(k=>k===mk?null:mk)} className="jelly-tap" aria-haspopup="menu" aria-expanded={mOpen} style={editChip(C.textSoft)}>
+                          <CareIcon name="absent" size={12}/>출결·메모<HitArea/>
+                        </button>
+                        {mOpen&&(<>
+                          <span onClick={()=>setAttendMenuKey(null)} style={{position:"fixed",inset:0,zIndex:40}}/>
+                          <span role="menu" style={{position:"absolute",right:0,bottom:"calc(100% + 6px)",zIndex:41,minWidth:150,background:"#fff",
+                            border:`1px solid ${C.border}`,borderRadius:RAD.md,boxShadow:"0 8px 24px rgba(20,24,60,0.14)",padding:4,display:"flex",flexDirection:"column"}}>
+                            {items.map(it=>(
+                              <button key={it.k} role="menuitem" onClick={()=>{ setAttendMenuKey(null); it.go(); }}
+                                style={{display:"flex",alignItems:"center",gap:8,minHeight:40,padding:"0 10px",border:"none",borderRadius:RAD.sm,background:"transparent",
+                                  cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,fontWeight:FW.semi,color:C.text,textAlign:"left",whiteSpace:"nowrap"}}>
+                                <span style={{color:th.main,display:"flex"}}><CareIcon name={it.icon} size={14}/></span>{it.l}
+                              </button>
+                            ))}
+                          </span>
+                        </>)}
+                      </span>
+                    );
+                  })()}
+                </div>)}
               </div>)}
             </div>
           </div>
