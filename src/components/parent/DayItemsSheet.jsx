@@ -26,11 +26,16 @@ import CareIcon from "./CareIcons.jsx";
      items     : [{ key, text, always, done }]
      onAdd(text) · onEdit(item, text) · onDelete(item) · onClose · th · inp
    ════════════════════════════════════════════════════════════════════════ */
-export default function DayItemsSheet({ kind = "supply", name, color, dateText, dateLabel = "오늘", items = [], onAdd, onEdit, onDelete, onClose, th, inp }) {
+/* [사용자 요청 2026-12-17] 준비물 시트 — 신규 칸 아래 '언제' (미션 관리 준비물 추가 창과 같은 칩) + 맨 앞 '오늘만' */
+const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+export default function DayItemsSheet({ kind = "supply", name, color, dateText, dateLabel = "오늘", items = [], onAdd, onEdit, onDelete, onClose, th, inp, minDate }) {
   const [text, setText] = useState("");
+  const [when, setWhen] = useState("once");   // once · class · days · date (준비물만)
+  const [days, setDays] = useState([]);
+  const [pickDate, setPickDate] = useState("");
   const [editKey, setEditKey] = useState(null);
   const [editText, setEditText] = useState("");
-  useEffect(() => { setText(""); setEditKey(null); }, [name, dateText]);
+  useEffect(() => { setText(""); setEditKey(null); setWhen("once"); setDays([]); setPickDate(""); }, [name, dateText]);
 
   const isM = kind === "mission";
   const word = isM ? "미션" : "준비물";
@@ -41,7 +46,12 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
     ...(tone === "main" ? { border: "none", background: main, color: "#fff" }
       : tone === "soft" ? { border: `1px solid ${main}55`, background: `${main}12`, color: main }
         : { border: `1px solid ${C.border}`, background: "#fff", color: C.sub }) });
-  const add = () => { const v = text.trim(); if (!v) return; onAdd && onAdd(v); setText(""); };
+  const add = () => { const v = text.trim(); if (!v) return;
+    const ok = onAdd && (isM ? onAdd(v) : onAdd(v, when, { days, date: pickDate }));
+    if (ok !== false) setText(""); };
+  const pill = (on) => ({ padding: "7px 12px", borderRadius: 999, fontSize: FS.sub, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit",
+    border: `1.5px solid ${on ? main : C.border}`, background: on ? `${main}16` : "#fff", color: on ? main : "#5F678C" });
+  const WHEN = [{ k: "once", l: `${dateLabel}만` }, { k: "class", l: "학원 가는 날마다" }, { k: "days", l: "요일 고르기" }, { k: "date", l: "특정 날짜" }];
   const save = (it) => { const v = editText.trim(); if (!v) return; if (v !== it.text) onEdit && onEdit(it, v); setEditKey(null); };
 
   return (
@@ -103,9 +113,31 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
           <button onClick={add} disabled={!text.trim()} style={{ ...btn("main"), height: 36, padding: "0 14px", opacity: text.trim() ? 1 : 0.45, cursor: text.trim() ? "pointer" : "default" }}>추가</button>
         </div>
 
-        <p style={{ margin: "12px 0 18px", fontSize: FS.tag, ...SUB_LABEL, color: C.red, lineHeight: 1.5 }}>{/* 글꼴만 SUB_LABEL — '그날만 적용' 경고라 빨강은 유지 */}
-          * {dateLabel}만 적용돼요. 다른 날·반복 설정은 [미션 관리] 탭에서 관리해요
-        </p>
+        {/* [사용자 요청 2026-12-17] 준비물은 '언제' 칩 — 오늘만(기본) · 학원 가는 날마다 · 요일 고르기 · 특정 날짜.
+            '* 오늘만 적용돼요…' 안내는 준비물에서 뺐다(미션은 그대로) */}
+        {!isM && (<>
+          <p style={{ margin: "14px 0 6px", fontSize: FS.sub, ...SUB_LABEL }}>언제</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {WHEN.map(o => <button key={o.k} onClick={() => setWhen(o.k)} style={pill(when === o.k)}>{o.l}</button>)}
+          </div>
+          {when === "days" && (
+            <div style={{ display: "flex", gap: 5, marginTop: 8 }}>
+              {DAYS.map(d => { const on = days.includes(d);
+                return <button key={d} onClick={() => setDays(on ? days.filter(x => x !== d) : [...days, d])} style={{ ...pill(on), flex: 1, padding: "7px 0" }}>{d}</button>; })}
+            </div>
+          )}
+          {when === "date" && (
+            <input type="date" min={minDate || undefined} value={pickDate} onChange={e => setPickDate(e.target.value)} aria-label="특정 날짜"
+              style={{ ...inp, width: "100%", boxSizing: "border-box", marginTop: 8, fontSize: FS.body, marginBottom: 0 }} />
+          )}
+          {when === "class" && <p style={{ margin: "6px 0 0", fontSize: FS.tag, ...SUB_LABEL }}>고른 학원에 가는 날마다 보여요</p>}
+          <div style={{ height: 18 }} />
+        </>)}
+        {isM && (
+          <p style={{ margin: "12px 0 18px", fontSize: FS.tag, ...SUB_LABEL, color: C.red, lineHeight: 1.5 }}>
+            * {dateLabel}만 적용돼요. 다른 날·반복 설정은 [미션 관리] 탭에서 관리해요
+          </p>
+        )}
         <button onClick={onClose} style={{ width: "100%", padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff",
           fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>완료</button>
       </div>
