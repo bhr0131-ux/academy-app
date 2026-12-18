@@ -361,8 +361,9 @@ export default function ParentHomeTab({
     childGender:(childrenList.find(c=>String(c.id)===String(childId))||{}).gender||childGender,
     dateText:fullLabel+(dayTag==="오늘"?" (오늘)":""), dateKey:homeDate,
     listLabel:dayTag?`${dayTag} 챙길 일`:"이 날 챙길 일",
+    glanceTitle:dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기",   /* 공유 이미지도 홈 카드 제목 그대로 (2026-12-18) */
     missionLabel:dayTag?`${dayTag} 미션`:"미션",
-    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,kid:a.kid,allDone:a.allDone,doneN:a.doneN,memo:a.memo})),
+    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,list:a.list,badge:a.badge,kid:a.kid,allDone:a.allDone,doneN:a.doneN,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);

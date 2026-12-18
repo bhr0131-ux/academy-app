@@ -36,6 +36,7 @@ export function KidMark(){
 }
 
 
+const SANS = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";   /* 홈 한눈에 보기와 같은 글꼴 */
 const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 const DONE_INK = "#149A79";   // 완료 배지 글자색 (홈과 같게, 2026-12-07)
 const SUBD = "#5F678C";
@@ -77,35 +78,45 @@ function ShareCard({ data, th }) {
           fontSize: FS.tag, fontWeight: FW.semi, color: "#fff", whiteSpace: "nowrap" }}>{dateText}</span>
       </div>
 
-      {/* 오늘 챙길 일 — 홈 카드와 같은 줄 모양 */}
-      <div style={{ background: "#fff", border: `1px solid ${th.main}22`, borderRadius: RAD.md, padding: "13px 14px 6px", boxShadow: SHADOW_PM.sm, marginBottom: 16 }}>
-        <p style={{ fontSize: FS.sub, fontWeight: FW.semi, margin: "0 0 4px", color: C.sub }}>{listLabel}</p>
-        {alerts.length === 0 ? (
-          <p style={{ margin: "6px 0 9px", fontSize: FS.body, fontWeight: FW.semi, color: mixBlack(th.main, 0.45), display: "flex", alignItems: "center", gap: 7 }}>
-            <CareIcon name="check" size={14} />챙길 일 없어요!
-          </p>
-        ) : alerts.map((a, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
-            <span style={{ flexShrink: 0, width: 84, display: "inline-flex", alignItems: "center", gap: 5, fontSize: FS.sub, fontWeight: FW.bold, color: mixBlack(a.color, 0.45), lineHeight: 1.45, paddingTop: 1 }}>
-              <CareIcon name={a.icon} size={13} />{a.name}
-            </span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 500, color: C.text, lineHeight: 1.5 }}>
-              {a.allDone
-                ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>{a.doneN ? `${a.doneN}개 완료 ✓` : "완료 ✓"}</span>
-                : a.rows ? <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>{a.rows.map((r, k) => (
-                    <span key={k} style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-                      <span style={{ flexShrink: 0, width: 6, height: 6, borderRadius: "50%", background: r.color || a.color }} />
-                      <span style={{ flexShrink: 0, fontWeight: FW.bold }}>{r.time}</span>
-                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{r.name}</span>
-                    </span>))}</span>
-                : a.memo ? <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{a.items[0]}</span>
-                : a.items.map((t, k) => (
-                  <Fragment key={k}><span style={String(t).length > 16 ? { whiteSpace: "normal", overflowWrap: "anywhere" } : { whiteSpace: "nowrap" }}>{t}{a.kid && a.kid[k] ? <KidMark /> : null}{k < a.items.length - 1 ? <span style={{ color: C.sub, marginLeft: 5 }}>·</span> : null}</span>{k < a.items.length - 1 ? " " : null}</Fragment>
-                ))}
-            </span>
+      {/* [사용자 요청 2026-12-18] '일정 한눈에 보기' — 지금 홈 카드와 같은 모양
+           (시스템 고딕 · 제목 15 · 왼쪽 연보라 알약 66×28 · 점 목록 13px · 줄 최소 70). 누를 수 있는 것은 없다 */}
+      {(() => {
+        const PILL_BG = mixWhite(th.main, 0.8);
+        const Dot = ({ c }) => (<span aria-hidden="true" style={{ flexShrink: 0, width: 4, height: 4, borderRadius: "50%", background: c || "#9CA3AF", marginTop: 6.5 }} />);
+        const lineTx = { minWidth: 0, flex: 1, overflowWrap: "anywhere", whiteSpace: "pre-wrap" };
+        return (
+          <div style={{ background: "#fff", border: `1px solid ${th.main}22`, borderRadius: RAD.md, padding: "14px 15px 2px", boxShadow: SHADOW_PM.sm, marginBottom: 16, fontFamily: SANS }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 2px 16px", borderBottom: alerts.length ? "1px solid #E8E8EA" : "none" }}>
+              <span aria-hidden="true" style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 6, background: PILL_BG, color: th.main,
+                display: "inline-flex", alignItems: "center", justifyContent: "center" }}><CareIcon name="calendar" size={15} /></span>
+              <p style={{ fontSize: 15, fontWeight: 500, letterSpacing: "-0.2px", margin: 0, color: "#1F2024" }}>{data.glanceTitle || listLabel}</p>
+            </div>
+            {alerts.length === 0 ? (
+              <p style={{ margin: "0 2px 14px", fontSize: 13, fontWeight: 500, color: mixBlack(th.main, 0.45), display: "flex", alignItems: "center", gap: 7 }}>
+                <CareIcon name="check" size={14} />챙길 일 없어요!
+              </p>
+            ) : alerts.map((a, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, padding: "12px 2px", minHeight: 70, boxSizing: "border-box", borderTop: i > 0 ? "1px solid #E8E8EA" : "none" }}>
+                <span style={{ flexShrink: 0, width: 66, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 999, background: PILL_BG,
+                  fontSize: 12.5, fontWeight: 500, color: "#2A2B30", whiteSpace: "nowrap" }}>{a.name}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 400, color: "#1F2024", lineHeight: 1.3, letterSpacing: "-0.2px" }}>
+                  {a.rows ? <span style={{ display: "flex", flexWrap: "wrap", columnGap: 14, rowGap: 3 }}>{a.rows.map((r, k) => (
+                      <span key={k} style={{ display: "inline-flex", alignItems: "flex-start", gap: 8 }}><Dot c={r.color || a.color} />
+                        <span>{r.time && <span style={{ fontWeight: 600, marginRight: 4 }}>{r.time}</span>}{r.name}</span></span>))}</span>
+                    : a.allDone ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>{a.doneN ? `${a.doneN}개 완료 ✓` : "완료 ✓"}</span>
+                    : <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                        {(a.list || (a.items || []).map((t, k) => ({ text: t, color: a.color, kid: a.kid && a.kid[k] }))).map((it, k) => (
+                          <span key={k} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><Dot c={it.color} />
+                            <span style={lineTx}>{it.text}{it.kid ? <KidMark /> : null}</span></span>))}
+                      </span>}
+                </span>
+                {a.badge && <span style={{ flexShrink: 0, background: "#FFF7ED", color: "#EA580C", fontSize: FS.tag, fontWeight: FW.bold,
+                  padding: "2px 7px", borderRadius: 999, whiteSpace: "nowrap" }}>{a.badge}</span>}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
       {/* 오늘 가는 학원 — 모두 펼친 상태 */}
       <p style={{ margin: "0 2px 8px", fontSize: FS.sub, fontWeight: FW.bold, color: C.sub }}>
