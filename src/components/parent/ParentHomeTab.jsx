@@ -219,8 +219,8 @@ export default function ParentHomeTab({
   const noneTxt={fontSize:FS.sub,color:C.sub,fontWeight:FW.normal,padding:"5px 0 0",lineHeight:1.5};
   const acKeyOf=(ac)=>ac._key||ac.id;
   const hasLife=homeQuestItems.some(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
-  /* [사용자 요청 2026-12-09] 결석·방학 카드는 처음엔 접힘(눌러야 펼침) — 나머지는 예전처럼 처음부터 펼침 */
-  const isCardOpen=(ac)=>{ const k=acKeyOf(ac); return (ac._absent||ac._vacation)?homeAcOpen[k]===true:homeAcOpen[k]!==false; };
+  /* [사용자 요청 2026-12-18] 학원 카드는 기본으로 접힘 — 머리를 누르거나 '모두 펼치기'로 연다 (예전: 결석·방학만 접힘) */
+  const isCardOpen=(ac)=>homeAcOpen[acKeyOf(ac)]===true;
   const allCardsOpen=homeAc.every(isCardOpen)&&(!hasLife||lifeOpen);
   const setAllCards=(open)=>{
     setHomeAcOpen&&setHomeAcOpen(p=>{ const n={...p}; homeAc.forEach(ac=>{ n[acKeyOf(ac)]=open; }); return n; });
