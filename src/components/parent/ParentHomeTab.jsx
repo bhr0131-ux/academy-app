@@ -401,7 +401,7 @@ export default function ParentHomeTab({
       <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 5px 63px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-start",flexShrink:0}}>
-          <svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M8.5 1.5L1.5 9l7 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><HitArea/></button>
+          <img src="assets/ui/arrow-left.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
           {/* [사용자 확정 2026-12-04] 날짜를 누르면 곧바로 휴대폰 달력이 뜬다 */}
           <span data-date-pick style={{position:"relative",display:"inline-flex",minWidth:0}}>
@@ -418,7 +418,7 @@ export default function ParentHomeTab({
         </div>
         <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-end",flexShrink:0}}>
-          <svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M1.5 1.5l7 7.5-7 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><HitArea/></button>
+          <img src="assets/ui/arrow-right.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
       </div>
 
       {/* [사용자 확정 2026-08-10] '오늘 할 일' 3칸 요약으로 바꿨다가 원래의
