@@ -409,7 +409,7 @@ export default function ParentHomeTab({
             <button onClick={e=>openDatePicker(e.currentTarget)} className="jelly-tap" aria-label={`${fullLabel}, 날짜 고르기`}
               style={{background:"none",border:"none",padding:"4px 6px",margin:"-4px -6px",borderRadius:RAD.sm,cursor:"pointer",
                 display:"inline-flex",alignItems:"center",gap:4,fontFamily:"inherit",position:"relative",minWidth:0}}>
-              <span style={{fontFamily:TL_SANS,fontSize:17,fontWeight:600,color:"#000",whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 시안 20pt #000 가운데 — ▾ 표시는 뺐다(누르면 여전히 달력) */}
+              <span className="pm-plain" style={{fontFamily:TL_SANS,fontSize:17,fontWeight:600,color:"#000",whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 시안 20pt #000 가운데 — ▾ 표시는 뺐다(누르면 여전히 달력) */}
               <HitArea/>
             </button>
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}

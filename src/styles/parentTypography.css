@@ -54,3 +54,11 @@
   letter-spacing: 0;
 }
 .pm-type h1[style] { font-size: 20px !important; }   /* 화면 상단 제목 (오늘의 일정 …) */
+
+/* ── 제목 글꼴(써라운드)에서 빼는 글자 — 날짜 줄은 일일·주간·월간 탭과 같은 Pretendard (사용자 요청 2026-12-18).
+      위 17px 규칙보다 뒤에 두어 이긴다 */
+.pm-type .pm-plain {
+  font-family: 'PretendardKS', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.2px;
+}
