@@ -394,11 +394,11 @@ export default function ParentHomeTab({
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
       {/* [사용자 요청 2026-12-10] [일일 | 주간 | 월간] — 다른 탭과 같은 둥근 캡슐(SegmentTabs), 맨 윗자리 풀폭. 홈은 '일일' */}
       {/* [사용자 요청 2026-12-18] 시안 수치(932px 시안 → 390 화면, ×0.42): 머리 아래 29px · 밑줄 탭 · 선 아래 42px 에 날짜 · 날짜 아래 63px 부터 내용.
-          좌우 끝은 화면에서 21px(시안 50). 실제 화면에서 재서 맞췄다(body 기본 여백 8 + 본문 16 → -3px): 탭 글자 107 · 선 132 · 날짜 글자 178 · 내용 255 */}
+          좌우 끝은 화면에서 21px(시안 50). 실제 화면에서 재서 맞췄다(body 기본 여백 8 + 본문 16 → -3px): 탭 글자 107 · 선 132 · 날짜 글자 178 · 내용 255. [2026-12-18 피드백] 위 여백 시안 70→50, 날짜~카드 150→100, 날짜는 다른 글자와 같은 글꼴에 굵기 600 */}
       <SegmentTabs variant="underline" label="보기 전환" th={th} value="daily" onChange={k=>{ if(k!=="daily"&&onGoCalendar) onGoCalendar(k); }}
         style={{margin:"11px -3px 34px"}}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
-      <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 -3px 54px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
+      <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 -3px 33px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-start",flexShrink:0}}>
           <img src="assets/ui/arrow-left.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
@@ -408,7 +408,7 @@ export default function ParentHomeTab({
             <button onClick={e=>openDatePicker(e.currentTarget)} className="jelly-tap" aria-label={`${fullLabel}, 날짜 고르기`}
               style={{background:"none",border:"none",padding:"4px 6px",margin:"-4px -6px",borderRadius:RAD.sm,cursor:"pointer",
                 display:"inline-flex",alignItems:"center",gap:4,fontFamily:"inherit",position:"relative",minWidth:0}}>
-              <span style={{fontFamily:"-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR',sans-serif",fontSize:17,fontWeight:700,color:"#000",whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 시안 20pt #000 가운데 — ▾ 표시는 뺐다(누르면 여전히 달력) */}
+              <span style={{fontFamily:TL_SANS,fontSize:17,fontWeight:600,color:"#000",whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 시안 20pt #000 가운데 — ▾ 표시는 뺐다(누르면 여전히 달력) */}
               <HitArea/>
             </button>
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
