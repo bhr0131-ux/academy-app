@@ -393,19 +393,22 @@ export default function ParentHomeTab({
       {/* 날짜 이동 — [사용자 확정 2026-08-10] 좌우 큰 네모 버튼을 없애고 화살표만 남긴다.
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
       {/* [사용자 요청 2026-12-10] [일일 | 주간 | 월간] — 다른 탭과 같은 둥근 캡슐(SegmentTabs), 맨 윗자리 풀폭. 홈은 '일일' */}
-      <SegmentTabs label="보기 전환" th={th} value="daily" onChange={k=>{ if(k!=="daily"&&onGoCalendar) onGoCalendar(k); }}
+      {/* [사용자 요청 2026-12-18] 시안 수치(932px 시안 → 390 화면, ×0.42): 머리 아래 29px · 밑줄 탭 · 선 아래 42px 에 날짜 · 날짜 아래 63px 부터 내용.
+          좌우 끝은 화면에서 21px(시안 50) — 본문 여백 16 에 5px 를 더 들인다 */}
+      <SegmentTabs variant="underline" label="보기 전환" th={th} value="daily" onChange={k=>{ if(k!=="daily"&&onGoCalendar) onGoCalendar(k); }}
+        style={{margin:"13px 5px 42px"}}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
-      <div style={{display:"flex",alignItems:"center",gap:2,marginBottom:14}}>{/* 24→14 (사용자 요청 2026-12-07) */}
+      <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 5px 63px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
-          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>‹</button>
+          style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-start",flexShrink:0}}>
+          <svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M8.5 1.5L1.5 9l7 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><HitArea/></button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
           {/* [사용자 확정 2026-12-04] 날짜를 누르면 곧바로 휴대폰 달력이 뜬다 */}
           <span data-date-pick style={{position:"relative",display:"inline-flex",minWidth:0}}>
             <button onClick={e=>openDatePicker(e.currentTarget)} className="jelly-tap" aria-label={`${fullLabel}, 날짜 고르기`}
               style={{background:"none",border:"none",padding:"4px 6px",margin:"-4px -6px",borderRadius:RAD.sm,cursor:"pointer",
                 display:"inline-flex",alignItems:"center",gap:4,fontFamily:"inherit",position:"relative",minWidth:0}}>
-              <span className="pm-title" style={{fontSize:FS.title,fontWeight:FW.bold,color:C.text,whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 큰 글씨 설정에서 '오늘' 배지와 겹치지 않게 (QA 2026-12-10) */}
-              <span aria-hidden="true" style={{fontSize:14,color:C.textSoft,lineHeight:1,marginTop:2}}>▾</span>
+              <span style={{fontFamily:"-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR',sans-serif",fontSize:17,fontWeight:700,color:"#000",whiteSpace:"nowrap",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{fullLabel}</span>{/* 시안 20pt #000 가운데 — ▾ 표시는 뺐다(누르면 여전히 달력) */}
               <HitArea/>
             </button>
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
@@ -414,7 +417,8 @@ export default function ParentHomeTab({
           {/* [사용자 요청 2026-12-11] 날짜 옆 '오늘·내일·어제' 배지와 '↩ 오늘로' 버튼은 뺐다 */}
         </div>
         <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
-          style={{width:40,height:40,borderRadius:RAD.sm,background:"none",border:"none",color:C.textSoft,fontSize:22,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:FW.semi,flexShrink:0,fontFamily:"inherit"}}>›</button>
+          style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-end",flexShrink:0}}>
+          <svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M1.5 1.5l7 7.5-7 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><HitArea/></button>
       </div>
 
       {/* [사용자 확정 2026-08-10] '오늘 할 일' 3칸 요약으로 바꿨다가 원래의

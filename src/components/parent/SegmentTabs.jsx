@@ -7,7 +7,24 @@ import { C, FS, FW } from "../../data/tokens.js";
      items : [{ key, label, badge? }]   badge: 숫자(>0이면 작은 주황 동그라미)
      value · onChange(key) · th(예전 호출부 호환용, 지금은 안 씀) · label(접근성 이름)
    ════════════════════════════════════════════════════════════════════════ */
-export default function SegmentTabs({ items = [], value, onChange, th, label, style }) {
+/* [사용자 요청 2026-12-18] variant="underline" — 홈·캘린더 [일일 | 주간 | 월간] 시안:
+   글자 15px(시안 18pt) 가운데 · 고른 탭 #000 굵게 / 나머지 #AAAAAA · 글자 아래 13px(시안 30) 에
+   두께 3px(시안 8) 선 — 전체 #DDDDDD, 고른 칸만 #7A63CC */
+const SANS = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
+export default function SegmentTabs({ items = [], value, onChange, th, label, style, variant }) {
+  if (variant === "underline") return (
+    <div role="tablist" aria-label={label} style={{ display: "flex", fontFamily: SANS, ...style }}>
+      {items.map(({ key, label: lb }) => {
+        const on = value === key;
+        return (
+          <button key={key} role="tab" aria-selected={on} onClick={() => onChange && onChange(key)}
+            style={{ flex: 1, padding: "0 0 13px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
+              fontSize: 15, lineHeight: "20px", fontWeight: on ? 700 : 500, color: on ? "#000000" : "#AAAAAA",
+              borderBottom: `3px solid ${on ? "#7A63CC" : "#DDDDDD"}` }}>{lb}</button>
+        );
+      })}
+    </div>
+  );
   return (
     /* [사용자 요청 2026-12-10] 시안처럼 둥근 캡슐 — 연한 회색 바 안에서 고른 탭만 흰 캡슐 + 진한 굵은 글씨.
        홈·캘린더의 [일일 | 주간 | 월간]도 이 모양으로 통일했다. */
