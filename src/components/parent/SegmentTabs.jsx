@@ -18,7 +18,7 @@ export default function SegmentTabs({ items = [], value, onChange, th, label, st
         const on = value === key;
         return (
           <button key={key} role="tab" aria-selected={on} onClick={() => onChange && onChange(key)}
-            style={{ flex: 1, padding: "0 0 13px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
+            style={{ flex: 1, padding: "0 0 8px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
               fontSize: 15, lineHeight: "20px", fontWeight: on ? 700 : 500, color: on ? "#000000" : "#AAAAAA",
               borderBottom: `3px solid ${on ? "#7A63CC" : "#DDDDDD"}` }}>{lb}</button>
         );
