@@ -1452,7 +1452,7 @@ export default function App() {
      끝까지 내려 통통 튈 때나 사파리 아래 주소창이 바탕색을 따라 바뀔 때 경계가 번쩍였다.
      → 문서 바탕을 지금 화면의 맨 아래 색과 같게 맞춘다 (아이 탐험: 종이 아래색 / 그 밖: 앱 바탕색) */
   useEffect(()=>{
-    const col=appMode==="child"&&kidSkin!=="cute"?"#F3E7DA":C.bg;
+    const col=appMode==="child"&&kidSkin!=="cute"?"#F3E7DA":appMode==="parent"?"#fff":C.bg;   /* 엄마 화면은 흰 바탕 (2026-12-18) */
     try{ document.documentElement.style.backgroundColor=col; document.body.style.backgroundColor=col; }catch(e){}
   },[appMode,kidSkin]);
   useEffect(()=>{ if(loaded) save("v6_reward",rewardData); },[rewardData,loaded]);
@@ -7428,7 +7428,7 @@ export default function App() {
   };
 
   return (
-    <div className="pm-type" style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:C.bg,minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
+    <div className="pm-type" style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:"#fff",/* 시안처럼 흰 바탕 (2026-12-18) */minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
 
       {/* 꾸미기 전면 개편 환불 안내 — 앱을 켤 때 1회 (부모·아이 화면 어디서 열든 뜬다) */}
       <AvatarResetModal notice={avatarResetNotice} onClose={()=>setAvatarResetNotice(null)} />
@@ -7672,19 +7672,22 @@ export default function App() {
              누르면 아이 선택 시트(바꾸기·수정·추가). 오른쪽엔 '아이용 보기'(전에는 맨 위 흰 바에 따로 있었다).
              온보딩 가이드가 data-guide="kid-view"를 가리킨다. ── */}
       {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); return (
-      <div style={{position:"relative",background:band,padding:"10px 12px 10px 16px",display:"flex",alignItems:"center",gap:10,zIndex:5}}>
+      <div style={{position:"relative",background:"#fff",padding:"29px 21px 0",height:48,boxSizing:"content-box",display:"flex",alignItems:"center",zIndex:5}}>
+        {/* [사용자 요청 2026-12-18] 머리 시안 (932px → 390, ×0.42): 흰 바탕 · 위 29px(시안 70) · 좌우 21px(시안 50)
+            [왼쪽 아이 사진 46px(지름 110) = 아이 바꾸기]  [가운데 로고(미정 — 임시 글자)]  [오른쪽 보라 동그라미 42px(지름 100) = 아이용 보기] */}
         <button data-guide="child-switch" onClick={()=>setShowChildSwitch(true)} className="jelly-tap" aria-label={`${curChild?.name||"아이"}, 아이 바꾸기`} aria-haspopup="dialog"
-          style={{flex:"0 1 auto",minWidth:0,display:"flex",alignItems:"center",gap:8,padding:0,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",position:"relative"}}>
-          <span style={{width:38,height:38,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",background:"#fff",boxShadow:`0 2px 6px ${raw}55`}}>
-            {curChild&&<ChildFace child={curChild} size={curChild.photo?38:30}/>}
-          </span>
-          <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:C.text,fontSize:16,fontWeight:900,lineHeight:1.25}}>{curChild?.name||"아이 추가"}</span>
-          <span aria-hidden="true" style={{flexShrink:0,color:ink,fontSize:13,lineHeight:1,marginTop:2}}>▼</span>
+          style={{flexShrink:0,width:46,height:46,borderRadius:"50%",padding:0,border:"none",background:"#fff",cursor:"pointer",overflow:"hidden",
+            display:"flex",alignItems:"center",justifyContent:"center",boxShadow:`0 1px 4px ${raw}40`,position:"relative"}}>
+          {curChild?<ChildFace child={curChild} size={curChild.photo?46:36}/>:<span style={{fontSize:22,color:C.sub}}>＋</span>}
         </button>
+        <span aria-label="미션팡" style={{position:"absolute",left:"50%",top:29,height:48,transform:"translateX(-50%)",display:"flex",alignItems:"center",
+          fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo',sans-serif",fontSize:24,fontWeight:900,letterSpacing:"-0.5px",pointerEvents:"none",
+          background:"linear-gradient(90deg,#4DB6E8,#7A63CC 50%,#F07AA0)",WebkitBackgroundClip:"text",backgroundClip:"text",color:"transparent"}}>미션팡</span>{/* 로고 미정 — 임시 */}
         <span style={{flex:1}}/>
         {!isGuest&&<button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
-          style={{flexShrink:0,border:`1px solid ${raw}40`,background:"#fff",color:C.text,borderRadius:999,padding:"6px 11px 6px 10px",fontSize:12.5,fontWeight:900,cursor:"pointer",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:5,fontFamily:"inherit"}}>
-          <EmojiIcon emoji="🧭" size={15}/>아이용 보기<span aria-hidden="true" style={{fontSize:14,lineHeight:1,marginLeft:1,opacity:0.6}}>›</span>
+          style={{flexShrink:0,width:42,height:42,borderRadius:"50%",border:"none",background:"#CDB2EA",cursor:"pointer",padding:0,
+            display:"flex",alignItems:"center",justifyContent:"center",position:"relative"}}>
+          <EmojiIcon emoji="🧭" size={20}/>
         </button>}
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
@@ -7694,7 +7697,7 @@ export default function App() {
             <span aria-hidden="true" style={{position:"absolute",top:-8,left:24,width:14,height:14,background:"#fff",
               borderLeft:`1.5px solid ${mixWhite(th.main,0.35)}`,borderTop:`1.5px solid ${mixWhite(th.main,0.35)}`,transform:"rotate(45deg)",borderRadius:"3px 0 0 0"}}/>
             <p style={{margin:0,fontSize:13.5,fontWeight:900,lineHeight:1.45,position:"relative"}}>
-              <b style={{color:ink}}>이름</b>을 누르면 아이를 바꾸거나 추가할 수 있어요
+              <b style={{color:ink}}>사진</b>을 누르면 아이를 바꾸거나 추가할 수 있어요
             </p>
             <p style={{margin:"3px 0 9px",fontSize:12,fontWeight:700,color:"#6B7280",lineHeight:1.45,position:"relative"}}>샘플은 [수정]에서 삭제할 수 있어요. 여러 기능을 마음껏 눌러 보세요!</p>
             <button onClick={()=>{ setSampleHintSeen(true); save(SAMPLE_HINT_KEY,"1"); }}
