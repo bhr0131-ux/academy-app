@@ -394,11 +394,11 @@ export default function ParentHomeTab({
           누르는 자리는 34px 그대로 두되 배경·테두리를 빼서 무게를 덜었다. */}
       {/* [사용자 요청 2026-12-10] [일일 | 주간 | 월간] — 다른 탭과 같은 둥근 캡슐(SegmentTabs), 맨 윗자리 풀폭. 홈은 '일일' */}
       {/* [사용자 요청 2026-12-18] 시안 수치(932px 시안 → 390 화면, ×0.42): 머리 아래 29px · 밑줄 탭 · 선 아래 42px 에 날짜 · 날짜 아래 63px 부터 내용.
-          좌우 끝은 화면에서 21px(시안 50) — 본문 여백 16 에 5px 를 더 들인다 */}
+          좌우 끝은 화면에서 21px(시안 50). 실제 화면에서 재서 맞췄다(body 기본 여백 8 + 본문 16 → -3px): 탭 글자 107 · 선 132 · 날짜 글자 178 · 내용 255 */}
       <SegmentTabs variant="underline" label="보기 전환" th={th} value="daily" onChange={k=>{ if(k!=="daily"&&onGoCalendar) onGoCalendar(k); }}
-        style={{margin:"13px 5px 42px"}}
+        style={{margin:"11px -3px 34px"}}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
-      <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 5px 63px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
+      <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 -3px 54px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
         <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-start",flexShrink:0}}>
           <img src="assets/ui/arrow-left.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>

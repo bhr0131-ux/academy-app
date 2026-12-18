@@ -7672,15 +7672,15 @@ export default function App() {
              누르면 아이 선택 시트(바꾸기·수정·추가). 오른쪽엔 '아이용 보기'(전에는 맨 위 흰 바에 따로 있었다).
              온보딩 가이드가 data-guide="kid-view"를 가리킨다. ── */}
       {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); return (
-      <div style={{position:"relative",background:"#fff",padding:"29px 21px 0",height:48,boxSizing:"content-box",display:"flex",alignItems:"center",zIndex:5}}>
-        {/* [사용자 요청 2026-12-18] 머리 시안 (932px → 390, ×0.42): 흰 바탕 · 위 29px(시안 70) · 좌우 21px(시안 50)
+      <div style={{position:"relative",background:"#fff",padding:"21px 13px 0",height:48,boxSizing:"content-box",display:"flex",alignItems:"center",zIndex:5}}>
+        {/* [사용자 요청 2026-12-18] 머리 시안 (932px → 390, ×0.42): 흰 바탕 · 위 29px(시안 70) · 좌우 21px(시안 50) — 웹뷰 기본 body 여백 8px 를 빼고 21·13 으로 적는다
             [왼쪽 아이 사진 46px(지름 110) = 아이 바꾸기]  [가운데 로고(미정 — 임시 글자)]  [오른쪽 보라 동그라미 42px(지름 100) = 아이용 보기] */}
         <button data-guide="child-switch" onClick={()=>setShowChildSwitch(true)} className="jelly-tap" aria-label={`${curChild?.name||"아이"}, 아이 바꾸기`} aria-haspopup="dialog"
           style={{flexShrink:0,width:46,height:46,borderRadius:"50%",padding:0,border:"none",background:"#fff",cursor:"pointer",overflow:"hidden",
             display:"flex",alignItems:"center",justifyContent:"center",boxShadow:`0 1px 4px ${raw}40`,position:"relative"}}>
           {curChild?<ChildFace child={curChild} size={curChild.photo?46:36}/>:<span style={{fontSize:22,color:C.sub}}>＋</span>}
         </button>
-        <span aria-label="미션팡" style={{position:"absolute",left:"50%",top:29,height:48,transform:"translateX(-50%)",display:"flex",alignItems:"center",
+        <span aria-label="미션팡" style={{position:"absolute",left:"50%",top:21,height:48,transform:"translateX(-50%)",display:"flex",alignItems:"center",
           fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo',sans-serif",fontSize:24,fontWeight:900,letterSpacing:"-0.5px",pointerEvents:"none",
           background:"linear-gradient(90deg,#4DB6E8,#7A63CC 50%,#F07AA0)",WebkitBackgroundClip:"text",backgroundClip:"text",color:"transparent"}}>미션팡</span>{/* 로고 미정 — 임시 */}
         <span style={{flex:1}}/>

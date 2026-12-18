@@ -121,7 +121,7 @@ export default function CalendarTab({
           머리는 한 줄 — 왼쪽 '‹ 2026년 11월 ›'(+ 다른 달이면 '↩ 이번 달로'), 오른쪽 끝 [월간|주간].
           (2026-08-10 의 두 줄 배치를 한 줄로 줄였다. 아주 좁은 폰에서 넘치면 전환 탭만 아랫줄로 내려간다) */}
       {/* [사용자 요청 2026-12-10] [일일 | 주간 | 월간] — 달력 카드 위 맨 윗자리, 다른 탭과 같은 둥근 캡슐. 일일은 홈 탭으로 */}
-      <SegmentTabs variant="underline" style={{margin:"13px 5px 26px"}} label="보기 전환" th={th} value={calView} onChange={k=>{ if(k==="daily"){ onGoDaily&&onGoDaily(); return; } setCalView(k); }}
+      <SegmentTabs variant="underline" style={{margin:"11px -3px 26px"}} label="보기 전환" th={th} value={calView} onChange={k=>{ if(k==="daily"){ onGoDaily&&onGoDaily(); return; } setCalView(k); }}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
       <div style={{background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"10px 10px 10px",boxShadow:SHADOW_PM.sm}}>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:4,rowGap:6,marginBottom:8,minWidth:0}}>
