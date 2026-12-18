@@ -84,6 +84,7 @@ function ShareCard({ data, th }) {
         const PILL_BG = mixWhite(th.main, 0.8);
         const Dot = ({ c }) => (<span aria-hidden="true" style={{ flexShrink: 0, width: 4, height: 4, borderRadius: "50%", background: c || "#9CA3AF", marginTop: 6.5 }} />);
         const lineTx = { minWidth: 0, flex: 1, overflowWrap: "anywhere", whiteSpace: "pre-wrap" };
+        const DONE_TX = { textDecoration: "line-through", color: "#A3A8B2" };
         return (
           <div style={{ background: "#fff", border: `1px solid ${th.main}22`, borderRadius: RAD.md, padding: "14px 15px 2px", boxShadow: SHADOW_PM.sm, marginBottom: 16, fontFamily: SANS }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 2px 16px", borderBottom: alerts.length ? "1px solid #E8E8EA" : "none" }}>
@@ -103,11 +104,12 @@ function ShareCard({ data, th }) {
                   {a.rows ? <span style={{ display: "flex", flexWrap: "wrap", columnGap: 14, rowGap: 3 }}>{a.rows.map((r, k) => (
                       <span key={k} style={{ display: "inline-flex", alignItems: "flex-start", gap: 8 }}><Dot c={r.color || a.color} />
                         <span>{r.time && <span style={{ fontWeight: 600, marginRight: 4 }}>{r.time}</span>}{r.name}</span></span>))}</span>
-                    : a.allDone ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>{a.doneN ? `${a.doneN}개 완료 ✓` : "완료 ✓"}</span>
+                    : (a.allDone && !a.keepList) ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>{a.doneN ? `${a.doneN}개 완료 ✓` : "완료 ✓"}</span>
                     : <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         {(a.list || (a.items || []).map((t, k) => ({ text: t, color: a.color, kid: a.kid && a.kid[k] }))).map((it, k) => (
-                          <span key={k} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><Dot c={it.color} />
-                            <span style={lineTx}>{it.text}{it.kid ? <KidMark /> : null}</span></span>))}
+                          <span key={k} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><span style={{ display: "flex", opacity: it.done ? 0.4 : 1 }}><Dot c={it.color} /></span>
+                            <span style={lineTx}>{it.segs ? it.segs.map((sg, j) => <Fragment key={j}>{j > 0 ? ", " : ""}<span style={sg.done ? DONE_TX : undefined}>{sg.text}</span></Fragment>)
+                              : <span style={it.done ? DONE_TX : undefined}>{it.text}</span>}{it.kid ? <KidMark /> : null}</span></span>))}
                       </span>}
                 </span>
                 {a.badge && <span style={{ flexShrink: 0, background: "#FFF7ED", color: "#EA580C", fontSize: FS.tag, fontWeight: FW.bold,

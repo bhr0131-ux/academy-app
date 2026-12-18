@@ -254,7 +254,9 @@ export default function ParentHomeTab({
             const day=entry.supplies||[];
             todaySupplyTotal+=base.length+day.length;
             const left=[...base.filter(x=>!checked.includes(x)),...day.filter(x=>!checked.includes("+"+x))];
-            if(left.length) supGroups.push({color:ac.color,items:left});
+            /* [사용자 요청 2026-12-18] 챙긴 것도 빼지 않고 가운데 줄 + 연한 색으로 남긴다 */
+            const all=[...base.map(x=>({t:x,done:checked.includes(x)})),...day.map(x=>({t:x,done:checked.includes("+"+x)}))];
+            if(all.length) supGroups.push({color:ac.color,segs:all});
             return left;
           });
           const pendingRewards=getChildRewardRequests(childId).filter(r=>r.status==="pending");
@@ -270,8 +272,11 @@ export default function ParentHomeTab({
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
-          const supList=groupSupplyLines(supGroups);
-          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,doneN:todaySupplyTotal,
+          /* 학원별 한 줄 — 이름이 같은 준비물은 처음 나온 학원 줄에만 '이름(N곳)' (groupSupplyLines 와 같은 규칙), 챙긴 것은 done */
+          const supList=(()=>{ const cnt=new Map(); supGroups.forEach(g=>g.segs.forEach(x=>cnt.set(x.t,(cnt.get(x.t)||0)+1)));
+            const seen=new Set();
+            return supGroups.map(g=>({color:g.color,segs:g.segs.filter(x=>!seen.has(x.t)&&seen.add(x.t)).map(x=>({text:cnt.get(x.t)>1?`${x.t}(${cnt.get(x.t)}곳)`:x.t,done:x.done}))})).filter(l=>l.segs.length); })();
+          if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,keepList:true,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
           /* [버그 점검 2026-11-23] 남은 게 '미완료(실패)'뿐이면 '완료'가 아니다 — 한 것이 하나라도 있을 때만 '완료' */
@@ -283,8 +288,10 @@ export default function ParentHomeTab({
               items:list.filter(it=>!it.done&&!it.failed).map(it=>it.label),allDone:pend===0,doneN:list.filter(it=>it.done).length,
               kid:list.filter(it=>!it.done&&!it.failed).map(it=>!!it.byKid),
               /* [사용자 확정 2026-12-17] 한눈에 보기 — 점은 학원색. 한 미션은 지금처럼 빠지고(체크 표시 없음), 다 하면 'N개 완료 ✓' */
-              list:list.filter(it=>!it.done&&!it.failed).map(it=>{ const a=curAc.find(x=>String(x.id)===String(it.academyId));
-                return {text:it.label,color:a?a.color:th.main,kid:!!it.byKid}; }),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
+              /* [사용자 요청 2026-12-18] 한 미션도 빼지 않고 가운데 줄 + 연한 색 (못 한 미션도 같은 모양) */
+              keepList:true,
+              list:list.map(it=>{ const a=curAc.find(x=>String(x.id)===String(it.academyId));
+                return {text:it.label,color:a?a.color:th.main,kid:!!it.byKid,done:!!(it.done||it.failed)}; }),   /* 아이가 넣은 미션 → 이름 뒤 빨간 '아' (사용자 확정 2026-12-02) */
               label:`${name} ${list.length}개`,color:"#7C6CF6",go:onOpenMissionCheck});
           });
           /* [사용자 요청 2026-12-08] 내일 준비물을 학원비 위로 — 오늘 준비물과 나란히 */
@@ -364,7 +371,7 @@ export default function ParentHomeTab({
     glanceTitle:dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기",   /* 공유 이미지도 홈 카드 제목 그대로 (2026-12-18) */
     missionLabel:dayTag?`${dayTag} 미션`:"미션",
     shortDayLabel, isToday,
-    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,list:a.list,badge:a.badge,kid:a.kid,allDone:a.allDone,doneN:a.doneN,memo:a.memo})),
+    alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,list:a.list,keepList:a.keepList,badge:a.badge,kid:a.kid,allDone:a.allDone,doneN:a.doneN,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
       const st=getShuttleText(ac,hDN);
@@ -470,6 +477,7 @@ export default function ParentHomeTab({
           const SANS="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
           const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:4,height:4,borderRadius:"50%",background:c||"#9CA3AF",marginTop:6.5}}/>);   /* 시안 비율: 점 ≈ 글씨의 0.3 */
           const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
+          const DONE_TX={textDecoration:"line-through",color:"#A3A8B2"};   /* 챙긴 준비물·한 미션 (2026-12-18) */
           return (
             <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"14px 15px 2px",boxShadow:SHADOW_PM.sm,fontFamily:SANS}}>
               <div style={{display:"flex",alignItems:"center",gap:8,padding:"2px 2px 16px",borderBottom:`1px solid #E8E8EA`}}>
@@ -488,11 +496,12 @@ export default function ParentHomeTab({
                     {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:14,rowGap:3}}>{a.rows.map((r2,k)=>(
                       <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:8}}><Dot c={r2.color||a.color}/>
                         <span>{r2.time&&<span style={{fontWeight:600,marginRight:4}}>{r2.time}</span>}{r2.name}</span></span>))}</span>
-                    :a.allDone?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
+                    :(a.allDone&&!a.keepList)?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
                     :<span style={{display:"flex",flexDirection:"column",gap:2}}>
                       {(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
-                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:8}}><Dot c={it.color}/>
-                          <span style={lineTx}>{it.text}{it.kid?<KidMark/>:null}</span></span>))}
+                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:8}}><span style={{display:"flex",opacity:it.done?0.4:1}}><Dot c={it.color}/></span>
+                          <span style={lineTx}>{it.segs?it.segs.map((sg,j)=><Fragment key={j}>{j>0?", ":""}<span style={sg.done?DONE_TX:undefined}>{sg.text}</span></Fragment>)
+                            :<span style={it.done?DONE_TX:undefined}>{it.text}</span>}{it.kid?<KidMark/>:null}</span></span>))}
                     </span>}
                   </span>
                   {a.badge&&<span style={{flexShrink:0,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,
