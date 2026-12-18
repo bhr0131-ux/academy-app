@@ -591,9 +591,18 @@ export default function ParentHomeTab({
         const shuttleText=(!ac._absent&&!ac._vacation)?getShuttleText(ac,hDN):"";
         const gray={color:"#B4B8C0"};
         const join=(arr)=>arr.map((x,i)=><Fragment key={i}>{i>0?", ":""}{x}</Fragment>);
-        const supNodes=[...baseSup.map(x=><span key={"b"+x} style={checkedSup.includes(x)?gray:undefined}>{x}</span>),
-          ...sup.map(x=><span key={"d"+x} style={checkedSup.includes("+"+x)?gray:{color:"#D9771E"}}>{x}<span style={{fontSize:11}}>{isToday?"(오늘만)":"(이날만)"}</span></span>)];
-        const misNodes=missionAll.map((mc,i)=><span key={i} style={mc.failed?{...gray,textDecoration:"line-through"}:mc.done?gray:undefined}>{mc.text}</span>);
+        /* [사용자 요청 2026-12-18] 준비물·미션 글자를 누르면 바로 챙김/완료 체크 (예전 체크 칩처럼). 다시 누르면 풀린다. 못 한 미션은 누를 수 없다 */
+        const tap=(onClick,label,style,children,key)=>onClick
+          ?<button key={key} type="button" onClick={e=>{ e.stopPropagation(); onClick(); }} aria-label={label} className="jelly-tap"
+              style={{display:"inline",border:"none",background:"none",padding:0,margin:0,font:"inherit",color:"inherit",cursor:"pointer",textAlign:"left",...style}}>{children}</button>
+          :<span key={key} style={style}>{children}</span>;
+        const supNodes=[...baseSup.map(x=>{ const on=checkedSup.includes(x);
+            return tap(onToggleSupply&&(()=>onToggleSupply(ac.id,homeDate,x)),`${x} ${on?"챙김 취소":"챙김"}`,on?gray:undefined,x,"b"+x); }),
+          ...sup.map(x=>{ const on=checkedSup.includes("+"+x);
+            return tap(onToggleSupply&&(()=>onToggleSupply(ac.id,homeDate,"+"+x)),`${x} ${on?"챙김 취소":"챙김"}`,on?gray:{color:"#D9771E"},
+              <>{x}<span style={{fontSize:11}}>{isToday?"(오늘만)":"(이날만)"}</span></>,"d"+x); })];
+        const misNodes=missionAll.map((mc,i)=>tap(onToggleQuest&&!mc.failed&&(()=>onToggleQuest({...mc,academyId:ac.id,date:homeDate})),
+          `${mc.text} ${mc.done?"완료 취소":"완료"}`,mc.failed?{...gray,textDecoration:"line-through"}:mc.done?gray:undefined,mc.text,i));
         const none=<span style={gray}>없음</span>;
         return (
           <div key={ac._key||ac.id}>
