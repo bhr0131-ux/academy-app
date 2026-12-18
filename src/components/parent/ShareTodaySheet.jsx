@@ -66,7 +66,7 @@ function ShareCard({ data, th }) {
     <div style={{ width: CARD_W, boxSizing: "border-box", padding: "18px 14px 14px", background: PAGE_BG, fontFamily: F, color: C.text }}>
       {/* 맨 위 — [사용자 확정 2026-11-27] 슬림한 한 줄: 왼쪽 흰 원 안 아이 얼굴 + '○○의 일정', 오른쪽 날짜 알약 */}
       <div style={{ background: th.grad || th.main, borderRadius: RAD.lg, padding: "14px 18px", marginBottom: 12, color: "#fff",
-        display: "flex", alignItems: "center", gap: 9 }}>
+        display: "flex", alignItems: "center", gap: 9, fontFamily: SANS }}>{/* 날짜 띠도 한눈에 보기와 같은 글꼴 (사용자 요청 2026-12-18) */}
         <span style={{ flexShrink: 0, width: 38, height: 38, borderRadius: "50%", background: "#fff",
           display: "flex", alignItems: "center", justifyContent: "center" }}>
           <ChildFace child={{ gender: data.childGender }} size={30} />
