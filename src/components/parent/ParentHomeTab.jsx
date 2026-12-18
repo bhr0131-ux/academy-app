@@ -363,6 +363,7 @@ export default function ParentHomeTab({
     listLabel:dayTag?`${dayTag} 챙길 일`:"이 날 챙길 일",
     glanceTitle:dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기",   /* 공유 이미지도 홈 카드 제목 그대로 (2026-12-18) */
     missionLabel:dayTag?`${dayTag} 미션`:"미션",
+    shortDayLabel, isToday,
     alerts:homeAlerts.map(a=>({icon:a.icon,name:a.name,color:a.color,items:a.items,rows:a.rows,list:a.list,badge:a.badge,kid:a.kid,allDone:a.allDone,doneN:a.doneN,memo:a.memo})),
     academies:homeAc.map(ac=>{
       const d=acDetail(ac);
@@ -372,7 +373,10 @@ export default function ParentHomeTab({
         emoji:getAcademyTheme(ac.name,kidSkin,ac.kind).icon,
         timeText:d.timeText, timeColor:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:null, duration:d.sc?.duration||null,
         shuttle:st?(m?{time:m[1],place:m[2],arrive:getShuttleArrive(ac,hDN)}:{raw:st,arrive:getShuttleArrive(ac,hDN)}):null,
-        supplies:[...d.baseSup.map(x=>({label:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,on:d.checkedSup.includes("+"+x)}))],
+        supplies:[...d.baseSup.map(x=>({label:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,on:d.checkedSup.includes("+"+x),dayOnly:true}))],
+        /* [사용자 요청 2026-12-18] 공유 이미지 학원 칸도 홈 타임라인처럼 — 학원비 납부일·학원 메모 줄 */
+        feeDue:feeDueAc.some(x=>String(x.id)===String(ac.id)),
+        memos:(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id)).map(mm=>mm.text),
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed})),
         badge:d.totalTodoCnt>0?{done:d.allDone,text:d.allDone?"완료 ✓":`미션 ${d.doneCnt}/${d.totalTodoCnt}`}:null };
     }),
