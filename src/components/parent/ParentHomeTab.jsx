@@ -273,9 +273,11 @@ export default function ParentHomeTab({
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
           /* 학원별 한 줄 — 이름이 같은 준비물은 처음 나온 학원 줄에만 '이름(N곳)' (groupSupplyLines 와 같은 규칙), 챙긴 것은 done */
-          const supList=(()=>{ const cnt=new Map(); supGroups.forEach(g=>g.segs.forEach(x=>cnt.set(x.t,(cnt.get(x.t)||0)+1)));
+          /* [버그 점검 2026-12-20] 여러 학원에 겹친 준비물은 모든 학원에서 챙겼을 때만 줄을 긋는다 (한 곳만 챙겼는데 줄이 그어지던 문제) */
+          const supList=(()=>{ const cnt=new Map(), left=new Set();
+            supGroups.forEach(g=>g.segs.forEach(x=>{ cnt.set(x.t,(cnt.get(x.t)||0)+1); if(!x.done) left.add(x.t); }));
             const seen=new Set();
-            return supGroups.map(g=>({color:g.color,segs:g.segs.filter(x=>!seen.has(x.t)&&seen.add(x.t)).map(x=>({text:cnt.get(x.t)>1?`${x.t}(${cnt.get(x.t)}곳)`:x.t,done:x.done}))})).filter(l=>l.segs.length); })();
+            return supGroups.map(g=>({color:g.color,segs:g.segs.filter(x=>!seen.has(x.t)&&seen.add(x.t)).map(x=>({text:cnt.get(x.t)>1?`${x.t}(${cnt.get(x.t)}곳)`:x.t,done:!left.has(x.t)}))})).filter(l=>l.segs.length); })();
           if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,keepList:true,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
