@@ -32,7 +32,7 @@ import SegmentTabs from "./SegmentTabs.jsx";
 import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from "../../utils/datePicker.js";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID, MEMO_INLINE_MAX } from "../../data/tokens.js";
-import { TODAY, addDays } from "../../utils/dates.js";
+import { TODAY, addDays, copyText } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
@@ -267,7 +267,11 @@ export default function ParentHomeTab({
              (items 문자열은 그대로 둔다 — 다른 곳에서 글자로 쓸 때 대비) */
           if(goingAc.length>0) alerts.push({icon:"school",name:"수업 일정",group:"schedule",
             items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
-            rows:goingAc.map(a=>({time:a._makeup?(a._label||"보충"):(a._time||""),name:acKindLabel(a),color:a.color})),
+            rows:goingAc.map(a=>({time:a._makeup?(a._label||"보충"):(a._time||""),name:acKindLabel(a),color:a.color,
+              /* [사용자 요청 2026-12-23 시안] 시간은 '시작-끝' · 2주 안에 방학이 시작하면 '★ 방학 M월 D일' */
+              range:(a._time&&/^\d{1,2}:\d{2}$/.test(a._time))?(()=>{ const [h,m]=a._time.split(":").map(Number); const e=h*60+m+Number(a._duration||0);
+                return `${a._time}-${String(Math.floor(e/60)%24).padStart(2,"0")}:${String(e%60).padStart(2,"0")}`; })():(a._makeup?(a._label||"보충"):""),
+              vacNote:(()=>{ for(let i=1;i<=14;i++){ const d=addDays(homeDate,i); if(isVacationDay(childId,a.id,d)){ const dd=new Date(d.replace(/-/g,"/")); return `방학 ${dd.getMonth()+1}/${dd.getDate()}`; } } return ""; })()})),
             label:`학원 일정 ${goingAc.length}곳`,color:"#3B82F6",go:goAcList});
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
@@ -304,7 +308,9 @@ export default function ParentHomeTab({
           if(pendingRewardCnt>0) alerts.push({icon:"reward",name:"보상 승인",group:"action",badge:"승인 대기",items:pendingRewards.map(r=>r.title),label:`보상승인 ${pendingRewardCnt}개`,color:"#10B981",
             go:onGoReward});
           /* [사용자 요청 2026-12-08] 학원비는 보상 승인 다음 · 메모 앞 — 메모와 같은 묶음(할 일) */
-          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"action",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
+          if(feeDueAc.length>0) alerts.push({icon:"fee",name:"학원비",group:"action",items:feeDueAc.map(a=>`${acKindLabel(a)} 납부일`),
+            /* [사용자 요청 2026-12-23 시안] '피아노 12월 22일 (오늘)' + '150,000원 계좌 [복사]' */
+            fee:feeDueAc.map(a=>({name:acKindLabel(a),color:a.color,date:`${hd.getMonth()+1}월 ${hd.getDate()}일`,amount:Number(a.fee||0),account:(a.account||"").trim()})),label:`학원비 ${feeDueAc.length}곳`,color:C.blue||"#3B82F6",
             go:()=>goFeeSection(feeMonth)});
           /* [사용자 확정 2026-11-27] 휴원 배너 대신 여기 한 줄 — 누르면 캘린더(그날 상세)로 */
           if(vacAcToday.length>0) /* [사용자 확정 2026-12-03] 공휴일 하루 쉬는 건 '방학'이 어색하다 → 공휴일엔 '쉬는 학원', 그 밖엔 '방학' */
@@ -451,7 +457,7 @@ export default function ParentHomeTab({
 
   const shareBtn=(
     <button onClick={()=>setShareData(buildShareData())} aria-label="일정 이미지로 공유하기" className="jelly-tap"
-      style={{flexShrink:0,marginLeft:"auto",width:28,height:28,borderRadius:"50%",border:"none",background:mixWhite(th.main,0.8),color:mixBlack(th.main,0.35),   /* 시안처럼 연보라 동그라미 (2026-12-17) */
+      style={{flexShrink:0,marginLeft:"auto",width:26,height:26,borderRadius:"50%",border:"none",background:"#ECE7FB",color:"#7B5FD0",   /* 시안: 연보라 동그라미 (2026-12-23) */   /* 시안처럼 연보라 동그라미 (2026-12-17) */
         
         display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
       <CareIcon name="share" size={15}/>
@@ -531,41 +537,65 @@ export default function ParentHomeTab({
              미션·준비물은 한 것이 빠지고, 다 하면 'N개 완료 ✓' 한 줄 (사용자 확정 2026-12-17 — 체크 표시는 뺐다).
              줄을 누르면 예전과 같은 처리 화면이 열린다 (버튼 동작은 그대로) */
           /* [사용자 요청 2026-12-17] 글꼴·간격을 시안에 맞춤 — 시스템 고딕(보통 굵기). 2026-12-17 두 단계 줄임: 본문 13px · 알약 66px/12.5px · 제목 15px. 이어서 비율만 시안대로(알약 높이 28 · 줄 최소 70 · 줄 간 1.3 · 점 4) */
-          const PILL_BG=mixWhite(th.main,0.8);
+          /* [사용자 요청 2026-12-23] 시안(표 모양) 그대로 — 카드 테두리 없이 가운데 보라 제목 + 오른쪽 연보라 공유 동그라미,
+             보라 위·아래 선 사이에 [진한 연보라 이름칸 | 내용] 줄. 828px 시안 → 390 화면(×0.47):
+             제목 17px · 이름칸 79px/12.5px 흰 글씨 · 내용 13px/줄 24px · 위아래 13px · 점 4px · 준비물 줄 끝 ✓(다 챙기면 보라) */
+          const LAB="#A98CE8", LINE="#B9A5EE", TITLE="#7B5FD0", INK="#1F2024";
           const SANS="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
-          const Dot=({c})=>(<span aria-hidden="true" style={{flexShrink:0,width:4,height:4,borderRadius:"50%",background:c||"#9CA3AF",marginTop:6.5}}/>);   /* 시안 비율: 점 ≈ 글씨의 0.3 */
-          const lineTx={minWidth:0,flex:1,overflowWrap:"anywhere",whiteSpace:"pre-wrap"};
           const DONE_TX={textDecoration:"line-through",color:"#A3A8B2"};   /* 챙긴 준비물·한 미션 (2026-12-18) */
+          const Dot=({c,dim})=>(<span aria-hidden="true" style={{flexShrink:0,width:4,height:4,borderRadius:"50%",background:c||"#9CA3AF",marginTop:10,opacity:dim?0.4:1}}/>);
+          const Line=({c,dim,children,right})=>(
+            <span style={{display:"flex",alignItems:"flex-start",gap:8,minHeight:24,lineHeight:"24px"}}><Dot c={c} dim={dim}/>
+              <span style={{flex:1,minWidth:0,overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>{children}</span>{right}</span>);
+          const Check=({on})=>(<span aria-label={on?"다 챙김":"덜 챙김"} style={{flexShrink:0,display:"flex",alignItems:"center",height:24,color:on?"#7A63CC":"#C9CCD2"}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span>);
+          const segs=(it)=>it.segs?it.segs.map((sg,j)=><Fragment key={j}>{j>0?", ":""}<span style={sg.done?DONE_TX:undefined}>{sg.text}</span></Fragment>)
+            :<span style={it.done?DONE_TX:undefined}>{it.text}</span>;
+          const pill=(t)=><span style={{display:"inline-flex",alignItems:"center",height:18,padding:"0 7px",marginLeft:6,borderRadius:999,border:"1px solid #D5D7DC",fontSize:"11.2px",color:"#55585F",lineHeight:1,verticalAlign:"1px"}}>{t}</span>;
           return (
-            <div style={{background:"#fff",border:`1px solid ${th.main}22`,borderRadius:RAD.md,padding:"14px 15px 2px",boxShadow:SHADOW_PM.sm,fontFamily:SANS}}>
-              <div style={{display:"flex",alignItems:"center",gap:8,padding:"2px 2px 16px",borderBottom:`1px solid #E8E8EA`}}>
-                <span aria-hidden="true" style={{flexShrink:0,width:20,height:20,borderRadius:6,background:PILL_BG,color:th.main,
-                  display:"inline-flex",alignItems:"center",justifyContent:"center"}}><CareIcon name="calendar" size={15}/></span>
-                <p style={{fontSize:15,fontWeight:500,letterSpacing:"-0.2px",margin:0,color:"#1F2024"}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
-                {shareBtn}
+            <div style={{fontFamily:SANS}}>
+              <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"center",minHeight:26,marginBottom:28}}>
+                <p style={{margin:0,fontSize:"17.2px",fontWeight:400,letterSpacing:"-0.2px",color:TITLE}}>{dayTag?`${dayTag} 일정 한눈에 보기`:"이 날 일정 한눈에 보기"}</p>
+                <span style={{position:"absolute",right:0,top:"50%",transform:"translateY(-50%)",display:"flex"}}>{shareBtn}</span>
               </div>
-              {alerts.map((a,i)=>(
-                <button key={i} onClick={a.go} className="jelly-tap" aria-label={`${a.label} 확인`}
-                  style={{width:"100%",display:"flex",alignItems:"center",gap:20,padding:"12px 2px",minHeight:70,boxSizing:"border-box",border:"none",
-                    borderTop:i>0?`1px solid #E8E8EA`:"none",background:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
-                  <span style={{flexShrink:0,width:66,height:28,display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:999,background:PILL_BG,textAlign:"center",
-                    fontSize:12.5,fontWeight:500,color:"#2A2B30",whiteSpace:"nowrap"}}>{a.name}</span>
-                  <span style={{flex:1,minWidth:0,fontSize:13,fontWeight:400,color:"#1F2024",lineHeight:1.3,letterSpacing:"-0.2px"}}>
-                    {a.rows?<span style={{display:"flex",flexWrap:"wrap",columnGap:14,rowGap:3}}>{a.rows.map((r2,k)=>(
-                      <span key={k} style={{display:"inline-flex",alignItems:"flex-start",gap:8}}><Dot c={r2.color||a.color}/>
-                        <span>{r2.time&&<span style={{fontWeight:600,marginRight:4}}>{r2.time}</span>}{r2.name}</span></span>))}</span>
-                    :(a.allDone&&!a.keepList)?<span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span>
-                    :<span style={{display:"flex",flexDirection:"column",gap:2}}>
-                      {(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
-                        <span key={k} style={{display:"flex",alignItems:"flex-start",gap:8}}><span style={{display:"flex",opacity:it.done?0.4:1}}><Dot c={it.color}/></span>
-                          <span style={lineTx}>{it.segs?it.segs.map((sg,j)=><Fragment key={j}>{j>0?", ":""}<span style={sg.done?DONE_TX:undefined}>{sg.text}</span></Fragment>)
-                            :<span style={it.done?DONE_TX:undefined}>{it.text}</span>}{it.kid?<KidMark/>:null}</span></span>))}
-                    </span>}
+              <div style={{borderTop:`1px solid ${LINE}`,borderBottom:`1px solid ${LINE}`}}>
+              {alerts.map((a,i)=>{ const last=i===alerts.length-1; return (
+                <div key={i} role="button" tabIndex={0} onClick={a.go} onKeyDown={e=>{ if(e.key==="Enter"){ a.go&&a.go(); } }} aria-label={`${a.label||a.name} 확인`}
+                  className="jelly-tap" style={{display:"flex",alignItems:"stretch",cursor:"pointer",textAlign:"left"}}>
+                  <span style={{flexShrink:0,width:79,background:LAB,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"12.6px",fontWeight:400,whiteSpace:"nowrap"}}>{a.name}</span>
+                  <span style={{flex:1,minWidth:0,padding:"13px 4px 13px 19px",borderBottom:last?"none":`1px solid ${LINE}`,fontSize:"13.2px",fontWeight:400,color:INK,letterSpacing:"-0.2px",display:"flex",alignItems:"center",gap:8}}>
+                    <span style={{flex:1,minWidth:0,display:"flex",flexDirection:"column"}}>
+                    {a.rows?a.rows.map((r2,k)=>(
+                      <Line key={k} c={r2.color||a.color}>
+                        <span style={{display:"flex",alignItems:"baseline",whiteSpace:"nowrap",minWidth:0}}>
+                          <span style={{flexShrink:0,minWidth:54,marginRight:6}}>{r2.name}</span>
+                          <span style={{flexShrink:0,fontVariantNumeric:"tabular-nums"}}>{r2.range||r2.time}</span>
+                          {r2.vacNote&&<span style={{marginLeft:6,color:"#7A63CC",fontWeight:600,letterSpacing:"-0.4px",minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>★ {r2.vacNote}</span>}
+                        </span>
+                      </Line>))
+                    :a.fee?a.fee.map((f,k)=>(
+                      <Line key={k} c={f.color}>
+                        {f.name} {f.date}{isToday?pill("오늘"):null}
+                        {(f.amount>0||f.account)&&<span style={{display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:10,whiteSpace:"nowrap",minWidth:0}}>
+                          {f.amount>0&&<span style={{fontVariantNumeric:"tabular-nums"}}>{f.amount.toLocaleString()}원</span>}
+                          {f.account&&<span style={{display:"inline-flex",alignItems:"center",gap:4,minWidth:0}}><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{f.account}</span>
+                            <button type="button" aria-label="계좌 복사" onClick={e=>{ e.stopPropagation(); copyText(f.account).then(ok=>onToast&&onToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요")); }}
+                              style={{position:"relative",border:"none",background:"none",padding:0,width:20,height:20,display:"inline-flex",alignItems:"center",justifyContent:"center",color:"#55585F",cursor:"pointer"}}>
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><HitArea/>
+                            </button></span>}
+                        </span>}
+                      </Line>))
+                    :(a.allDone&&!a.keepList)?<span><span style={{fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 8px",borderRadius:RAD.sm,background:`${C.green}14`,color:DONE_INK}}>{a.doneN?`${a.doneN}개 완료 ✓`:"완료 ✓"}</span></span>
+                    :(a.list||a.items.map(t=>({text:t,color:a.color}))).map((it,k)=>(
+                      <Line key={k} c={it.color} dim={it.done}
+                        right={a.name==="준비물"&&it.segs?<Check on={it.segs.every(sg=>sg.done)}/>:null}>
+                        {segs(it)}{it.kid?<KidMark/>:null}</Line>))}
+                    </span>
+                    {a.badge&&<span style={{flexShrink:0,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 7px",borderRadius:999,whiteSpace:"nowrap"}}>{a.badge}</span>}
                   </span>
-                  {a.badge&&<span style={{flexShrink:0,background:"#FFF7ED",color:"#EA580C",fontSize:FS.tag,fontWeight:FW.bold,
-                    padding:"2px 7px",borderRadius:999,whiteSpace:"nowrap"}}>{a.badge}</span>}
-                </button>
-              ))}
+                </div>
+              ); })}
+              </div>
             </div>
           );
         })()}
