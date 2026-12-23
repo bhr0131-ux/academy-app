@@ -269,10 +269,10 @@ export default function ParentHomeTab({
           if(goingAc.length>0) alerts.push({icon:"school",name:"수업 일정",group:"schedule",
             items:goingAc.map(a=>`${a._makeup?(a._label||"보충"):(a._time||"")} ${acKindLabel(a)}`.trim()),
             rows:goingAc.map(a=>({time:a._makeup?(a._label||"보충"):(a._time||""),name:acKindLabel(a),color:a.color,
-              /* [사용자 요청 2026-12-23 시안] 시간은 '시작-끝' · 2주 안에 방학이 시작하면 '★ 방학 M월 D일' */
+              /* [사용자 요청 2026-12-23 시안] 시간은 '시작-끝' */
               range:(a._time&&/^\d{1,2}:\d{2}$/.test(a._time))?(()=>{ const [h,m]=a._time.split(":").map(Number); const e=h*60+m+Number(a._duration||0);
                 return `${a._time}-${String(Math.floor(e/60)%24).padStart(2,"0")}:${String(e%60).padStart(2,"0")}`; })():(a._makeup?(a._label||"보충"):""),
-              vacNote:(()=>{ for(let i=1;i<=14;i++){ const d=addDays(homeDate,i); if(isVacationDay(childId,a.id,d)){ const dd=new Date(d.replace(/-/g,"/")); return `방학 ${dd.getMonth()+1}/${dd.getDate()}`; } } return ""; })()})),
+              vacNote:""   /* (뺐음 2026-12-24 사용자 요청) 수업 일정의 '★ 방학 M/D' 표시 */})),
             label:`학원 일정 ${goingAc.length}곳`,color:"#3B82F6",go:goAcList});
           /* [사용자 요청 2026-12-07 · B안] 이름이 같은 준비물은 하나로 — 2곳 이상 겹칠 때만 '연필(2곳)' */
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
