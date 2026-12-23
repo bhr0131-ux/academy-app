@@ -225,7 +225,7 @@ export const SKINS = {
        잔재라 지금 그림체와 따로 놀았다.
        [사용자 확정 2026-09-27] 다시 🎯 → 🏫. 🎯 는 '할 일'(EXTRA_QUEST_ICON)이 쓰는
        그림이라, 종류를 못 고른 학원("으뜸교실" 같은)까지 같은 그림이면 둘이 섞인다.
-       종류 목록의 '보습·종합'과 같은 🏫 로 맞춘다. 이름은 '미지의 탐험' 그대로 둔다. */
+       종류 목록의 '보습'·'종합'과 같은 🏫 로 맞춘다. 이름은 '미지의 탐험' 그대로 둔다. */
     academyDefault:{ icon:"🏫", label:"미지의 탐험" },
     // 완료 연출 타입
     clearEffect:"slash", // 검 베기 느낌
@@ -447,6 +447,8 @@ export const ACADEMY_DUNGEON_RULES = [
      icon  : 지도·일지·미션에 쓰는 이모지
      kw    : 던전 이름(선율의 신전 등)을 찾을 때 쓰는 대표 낱말 (ACADEMY_DUNGEON_RULES 기준) */
 export const ACADEMY_KINDS = [
+  /* [사용자 요청 2026-12-23] '주짓수·유도'처럼 두 이름이 붙은 종류는 둘로 나눴다 (아이콘은 같게).
+     앞 이름은 예전 저장값(key)을 그대로 써서 이미 등록한 학원이 그대로 읽힌다 — 뒤 이름만 새 key */
   /* [사용자 요청 2026-10-05] 학원 말고 아이가 다니는 기관도 고를 수 있게 맨 앞에 */
   { key:"daycare",    label:"어린이집",     icon:"🏡",  kw:"어린이집" },
   /* [사용자 요청 2026-11-22] 유치원도 따로 — 던전 이름은 어린이집과 같은 '배움의 놀이터' 규칙(kw 유치원) */
@@ -455,8 +457,10 @@ export const ACADEMY_KINDS = [
   { key:"english",    label:"영어",        icon:"📖",  kw:"영어" },
   { key:"math",       label:"수학",        icon:"🔢",  kw:"수학" },
   { key:"korean",     label:"국어",        icon:"✍️",  kw:"국어" },
-  { key:"essay",      label:"논술·글쓰기",  icon:"📝",  kw:"논술" },
-  { key:"reading",    label:"독서·독해",    icon:"📚",  kw:"독서" },
+  { key:"essay",      label:"논술",        icon:"📝",  kw:"논술" },
+  { key:"writing",    label:"글쓰기",      icon:"📝",  kw:"글쓰기" },
+  { key:"reading",    label:"독서",        icon:"📚",  kw:"독서" },
+  { key:"readcomp",   label:"독해",        icon:"📚",  kw:"독서" },
   { key:"hanja",      label:"한자",        icon:"🀄",  kw:"한자" },
   { key:"chinese",    label:"중국어",      icon:"🇨🇳", kw:"중국어" },
   { key:"japanese",   label:"일본어",      icon:"🇯🇵", kw:"일본어" },
@@ -468,26 +472,33 @@ export const ACADEMY_KINDS = [
   { key:"cello",      label:"첼로",        icon:"🎼",  kw:"첼로" },
   { key:"guitar",     label:"기타(악기)",   icon:"🎸",  kw:"기타" },
   { key:"drum",       label:"드럼",        icon:"🥁",  kw:"드럼" },
-  { key:"vocal",      label:"노래·성악",    icon:"🎤",  kw:"음악" },
+  { key:"vocal",      label:"노래",        icon:"🎤",  kw:"음악" },
+  { key:"opera",      label:"성악",        icon:"🎤",  kw:"음악" },
   { key:"art",        label:"미술",        icon:"🎨",  kw:"미술" },
-  { key:"drawing",    label:"그림·드로잉",  icon:"🖍️",  kw:"그림" },
+  { key:"drawing",    label:"그림",        icon:"🖍️",  kw:"그림" },
+  { key:"sketch",     label:"드로잉",      icon:"🖍️",  kw:"드로잉" },
   { key:"design",     label:"디자인",      icon:"🖌️",  kw:"디자인" },
   { key:"taekwondo",  label:"태권도",      icon:"🥋",  kw:"태권도" },
   { key:"kendo",      label:"검도",        icon:"⚔️",  kw:"검도" },
-  { key:"jiujitsu",   label:"주짓수·유도",  icon:"🤼",  kw:"주짓수" },
+  { key:"jiujitsu",   label:"주짓수",      icon:"🤼",  kw:"주짓수" },
+  { key:"judo",       label:"유도",        icon:"🤼",  kw:"유도" },
   { key:"ballet",     label:"발레",        icon:"🩰",  kw:"발레" },
-  { key:"dance",      label:"댄스·무용",    icon:"💃",  kw:"댄스" },
+  { key:"dance",      label:"댄스",        icon:"💃",  kw:"댄스" },
+  { key:"koreandance", label:"무용",       icon:"💃",  kw:"무용" },
   { key:"swim",       label:"수영",        icon:"🏊",  kw:"수영" },
   { key:"soccer",     label:"축구",        icon:"⚽",  kw:"축구" },
   { key:"basketball", label:"농구",        icon:"🏀",  kw:"농구" },
   { key:"badminton",  label:"배드민턴",     icon:"🏸",  kw:"스포츠" },
   { key:"pe",         label:"체육",        icon:"🤸",  kw:"체육" },
-  { key:"cooking",    label:"요리·베이킹",  icon:"🍳",  kw:"요리" },
+  { key:"cooking",    label:"요리",        icon:"🍳",  kw:"요리" },
+  { key:"baking",     label:"베이킹",      icon:"🍳",  kw:"베이킹" },
   { key:"baduk",      label:"바둑",        icon:"⚫",  kw:"바둑" },
   { key:"chess",      label:"체스",        icon:"♟️",  kw:"체스" },
-  { key:"speech",     label:"스피치·웅변",  icon:"📣",  kw:"글쓰기" },
+  { key:"speech",     label:"스피치",      icon:"📣",  kw:"글쓰기" },
+  { key:"oratory",    label:"웅변",        icon:"📣",  kw:"글쓰기" },
   { key:"worksheet",  label:"학습지",      icon:"📋",  kw:"사고력" },
-  { key:"allinone",   label:"보습·종합",    icon:"🏫",  kw:"보습" },
+  { key:"allinone",   label:"보습",        icon:"🏫",  kw:"보습" },
+  { key:"general",    label:"종합",        icon:"🏫",  kw:"종합" },
 ];
 export const ACADEMY_KIND_CUSTOM = "custom";   // 목록에 없어 직접 적은 종류
 export const getAcademyKind = (key) => ACADEMY_KINDS.find(k=>k.key===key) || null;

@@ -272,7 +272,9 @@ export const buildSampleChild = (today, rewards = [], petStageOf = () => 0) => {
     treasure: { completedQuestCount: doneCount, normalBox: 1, rareBox: 1, legendBox: 0 },
     petStage: petStageOf(best), bestStreak: best,
     shield: { count: 0, protected: [], checkedThrough: addDays(today, -1), pending: [] },   // [사용자 확정 2026-11-28] 보호권은 미리 사 두지 않는다
-    /* [사용자 확정 2026-12-15] 축구 좋아하는 남아 — 번개 스케이터 + 번개 운동화 */
-    avatarOwnedExtra: ["top_board_boy", "shoes_lightning"], avatarEquipExtra: { top: "top_board_boy", shoes: "shoes_lightning" },
+    /* [사용자 확정 2026-12-15] 축구 좋아하는 남아 — 번개 스케이터 + 번개 운동화
+       [사용자 요청 2026-12-23] 옷은 기본 탐험복(정글 탐험대 = 1레벨 보상)을 입힌다 — 레벨 보상 팝업의 옷과 같게.
+       번개 스케이터는 옷장에 그대로 둔다 */
+    avatarOwnedExtra: ["top_vest", "top_board_boy", "shoes_lightning"], avatarEquipExtra: { top: "top_vest", shoes: "shoes_lightning" },
   };
 };
