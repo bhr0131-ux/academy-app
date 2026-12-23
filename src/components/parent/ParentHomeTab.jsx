@@ -273,9 +273,11 @@ export default function ParentHomeTab({
           const supCount=new Map(); todaySupplies.forEach(x=>supCount.set(x,(supCount.get(x)||0)+1));
           const supItems=[...supCount].map(([x,n])=>n>1?`${x}(${n}곳)`:x);
           /* 학원별 한 줄 — 이름이 같은 준비물은 처음 나온 학원 줄에만 '이름(N곳)' (groupSupplyLines 와 같은 규칙), 챙긴 것은 done */
-          const supList=(()=>{ const cnt=new Map(); supGroups.forEach(g=>g.segs.forEach(x=>cnt.set(x.t,(cnt.get(x.t)||0)+1)));
+          /* [버그 점검 2026-12-20] 여러 학원에 겹친 준비물은 모든 학원에서 챙겼을 때만 줄을 긋는다 (한 곳만 챙겼는데 줄이 그어지던 문제) */
+          const supList=(()=>{ const cnt=new Map(), left=new Set();
+            supGroups.forEach(g=>g.segs.forEach(x=>{ cnt.set(x.t,(cnt.get(x.t)||0)+1); if(!x.done) left.add(x.t); }));
             const seen=new Set();
-            return supGroups.map(g=>({color:g.color,segs:g.segs.filter(x=>!seen.has(x.t)&&seen.add(x.t)).map(x=>({text:cnt.get(x.t)>1?`${x.t}(${cnt.get(x.t)}곳)`:x.t,done:x.done}))})).filter(l=>l.segs.length); })();
+            return supGroups.map(g=>({color:g.color,segs:g.segs.filter(x=>!seen.has(x.t)&&seen.add(x.t)).map(x=>({text:cnt.get(x.t)>1?`${x.t}(${cnt.get(x.t)}곳)`:x.t,done:!left.has(x.t)}))})).filter(l=>l.segs.length); })();
           if(todaySupplyTotal>0) alerts.push({icon:"bag",name:"준비물",group:"schedule",items:supItems,list:supList,allDone:todaySupplies.length===0,keepList:true,doneN:todaySupplyTotal,
             label:`준비물 ${todaySupplyTotal}개`,color:"#3B82F6",go:onOpenSupplyCheck});
           /* [사용자 확정 2026-11-23] 한 미션은 하나씩 빠지고, 다 하면 '미션  완료' 한 줄만 남는다 */
@@ -391,6 +393,62 @@ export default function ParentHomeTab({
     lifeMissions:homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID))
       .map(it=>({text:it.label,done:!!it.done,failed:!!it.failed})),
   });
+  /* [사용자 요청 2026-12-21] '생활 미션' = 학원 타임라인의 맨 마지막 노드 — 머리·아이콘·글씨·간격은 학원 노드와 같은 규격.
+     머리를 누르면 lifeOpen 토글(0개면 화살표 대신 [＋ 추가]). 본문은 TLRow '미션' 한 줄: 쉼표로 나열, 글자를 누르면 바로 완료/해제,
+     한 것은 회색 · 못 한 것은 회색 취소선 · 아이가 넣은 것은 작은 '아이가+'. 마지막 노드라 아래 점선은 없다 */
+  const lifeNode=(()=>{
+    const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
+    const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
+    const empty=life.length===0;
+    const open=lifeOpen&&!empty;
+    const gray={color:"#B4B8C0"};
+    const head=(<>
+      <span style={{flexShrink:0,width:26,display:"flex",justifyContent:"center"}}><EmojiIcon emoji="🌱" size={20}/></span>
+      <span style={{minWidth:0,marginLeft:6,fontSize:15,fontWeight:500,color:"#1F2024",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>생활 미션</span>
+    </>);
+    const pencil=(onClick,label)=>(
+      <button onClick={e=>{ e.stopPropagation(); onClick(); }} className="jelly-tap" aria-label={label}
+        style={{flexShrink:0,position:"relative",width:30,height:28,border:"none",background:"transparent",
+          color:"#55585F",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
+        <CareIcon name="pencil" size={13}/><HitArea/>
+      </button>
+    );
+    const nodes=life.map((it,i)=>{
+      const st=it.failed?{...gray,textDecoration:"line-through"}:it.done?gray:undefined;
+      const kid=it.byKid?<span style={{marginLeft:3,fontSize:10.5,fontWeight:600,padding:"0 5px",borderRadius:999,background:`${C.red}14`,color:C.red,verticalAlign:"0.1em"}}>아이가+</span>:null;
+      const can=onToggleQuest&&!it.failed;
+      return (<Fragment key={`${it.kind}:${it.id}`}>{i>0?", ":""}{can
+        ?<button type="button" onClick={e=>{ e.stopPropagation(); onToggleQuest({...it,academyId:EXTRA_QUEST_ID,date:homeDate}); }}
+            aria-label={`${it.label} ${it.done?"완료 취소":"완료"}`} className="jelly-tap"
+            style={{display:"inline",border:"none",background:"none",padding:0,margin:0,font:"inherit",color:"inherit",cursor:"pointer",textAlign:"left",...st}}>{it.label}</button>
+        :<span style={st}>{it.label}</span>}{kid}</Fragment>);
+    });
+    return (
+      <div>
+        {empty?(
+          <div style={{display:"flex",alignItems:"center",gap:6,minHeight:28}}>
+            {head}
+            {onEditMission&&<button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={{...editChip(C.text),marginLeft:"auto"}}>＋ 추가<HitArea/></button>}
+          </div>
+        ):(
+          <button onClick={()=>setLifeOpen(v=>!v)} className="jelly-tap" aria-expanded={lifeOpen} aria-label={`생활 미션 ${lifeOpen?"접기":"펼치기"}`}
+            style={{width:"100%",border:"none",background:"transparent",padding:0,display:"flex",alignItems:"center",gap:6,minHeight:28,
+              cursor:"pointer",textAlign:"left",fontFamily:"inherit",touchAction:"manipulation",userSelect:"none",WebkitUserSelect:"none"}}>
+            {head}
+            <span aria-hidden style={{flexShrink:0,marginLeft:"auto",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",color:"#C9CCD2"}}>
+              <Chevron open={lifeOpen} size={11}/></span>
+          </button>
+        )}
+        {/* 마지막 노드 — 점선 없이 자리만 맞춘다 (학원 노드의 2px 점선 자리) */}
+        <div style={{marginLeft:12,borderLeft:"2px solid transparent",padding:open?"14px 0 14px 21px":"0 0 12px 21px"}}>
+          {open&&(
+            <TLRow bg={mixWhite(th.main,0.55)} label="미션" edit={onEditMission?pencil(()=>onEditMission(lifeAc,homeDate),"미션 수정"):null}>{nodes}</TLRow>
+          )}
+        </div>
+      </div>
+    );
+  })();
+
   const shareBtn=(
     <button onClick={()=>setShareData(buildShareData())} aria-label="일정 이미지로 공유하기" className="jelly-tap"
       style={{flexShrink:0,marginLeft:"auto",width:28,height:28,borderRadius:"50%",border:"none",background:mixWhite(th.main,0.8),color:mixBlack(th.main,0.35),   /* 시안처럼 연보라 동그라미 (2026-12-17) */
@@ -568,6 +626,12 @@ export default function ParentHomeTab({
           )}
         </div>
       )}
+      {/* [사용자 요청 2026-12-21] 학원 없는 날 — 빈 안내 아래에 같은 타임라인 카드로 '생활 미션' 노드만 */}
+      {homeAc.length===0&&(
+        <div style={{background:"#fff",borderRadius:RAD.md,marginBottom:14,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,padding:"16px 14px 4px 8px",fontFamily:TL_SANS}}>
+          {lifeNode}
+        </div>
+      )}
       {/* [사용자 확정 2026-12-17] 학원 카드 → 타임라인, 시안 그대로 (글자 한 줄).
              머리 [아이콘 과목 시간] · 학원색 점선 · 줄마다 [파스텔 알약] 글자 … [✎].
              홈에서 바로 누르던 체크 칩은 뺐다(사용자 선택) — 체크는 ✎ 창·아이 화면에서. 챙긴 준비물·한 미션은 연한 회색 글자.
@@ -577,7 +641,7 @@ export default function ParentHomeTab({
       {homeAc.map((ac,hi)=>{
         const {sc,timeText,hw,todos,sup,totalTodoCnt,baseSup,acKey,missionAll,checkedSup}=acDetail(ac);   // 계산은 위 acDetail (공유 이미지도 같은 값)
         const open=isCardOpen(ac);
-        const last=hi===homeAc.length-1;
+        const last=false;   /* [2026-12-21] 생활 미션 노드가 늘 맨 아래에 오므로 학원 노드는 마지막이 아니다 — 점선·간격을 줄이지 않는다 */
         const pillBg=mixWhite(ac.color,0.55);
         const acMemos=(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id));
         const feeDue=feeDueAc.some(x=>String(x.id)===String(ac.id));
@@ -668,73 +732,11 @@ export default function ParentHomeTab({
           </div>
         );
       })}
+      {lifeNode}
       </div>
       )}
 
-      {/* ── 생활 미션 (사용자 확정 2026-11-28) — 학원 카드 아래, 학원과 상관없는 할 일(세수하기·장난감 정리 …).
-             [사용자 확정 2026-12-02] 위의 그라데이션 띠는 걷고, 미션이 있든 없든 같은 흰 카드(왼쪽 테마 세로선) 하나로.
-             머리 제목은 '생활 미션', 본문의 '생활 습관' 줄은 뺐다.
-               · 0개   : 머리 오른쪽 회색 '없음' + '등록된 생활 미션이 없어요' + 오른쪽 아래 [＋ 미션 추가]
-               · 1개 이상: 머리 오른쪽 '완료 ✓' / '미션 n/m' + 체크 칩·코인·아이가+ + 오른쪽 아래 [미션 수정] */}
-      {(()=>{
-        const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
-        const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
-        const done=life.filter(it=>it.done).length;
-        const empty=life.length===0;
-        const editBtn=(label,icon)=>onEditMission&&(
-          <button onClick={()=>onEditMission(lifeAc,homeDate)} className="jelly-tap" style={editChip(C.text)}>
-            {icon&&<CareIcon name={icon} size={12}/>}{label}<HitArea/>
-          </button>
-        );
-        /* [사용자 확정 2026-12-05] 0개면 큰 빈 카드 대신 한 줄 — '🌱 생활 미션' + 오른쪽 [＋ 추가] */
-        if(empty) return (
-          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,overflow:"hidden",display:"flex"}}>
-            <div style={{width:4,background:SUBD,flexShrink:0}}/>
-            <div style={{flex:1,minWidth:0,padding:"8px 8px 8px 12px",display:"flex",alignItems:"center",gap:8}}>
-              <span className="pm-title" style={{flex:1,minWidth:0,fontSize:FS.title,fontWeight:FW.bold,color:C.text,display:"inline-flex",alignItems:"center",gap:6}}>
-                <EmojiIcon emoji="🌱" size={16}/>생활 미션
-              </span>
-              {editBtn("＋ 추가",null)}
-            </div>
-          </div>
-        );
-        return (
-          <div style={{marginTop:6,marginBottom:14,background:"#fff",borderRadius:RAD.md,border:`1px solid ${C.border}`,boxShadow:SHADOW_PM.sm,overflow:"hidden",display:"flex"}}>
-            {/* [사용자 확정 2026-12-02] 세로선은 짙은 회청색(SUBD) — 아이 테마색이면 같은 색 학원 카드와 헷갈렸다 */}
-            <div style={{width:4,background:SUBD,flexShrink:0}}/>
-            <div style={{flex:1,minWidth:0,padding:"12px 14px 12px 12px"}}>
-              {/* [사용자 요청 2026-12-07] 제목 줄을 누르면 아래 미션·수정 버튼을 접고 펼친다 (기본 펼침) */}
-              <div role="button" tabIndex={0} onClick={()=>setLifeOpen(v=>!v)}
-                onKeyDown={e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); setLifeOpen(v=>!v); } }}
-                aria-expanded={lifeOpen} aria-label={`생활 미션 ${lifeOpen?"접기":"펼치기"}`}
-                style={{display:"flex",alignItems:"center",gap:8,marginBottom:lifeOpen?10:0,cursor:"pointer"}}>
-                <span className="pm-title" style={{flex:1,fontSize:FS.title,fontWeight:FW.bold,color:C.text}}>생활 미션</span>
-                {/* (삭제 2026-12-15, 사용자 요청) '미션 n/m · 완료 ✓ · 없음' 배지 */}
-                <span aria-hidden="true" style={{flexShrink:0,width:16,display:"flex",justifyContent:"center",color:SUBD,opacity:0.75}}><Chevron open={lifeOpen} size={14}/></span>
-              </div>
-              {lifeOpen&&(<>
-              {empty?(
-                <p style={{margin:"0 0 2px",fontSize:FS.sub,...SUB_LABEL,color:SUBD}}>등록된 생활 미션이 없어요</p>
-              ):(
-                <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:7,paddingLeft:2}}>
-                  {life.map(it=>(
-                    <div key={`${it.kind}:${it.id}`} style={{display:"flex",alignItems:"center",gap:6,maxWidth:"100%",minWidth:0}}>
-                      <CheckChip label={it.label} on={!!it.done} failed={!!it.failed}
-                        onPress={onToggleQuest&&!it.failed?()=>onToggleQuest({...it,academyId:EXTRA_QUEST_ID,date:homeDate}):null}/>
-                      {/* (뺐음 2026-12-02 사용자 확정) '+N코인' 배지 — 학원 카드 미션처럼 코인은 안 보인다 */}
-                      {it.byKid&&<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.bold,padding:"2px 7px",borderRadius:RAD.pill,background:`${C.red}14`,color:C.red}}>아이가+</span>}{/* 붉은 계열 (사용자 확정 2026-12-02) */}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div style={{display:"flex",justifyContent:"flex-end",marginTop:onEditMission?8:0}}>
-                {empty?editBtn("＋ 미션 추가","mission"):editBtn("미션 수정","mission")}
-              </div>
-              </>)}
-            </div>
-          </div>
-        );
-      })()}
+      {/* (옮김 2026-12-21, 사용자 요청) 따로 있던 '생활 미션' 흰 카드(왼쪽 회청색 세로선) → 위 학원 타임라인의 맨 마지막 노드(lifeNode) */}
 
       {/* [사용자 확정 2026-08-10] 빨간날에 학원을 앱이 알아서 다 빼면, 그날 여는 학원이
           있을 때 준비물·미션이 통째로 안 보인다. 그래서 자동으로 빼지 않고
