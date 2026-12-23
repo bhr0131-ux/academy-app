@@ -27,13 +27,11 @@ import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, mixWhite, mixBlack, SUB_L
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import ChildFace from "./ChildFace.jsx";
+import GlanceTable, { KidMark } from "./GlanceTable.jsx";
 import { isNativeApp, shareImageFile } from "../../utils/native.js";
 
-/* 아이가 넣은 미션 표시 — '오늘 챙길 일' 줄의 이름 뒤 작은 빨간 '아' 뱃지 (사용자 확정 2026-12-02) */
-export function KidMark(){
-  return <span title="아이가 추가" aria-label="아이가 추가" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:16,height:16,marginLeft:3,
-    borderRadius:"50%",background:C.red,color:"#fff",fontSize:10,fontWeight:FW.bold,lineHeight:1,verticalAlign:"0.1em",fontFamily:"inherit"}}>아</span>;
-}
+/* KidMark 는 GlanceTable 로 옮겼다 (2026-12-23) — 예전 import 경로를 위해 다시 내보낸다 */
+export { KidMark };
 
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";   /* 홈 한눈에 보기와 같은 글꼴 */
@@ -41,7 +39,7 @@ const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 const DONE_INK = "#149A79";   // 완료 배지 글자색 (홈과 같게, 2026-12-07)
 const SUBD = "#5F678C";
 const PAGE_BG = "#F5F6FA";
-const CARD_W = 360;   // 이미지 폭(CSS px) — 휴대폰 화면 폭과 비슷하게. 실제 PNG 는 2배
+const CARD_W = 390;   /* [2026-12-23] 폰 화면 폭과 같게 — 한눈에 보기 표가 홈과 똑같은 줄바꿈으로 나온다 */   // 이미지 폭(CSS px) — 휴대폰 화면 폭과 비슷하게. 실제 PNG 는 2배
 
 /* 체크 칩 — 홈 화면 CheckChip 과 같은 모양이지만 누를 수 없는 그림 */
 function StaticChip({ label, on, failed }) {
@@ -63,7 +61,7 @@ const emptyChip = { fontSize: FS.sub, fontWeight: FW.normal, padding: "3px 9px",
 function ShareCard({ data, th }) {
   const { childName, dateText, listLabel, missionLabel = "오늘 미션", alerts = [], academies = [], lifeMissions = [] } = data;
   return (
-    <div style={{ width: CARD_W, boxSizing: "border-box", padding: "18px 14px 14px", background: PAGE_BG, fontFamily: F, color: C.text }}>
+    <div style={{ width: CARD_W, boxSizing: "border-box", padding: "18px 16px 14px", background: PAGE_BG, fontFamily: F, color: C.text }}>
       {/* 맨 위 — [사용자 확정 2026-11-27] 슬림한 한 줄: 왼쪽 흰 원 안 아이 얼굴 + '○○의 일정', 오른쪽 날짜 알약 */}
       <div style={{ background: th.grad || th.main, borderRadius: RAD.lg, padding: "14px 18px", marginBottom: 12, color: "#fff",
         display: "flex", alignItems: "center", gap: 9, fontFamily: SANS }}>{/* 날짜 띠도 한눈에 보기와 같은 글꼴 (사용자 요청 2026-12-18) */}
@@ -78,47 +76,13 @@ function ShareCard({ data, th }) {
           fontSize: FS.tag, fontWeight: FW.semi, color: "#fff", whiteSpace: "nowrap" }}>{dateText}</span>
       </div>
 
-      {/* [사용자 요청 2026-12-18] '일정 한눈에 보기' — 지금 홈 카드와 같은 모양
-           (시스템 고딕 · 제목 15 · 왼쪽 연보라 알약 66×28 · 점 목록 13px · 줄 최소 70). 누를 수 있는 것은 없다 */}
-      {(() => {
-        const PILL_BG = mixWhite(th.main, 0.8);
-        const Dot = ({ c }) => (<span aria-hidden="true" style={{ flexShrink: 0, width: 4, height: 4, borderRadius: "50%", background: c || "#9CA3AF", marginTop: 6.5 }} />);
-        const lineTx = { minWidth: 0, flex: 1, overflowWrap: "anywhere", whiteSpace: "pre-wrap" };
-        const DONE_TX = { textDecoration: "line-through", color: "#A3A8B2" };
-        return (
-          <div style={{ background: "#fff", border: `1px solid ${th.main}22`, borderRadius: RAD.md, padding: "14px 15px 2px", boxShadow: SHADOW_PM.sm, marginBottom: 16, fontFamily: SANS }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 2px 16px", borderBottom: alerts.length ? "1px solid #E8E8EA" : "none" }}>
-              <span aria-hidden="true" style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 6, background: PILL_BG, color: th.main,
-                display: "inline-flex", alignItems: "center", justifyContent: "center" }}><CareIcon name="calendar" size={15} /></span>
-              <p style={{ fontSize: 15, fontWeight: 500, letterSpacing: "-0.2px", margin: 0, color: "#1F2024" }}>{data.glanceTitle || listLabel}</p>
-            </div>
-            {alerts.length === 0 ? (
-              <p style={{ margin: "0 2px 14px", fontSize: 13, fontWeight: 500, color: mixBlack(th.main, 0.45), display: "flex", alignItems: "center", gap: 7 }}>
-                <CareIcon name="check" size={14} />챙길 일 없어요!
-              </p>
-            ) : alerts.map((a, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, padding: "12px 2px", minHeight: 70, boxSizing: "border-box", borderTop: i > 0 ? "1px solid #E8E8EA" : "none" }}>
-                <span style={{ flexShrink: 0, width: 66, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 999, background: PILL_BG,
-                  fontSize: 12.5, fontWeight: 500, color: "#2A2B30", whiteSpace: "nowrap" }}>{a.name}</span>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 400, color: "#1F2024", lineHeight: 1.3, letterSpacing: "-0.2px" }}>
-                  {a.rows ? <span style={{ display: "flex", flexWrap: "wrap", columnGap: 14, rowGap: 3 }}>{a.rows.map((r, k) => (
-                      <span key={k} style={{ display: "inline-flex", alignItems: "flex-start", gap: 8 }}><Dot c={r.color || a.color} />
-                        <span>{r.time && <span style={{ fontWeight: 600, marginRight: 4 }}>{r.time}</span>}{r.name}</span></span>))}</span>
-                    : (a.allDone && !a.keepList) ? <span style={{ fontSize: FS.tag, fontWeight: FW.bold, padding: "2px 8px", borderRadius: RAD.sm, background: `${C.green}14`, color: DONE_INK }}>{a.doneN ? `${a.doneN}개 완료 ✓` : "완료 ✓"}</span>
-                    : <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        {(a.list || (a.items || []).map((t, k) => ({ text: t, color: a.color, kid: a.kid && a.kid[k] }))).map((it, k) => (
-                          <span key={k} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><span style={{ display: "flex", opacity: it.done ? 0.4 : 1 }}><Dot c={it.color} /></span>
-                            <span style={lineTx}>{it.segs ? it.segs.map((sg, j) => <Fragment key={j}>{j > 0 ? ", " : ""}<span style={sg.done ? DONE_TX : undefined}>{sg.text}</span></Fragment>)
-                              : <span style={it.done ? DONE_TX : undefined}>{it.text}</span>}{it.kid ? <KidMark /> : null}</span></span>))}
-                      </span>}
-                </span>
-                {a.badge && <span style={{ flexShrink: 0, background: "#FFF7ED", color: "#EA580C", fontSize: FS.tag, fontWeight: FW.bold,
-                  padding: "2px 7px", borderRadius: 999, whiteSpace: "nowrap" }}>{a.badge}</span>}
-              </div>
-            ))}
-          </div>
-        );
-      })()}
+      {/* [사용자 요청 2026-12-23] '일정 한눈에 보기' — 홈과 같은 GlanceTable 을 그대로 그린다 (누르는 것만 끔).
+           홈 디자인이 바뀌면 공유 이미지도 자동으로 같이 바뀐다 */}
+      <div style={{ background: "#fff", borderRadius: RAD.md, padding: "18px 0 14px", marginBottom: 16 }}>
+        {alerts.length === 0
+          ? <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: C.sub, textAlign: "center" }}>챙길 일 없어요!</p>
+          : <GlanceTable alerts={alerts} title={data.glanceTitle || listLabel} isToday={!!data.isToday} interactive={false} />}
+      </div>
 
       {/* [사용자 요청 2026-12-18] 가는 학원 — 지금 홈 타임라인과 같은 모양 (모두 펼친 상태, 누르는 것·연필·출결 버튼은 빼고 그림만).
            머리 알약 '{날짜} 학원 일정 N곳' → 흰 카드 안 [아이콘 과목 시간] · 학원색 점선 · 줄마다 [파스텔 알약] 글자 */}
@@ -133,6 +97,20 @@ function ShareCard({ data, th }) {
             <span style={{ flexShrink: 0, width: 52, height: 28, borderRadius: 14, background: bg, color: "#2B2B2E", display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 12.5, fontWeight: 500, whiteSpace: "nowrap" }}>{label}</span>
             <div style={{ flex: 1, minWidth: 0, padding: "5px 10px 5px 12px", fontSize: 13, fontWeight: 400, lineHeight: "18px", color: "#1F2024", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{children}</div>
+          </div>
+        );
+        /* [사용자 요청 2026-12-23] 생활 미션 — 홈처럼 타임라인의 맨 마지막 노드 (아래 점선 없음) */
+        const life = lifeMissions || [];
+        const lifeNode = (
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 28 }}>
+              <span style={{ flexShrink: 0, width: 26, display: "flex", justifyContent: "center" }}><EmojiIcon emoji="🌱" size={20} /></span>
+              <span style={{ marginLeft: 6, fontSize: 15, fontWeight: 500, color: "#1F2024" }}>생활 미션</span>
+            </div>
+            <div style={{ marginLeft: 12, borderLeft: "2px solid transparent", padding: life.length ? "14px 0 14px 21px" : "0 0 12px 21px" }}>
+              {life.length > 0 && <Row bg={mixWhite(th.main, 0.55)} label="미션">{join(life.map((m, i) => (
+                <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? gray : undefined}>{m.text}</span>)))}</Row>}
+            </div>
           </div>
         );
         return (<>
@@ -151,7 +129,7 @@ function ShareCard({ data, th }) {
             <div style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 14, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, padding: "16px 14px 4px 8px", fontFamily: SANS }}>
               {academies.map((ac, hi) => {
                 const pillBg = mixWhite(ac.color, 0.55);
-                const last = hi === academies.length - 1;
+                const last = false;   /* 생활 미션 노드가 늘 맨 아래 */
                 const supNodes = (ac.supplies || []).map((x, i) => (
                   <span key={i} style={x.on ? gray : x.dayOnly ? { color: "#D9771E" } : undefined}>{x.label}
                     {x.dayOnly && <span style={{ fontSize: 11 }}>{data.isToday ? "(오늘만)" : "(이날만)"}</span>}</span>));
@@ -181,33 +159,15 @@ function ShareCard({ data, th }) {
                   </div>
                 );
               })}
+              {lifeNode}
+            </div>
+          )}
+          {academies.length === 0 && (
+            <div style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 14, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, padding: "16px 14px 4px 8px", fontFamily: SANS }}>
+              {lifeNode}
             </div>
           )}
         </>);
-      })()}
-
-      {/* 생활 미션 — [사용자 요청 2026-12-07] 홈처럼 학원 카드 아래 (세로선은 홈과 같은 짙은 회청색) */}
-      {lifeMissions.length > 0 && (() => {
-        const done = lifeMissions.filter(m => m.done).length, all = done === lifeMissions.length;
-        return (
-          <div style={{ background: "#fff", borderRadius: RAD.md, marginTop: 2, marginBottom: 10, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, overflow: "hidden", display: "flex" }}>
-            <div style={{ width: 4, background: SUBD, flexShrink: 0 }} />
-            <div style={{ flex: 1, minWidth: 0, padding: "11px 13px 12px 12px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 10 }}>
-                <span className="pm-title" style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <EmojiIcon emoji="🌱" size={16} />생활 미션
-                </span>
-                <span style={{ flexShrink: 0, fontSize: FS.tag, fontWeight: FW.semi, padding: "3px 8px", borderRadius: RAD.sm,
-                  background: all ? `${C.green}14` : `${C.orange}14`, color: all ? DONE_INK : C.orange }}>
-                  {all ? "완료 ✓" : `미션 ${done}/${lifeMissions.length}`}
-                </span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5 }}>
-                {lifeMissions.map((m, i) => <StaticChip key={i} label={m.text} on={!!m.done} failed={!!m.failed} />)}
-              </div>
-            </div>
-          </div>
-        );
       })()}
 
       <p style={{ margin: "12px 0 0", textAlign: "center", fontSize: 11, fontWeight: FW.semi, color: "#A6ADBD" }}>미션팡</p>
