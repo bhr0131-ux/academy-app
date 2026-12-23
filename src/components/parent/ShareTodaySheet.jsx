@@ -90,6 +90,7 @@ function ShareCard({ data, th }) {
         const going = academies.filter(a => !a.absent).length, off = academies.length - going;
         const dl = data.shortDayLabel || "오늘";
         const gray = { color: "#B4B8C0" };
+        const STRIKE = { textDecoration: "line-through" };   /* [2026-12-24] 한 것은 색 그대로 + 취소선 (홈과 같게) */
         const join = (arr) => arr.map((x, i) => <Fragment key={i}>{i > 0 ? ", " : ""}{x}</Fragment>);
         const none = <span style={gray}>없음</span>;
         const Row = ({ bg, label, children }) => (
@@ -109,7 +110,7 @@ function ShareCard({ data, th }) {
             </div>
             <div style={{ marginLeft: 12, borderLeft: "2px solid transparent", padding: life.length ? "14px 0 14px 21px" : "0 0 12px 21px" }}>
               {life.length > 0 && <Row bg={mixWhite(th.main, 0.55)} label="미션">{join(life.map((m, i) => (
-                <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? gray : undefined}>{m.text}</span>)))}</Row>}
+                <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? STRIKE : undefined}>{m.text}</span>)))}</Row>}
             </div>
           </div>
         );
@@ -131,10 +132,10 @@ function ShareCard({ data, th }) {
                 const pillBg = mixWhite(ac.color, 0.55);
                 const last = false;   /* 생활 미션 노드가 늘 맨 아래 */
                 const supNodes = (ac.supplies || []).map((x, i) => (
-                  <span key={i} style={x.on ? gray : x.dayOnly ? { color: "#D9771E" } : undefined}>{x.label}
+                  <span key={i} style={x.dayOnly ? { color: "#D9771E", ...(x.on ? STRIKE : {}) } : x.on ? STRIKE : undefined}>{x.label}
                     {x.dayOnly && <span style={{ fontSize: 11 }}>{data.isToday ? "(오늘만)" : "(이날만)"}</span>}</span>));
                 const misNodes = (ac.missions || []).map((m, i) => (
-                  <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? gray : undefined}>{m.text}</span>));
+                  <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? STRIKE : undefined}>{m.text}</span>));
                 return (
                   <div key={ac.key}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 28 }}>
