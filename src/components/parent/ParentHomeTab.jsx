@@ -402,13 +402,14 @@ export default function ParentHomeTab({
   });
   /* [사용자 요청 2026-12-21] '생활 미션' = 학원 타임라인의 맨 마지막 노드 — 머리·아이콘·글씨·간격은 학원 노드와 같은 규격.
      머리를 누르면 lifeOpen 토글(0개면 화살표 대신 [＋ 추가]). 본문은 TLRow '미션' 한 줄: 쉼표로 나열, 글자를 누르면 바로 완료/해제,
-     한 것은 회색 · 못 한 것은 회색 취소선 · 아이가 넣은 것은 작은 '아이가+'. 마지막 노드라 아래 점선은 없다 */
+     한 것은 색 그대로 취소선(2026-12-24) · 못 한 것은 회색 취소선 · 아이가 넣은 것은 작은 '아이가+'. 마지막 노드라 아래 점선은 없다 */
   const lifeNode=(()=>{
     const life=homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID));
     const lifeAc={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
     const empty=life.length===0;
     const open=lifeOpen&&!empty;
     const gray={color:"#B4B8C0"};
+    const STRIKE={textDecoration:"line-through"};   /* [사용자 요청 2026-12-24] 한 것은 색 그대로 + 취소선 */
     const head=(<>
       <span style={{flexShrink:0,width:26,display:"flex",justifyContent:"center"}}><EmojiIcon emoji="🌱" size={20}/></span>
       <span style={{minWidth:0,marginLeft:6,fontSize:15,fontWeight:500,color:"#1F2024",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>생활 미션</span>
@@ -421,7 +422,7 @@ export default function ParentHomeTab({
       </button>
     );
     const nodes=life.map((it,i)=>{
-      const st=it.failed?{...gray,textDecoration:"line-through"}:it.done?gray:undefined;
+      const st=it.failed?{...gray,textDecoration:"line-through"}:it.done?STRIKE:undefined;
       const kid=it.byKid?<span style={{marginLeft:3,fontSize:10.5,fontWeight:600,padding:"0 5px",borderRadius:999,background:`${C.red}14`,color:C.red,verticalAlign:"0.1em"}}>아이가+</span>:null;
       const can=onToggleQuest&&!it.failed;
       return (<Fragment key={`${it.kind}:${it.id}`}>{i>0?", ":""}{can
@@ -626,6 +627,7 @@ export default function ParentHomeTab({
         );
         const shuttleText=(!ac._absent&&!ac._vacation)?getShuttleText(ac,hDN):"";
         const gray={color:"#B4B8C0"};
+        const STRIKE={textDecoration:"line-through"};   /* [사용자 요청 2026-12-24] 챙긴 준비물·한 미션은 색 그대로 + 취소선 (못 한 미션만 회색 취소선) */
         const join=(arr)=>arr.map((x,i)=><Fragment key={i}>{i>0?", ":""}{x}</Fragment>);
         /* [사용자 요청 2026-12-18] 준비물·미션 글자를 누르면 바로 챙김/완료 체크 (예전 체크 칩처럼). 다시 누르면 풀린다. 못 한 미션은 누를 수 없다 */
         const tap=(onClick,label,style,children,key)=>onClick
@@ -633,12 +635,12 @@ export default function ParentHomeTab({
               style={{display:"inline",border:"none",background:"none",padding:0,margin:0,font:"inherit",color:"inherit",cursor:"pointer",textAlign:"left",...style}}>{children}</button>
           :<span key={key} style={style}>{children}</span>;
         const supNodes=[...baseSup.map(x=>{ const on=checkedSup.includes(x);
-            return tap(onToggleSupply&&(()=>onToggleSupply(ac.id,homeDate,x)),`${x} ${on?"챙김 취소":"챙김"}`,on?gray:undefined,x,"b"+x); }),
+            return tap(onToggleSupply&&(()=>onToggleSupply(ac.id,homeDate,x)),`${x} ${on?"챙김 취소":"챙김"}`,on?STRIKE:undefined,x,"b"+x); }),
           ...sup.map(x=>{ const on=checkedSup.includes("+"+x);
-            return tap(onToggleSupply&&(()=>onToggleSupply(ac.id,homeDate,"+"+x)),`${x} ${on?"챙김 취소":"챙김"}`,on?gray:{color:"#D9771E"},
+            return tap(onToggleSupply&&(()=>onToggleSupply(ac.id,homeDate,"+"+x)),`${x} ${on?"챙김 취소":"챙김"}`,on?{color:"#D9771E",...STRIKE}:{color:"#D9771E"},
               <>{x}<span style={{fontSize:11}}>{isToday?"(오늘만)":"(이날만)"}</span></>,"d"+x); })];
         const misNodes=missionAll.map((mc,i)=>tap(onToggleQuest&&!mc.failed&&(()=>onToggleQuest({...mc,academyId:ac.id,date:homeDate})),
-          `${mc.text} ${mc.done?"완료 취소":"완료"}`,mc.failed?{...gray,textDecoration:"line-through"}:mc.done?gray:undefined,mc.text,i));
+          `${mc.text} ${mc.done?"완료 취소":"완료"}`,mc.failed?{...gray,textDecoration:"line-through"}:mc.done?STRIKE:undefined,mc.text,i));
         const none=<span style={gray}>없음</span>;
         return (
           <div key={ac._key||ac.id}>
