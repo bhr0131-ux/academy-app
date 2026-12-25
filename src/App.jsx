@@ -7939,7 +7939,7 @@ export default function App() {
                       {/* [사용자 확정 2026-08-09] 두 버튼은 미션 목록 아래로 —
                           위에 있으면 미션보다 버튼이 먼저 눈에 들어왔다 */}
                       {/* [사용자 확정 2026-12-05] 맨 위 3단 서브탭 — 미션 | 준비물 | 보상. 보상에는 승인 대기 개수 배지 */}
-                      <SegmentTabs label="미션 탭 보기" th={th} value={missionSub} onChange={setMissionSub}
+                      <SegmentTabs variant="underline" style={{margin:"11px -3px 26px"}} label="미션 탭 보기" th={th} value={missionSub} onChange={setMissionSub}
                         items={[{key:"mission",label:"미션"},{key:"supply",label:"준비물"},
                           {key:"reward",label:"보상",badge:getChildRewardRequests(childId).filter(r=>r.status==="pending").length}]}/>
                       {missionSub!=="reward"&&(
