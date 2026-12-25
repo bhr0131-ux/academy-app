@@ -7428,7 +7428,7 @@ export default function App() {
   };
 
   return (
-    <div className="pm-type" style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:"#fff",/* 시안처럼 흰 바탕 (2026-12-18) */minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
+    <div className="pm-type" style={{fontFamily:"'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif",background:"#FAFBFD",/* 시안 바탕 (2026-12-25, 예전 #fff) */minHeight:"100vh",maxWidth:430,margin:"0 auto",color:C.text,paddingBottom:90,wordBreak:"keep-all"}}>
 
       {/* 꾸미기 전면 개편 환불 안내 — 앱을 켤 때 1회 (부모·아이 화면 어디서 열든 뜬다) */}
       <AvatarResetModal notice={avatarResetNotice} onClose={()=>setAvatarResetNotice(null)} />
@@ -7672,7 +7672,7 @@ export default function App() {
              누르면 아이 선택 시트(바꾸기·수정·추가). 오른쪽엔 '아이용 보기'(전에는 맨 위 흰 바에 따로 있었다).
              온보딩 가이드가 data-guide="kid-view"를 가리킨다. ── */}
       {(()=>{ const raw=getChildTheme(curChild).main, band=mixWhite(raw,0.80), ink=bandTone(raw); return (
-      <div style={{position:"relative",background:"#fff",padding:"13px 13px 0",height:48,boxSizing:"content-box",display:"flex",alignItems:"center",zIndex:5}}>
+      <div style={{position:"relative",background:"#FAFBFD"/* 바탕과 같게 (2026-12-25 시안) */,padding:"13px 13px 0",height:48,boxSizing:"content-box",display:"flex",alignItems:"center",zIndex:5}}>
         {/* [사용자 요청 2026-12-18] 머리 시안 (932px → 390, ×0.42): 흰 바탕 · 위 29px(시안 70) · 좌우 21px(시안 50) — 웹뷰 기본 body 여백 8px 를 빼고 21·13 으로 적는다
             [왼쪽 아이 사진 46px(지름 110) = 아이 바꾸기]  [가운데 로고(미정 — 임시 글자)]  [오른쪽 보라 동그라미 42px(지름 100) = 아이용 보기] */}
         <button data-guide="child-switch" onClick={()=>setShowChildSwitch(true)} className="jelly-tap" aria-label={`${curChild?.name||"아이"}, 아이 바꾸기`} aria-haspopup="dialog"
@@ -7780,6 +7780,8 @@ export default function App() {
               if(openMemo===true){ setHomeMemoAcId(acId?String(acId):""); setHomeMemoOpen(true); return; }
               const d=new Date(homeDate.replace(/-/g,"/")); setCalDate(new Date(d.getFullYear(),d.getMonth(),1)); setCalSelDate(homeDate); if(rewardUnlocked) setRewardUnlocked(false); setMoreTab("calendar"); if(openMemo===true) setMemoOpenReq(true); setTab("calendar"); }}
             onToggleSupply={(acId,date,key)=>toggleSupplyChecked(childId,acId,date,key)}
+            /* [2026-12-25] 학원 카드 준비물 줄 ✓ — 한 번에 모두 챙김/모두 취소 (같은 checkedSupplies 칸을 한 번에 쓴다) */
+            onSetSupplyChecked={(acId,date,list)=>{ const e=getDailyEntry(childId,acId,date); setDailyEntry(childId,acId,date,{...e,checkedSupplies:list}); }}
             onToggleQuest={(item)=>{ if(item.kind==="homework") toggleHomeworkDone(childId,item.academyId,item.date,item.id); else toggleTodoDone(childId,item.academyId,item.date,item.id); }}
             onOpenMissionCheck={()=>setShowMissionCheck(homeDate)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
