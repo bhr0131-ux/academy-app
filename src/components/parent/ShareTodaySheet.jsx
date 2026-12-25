@@ -27,7 +27,8 @@ import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, mixWhite, mixBlack, SUB_L
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import ChildFace from "./ChildFace.jsx";
-import GlanceTable, { KidMark } from "./GlanceTable.jsx";
+import { KidMark } from "./GlanceTable.jsx";
+import DayCards, { DAY_PAGE_BG } from "./DayCards.jsx";
 import { isNativeApp, shareImageFile } from "../../utils/native.js";
 
 /* KidMark 는 GlanceTable 로 옮겼다 (2026-12-23) — 예전 import 경로를 위해 다시 내보낸다 */
@@ -38,7 +39,7 @@ const SANS = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard
 const F = "'Cafe24Ssurround','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 const DONE_INK = "#149A79";   // 완료 배지 글자색 (홈과 같게, 2026-12-07)
 const SUBD = "#5F678C";
-const PAGE_BG = "#F5F6FA";
+const PAGE_BG = DAY_PAGE_BG;   /* [2026-12-25] 홈 시안 바탕색과 같게 */
 const CARD_W = 390;   /* [2026-12-23] 폰 화면 폭과 같게 — 한눈에 보기 표가 홈과 똑같은 줄바꿈으로 나온다 */   // 이미지 폭(CSS px) — 휴대폰 화면 폭과 비슷하게. 실제 PNG 는 2배
 
 /* 체크 칩 — 홈 화면 CheckChip 과 같은 모양이지만 누를 수 없는 그림 */
@@ -76,100 +77,9 @@ function ShareCard({ data, th }) {
           fontSize: FS.tag, fontWeight: FW.semi, color: "#fff", whiteSpace: "nowrap" }}>{dateText}</span>
       </div>
 
-      {/* [사용자 요청 2026-12-23] '일정 한눈에 보기' — 홈과 같은 GlanceTable 을 그대로 그린다 (누르는 것만 끔).
-           홈 디자인이 바뀌면 공유 이미지도 자동으로 같이 바뀐다 */}
-      <div style={{ background: "#fff", borderRadius: RAD.md, padding: "18px 0 14px", marginBottom: 16 }}>
-        {alerts.length === 0
-          ? <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: C.sub, textAlign: "center" }}>챙길 일 없어요!</p>
-          : <GlanceTable alerts={alerts} title={data.glanceTitle || listLabel} isToday={!!data.isToday} interactive={false} />}
-      </div>
-
-      {/* [사용자 요청 2026-12-18] 가는 학원 — 지금 홈 타임라인과 같은 모양 (모두 펼친 상태, 누르는 것·연필·출결 버튼은 빼고 그림만).
-           머리 알약 '{날짜} 학원 일정 N곳' → 흰 카드 안 [아이콘 과목 시간] · 학원색 점선 · 줄마다 [파스텔 알약] 글자 */}
-      {(() => {
-        const going = academies.filter(a => !a.absent).length, off = academies.length - going;
-        const dl = data.shortDayLabel || "오늘";
-        const gray = { color: "#B4B8C0" };
-        const STRIKE = { textDecoration: "line-through" };   /* [2026-12-24] 한 것은 색 그대로 + 취소선 (홈과 같게) */
-        const join = (arr) => arr.map((x, i) => <Fragment key={i}>{i > 0 ? ", " : ""}{x}</Fragment>);
-        const none = <span style={gray}>없음</span>;
-        const Row = ({ bg, label, children }) => (
-          <div style={{ display: "flex", alignItems: "flex-start", background: "#F6F6F7", borderRadius: 14, minHeight: 28 }}>
-            <span style={{ flexShrink: 0, width: 52, height: 28, borderRadius: 14, background: bg, color: "#2B2B2E", display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 12.5, fontWeight: 500, whiteSpace: "nowrap" }}>{label}</span>
-            <div style={{ flex: 1, minWidth: 0, padding: "5px 10px 5px 12px", fontSize: 13, fontWeight: 400, lineHeight: "18px", color: "#1F2024", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{children}</div>
-          </div>
-        );
-        /* [사용자 요청 2026-12-23] 생활 미션 — 홈처럼 타임라인의 맨 마지막 노드 (아래 점선 없음) */
-        const life = lifeMissions || [];
-        const lifeNode = (
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 28 }}>
-              <span style={{ flexShrink: 0, width: 26, display: "flex", justifyContent: "center" }}><EmojiIcon emoji="🌱" size={20} /></span>
-              <span style={{ marginLeft: 6, fontSize: 15, fontWeight: 500, color: "#1F2024" }}>생활 미션</span>
-            </div>
-            <div style={{ marginLeft: 12, borderLeft: "2px solid transparent", padding: life.length ? "14px 0 14px 21px" : "0 0 12px 21px" }}>
-              {life.length > 0 && <Row bg={mixWhite(th.main, 0.55)} label="미션">{join(life.map((m, i) => (
-                <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? STRIKE : undefined}>{m.text}</span>)))}</Row>}
-            </div>
-          </div>
-        );
-        return (<>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, margin: "0 0 12px", padding: "9px 10px", borderRadius: RAD.md + 2,
-            background: mixWhite(th.main, 0.88), color: mixBlack(th.main, 0.15), border: `1px solid ${th.main}22`, fontFamily: SANS, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>
-            {academies.length === 0 ? <>{dl} 학원 일정<span style={{ fontSize: 12.5, color: C.sub }}>없음</span></>
-              : going > 0 ? <>{dl} 학원 일정<span style={{ fontSize: 12.5, color: th.main }}>{going}곳</span>{off > 0 && <span style={{ fontSize: 12.5, color: C.sub }}> · 결석·휴원 {off}곳</span>}</>
-              : <>{dl} 수업 없음<span style={{ fontSize: 12.5, color: C.sub }}> · 결석·휴원 {off}곳</span></>}
-          </div>
-          {academies.length === 0 && (
-            <div style={{ background: "#fff", border: `1px solid ${C.border}`, borderRadius: RAD.md, padding: "16px", marginBottom: 14, textAlign: "center", fontFamily: SANS, fontSize: 13, color: C.sub }}>
-              학원이 없는 날이에요
-            </div>
-          )}
-          {academies.length > 0 && (
-            <div style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 14, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, padding: "16px 14px 4px 8px", fontFamily: SANS }}>
-              {academies.map((ac, hi) => {
-                const pillBg = mixWhite(ac.color, 0.55);
-                const last = false;   /* 생활 미션 노드가 늘 맨 아래 */
-                const supNodes = (ac.supplies || []).map((x, i) => (
-                  <span key={i} style={x.dayOnly ? { color: "#D9771E", ...(x.on ? STRIKE : {}) } : x.on ? STRIKE : undefined}>{x.label}
-                    {x.dayOnly && <span style={{ fontSize: 11 }}>{data.isToday ? "(오늘만)" : "(이날만)"}</span>}</span>));
-                const misNodes = (ac.missions || []).map((m, i) => (
-                  <span key={i} style={m.failed ? { ...gray, textDecoration: "line-through" } : m.done ? STRIKE : undefined}>{m.text}</span>));
-                return (
-                  <div key={ac.key}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 28 }}>
-                      <span style={{ flexShrink: 0, width: 26, display: "flex", justifyContent: "center" }}>
-                        {ac.emoji && <EmojiIcon emoji={ac.emoji} size={20} />}</span>
-                      <span style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden", whiteSpace: "nowrap", marginLeft: 6 }}>
-                        <span style={{ fontSize: 15, fontWeight: 500, color: "#1F2024", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{ac.kindLabel}</span>
-                        <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 400, color: ac.timeColor || "#3A3C42" }}>{String(ac.timeText || "").replace("–", " - ")}</span>
-                      </span>
-                    </div>
-                    <div style={{ marginLeft: 12, borderLeft: `2px dotted ${mixWhite(ac.color, 0.3)}`, padding: last ? "14px 0 18px 21px" : "14px 0 26px 21px" }}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                        {ac.shuttle && <Row bg={pillBg} label="셔틀">{ac.shuttle.time
-                          ? <>{ac.shuttle.time} 출발{ac.shuttle.arrive ? ` · ${ac.shuttle.arrive} 도착` : ""} <span style={{ color: "#8A8F99" }}>{ac.shuttle.place}</span></>
-                          : <>{ac.shuttle.raw}{ac.shuttle.arrive ? ` · ${ac.shuttle.arrive} 도착` : ""}</>}</Row>}
-                        <Row bg={pillBg} label="준비물">{supNodes.length ? join(supNodes) : none}</Row>
-                        <Row bg={pillBg} label="미션">{misNodes.length ? join(misNodes) : none}</Row>
-                        {ac.feeDue && <Row bg={pillBg} label="학원비">{data.isToday ? "오늘" : "이날"} {ac.kindLabel} 납부일</Row>}
-                        {ac.memos && ac.memos.length > 0 && <Row bg={pillBg} label="메모">{ac.memos.join("\n")}</Row>}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-              {lifeNode}
-            </div>
-          )}
-          {academies.length === 0 && (
-            <div style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 14, border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm, padding: "16px 14px 4px 8px", fontFamily: SANS }}>
-              {lifeNode}
-            </div>
-          )}
-        </>);
-      })()}
+      {/* [사용자 시안 2026-12-25] 홈 '일일' 화면과 같은 DayCards 를 그대로 그린다 (누르는 것만 끔).
+           공유 이미지는 늘 지금 홈 디자인 그대로 — 홈 카드 디자인을 바꾸면 여기도 같이 바뀐다 */}
+      {data.day ? <DayCards data={data.day} /> : null}
 
       <p style={{ margin: "12px 0 0", textAlign: "center", fontSize: 11, fontWeight: FW.semi, color: "#A6ADBD" }}>미션팡</p>
     </div>
