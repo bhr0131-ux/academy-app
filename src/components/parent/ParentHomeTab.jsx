@@ -384,7 +384,11 @@ export default function ParentHomeTab({
   };
   const buildDayData=()=>({
     isToday,
-    memos:dayMemosList?dayMemosList.filter(mm=>!mm.academyId||!curAc.some(x=>String(x.id)===String(mm.academyId))).map(mm=>mm.text):(dayMemo?[dayMemo]:[]),
+    /* [버그 점검 2026-12-25] 오늘 카드가 없는 학원의 메모는 '오늘의 메모'로 — '(학원명) 메모' (예전 한눈에 보기 규칙) */
+    memos:dayMemosList?dayMemosList.filter(mm=>!mm.academyId||!homeAc.some(x=>String(x.id)===String(mm.academyId))).map(mm=>{
+      const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }):(dayMemo?[dayMemo]:[]),
+    /* [버그 점검 2026-12-25] 납부일인데 오늘 수업이 없는 학원 — 학원 카드가 없으니 따로 한 줄 카드로 */
+    extraFees:feeDueAc.filter(a=>!homeAc.some(x=>String(x.id)===String(a.id))).map(a=>({label:acKindLabel(a),amount:Number(a.fee||0)})),
     rewards:getChildRewardRequests(childId).filter(r=>r.status==="pending").map(r=>r.title),
     notices:familyRequests.map(r=>`${r.nickname||"가족"} 님 요청`),
     tomorrow:groupSupplyLines(tomorrowSupplyGroups).map(l=>l.text),
