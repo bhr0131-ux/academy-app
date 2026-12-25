@@ -136,7 +136,7 @@ function LineCard({ title, value, onClick, check, checkOn }) {
 }
 
 export default function DayCards({ data = {}, act = null }) {
-  const { memos = [], rewards = [], notices = [], tomorrow = [], academies = [], life = [], isToday = true, emptyBox = null } = data;
+  const { memos = [], rewards = [], notices = [], tomorrow = [], academies = [], life = [], extraFees = [], isToday = true, emptyBox = null } = data;
   const live = !!act;
   return (
     <div style={{ fontFamily: SANS }}>
@@ -151,6 +151,7 @@ export default function DayCards({ data = {}, act = null }) {
       )}
       {rewards.length > 0 && <LineCard title="보상" value={rewards.join(", ")} onClick={live ? act.goReward : null} check checkOn={false} />}
       {notices.length > 0 && <LineCard title="알림" value={notices.join(", ")} onClick={live ? act.goFamily : null} check checkOn={false} />}
+      {extraFees.map((f, i) => <LineCard key={"fee" + i} title="학원비" value={`${f.label}${f.amount > 0 ? ` ${f.amount.toLocaleString()}원` : ""} · ${isToday ? "오늘" : "이날"} 납부일`} onClick={live ? act.goFee : null} />)}
       {tomorrow.length > 0 && <LineCard title="내일 준비물" value={tomorrow.join(", ")} onClick={live ? act.goTomorrow : null} />}
 
       {emptyBox}
