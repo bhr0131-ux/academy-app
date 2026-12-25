@@ -4,6 +4,7 @@ import { C, FS, FW } from "../../data/tokens.js";
    SegmentTabs — 엄마 모드 화면 맨 위 2~3단 세그먼트 탭 (사용자 확정 2026-12-05)
    연한 바탕 바 안에서 고른 탭만 흰 바탕 + 테마색 굵은 글씨.
    학원 관리(학원 목록 | 학원비) · 미션(미션 | 준비물 | 보상)에서 같이 쓴다.
+   [사용자 요청 2026-12-25] 학원 관리·미션도 홈과 같은 밑줄 탭(variant="underline")으로 통일.
      items : [{ key, label, badge? }]   badge: 숫자(>0이면 작은 주황 동그라미)
      value · onChange(key) · th(예전 호출부 호환용, 지금은 안 씀) · label(접근성 이름)
    ════════════════════════════════════════════════════════════════════════ */
@@ -14,13 +15,18 @@ const SANS = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard
 export default function SegmentTabs({ items = [], value, onChange, th, label, style, variant }) {
   if (variant === "underline") return (
     <div role="tablist" aria-label={label} style={{ display: "flex", fontFamily: SANS, ...style }}>
-      {items.map(({ key, label: lb }) => {
+      {items.map(({ key, label: lb, badge }) => {
         const on = value === key;
         return (
           <button key={key} role="tab" aria-selected={on} onClick={() => onChange && onChange(key)}
             style={{ flex: 1, padding: "0 0 8px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
               fontSize: 15, lineHeight: "20px", fontWeight: on ? 700 : 500, color: on ? "#000000" : "#AAAAAA",
-              borderBottom: `3px solid ${on ? "#7A63CC" : "#DDDDDD"}` }}>{lb}</button>
+              borderBottom: `3px solid ${on ? "#7A63CC" : "#DDDDDD"}`,
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>{lb}
+            {/* [2026-12-25] 학원 관리·미션 탭도 밑줄 탭으로 통일 — 보상 승인 대기 개수 배지 유지 */}
+            {badge > 0 && (
+              <span aria-label={`${badge}건`} style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: C.orange, borderRadius: 20, padding: "1px 6px", lineHeight: 1.3 }}>{badge}</span>
+            )}</button>
         );
       })}
     </div>

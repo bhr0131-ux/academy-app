@@ -29,7 +29,8 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
   return (
     <div>
       {/* 2단 탭 바 */}
-      <SegmentTabs label="학원 관리 보기" th={th} value={view} onChange={setView}
+      {/* [사용자 요청 2026-12-25] 상단 탭을 홈의 [일일 | 주간 | 월간]과 같은 밑줄 탭으로 */}
+      <SegmentTabs variant="underline" style={{ margin: "11px -3px 26px" }} label="학원 관리 보기" th={th} value={view} onChange={setView}
         items={[{ key: "list", label: "학원 목록" }, { key: "fee", label: "학원비" }]} />
 
       {view === "fee" && (curAc.length === 0 ? (
