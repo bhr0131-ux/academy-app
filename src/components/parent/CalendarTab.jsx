@@ -157,7 +157,8 @@ export default function CalendarTab({
       {/* [사용자 요청 2026-12-26] 휴대폰 달력 위젯 같은 월간 달력 — MonthGrid (흔한 구성 + 미션팡 글꼴·색) */}
       <MonthGrid year={calDate.getFullYear()} month={calDate.getMonth()} todayStr={TODAY} selStr={effSelDate} onPick={(d)=>setCalSelDate(d)}
         childId={childId} curAc={curAc} curAbs={curAbs} isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay}
-        getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate} acKindLabel={acKindLabel} th={th}/>
+        getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate} acKindLabel={acKindLabel} th={th}
+        onEventTap={canManage?(ev,d)=>{ setCalSelDate(d); setEvSheet({ev}); }:undefined}/>
       {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래.
           [사용자 요청 2026-12-09] 3곳 제한·[더보기]를 없애고 처음부터 전부 보인다 (넘치면 다음 줄로) */}
       {curAc.length>0&&(

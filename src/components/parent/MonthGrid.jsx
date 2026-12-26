@@ -23,7 +23,7 @@ const tint = (c, w) => "#" + hex(c).map(x => Math.round(x + (255 - x) * w).toStr
 const shade = (c, k) => "#" + hex(c).map(x => Math.round(x * (1 - k)).toString(16).padStart(2, "0")).join("");
 
 export default function MonthGrid({ year, month, todayStr, selStr, onPick, childId, curAc = [], curAbs = [],
-  isVacationDay = () => false, isHolidayRestDay = () => false, getMemosForDate, getEventsForDate, acKindLabel = (a) => a.name, th }) {
+  isVacationDay = () => false, isHolidayRestDay = () => false, getMemosForDate, getEventsForDate, onEventTap, acKindLabel = (a) => a.name, th }) {
   const first = new Date(year, month, 1).getDay();
   const last = new Date(year, month + 1, 0).getDate();
   const cells = Math.ceil((first + last) / 7) * 7;
@@ -65,9 +65,9 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
     allDayEv.forEach((m, i) => {
       const cont = m.repeat === "dates" && (m.dates || []).includes(prevOf(s)) && dow !== 0;   // 기간 일정 — 이어지는 날은 글자 없이 띠만
       out.splice(out.findIndex(x => !x.block) < 0 ? out.length : out.findIndex(x => !x.block), 0,
-        { k: "evd" + i + m.id, block: true, ev: true, bg: m.color || "#7E62D3", tx: "#fff", text: cont ? "" : title(m) });
+        { k: "evd" + i + m.id, block: true, ev: true, evObj: m, bg: m.color || "#7E62D3", tx: "#fff", text: cont ? "" : title(m) });
     });
-    timedEv.forEach((m, i) => out.push({ k: "evt" + i + m.id, dot: m.color || "#7E62D3", text: `${m.time ? m.time.replace(/^0/, "") + " " : ""}${title(m)}` }));
+    timedEv.forEach((m, i) => out.push({ k: "evt" + i + m.id, evObj: m, dot: m.color || "#7E62D3", text: `${m.time ? m.time.replace(/^0/, "") + " " : ""}${title(m)}` }));
     if (plain.length) out.push({ k: "memoN", bar: "#7E62D3", text: `메모 ${plain.length}개` });
     return out;
   };
@@ -104,21 +104,24 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {shown.map(it => it.dot ? (
+            {shown.map(it0 => { const it = it0;
+              /* [사용자 요청 2026-12-27] 일정을 누르면 그 일정 창(수정·삭제)을 연다 */
+              const tap = onEventTap && it.evObj ? { role: "button", "aria-label": `일정: ${it.evObj.text}`, onClick: (e) => { e.stopPropagation(); onEventTap(it.evObj, s); } } : {};
+              const el = it.dot ? (
               /* 시간 있는 일정 — 색 점 · 시각 · 제목 (한 줄) */
-              <span key={it.k} style={{ display: "flex", alignItems: "center", gap: 2.5, margin: "0 2px", minWidth: 0 }}>
+              <span key={it.k} {...tap} style={{ display: "flex", alignItems: "center", gap: 2.5, margin: "0 2px", minWidth: 0 }}>
                 <span aria-hidden="true" style={{ flexShrink: 0, width: 5, height: 5, borderRadius: "50%", background: it.dot }} />
                 <span style={{ minWidth: 0, fontSize: "10.2px", lineHeight: "13px", color: "#3A3C42", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>{it.text}</span>
               </span>
             ) : it.block ? (
-              <span key={it.k} style={{ display: "block", height: 15, lineHeight: "15px", background: it.bg, color: it.tx, fontSize: "10.2px", fontWeight: 500,
+              <span key={it.k} {...tap} style={{ display: "block", height: 15, lineHeight: "15px", background: it.bg, color: it.tx, fontSize: "10.2px", fontWeight: 500,
                 padding: "0 3px", margin: "0 -0.5px", borderRadius: it.ev ? 3 : 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>{it.text || "\u00a0"}</span>
             ) : (
               <span key={it.k} style={{ display: "flex", alignItems: "stretch", gap: 3, margin: "0 2px", minWidth: 0 }}>
                 <span aria-hidden="true" style={{ flexShrink: 0, width: 2.5, borderRadius: 2, background: it.bar }} />
                 <span style={{ minWidth: 0, fontSize: "10.2px", lineHeight: "13px", color: "#3A3C42", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", wordBreak: "break-all" }}>{it.text}</span>
               </span>
-            ))}
+            ); return el; })}
             {more > 0 && <span style={{ fontSize: "9.6px", color: "#9A9EA6", textAlign: "center" }}>+{more}</span>}
           </div>
         </div>
