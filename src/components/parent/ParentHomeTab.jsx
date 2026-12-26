@@ -118,7 +118,7 @@ export default function ParentHomeTab({
   isFeePaid = () => false, onGoFee,
   /* [사용자 확정 2026-11-21] 홈의 미션은 보기 전용이지만 '완료 체크'만은 여기서 한다 (아이가 깜빡했을 때) */
   onToggleQuest, onToggleSupply, onSetSupplyChecked, questCoinOf = (it) => 0, coinEmoji = "💎",
-  dayMemo = "", dayMemosList = null, onGoMemo,
+  dayMemo = "", dayMemosList = null, onGoMemo, dayEventsList = [],
   /* '등록 학원' 토글용 — 학원 탭이 쓰던 것과 같은 콜백을 그대로 받는다 */
   childrenList = [], showSample = false,
   onSeedSample,
@@ -386,6 +386,8 @@ export default function ParentHomeTab({
   const buildDayData=()=>({
     isToday,
     /* [버그 점검 2026-12-25] 오늘 카드가 없는 학원의 메모는 '오늘의 메모'로 — '(학원명) 메모' (예전 한눈에 보기 규칙) */
+    /* [사용자 확정 2026-12-27] 캘린더 일정 — '오늘 일정' 카드 (시각 · 제목 · 장소) */
+    events:(dayEventsList||[]).map(ev=>({color:ev.color||"#7E62D3",time:ev.allDay===false&&ev.time?`${ev.time}${ev.endTime?`-${ev.endTime}`:""}`:"",text:ev.text,place:ev.place||""})),
     memos:dayMemosList?dayMemosList.filter(mm=>!mm.academyId||!homeAc.some(x=>String(x.id)===String(mm.academyId))).map(mm=>{
       const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${mm.allDay===false&&mm.time?mm.time+" ":""}${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }):(dayMemo?[dayMemo]:[]),
     /* [버그 점검 2026-12-25] 납부일인데 오늘 수업이 없는 학원 — 학원 카드가 없으니 따로 한 줄 카드로 */
@@ -435,6 +437,7 @@ export default function ParentHomeTab({
     editMission:onEditMission?(ac)=>onEditMission(ac.raw,homeDate):null,
     editLife:onEditMission?()=>onEditMission(lifeAcObj,homeDate):null,
     goMemo:onGoMemo?(acId)=>onGoMemo(true,acId):null,
+    goCalendar:onGoTab?()=>onGoTab("calendar"):null,
     goReward:onGoReward, goFamily:onGoFamily, goTomorrow:()=>onOpenSupplyCheck(tomorrow),
     goFee:()=>goFeeSection(feeMonth),
     copy:(t)=>copyText(t).then(ok=>onToast&&onToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요")),

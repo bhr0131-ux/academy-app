@@ -30,7 +30,7 @@ import {
 export const SYNC_GROUPS = {
   meta: ["children", "parentPin", "recoveryQuestion", "recoveryAnswer", "parentGender", "rewardAgeByChild", "templates", "childResetOn"],
   /* paidStatus(학원비 납부)·dayMemos(날짜 메모)도 학원 영역에 함께 둔다 — 빼면 한쪽에서 낸 학원비가 다른 기기에 미납으로 남는다 */
-  academies: ["academies", "vacations", "absences", "payInfo", "paidStatus", "dayMemos", "memoList", "repeatMissions", "missionRules", "supplyRules"],
+  academies: ["academies", "vacations", "absences", "payInfo", "paidStatus", "dayMemos", "memoList", "eventList", "repeatMissions", "missionRules", "supplyRules"],
   rewards: ["rewardData", "rewardRequests"],
   /* growthGranted·growthRefund(성장 장비 지급 표식)·petShopSeen 도 함께 — 빼면 다른 기기에서 장비를 한 번 더 지급한다 */
   kidProgress: ["scoreData", "bankData", "petData", "bestStreakData", "streakShield", "treasureData", "unlockedBadgeIds",

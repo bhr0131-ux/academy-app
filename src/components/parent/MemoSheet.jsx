@@ -73,7 +73,7 @@ function Wheel({ items, value, onChange, width = 72 }) {
   );
 }
 
-export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "" }) {
+export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "", asEvent = false }) {   /* asEvent: 캘린더 '일정' 창 (2026-12-27) */
   const editing = !!memo;
   const [text, setText] = useState(memo ? memo.text : "");
   const [academyId, setAcademyId] = useState(memo?.academyId ? String(memo.academyId) : String(defaultAcademyId || ""));

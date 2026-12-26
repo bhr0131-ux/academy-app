@@ -80,7 +80,7 @@ function AcMenu({ ac, label, open, onToggle, onPick, main }) {
 }
 
 export default function CalendarDaySummary({ date, dn, childId, curAc = [], curAbs = [], th,
-  isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
+  isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getMemosForDate, getEventsForDate, onEditEvent, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
   const main = th?.main || "#E8669A";
   const [menuKey, setMenuKey] = useState(null);   // ⋮ 메뉴를 연 줄
   useEffect(() => { setMenuKey(null); }, [date]);
@@ -139,6 +139,21 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 
   /* ③ 메모·기타 */
   const memos = getMemosForDate ? getMemosForDate(date) : [];
+  /* [사용자 확정 2026-12-27] 캘린더 일정 (＋ 로 넣은 것) — 메모와 따로 '일정' 줄. 누르면 수정 */
+  const events = getEventsForDate ? getEventsForDate(date) : [];
+  const evBody = (
+    <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+      {events.map(ev => (
+        <button key={ev.id} type="button" onClick={onEditEvent ? () => onEditEvent(ev) : undefined} disabled={!onEditEvent}
+          style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, border: "none", background: "none", padding: 0, textAlign: "left",
+            cursor: onEditEvent ? "pointer" : "default", fontFamily: "inherit", fontSize: "inherit", color: C.text }}>
+          <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: ev.color || "#7E62D3", flexShrink: 0 }} />
+          {ev.allDay === false && ev.time && <span style={{ flexShrink: 0, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>{ev.time}{ev.endTime ? `~${ev.endTime}` : ""}</span>}
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ev.text}{ev.place ? <span style={{ color: C.sub }}> · {ev.place}</span> : null}</span>
+        </button>
+      ))}
+    </span>
+  );
   const etc = [];
   const hol = getHolidayName(date);
   if (hol) etc.push(<span key="hol" style={{ color: C.red }}>{hol}</span>);
@@ -184,6 +199,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     </span>
   );
   const rows = [
+    events.length > 0 && { g: "schedule", icon: "calendar", color: "#7E62D3", label: "일정", body: evBody },
     { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
     sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s, only: x.only }, i)) },
     /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */

@@ -150,7 +150,7 @@ function LineCard({ title, icon, value, valueColor, onClick, check, checkOn }) {
 }
 
 export default function DayCards({ data = {}, act = null }) {
-  const { memos = [], rewards = [], notices = [], tomorrow = [], academies = [], life = [], extraFees = [], isToday = true, emptyBox = null } = data;
+  const { events = [], memos = [], rewards = [], notices = [], tomorrow = [], academies = [], life = [], extraFees = [], isToday = true, emptyBox = null } = data;
   const live = !!act;
   const renderAc = (ac) => {
         /* [사용자 확정 2026-12-27] 알약 색은 늘 학원 등록에서 고른 색 (그림이 있어도) */
@@ -206,6 +206,21 @@ export default function DayCards({ data = {}, act = null }) {
           <div style={{ fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "keep-all", marginTop: -4 }}>
             {/* [2026-12-26] 메모마다 따로 — 사이에 6px 숨 */}
             {memos.map((m, i) => <div key={i} style={{ marginTop: i ? 6 : 0 }}>{m}</div>)}
+          </div>
+        </div>
+      )}
+      {/* [사용자 확정 2026-12-27] 캘린더 일정 — 색 점 · 시각 · 제목 · 장소 (누르면 캘린더) */}
+      {events.length > 0 && (
+        <div style={{ ...cardStyle, paddingBottom: 13 }} {...(live && act.goCalendar ? { role: "button", tabIndex: 0, onClick: () => act.goCalendar(), className: "jelly-tap" } : {})}>
+          <Head color={PURPLE} title={isToday ? "오늘 일정" : "이 날 일정"} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: -4 }}>
+            {events.map((e, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: "13.2px", lineHeight: "20px", color: INK, letterSpacing: "-0.2px", minWidth: 0 }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, borderRadius: "50%", background: e.color, alignSelf: "center" }} />
+                {e.time && <span style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums", color: "#3A3C42" }}>{e.time}</span>}
+                <span style={{ minWidth: 0, wordBreak: "keep-all", overflowWrap: "anywhere" }}>{e.text}{e.place && <span style={{ color: "#8A8F99" }}> · {e.place}</span>}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}
