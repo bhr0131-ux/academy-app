@@ -381,6 +381,9 @@ export default function App() {
      옛 메모(dayMemos[mKey], 날짜당 글 하나)는 그 날짜의 첫 메모로 함께 보여 주고,
      고치면 그때 이 목록으로 옮긴다(옛 키의 저장 방식은 건드리지 않는다). */
   const [memoList,           setMemoList]            = useState({});
+  /* [사용자 확정 2026-12-27] 캘린더 ＋ 로 넣는 '일정' — 메모와 따로. 새 키 v6_events (모양은 메모와 같다 + color·allDay·time·endTime·place·detail)
+     eventList[아이id] = [{id, text, date, repeat, ..., skip:[]}] */
+  const [eventList,          setEventList]           = useState({});
   const [missionRepeat,      setMissionRepeat]       = useState({type:"once",days:[],dates:[]});
   const [missionCoin,        setMissionCoin]         = useState(null);   // 미션 창 코인 칸 — null 이면 점수에 맞춰 자동(10점→15)   // 미션 편집 팝업에서 고른 종류 (숙제|할 일)
   /* [사용자 확정 2026-08-16] 학원 고르기를 팝업 대신 '미션 추가·관리' 버튼 아래로 펼친다 —
@@ -688,6 +691,7 @@ export default function App() {
     retentionDoneRef.current=true;
     const cut=retentionCutoff(TODAY);
     setMemoList(p=>pruneMemoList(p,cut));
+    setEventList(p=>pruneMemoList(p,cut));   // 일정도 메모와 같은 보관 규칙
     setDayMemos(p=>pruneDayMemos(p,cut));
     setVacations(p=>pruneVacations(p,cut));
     setAbsences(p=>pruneAbsences(p,cut));
@@ -793,7 +797,7 @@ export default function App() {
             p=await load("v6_paid"), dm=await load("v6_dm"),
             bsk=await load("v6_base_seeded"),
             petD=await load("v6_pet"), discD=await load(DISCOVERY_KEY), bankD=await load(BANK_KEY),
-            repeatD=await load(REPEAT_MISSION_KEY), rulesD=await load("v6_mission_rules"), memosD=await load("v6_memos"), supRulesD=await load("v6_supply_rules"),
+            repeatD=await load(REPEAT_MISSION_KEY), rulesD=await load("v6_mission_rules"), memosD=await load("v6_memos"), eventsD=await load("v6_events"), supRulesD=await load("v6_supply_rules"),
             tmpl=await load("v6_tmpl"), cid=await load("v6_cid"), vac=await load("v6_vac"),
             pin=await load("v6_parent_pin"), pgender=await load("v6_parent_gender"), score=await load("v6_score"),
             reward=await load("v6_reward"), rewardReq=await load("v6_reward_requests"),
@@ -1100,6 +1104,7 @@ export default function App() {
       if(rulesD&&typeof rulesD==="object") setMissionRules(rulesD);
       if(supRulesD&&typeof supRulesD==="object") setSupplyRules(supRulesD);
       if(memosD&&typeof memosD==="object") setMemoList(memosD);
+      if(eventsD&&typeof eventsD==="object") setEventList(eventsD);
       if(seenTitlesData) setSeenTitles(seenTitlesData);
       if(earnedTitlesData) setEarnedTitleIds(earnedTitlesData);
       if(specialTitleData) setSpecialTitles(specialTitleData);
@@ -1267,6 +1272,7 @@ export default function App() {
   useEffect(()=>{ if(loaded) save("v6_mission_rules",missionRules); },[missionRules,loaded]);
   useEffect(()=>{ if(loaded) save("v6_supply_rules",supplyRules); },[supplyRules,loaded]);
   useEffect(()=>{ if(loaded) save("v6_memos",memoList); },[memoList,loaded]);
+  useEffect(()=>{ if(loaded) save("v6_events",eventList); },[eventList,loaded]);
   /* 오늘의 발견 — 하루 1개. [사용자 확정] 미션과 무관하다.
      지도 위 아이가 '이전 학원을 마치고 이동하며 발견 지점을 지나간 순간'
      (AdventureMap의 시간 기준 판정 → onSparkPass) 기록한다.
@@ -1478,7 +1484,7 @@ export default function App() {
      효과음·하단 탭 순서·마지막 본 탭/날짜 같은 기기 개인 설정은 올리지 않는다. */
   const familyValues={
     children, parentPin, recoveryQuestion, recoveryAnswer, parentGender, rewardAgeByChild, templates, childResetOn,
-    academies, vacations, absences, payInfo, paidStatus, dayMemos, memoList, repeatMissions, missionRules, supplyRules,
+    academies, vacations, absences, payInfo, paidStatus, dayMemos, memoList, eventList, repeatMissions, missionRules, supplyRules,
     rewardData, rewardRequests,
     scoreData, bankData, petData, bestStreakData, streakShield:shieldData, treasureData, unlockedBadgeIds, lastLevelByChild,
     selectedTitles, seenTitles, earnedTitleIds, specialTitles, ownedDecor, equippedDecor, decorPrices, avatarOwned, avatarEquipped,
@@ -1505,6 +1511,7 @@ export default function App() {
       case "paidStatus": setPaidStatus(obj(v)); break;
       case "dayMemos": setDayMemos(obj(v)); break;
       case "memoList": setMemoList(obj(v)); break;
+      case "eventList": setEventList(obj(v)); break;
       case "repeatMissions": setRepeatMissions(obj(v)); break;
       case "missionRules": setMissionRules(obj(v)); break;
       case "supplyRules": setSupplyRules(obj(v)); break;
@@ -2261,7 +2268,7 @@ export default function App() {
     setDiscoveryData({}); setBankData({}); setAvatarHintMap({}); setMissionRules({}); setSupplyRules({}); setRewardAgeFallback("kid");
     /* [버그 수정 2026-12-04] 없는 함수(setRewardAgeGroup)를 불러 초기화 직후 화면이 하얗게 멈췄다.
        메모·탭 순서·반복 미션·부모 성별·효과음도 화면 값이 남아 있어 함께 초기값으로 돌린다. */
-    setMemoList({}); setNavOrder(NAV_MID_DEFAULT); setRepeatMissions({}); setChildResetOn({}); setParentGender("mom"); setSfxOn(true);
+    setMemoList({}); setEventList({}); setNavOrder(NAV_MID_DEFAULT); setRepeatMissions({}); setChildResetOn({}); setParentGender("mom"); setSfxOn(true);
     setRecoveryQuestion(""); setRecoveryAnswer("");
     setTemplates(SAMPLE_TMPL); setParentPin("1234");
     setLastBackupDate(null); setLastNudgeDate(null); // 백업·안내 기록도 초기화
@@ -2554,6 +2561,7 @@ export default function App() {
       supplyRules,   // 요일 반복 준비물 (2026-11-30)
       navOrder,      // 하단 탭 순서 (2026-11-30)
       memoList,      // 날짜 메모 여러 개·반복 (2026-11-27)
+      eventList,     // 캘린더 일정 (2026-12-27)
       childResetOn   // 아이별 '현재 아이 초기화' 날짜 (2026-12-04) — 빠지면 복원 뒤 초기화 이전 지난 미션이 되살아나 코인을 또 받는다
     };
 
@@ -2684,6 +2692,7 @@ export default function App() {
            맡긴 예금만 지금 것으로 남으면, 맡기느라 빠졌던 코인이 지갑에도 되살아나 두 번 생긴다. */
         setBankData(data.bankData&&typeof data.bankData==="object"?data.bankData:{});
         if(data.memoList!==undefined) setMemoList(data.memoList&&typeof data.memoList==="object"?data.memoList:{});
+        if(data.eventList!==undefined) setEventList(data.eventList&&typeof data.eventList==="object"?data.eventList:{});
         /* [2026-12-04] 아이 초기화 날짜 — 백업 내용으로 교체한다. 옛 백업(이 값 없음)은 초기화 전 기록이라 빈 값이 맞다 */
         { const r=data.childResetOn, n={};
           if(r&&typeof r==="object") Object.entries(r).forEach(([k,v])=>{ if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)) n[k]=v; });
@@ -3751,9 +3760,12 @@ export default function App() {
       /* [사용자 확정 2026-12-03 · B7] 휴원(방학·공휴일 쉼)인 날은 그 학원 미션을 뺀다 — 학원 카드가 없어
          체크할 곳 없이 '챙길 일'에만 남았다. 학원은 쉬어도 할 미션은 생활 미션에 따로 넣는다.
          데이터는 지우지 않는다 — 휴원을 풀면 그대로 다시 보인다. */
-      if(String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date)) return;
-      (entry.homeworks||[]).forEach(h=>items.push({...h,kind:"homework",academyId,date,academyName:ac.name,academyColor:ac.color,label:h.text}));
-      (entry.todos||[]).forEach(t=>items.push({...t,kind:"todo",academyId,date,academyName:ac.name,academyColor:ac.color,label:t.text}));
+      /* [사용자 확정 2026-12-27] 휴원날에는 반복 미션(규칙으로 생긴 것)은 빼고, 직접 추가한 미션만 남긴다 —
+         홈에서는 생활 미션 끝에 '(과목)'을 붙여 보여 준다 */
+      const vac=String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date);
+      const classRule=(x)=>!!x.ruleId;   // [2026-12-27] 반복 미션(학원 가는 날·매일·요일 모두)은 휴원날 뺀다
+      (entry.homeworks||[]).forEach(h=>{ if(vac&&classRule(h)) return; items.push({...h,kind:"homework",academyId,date,academyName:ac.name,academyColor:ac.color,label:h.text}); });
+      (entry.todos||[]).forEach(t=>{ if(vac&&classRule(t)) return; items.push({...t,kind:"todo",academyId,date,academyName:ac.name,academyColor:ac.color,label:t.text}); });
     });
     return items;
   };
@@ -5741,6 +5753,29 @@ export default function App() {
     if(old) out.push({id:`legacy:${dateStr}`,text:old,date:dateStr,repeat:"none",legacy:true});
     (memoList[cid]||[]).forEach(mm=>{ if(memoOnDate(mm,dateStr)) out.push(mm); });
     return out;
+  };
+  /* [사용자 확정 2026-12-27] 캘린더 일정 — 그날 일정 (시간 있는 것은 시각 순, 하루 종일이 먼저) */
+  const getEventsForDate=(cid,dateStr)=>(eventList[cid]||[]).filter(e=>memoOnDate(e,dateStr))
+    .sort((a,b)=>(a.allDay===false?1:0)-(b.allDay===false?1:0)||String(a.time||"").localeCompare(String(b.time||"")));
+  const saveEvent=(cid,dateStr,ev,{text,repeat,date,days,mday,md,dates,interval,color,allDay,time,endTime,place,detail})=>{
+    const t=(text||"").trim(); if(!t) return;
+    const rep=repeat||"none";
+    const rule={repeat:rep,days:rep==="weekly"?[...(days||[])]:undefined,mday:rep==="monthly"?Number(mday)||undefined:undefined,md:rep==="yearly"?md:undefined,
+      dates:rep==="dates"?[...new Set(dates||[])].sort():undefined,interval:["daily","weekly","monthly","yearly"].includes(rep)&&Number(interval)>1?Number(interval):undefined,
+      color:color||undefined,allDay:allDay===false?false:undefined,time:allDay===false?time:undefined,endTime:allDay===false?endTime:undefined,place:place||undefined,detail:detail||undefined};
+    if(!ev){
+      const item={id:`ev_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,text:t,date:(rep!=="dates"&&date)?date:dateStr,...rule,skip:[]};
+      setEventList(p=>({...p,[cid]:[...(p[cid]||[]),item]}));
+      showToast("일정을 저장했어요"); return;
+    }
+    setEventList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===ev.id?{...x,text:t,...rule,date:(rep!=="dates"&&date)?date:x.date}:x)}));
+    showToast("일정을 저장했어요");
+  };
+  const deleteEvent=(cid,dateStr,ev,scope="all")=>{
+    if(!ev) return;
+    if(scope==="one"&&ev.repeat&&ev.repeat!=="none"){ setEventList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===ev.id?{...x,skip:[...(x.skip||[]),dateStr]}:x)})); return; }
+    setEventList(p=>({...p,[cid]:(p[cid]||[]).filter(x=>x.id!==ev.id)}));
+    showToast("일정을 지웠어요");
   };
   /* [사용자 확정 2026-11-30] 메모 관리 — 그 아이의 메모 전부 (옛 한 줄 메모 포함). 나누기·정렬은 MemoManageSheet */
   const getAllMemos=(cid)=>{
@@ -7785,6 +7820,7 @@ export default function App() {
             /* [사용자 요청 2026-11-23] 대시보드에 그날 달력 메모도 — 누르면 달력의 그날로 */
             dayMemo={getMemosForDate(childId,homeDate).map(mm=>mm.text).join("\n")}
             dayMemosList={getMemosForDate(childId,homeDate)}
+            dayEventsList={getEventsForDate(childId,homeDate)}
             /* openMemo=true: '오늘 챙길 일'의 메모 줄 — 캘린더로 가면서 [메모 관리] 창까지 바로 연다 (사용자 확정 2026-12-03) */
             onGoMemo={(openMemo,acId)=>{
               /* [사용자 확정 2026-12-03] 메모 줄은 다른 줄(준비물·미션)처럼 홈에 머문 채 팝업만 띄운다. 휴원 줄(인자 없음)은 그대로 캘린더로 */
@@ -7865,6 +7901,7 @@ export default function App() {
             getMemosForDate={(d)=>getMemosForDate(childId,d)} getAllMemos={()=>getAllMemos(childId)}
             openMemoReq={memoOpenReq} onMemoReqDone={()=>setMemoOpenReq(false)}
             onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)}
+            getEventsForDate={(d)=>getEventsForDate(childId,d)} onSaveEvent={(d,ev,v)=>saveEvent(childId,d,ev,v)} onDeleteEvent={(d,ev,scope)=>deleteEvent(childId,d,ev,scope)}
             getWeeklySchedule={getWeeklySchedule} acKindLabel={acKindLabel} toggleMakeup={toggleMakeup}
             isFeePaidOn={(acId,month,year)=>readPaid(childId,year||new Date().getFullYear(),month,acId)}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}

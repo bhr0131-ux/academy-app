@@ -43,6 +43,7 @@ import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
 import { useEffect, useRef, useState } from "react";
 import MemoSheet, { memoAcPrefix } from "./MemoSheet.jsx";
+import EventSheet from "./EventSheet.jsx";   // 캘린더 ＋ 일정 창 (2026-12-27)
 import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 import MonthGrid from "./MonthGrid.jsx";
@@ -59,6 +60,7 @@ export default function CalendarTab({
   onSms, onVacation,
   canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(calendarManage:false)는 메모·방학 관리 메뉴를 숨긴다
   getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
+  getEventsForDate, onSaveEvent, onDeleteEvent,   /* [2026-12-27] 캘린더 일정 (메모와 따로) */
   openMemoReq = false, onMemoReqDone, onDayAction,
 }) {
   /* [사용자 확정 2026-08-09] 이 화면의 핵심 흐름은 '날짜를 고른다 → 그날 일정을 본다'.
@@ -70,6 +72,7 @@ export default function CalendarTab({
   /* [사용자 확정 2026-11-27] 고른 날 학원 카드는 홈 탭과 겹친다 → 접어 두고, 누르면 펼친다.
      열쇠는 '날짜:카드' — 날짜를 바꾸면 다시 모두 접힌 상태로 보인다. */
   const [memoSheet, setMemoSheet] = useState(null);   // 메모 창 {memo: 고칠 메모 | null(새로)}
+  const [evSheet, setEvSheet] = useState(null);       // 일정 창 {ev: 고칠 일정 | null(새로)} — 캘린더 ＋ (2026-12-27)
   const [memoList, setMemoList] = useState(false);    // [메모 관리] 목록 창 (2026-11-30)
   /* 홈 '오늘 챙길 일'의 메모 줄로 들어오면 [메모 관리]를 바로 연다 (2026-12-03) */
   useEffect(()=>{ if(openMemoReq){ setMemoList(true); onMemoReqDone&&onMemoReqDone(); } },[openMemoReq]);
@@ -140,7 +143,7 @@ export default function CalendarTab({
         {/* [사용자 요청 2026-12-11] '↩ 이번 주로'·'↩ 이번 달로' 버튼은 뺐다 */}
         {/* [2026-12-26 월간 시안] 오른쪽 — [＋ 메모] [오늘] */}
         {!isWeek&&(<div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:6}}>
-          {canManage&&<button type="button" onClick={()=>setMemoSheet({memo:null})} className="jelly-tap" aria-label="메모 추가"
+          {canManage&&<button type="button" onClick={()=>setEvSheet({ev:null})} className="jelly-tap" aria-label="일정 추가"
             style={{position:"relative",width:32,height:32,border:"none",background:"none",color:"#1F2024",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg><HitArea/></button>}
           <button type="button" onClick={()=>pickDate(TODAY)} className="jelly-tap" aria-label="오늘로"
@@ -154,7 +157,7 @@ export default function CalendarTab({
       {/* [사용자 요청 2026-12-26] 휴대폰 달력 위젯 같은 월간 달력 — MonthGrid (흔한 구성 + 미션팡 글꼴·색) */}
       <MonthGrid year={calDate.getFullYear()} month={calDate.getMonth()} todayStr={TODAY} selStr={effSelDate} onPick={(d)=>setCalSelDate(d)}
         childId={childId} curAc={curAc} curAbs={curAbs} isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay}
-        getMemosForDate={getMemosForDate} acKindLabel={acKindLabel} th={th}/>
+        getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate} acKindLabel={acKindLabel} th={th}/>
       {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래.
           [사용자 요청 2026-12-09] 3곳 제한·[더보기]를 없애고 처음부터 전부 보인다 (넘치면 다음 줄로) */}
       {curAc.length>0&&(
@@ -196,6 +199,7 @@ export default function CalendarTab({
               const feeOn=curAc.filter(a=>Number(a.fee||0)>0&&feeDueDay(a,yy,mm-1)===dd);
               const supOn=false;   /* [사용자 요청 2026-12-10] 주간 칩 줄에서도 준비물은 뺀다 (아래 카드에 나옴) */
               const memosOn=getMemosForDate?getMemosForDate(dayDate):[];
+              const evOn=getEventsForDate?getEventsForDate(dayDate):[];   // [2026-12-27] 일정 — 색 점 + 시각 + 제목 칩
               const pill=(kind,txt,key)=>(<span key={key||kind} style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:3,fontSize:11,fontWeight:FW.semi,
                 color:MARK_COLORS[kind],background:`${MARK_COLORS[kind]}14`,borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{txt}</span>);
               const acBadges=(acId)=>{
@@ -213,7 +217,7 @@ export default function CalendarTab({
               const noSched=items.length===0&&extraMk.length===0;
               const holidayPill=holidayOn?(<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
                 color:"#E74C3C",background:"#E74C3C14",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{holidayOn}</span>):null;
-              const hasChips=(holidayOn&&!noSched)||feeOn.length||supOn||memosOn.length;
+              const hasChips=(holidayOn&&!noSched)||feeOn.length||supOn||memosOn.length||evOn.length;
               return (
                 /* [사용자 요청 2026-12-09] 요일 카드 7개 → 얇은 가로선 목록. 선택한 날은 연한 배경만 */
                 <div key={day} onClick={()=>pickWeekDay(dayDate)} aria-pressed={isSelRow}
@@ -276,6 +280,14 @@ export default function CalendarTab({
                         {feeOn.length>0&&pill("fee",`학원비 ${feeOn.map(a=>acKindLabel(a)).join("·")}`)}
                         {/* 준비물 칩도 메모 칩처럼 연회색 바탕 — 글자색만 준비물 색 (2026-12-09) */}
                         {supOn&&<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,color:MARK_COLORS.supply,background:"#F3F4F6",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>준비물</span>}
+                        {evOn.map(ev=>(
+                          <span key={ev.id} style={{flexShrink:1,minWidth:0,maxWidth:"100%",display:"inline-flex",alignItems:"center",gap:4,fontSize:11,fontWeight:FW.semi,
+                            color:C.text,background:"#F3F4F6",borderRadius:999,padding:"1px 8px"}}>
+                            <span aria-hidden="true" style={{width:6,height:6,borderRadius:"50%",background:ev.color||"#7E62D3",flexShrink:0}}/>
+                            {ev.allDay===false&&ev.time&&<span style={{flexShrink:0,fontVariantNumeric:"tabular-nums"}}>{ev.time}</span>}
+                            <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontWeight:FW.normal}}>{String(ev.text||"").split("\n")[0]}</span>
+                          </span>
+                        ))}
                         {memosOn.length>0&&(
                           <span style={{flex:"1 1 120px",minWidth:0,display:"inline-flex",alignItems:"center",gap:4,fontSize:11,fontWeight:FW.semi,
                             color:"#6B7280",background:"#F3F4F6",borderRadius:999,padding:"1px 8px"}}>
@@ -304,6 +316,7 @@ export default function CalendarTab({
         <div ref={summaryRef} style={{scrollMarginBottom:90}}>
         <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
           isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
+          getEventsForDate={getEventsForDate} onEditEvent={canManage?(ev)=>setEvSheet({ev}):undefined}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
           onToday={()=>pickDate(null)} onOpenMemos={canManage?()=>setMemoList(true):undefined}
           onAddMemo={canManage?()=>setMemoSheet({memo:null}):undefined}
@@ -315,17 +328,29 @@ export default function CalendarTab({
       <MemoManageSheet open={memoList&&!memoSheet} date={effSelDate} dn={selInfo.dn} th={th}
         prefixOf={(m)=>memoAcPrefix(m,curAc,acKindLabel)}
         memos={getAllMemos?getAllMemos():(getMemosForDate?getMemosForDate(effSelDate):[])}
-        onAdd={()=>setMemoSheet({memo:null})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
+        onAdd={()=>setMemoSheet({memo:null,pick:true,date:effSelDate})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
 
       {/* 메모 추가·수정 창 (2026-11-27) — 닫거나 저장하면 메모 관리 목록으로 돌아간다 */}
+      {/* [사용자 확정 2026-12-27] 일정 추가·수정 창 — 메모 창과 같은 모양(휴대폰 달력식), 저장은 일정(v6_events)으로 */}
+      {evSheet&&(()=>{
+        const ev=evSheet.ev, ds=ev&&(!ev.repeat||ev.repeat==="none")?ev.date:effSelDate;
+        const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];
+        return (
+          <EventSheet dateStr={ds} dn={dnOf} memo={ev} th={th} CT={CT} asEvent academies={[]}
+            onClose={()=>setEvSheet(null)}
+            onSave={(v)=>{ onSaveEvent&&onSaveEvent(ds,ev,v); setEvSheet(null); }}
+            onDelete={(scope)=>{ onDeleteEvent&&onDeleteEvent(effSelDate,ev,scope); setEvSheet(null); }}/>
+        );
+      })()}
       {memoSheet&&(
         (()=>{
           /* 목록에서 고른 메모는 그 메모의 날짜로 연다 (한 번 메모·옛 메모) — 반복 메모는 고른 날 기준 */
           const mm=memoSheet.memo, one=mm&&(mm.legacy||!mm.repeat||mm.repeat==="none");
-          const ds=one&&mm.date?mm.date:effSelDate;
+          const ds=memoSheet.date||(one&&mm.date?mm.date:effSelDate);
           const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];
           return (
             <MemoSheet dateStr={ds} dn={dnOf} memo={mm} th={th} CT={CT}
+              onChangeDate={memoSheet.pick?(v)=>setMemoSheet(p=>({...p,date:v})):undefined}
               academies={curAc} acKindLabel={acKindLabel} defaultAcademyId={memoSheet.acId||""}
               onClose={()=>setMemoSheet(null)}
               onSave={(v)=>{ onSaveMemo&&onSaveMemo(ds,mm,v); setMemoSheet(null); }}

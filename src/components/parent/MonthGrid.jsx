@@ -23,7 +23,7 @@ const tint = (c, w) => "#" + hex(c).map(x => Math.round(x + (255 - x) * w).toStr
 const shade = (c, k) => "#" + hex(c).map(x => Math.round(x * (1 - k)).toString(16).padStart(2, "0")).join("");
 
 export default function MonthGrid({ year, month, todayStr, selStr, onPick, childId, curAc = [], curAbs = [],
-  isVacationDay = () => false, isHolidayRestDay = () => false, getMemosForDate, acKindLabel = (a) => a.name, th }) {
+  isVacationDay = () => false, isHolidayRestDay = () => false, getMemosForDate, getEventsForDate, acKindLabel = (a) => a.name, th }) {
   const first = new Date(year, month, 1).getDay();
   const last = new Date(year, month + 1, 0).getDate();
   const cells = Math.ceil((first + last) / 7) * 7;
@@ -54,8 +54,21 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
     curAbs.filter(a => a.makeupDate === s).forEach(a => out.push({ k: "mk" + a.id, bar: "#F08C00", text: `${acName(a.academyId)} 보충${a.makeupDone ? " ✓" : ""}` }));
     const [yy, mm, dd] = s.split("-").map(Number);
     curAc.filter(a => Number(a.fee || 0) > 0 && feeDueDay(a, yy, mm - 1) === dd).forEach(a => out.push({ k: "fee" + a.id, bar: BLUE, text: `${acKindLabel(a)} 학원비` }));
-    (getMemosForDate ? getMemosForDate(s) : []).forEach((m, i) => out.push({ k: "memo" + i, bar: m.color || "#7E62D3",   /* 일정 색·시간 (2026-12-27) */
-      text: `${m.allDay === false && m.time ? m.time + " " : ""}${String(m.text || "").split("\n")[0]}` }));
+    /* [사용자 확정 2026-12-27] ＋ 로 만든 일정은 구글 캘린더처럼 — 하루 종일·기간 = 색 칠한 띠(흰 글씨), 시간 있는 일정 = 색 점 + 시각 + 제목.
+       메모 관리로 넣은 메모는 하나하나 늘어놓지 않고 '메모 N개' 한 줄로 */
+    const evs = getEventsForDate ? getEventsForDate(s) : [];   // 캘린더 ＋ 로 넣은 일정 (v6_events)
+    const plain = getMemosForDate ? getMemosForDate(s) : [];   // 메모 관리 메모
+    const title = (m) => String(m.text || "").split("\n")[0];
+    const prevOf = (x) => { const t = new Date(x.replace(/-/g, "/")); t.setDate(t.getDate() - 1); return ds(t.getFullYear(), t.getMonth(), t.getDate()); };
+    const allDayEv = evs.filter(m => m.allDay !== false), timedEv = evs.filter(m => m.allDay === false)
+      .sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
+    allDayEv.forEach((m, i) => {
+      const cont = m.repeat === "dates" && (m.dates || []).includes(prevOf(s)) && dow !== 0;   // 기간 일정 — 이어지는 날은 글자 없이 띠만
+      out.splice(out.findIndex(x => !x.block) < 0 ? out.length : out.findIndex(x => !x.block), 0,
+        { k: "evd" + i + m.id, block: true, ev: true, bg: m.color || "#7E62D3", tx: "#fff", text: cont ? "" : title(m) });
+    });
+    timedEv.forEach((m, i) => out.push({ k: "evt" + i + m.id, dot: m.color || "#7E62D3", text: `${m.time ? m.time.replace(/^0/, "") + " " : ""}${title(m)}` }));
+    if (plain.length) out.push({ k: "memoN", bar: "#7E62D3", text: `메모 ${plain.length}개` });
     return out;
   };
 
@@ -91,9 +104,15 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {shown.map(it => it.block ? (
+            {shown.map(it => it.dot ? (
+              /* 시간 있는 일정 — 색 점 · 시각 · 제목 (한 줄) */
+              <span key={it.k} style={{ display: "flex", alignItems: "center", gap: 2.5, margin: "0 2px", minWidth: 0 }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 5, height: 5, borderRadius: "50%", background: it.dot }} />
+                <span style={{ minWidth: 0, fontSize: "10.2px", lineHeight: "13px", color: "#3A3C42", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>{it.text}</span>
+              </span>
+            ) : it.block ? (
               <span key={it.k} style={{ display: "block", height: 15, lineHeight: "15px", background: it.bg, color: it.tx, fontSize: "10.2px", fontWeight: 500,
-                padding: "0 3px", margin: "0 -0.5px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>{it.text || "\u00a0"}</span>
+                padding: "0 3px", margin: "0 -0.5px", borderRadius: it.ev ? 3 : 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>{it.text || "\u00a0"}</span>
             ) : (
               <span key={it.k} style={{ display: "flex", alignItems: "stretch", gap: 3, margin: "0 2px", minWidth: 0 }}>
                 <span aria-hidden="true" style={{ flexShrink: 0, width: 2.5, borderRadius: 2, background: it.bar }} />

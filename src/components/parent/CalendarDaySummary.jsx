@@ -80,7 +80,7 @@ function AcMenu({ ac, label, open, onToggle, onPick, main }) {
 }
 
 export default function CalendarDaySummary({ date, dn, childId, curAc = [], curAbs = [], th,
-  isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getMemosForDate, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
+  isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getMemosForDate, getEventsForDate, onEditEvent, acKindLabel, isFeePaidOn, onToday, onOpenMemos, onAcAction, onAddMemo }) {
   const main = th?.main || "#E8669A";
   const [menuKey, setMenuKey] = useState(null);   // ⋮ 메뉴를 연 줄
   useEffect(() => { setMenuKey(null); }, [date]);
@@ -139,6 +139,21 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
 
   /* ③ 메모·기타 */
   const memos = getMemosForDate ? getMemosForDate(date) : [];
+  /* [사용자 확정 2026-12-27] 캘린더 일정 (＋ 로 넣은 것) — 메모와 따로 '일정' 줄. 누르면 수정 */
+  const events = getEventsForDate ? getEventsForDate(date) : [];
+  const evBody = (
+    <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+      {events.map(ev => (
+        <button key={ev.id} type="button" onClick={onEditEvent ? () => onEditEvent(ev) : undefined} disabled={!onEditEvent}
+          style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, border: "none", background: "none", padding: 0, textAlign: "left",
+            cursor: onEditEvent ? "pointer" : "default", fontFamily: "inherit", fontSize: "inherit", color: C.text }}>
+          <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: ev.color || "#7E62D3", flexShrink: 0 }} />
+          {ev.allDay === false && ev.time && <span style={{ flexShrink: 0, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>{ev.time}{ev.endTime ? `~${ev.endTime}` : ""}</span>}
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ev.text}{ev.place ? <span style={{ color: C.sub }}> · {ev.place}</span> : null}</span>
+        </button>
+      ))}
+    </span>
+  );
   const etc = [];
   const hol = getHolidayName(date);
   if (hol) etc.push(<span key="hol" style={{ color: C.red }}>{hol}</span>);
@@ -184,6 +199,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     </span>
   );
   const rows = [
+    events.length > 0 && { g: "schedule", icon: "calendar", color: "#7E62D3", label: "일정", body: evBody },
     { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
     sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s, only: x.only }, i)) },
     /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */
@@ -258,15 +274,17 @@ const memoNextDay = (m) => {
 };
 
 export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onClose, th, prefixOf }) {
-  const [pastN, setPastN] = useState(PAST_STEP);
-  useEffect(() => { if (open) setPastN(PAST_STEP); }, [open]);
+  const [pastN, setPastN] = useState(0);   // [사용자 요청 2026-12-27] 지난 메모는 기본으로 접어 둔다
+  useEffect(() => { if (open) setPastN(0); }, [open]);
   if (!open) return null;
   const main = th?.main || "#E8669A";
   const [, mm, dd] = date.split("-").map(Number);
   const live = [], past = [];
   memos.forEach(m => { const last = memoLastDay(m); (last && last < TODAY ? past : live).push(m); });
-  // 반복 메모 먼저, 그다음 가까운 날짜 순 / 지난 메모는 최근 것부터
-  live.sort((a, b) => { const x = memoNextDay(a), y = memoNextDay(b); if (!x && !y) return 0; if (!x) return -1; if (!y) return 1; return x.localeCompare(y); });
+  // [사용자 요청 2026-12-27] 날짜 메모를 가까운 날짜 순으로 먼저, 반복 메모는 아래쪽 / 지난 메모는 최근 것부터
+  const isRep = (m) => !!memoRepeatLabel(m);
+  live.sort((a, b) => { if (isRep(a) !== isRep(b)) return isRep(a) ? 1 : -1;
+    const x = memoNextDay(a), y = memoNextDay(b); if (!x && !y) return 0; if (!x) return 1; if (!y) return -1; return x.localeCompare(y); });
   past.sort((a, b) => String(memoLastDay(b)).localeCompare(String(memoLastDay(a))));
   const Row = ({ m }) => {
     const rl = memoRepeatLabel(m), nd = memoNextDay(m), isPast = past.includes(m);
@@ -299,11 +317,14 @@ export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onC
           {live.map(m => <Row key={m.id} m={m} />)}
         </div>
         {past.length > 0 && (<>
-          <p style={{ margin: "16px 0 8px", fontSize: FS.sub, ...SUB_LABEL }}>지난 메모 {past.length}개</p>
+          <button type="button" onClick={() => setPastN(n => n > 0 ? 0 : PAST_STEP)} aria-expanded={pastN > 0}
+            style={{ display: "flex", alignItems: "center", gap: 4, margin: "16px 0 8px", padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", fontSize: FS.sub, ...SUB_LABEL }}>
+            지난 메모 {past.length}개 <span aria-hidden="true" style={{ fontSize: 10 }}>{pastN > 0 ? "▲" : "▼"}</span>
+          </button>
           <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
             {past.slice(0, pastN).map(m => <Row key={m.id} m={m} />)}
           </div>
-          {past.length > pastN && (
+          {pastN > 0 && past.length > pastN && (
             <button onClick={() => setPastN(n => n + PAST_STEP)}
               style={{ width: "100%", marginTop: 8, padding: "8px", borderRadius: 10, border: `1px solid ${C.border}`, background: "#F7F8FB", fontSize: FS.sub, ...SUB_LABEL, cursor: "pointer" }}>
               ▽ 지난 메모 더보기 ({Math.min(PAST_STEP, past.length - pastN)}개 더)
@@ -311,7 +332,7 @@ export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onC
           )}
         </>)}
         <button onClick={onAdd} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff",
-          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ {mm}월 {dd}일 ({dn})에 메모 추가</button>
+          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ 메모 추가</button>
       </div>
     </div>
   );

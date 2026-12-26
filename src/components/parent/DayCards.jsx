@@ -150,28 +150,9 @@ function LineCard({ title, icon, value, valueColor, onClick, check, checkOn }) {
 }
 
 export default function DayCards({ data = {}, act = null }) {
-  const { memos = [], rewards = [], notices = [], tomorrow = [], academies = [], life = [], extraFees = [], isToday = true, emptyBox = null } = data;
+  const { events = [], memos = [], rewards = [], notices = [], tomorrow = [], academies = [], life = [], extraFees = [], isToday = true, emptyBox = null } = data;
   const live = !!act;
-  return (
-    <div style={{ fontFamily: SANS }}>
-      {/* 오늘의 메모 — 학원에 딸리지 않은 그날 메모 */}
-      {memos.length > 0 && (
-        <div style={{ ...cardStyle, paddingBottom: 15 }} {...(live && act.goMemo ? { role: "button", tabIndex: 0, onClick: () => act.goMemo(), className: "jelly-tap" } : {})}>
-          <Head color={PURPLE} icon={ICON("memo")} title={isToday ? "오늘의 메모" : "이 날의 메모"} right={live && act.goMemo ? <Menu onTap={() => act.goMemo()} label="메모 보기·추가" /> : null} />
-          <div style={{ fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "keep-all", marginTop: -4 }}>
-            {/* [2026-12-26] 메모마다 따로 — 사이에 6px 숨 */}
-            {memos.map((m, i) => <div key={i} style={{ marginTop: i ? 6 : 0 }}>{m}</div>)}
-          </div>
-        </div>
-      )}
-      {rewards.length > 0 && <LineCard title="보상" icon={ICON("star")} value={rewards.join(", ")} onClick={live ? act.goReward : null} check checkOn={false} />}
-      {notices.length > 0 && <LineCard title="알림" icon={ICON("bell")} valueColor={INK} value={notices.join(", ")} onClick={live ? act.goFamily : null} check checkOn={false} />}
-      {extraFees.map((f, i) => <LineCard key={"fee" + i} title="학원비" value={`${f.label}${f.amount > 0 ? ` ${f.amount.toLocaleString()}원` : ""} · ${isToday ? "오늘" : "이날"} 납부일`} onClick={live ? act.goFee : null} />)}
-      {/* [사용자 요청 2026-12-27] '내일 준비물' 카드는 뺐다 (data.tomorrow 는 그대로 두되 그리지 않는다) */}
-
-      {emptyBox}
-
-      {academies.map(ac => {
+  const renderAc = (ac) => {
         /* [사용자 확정 2026-12-27] 알약 색은 늘 학원 등록에서 고른 색 (그림이 있어도) */
         const pillBg = tint(ac.color, 0.9), pillTx = shade(ac.color, 0.28);
         const rows = [];
@@ -215,7 +196,33 @@ export default function DayCards({ data = {}, act = null }) {
             {rows.map((r, i) => <Row key={r.k} first={i === 0} last={i === rows.length - 1} pill={r.pill} pillBg={pillBg} pillTx={pillTx} onPill={r.onPill} right={r.right}>{r.body}</Row>)}
           </div>
         );
-      })}
+  };
+  return (
+    <div style={{ fontFamily: SANS }}>
+      {/* 오늘의 메모 — 학원에 딸리지 않은 그날 메모 + [사용자 요청 2026-12-27] 캘린더 일정은 카드 따로 두지 않고 맨 아래 '☆ 일정 :' 줄로 */}
+      {(memos.length > 0 || events.length > 0) && (
+        <div style={{ ...cardStyle, paddingBottom: 15 }} {...(live && act.goMemo ? { role: "button", tabIndex: 0, onClick: () => act.goMemo(), className: "jelly-tap" } : {})}>
+          <Head color={PURPLE} icon={ICON("memo")} title={isToday ? "오늘의 메모" : "이 날의 메모"} right={live && act.goMemo ? <Menu onTap={() => act.goMemo()} label="메모 보기·추가" /> : null} />
+          <div style={{ fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "keep-all", marginTop: -4 }}>
+            {/* [2026-12-26] 메모마다 따로 — 사이에 6px 숨 */}
+            {memos.map((m, i) => <div key={i} style={{ marginTop: i ? 6 : 0 }}>{m}</div>)}
+            {events.map((e, i) => (
+              <div key={"ev" + i} style={{ marginTop: memos.length || i ? 6 : 0 }}>
+                <span style={{ color: e.color || PURPLE }}>☆</span> 일정 : {e.time ? `${e.time} ` : ""}{e.text}{e.place && <span style={{ color: "#8A8F99" }}> · {e.place}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {rewards.length > 0 && <LineCard title="보상" icon={ICON("star")} value={rewards.join(", ")} onClick={live ? act.goReward : null} check checkOn={false} />}
+      {notices.length > 0 && <LineCard title="알림" icon={ICON("bell")} valueColor={INK} value={notices.join(", ")} onClick={live ? act.goFamily : null} check checkOn={false} />}
+      {extraFees.map((f, i) => <LineCard key={"fee" + i} title="학원비" value={`${f.label}${f.amount > 0 ? ` ${f.amount.toLocaleString()}원` : ""} · ${isToday ? "오늘" : "이날"} 납부일`} onClick={live ? act.goFee : null} />)}
+      {/* [사용자 요청 2026-12-27] '내일 준비물' 카드는 뺐다 (data.tomorrow 는 그대로 두되 그리지 않는다) */}
+
+      {emptyBox}
+
+      {/* [사용자 요청 2026-12-27] 휴원(방학·공휴일 쉼) 학원 카드는 맨 아래로 — 생활 미션 뒤 */}
+      {academies.filter(ac => !ac.closed).map(ac => renderAc(ac))}
 
       {/* 생활 미션 — 항목마다 한 줄 + ✓ */}
       <div style={{ ...cardStyle, paddingBottom: life.length ? 0 : 2 }}>
@@ -226,11 +233,12 @@ export default function DayCards({ data = {}, act = null }) {
           const st = m.failed ? { color: GRAYTX, ...STRIKE } : m.done ? DONE_STYLE : undefined;
           return (
             <Row key={i} first={i === 0} last={i === life.length - 1}
-              right={<Check on={m.done} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} onClick={can ? () => act.toggleQuest(m.raw, null) : null} />}>
-              <Tap on={can ? () => act.toggleQuest(m.raw, null) : null} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} style={st}>{m.text}</Tap>{m.kid && <KidMark />}
+              right={<Check on={m.done} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} onClick={can ? () => act.toggleQuest(m.raw, m.ac || null) : null} />}>
+              <Tap on={can ? () => act.toggleQuest(m.raw, m.ac || null) : null} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} style={st}>{m.text}</Tap>{m.kid && <KidMark />}
             </Row>);
         })}
       </div>
+      {academies.filter(ac => ac.closed).map(ac => renderAc(ac))}
     </div>
   );
 }

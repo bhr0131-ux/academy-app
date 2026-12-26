@@ -118,7 +118,7 @@ export default function ParentHomeTab({
   isFeePaid = () => false, onGoFee,
   /* [사용자 확정 2026-11-21] 홈의 미션은 보기 전용이지만 '완료 체크'만은 여기서 한다 (아이가 깜빡했을 때) */
   onToggleQuest, onToggleSupply, onSetSupplyChecked, questCoinOf = (it) => 0, coinEmoji = "💎",
-  dayMemo = "", dayMemosList = null, onGoMemo,
+  dayMemo = "", dayMemosList = null, onGoMemo, dayEventsList = [],
   /* '등록 학원' 토글용 — 학원 탭이 쓰던 것과 같은 콜백을 그대로 받는다 */
   childrenList = [], showSample = false,
   onSeedSample,
@@ -386,6 +386,8 @@ export default function ParentHomeTab({
   const buildDayData=()=>({
     isToday,
     /* [버그 점검 2026-12-25] 오늘 카드가 없는 학원의 메모는 '오늘의 메모'로 — '(학원명) 메모' (예전 한눈에 보기 규칙) */
+    /* [사용자 확정 2026-12-27] 캘린더 일정 — '오늘 일정' 카드 (시각 · 제목 · 장소) */
+    events:(dayEventsList||[]).map(ev=>({color:ev.color||"#7E62D3",time:ev.allDay===false&&ev.time?`${ev.time}${ev.endTime?`-${ev.endTime}`:""}`:"",text:ev.text,place:ev.place||""})),
     memos:dayMemosList?dayMemosList.filter(mm=>!mm.academyId||!homeAc.some(x=>String(x.id)===String(mm.academyId))).map(mm=>{
       const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${mm.allDay===false&&mm.time?mm.time+" ":""}${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }):(dayMemo?[dayMemo]:[]),
     /* [버그 점검 2026-12-25] 납부일인데 오늘 수업이 없는 학원 — 학원 카드가 없으니 따로 한 줄 카드로 */
@@ -401,12 +403,12 @@ export default function ParentHomeTab({
       const mk=ac._makeup?curAbs.find(x=>x.makeupDate===homeDate&&String(x.academyId)===String(ac.id)):null;
       /* [사용자 확정 2026-12-27] 카드 제목 — 학원 이름을 적었으면 학원 이름, 비워 뒀으면(이름 = 종류) 과목명 */
       const nm=String(ac.name||"").trim(), kl=acKindLabel(ac);
-      return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:(nm&&nm!==kl)?nm:kl, icon:getAcademyKindImg(ac),
+      return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:(nm&&nm!==kl)?nm:kl, icon:getAcademyKindImg(ac), closed:!!ac._vacation,
         time:d.timeText.replace("–","-"), timeColor:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:null,
         /* [2026-12-26] 시간 줄과 장소 줄을 나눈다 — 한 줄로 붙이면 '학교 후문 →' 끝에서 화살표만 남았다 */
         shuttle:st?(m?<><div>{m[1]} 출발{arr?` · ${arr} 도착`:""}</div><div style={{color:"#8A8F99",wordBreak:"keep-all",marginTop:2}}>{m[2]}</div></>:<>{st}{arr?` · ${arr} 도착`:""}</>):null,
         supplies:[...d.baseSup.map(x=>({label:x,key:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,key:"+"+x,on:d.checkedSup.includes("+"+x),dayOnly:true}))],
-        missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed,kid:!!mc.byKid,raw:mc})),
+        missions:ac._vacation?[]:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed,kid:!!mc.byKid,raw:mc})),
         /* [2026-12-26] 공휴일 하루 휴원은 머리에 이미 '휴원' — 같은 하루짜리 [휴원] 줄은 빼서 머리 한 줄로 */
         vacRange:(()=>{ const r=vacRangeOf(ac.id); return (ac._vacation&&holidayName&&!r.includes("~"))?"":r; })(), vacLabel:(ac._vacation&&holidayName)?"휴원":"방학",
         fee:feeDueAc.some(x=>String(x.id)===String(ac.id))?{amount:Number(ac.fee||0),account:(ac.account||"").trim()}:null,
@@ -414,7 +416,12 @@ export default function ParentHomeTab({
         makeupNote:mk?`${fmtMD(mk.date)} 결석 보충`:(ac._makeup?"보충 수업":""),
         memos:(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id)).map(mm=>`${mm.allDay===false&&mm.time?mm.time+" ":""}${mm.text}`) };
     }),
-    life:homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID)).map(it=>({text:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it})),
+    life:[...homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID)).map(it=>({text:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it})),
+      /* [사용자 요청 2026-12-27] 그날 수업이 없는(또는 휴원인) 학원의 미션 — 체크할 학원 카드가 없으니 생활 미션 맨 끝에 '책읽기 (학교)'처럼 */
+      ...homeQuestItems.filter(it=>String(it.academyId)!==String(EXTRA_QUEST_ID)&&!homeAc.some(a=>String(a.id)===String(it.academyId)&&!a._vacation)).map(it=>{
+        const a=curAc.find(x=>String(x.id)===String(it.academyId));
+        return {text:a?`${it.label} (${acKindLabel(a)})`:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it,ac:{id:it.academyId}};
+      })],
   });
   const lifeAcObj={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
   const dayAct={
@@ -430,6 +437,7 @@ export default function ParentHomeTab({
     editMission:onEditMission?(ac)=>onEditMission(ac.raw,homeDate):null,
     editLife:onEditMission?()=>onEditMission(lifeAcObj,homeDate):null,
     goMemo:onGoMemo?(acId)=>onGoMemo(true,acId):null,
+    goCalendar:onGoTab?()=>onGoTab("calendar"):null,
     goReward:onGoReward, goFamily:onGoFamily, goTomorrow:()=>onOpenSupplyCheck(tomorrow),
     goFee:()=>goFeeSection(feeMonth),
     copy:(t)=>copyText(t).then(ok=>onToast&&onToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요")),
@@ -526,13 +534,14 @@ export default function ParentHomeTab({
           예전 '오늘 일정 한눈에 보기' 표 · '오늘 학원 일정 N곳' 머리 · 타임라인 은 이 카드로 바뀌었다.
           준비물·미션 글자나 ✓ 를 누르면 바로 체크, 알약(준비물·미션·메모)을 누르면 수정 창, 학원 카드 '⋯' 에 수정·출결·메모 */}
       <div ref={acListRef} style={{margin:"0 -7px"}}>
-        <DayCards data={{...buildDayData(),emptyBox:homeAc.length===0?(
+        {/* [사용자 요청 2026-12-27] '오늘은 학원 일정이 없어요' 상자는 뺐다 — 학원을 하나도 등록 안 했을 때(학원 등록하기 안내)만 남긴다 */}
+        <DayCards data={{...buildDayData(),emptyBox:curAc.length===0?(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
           <img src={ADV_SIT_IMG[childGender]||ADV_SIT_IMG.boy} alt="" draggable={false}
             style={{display:"block",height:88,width:"auto",maxWidth:"none",margin:"0 auto"}}/>
           <p style={{color:C.sub,fontSize:FS.cardTitle,fontWeight:FW.normal,margin:"6px 0 0"}}>
-            {curAc.length===0?"등록된 학원이 없어요":`${dayTag||fullLabel}은 학원 일정이 없어요`}
+            등록된 학원이 없어요
           </p>
           {curAc.length===0&&(
             <button onClick={()=>onGoTab&&onGoTab("academy")} className="jelly-tap"
@@ -544,14 +553,6 @@ export default function ParentHomeTab({
         </div>
       ):null}} act={dayAct}/>
       </div>
-      {/* 일정 이미지로 공유 — 시안엔 없지만 기능은 그대로 (맨 아래 작은 버튼) */}
-      <div style={{display:"flex",justifyContent:"center",margin:"2px 0 10px"}}>
-        <button type="button" onClick={()=>setShareData(buildShareData())} className="jelly-tap" aria-label="일정 이미지로 공유하기"
-          style={{display:"inline-flex",alignItems:"center",gap:6,height:32,padding:"0 14px",borderRadius:999,border:"1px solid #E4E5EA",background:"#fff",
-            color:"#7E62D3",fontFamily:"inherit",fontSize:"12.6px",fontWeight:500,cursor:"pointer"}}>
-          <CareIcon name="share" size={13}/>일정 이미지로 공유</button>
-      </div>
-
       {/* (옮김 2026-12-21, 사용자 요청) 따로 있던 '생활 미션' 흰 카드(왼쪽 회청색 세로선) → 위 학원 타임라인의 맨 마지막 노드(lifeNode) */}
 
       {/* [사용자 확정 2026-08-10] 빨간날에 학원을 앱이 알아서 다 빼면, 그날 여는 학원이
@@ -577,6 +578,14 @@ export default function ParentHomeTab({
           <span style={{flexShrink:0,fontSize:12,fontWeight:FW.bold,color:"#B9B3AD"}}>›</span>
         </button>
       )}
+
+      {/* 일정 이미지로 공유 — [사용자 요청 2026-12-27] 늘 맨 마지막 (공휴일 '쉬어요' 줄보다도 아래) */}
+      <div style={{display:"flex",justifyContent:"center",margin:"10px 0 10px"}}>
+        <button type="button" onClick={()=>setShareData(buildShareData())} className="jelly-tap" aria-label="일정 이미지로 공유하기"
+          style={{display:"inline-flex",alignItems:"center",gap:6,height:32,padding:"0 14px",borderRadius:999,border:"1px solid #E4E5EA",background:"#fff",
+            color:"#7E62D3",fontFamily:"inherit",fontSize:"12.6px",fontWeight:500,cursor:"pointer"}}>
+          <CareIcon name="share" size={13}/>일정 이미지로 공유</button>
+      </div>
 
       {/* ── 그날의 미션 (보기 전용) ──────────────────────────────────────
           [사용자 확정 2026-11-21] 홈은 '그날 일정을 한눈에 보는 곳'으로 — 학원 아래에 미션도 늘어놓는다.
