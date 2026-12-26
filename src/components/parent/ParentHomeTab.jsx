@@ -526,13 +526,14 @@ export default function ParentHomeTab({
           예전 '오늘 일정 한눈에 보기' 표 · '오늘 학원 일정 N곳' 머리 · 타임라인 은 이 카드로 바뀌었다.
           준비물·미션 글자나 ✓ 를 누르면 바로 체크, 알약(준비물·미션·메모)을 누르면 수정 창, 학원 카드 '⋯' 에 수정·출결·메모 */}
       <div ref={acListRef} style={{margin:"0 -7px"}}>
-        <DayCards data={{...buildDayData(),emptyBox:homeAc.length===0?(
+        {/* [사용자 요청 2026-12-27] '오늘은 학원 일정이 없어요' 상자는 뺐다 — 학원을 하나도 등록 안 했을 때(학원 등록하기 안내)만 남긴다 */}
+        <DayCards data={{...buildDayData(),emptyBox:curAc.length===0?(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
           <img src={ADV_SIT_IMG[childGender]||ADV_SIT_IMG.boy} alt="" draggable={false}
             style={{display:"block",height:88,width:"auto",maxWidth:"none",margin:"0 auto"}}/>
           <p style={{color:C.sub,fontSize:FS.cardTitle,fontWeight:FW.normal,margin:"6px 0 0"}}>
-            {curAc.length===0?"등록된 학원이 없어요":`${dayTag||fullLabel}은 학원 일정이 없어요`}
+            등록된 학원이 없어요
           </p>
           {curAc.length===0&&(
             <button onClick={()=>onGoTab&&onGoTab("academy")} className="jelly-tap"
