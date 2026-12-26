@@ -13,7 +13,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { MEMO_TEXT_MAX } from "../../data/inputLimits.js";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, CLOSE_BTN } from "../../data/tokens.js";
 
@@ -24,12 +24,14 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];   // 칩은 월~일 순서 (값은 get
 export const memoRepeatLabel = (memo) => {
   if (!memo || !memo.repeat || memo.repeat === "none") return "";
   const d = new Date(String(memo.date).replace(/-/g, "/"));
+  const N = Math.max(1, Number(memo.interval) || 1);   // [2026-12-27] N일·N주·N개월·N년마다
+  if (memo.repeat === "daily") return N > 1 ? `${N}일마다` : "매일";
   if (memo.repeat === "weekly") {
     const days = (memo.days && memo.days.length) ? memo.days : [d.getDay()];
-    return `매주 ${WEEK_ORDER.filter(x => days.includes(x)).map(x => DN[x]).join("·")}`;
+    return `${N > 1 ? `${N}주마다` : "매주"} ${WEEK_ORDER.filter(x => days.includes(x)).map(x => DN[x]).join("·")}`;
   }
-  if (memo.repeat === "monthly") return `매월 ${Number(memo.mday) || d.getDate()}일`;
-  if (memo.repeat === "yearly") { const [mm, dd] = (memo.md || String(memo.date).slice(5)).split("-").map(Number); return `매년 ${mm}월 ${dd}일`; }
+  if (memo.repeat === "monthly") return `${N > 1 ? `${N}개월마다` : "매월"} ${Number(memo.mday) || d.getDate()}일`;
+  if (memo.repeat === "yearly") { const [mm, dd] = (memo.md || String(memo.date).slice(5)).split("-").map(Number); return `${N > 1 ? `${N}년마다` : "매년"} ${mm}월 ${dd}일`; }
   if (memo.repeat === "dates") return `여러 날 ${(memo.dates || []).length}일`;
   return "";
 };
@@ -40,6 +42,36 @@ export const memoAcPrefix = (m, academies = [], acKindLabel) => {
   const a = (academies || []).find(x => String(x.id) === String(m.academyId));
   return a ? `(${acKindLabel ? acKindLabel(a) : a.name}) ` : "";
 };
+
+/* [사용자 요청 2026-12-27] 시간 고르기 바퀴 — 휴대폰 달력처럼 위아래로 굴려 고른다 (가운데 줄이 고른 값) */
+const WH = 42;
+function Wheel({ items, value, onChange, width = 72 }) {
+  const ref = useRef(null), tm = useRef(0);
+  useEffect(() => {
+    const i = Math.max(0, items.findIndex(x => x.v === value));
+    if (ref.current) ref.current.scrollTop = i * WH;
+  }, []);   // 처음 열 때만 맞춘다 (굴리는 동안 되돌리지 않게)
+  const settle = (el) => {
+    clearTimeout(tm.current);
+    tm.current = setTimeout(() => {
+      const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / WH)));
+      if (items[i].v !== value) onChange(items[i].v);
+    }, 110);
+  };
+  return (
+    <div ref={ref} className="memo-wheel" onScroll={e => settle(e.currentTarget)}
+      style={{ height: WH * 3, width, overflowY: "auto", scrollSnapType: "y mandatory", padding: `${WH}px 0`, boxSizing: "border-box", scrollbarWidth: "none" }}>
+      {items.map((it, i) => {
+        const on = it.v === value;
+        return (
+          <div key={it.v} onClick={() => ref.current && ref.current.scrollTo({ top: i * WH, behavior: "smooth" })}
+            style={{ height: WH, lineHeight: `${WH}px`, textAlign: "center", scrollSnapAlign: "center", cursor: "pointer",
+              fontSize: on ? "27.2px" : "22.2px", fontWeight: on ? 600 : 400, color: on ? "#1F2024" : "#C4C8D0", fontVariantNumeric: "tabular-nums" }}>{it.l}</div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "" }) {
   const editing = !!memo;
@@ -69,58 +101,122 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
     padding: "11px 12px", color: C.text, fontSize: FS.cardTitle, outline: "none", fontFamily: "inherit" };
   const isRepeat = memo && memo.repeat && memo.repeat !== "none";
   const canSave = text.trim().length > 0 && (repeat !== "weekly" || days.length > 0) && (repeat !== "dates" || pickDates.length > 0);
+  /* ── [사용자 요청 2026-12-27] 휴대폰 달력 '일정 추가' 창처럼 — 제목·색 · 하루 종일 · 시작→끝 · 장소 · 학원 · 반복 · 메모 ──
+     새 칸(color · allDay · time · endTime · place · detail)은 같은 메모 항목 안에 선택값으로만 붙는다 (예전 메모는 없으면 기본값) */
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const addD = (s, k) => { const t = new Date(s.replace(/-/g, "/")); t.setDate(t.getDate() + k); return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; };
+  const isRange = (arr) => arr && arr.length > 1 && [...arr].sort().every((x, i, a) => i === 0 || addD(a[i - 1], 1) === x);
+  const initRange = memo && memo.repeat === "dates" && isRange(memo.dates) ? [...memo.dates].sort() : null;
+  const [startD, setStartD] = useState(initRange ? initRange[0] : (memo && memo.repeat !== "dates" && memo.date) ? memo.date : dateStr);
+  const [endD, setEndD] = useState(initRange ? initRange[initRange.length - 1] : (memo && memo.repeat !== "dates" && memo.date) ? memo.date : dateStr);
+  const [allDay, setAllDay] = useState(!(memo && memo.allDay === false));
+  const [time, setTime] = useState(memo?.time || "09:00");
+  const [endTime, setEndTime] = useState(memo?.endTime || "10:00");
+  const [place, setPlace] = useState(memo?.place || "");
+  const [detail, setDetail] = useState(memo?.detail || "");
+  const [color, setColor] = useState(memo?.color || "#7E62D3");
+  const [colorOpen, setColorOpen] = useState(false);
+  const [repOpen, setRepOpen] = useState(false);
+  /* 반복 간격 — 줄마다 숫자 칸 (N일·N주·N개월·N년마다). 저장한 메모는 그 주기에 저장 값 */
+  const [every, setEvery] = useState(() => { const e = { daily: "1", weekly: "1", monthly: "1", yearly: "1" }; if (memo && e[memo.repeat] && memo.interval) e[memo.repeat] = String(memo.interval); return e; });
+  const everyN = (k) => Math.max(1, Math.min(99, parseInt(every[k], 10) || 1));
+  const [timeEdit, setTimeEdit] = useState(null);   // null | "start" | "end" — 아래에 시간 바퀴
+  const addMin = (t, k) => { const [h, mi] = t.split(":").map(Number); const v = Math.min(23 * 60 + 55, Math.max(0, h * 60 + mi + k)); return `${pad2(Math.floor(v / 60))}:${pad2(v % 60)}`; };
+  const setStartTime = (v) => { setTime(v); if (!multiDay && endTime <= v) setEndTime(addMin(v, 60)); };
+  const multiDay = endD > startD;
+  const rangeDates = (() => { const out = []; for (let x = startD; x <= endD && out.length < 370; x = addD(x, 1)) out.push(x); return out; })();
+  const okSave = text.trim().length > 0 && (multiDay || ((repeat !== "weekly" || days.length > 0) && (repeat !== "dates" || pickDates.length > 0)));
+  const doSave = () => {
+    if (!okSave) return;
+    const timeFields = { color, allDay: allDay ? undefined : false, time: allDay ? undefined : time, endTime: allDay ? undefined : endTime,
+      place: place.trim() || undefined, detail: detail.trim() || undefined };
+    if (multiDay) return onSave({ text, repeat: "dates", dates: rangeDates, academyId: academyId || undefined, ...timeFields });
+    onSave({ text, repeat: repeat || "none", date: startD, dates: pickDates, days, mday, interval: repeat && every[repeat] !== undefined ? everyN(repeat) : undefined,
+      md: `${pad2(ymd.m)}-${pad2(ymd.d)}`, academyId: academyId || undefined, ...timeFields });
+  };
+  const fmtD = (s) => { const t = new Date(s.replace(/-/g, "/")); return `${t.getMonth() + 1}월 ${t.getDate()}일 (${DN[t.getDay()]})`; };
+  const fmtT = (t) => { const [h, mi] = String(t || "00:00").split(":").map(Number); return `${h < 12 ? "오전" : "오후"} ${((h + 11) % 12) + 1}:${pad2(mi)}`; };
+  const dayNames = WEEK_ORDER.filter(x => days.includes(x)).map(x => DN[x]).join("·");
+  const pre = (k, one, unit) => everyN(k) > 1 ? `${everyN(k)}${unit}` : one;
+  const repLabel = multiDay ? `기간 ${rangeDates.length}일` : !repeat ? "반복 안 함" : repeat === "dates" ? `여러 날 ${pickDates.length}일`
+    : repeat === "daily" ? pre("daily", "매일", "일마다")
+    : repeat === "weekly" ? `${pre("weekly", "매주", "주마다")} ${dayNames}` : repeat === "monthly" ? `${pre("monthly", "매월", "개월마다")} ${mday}일` : `${pre("yearly", "매년", "년마다")} ${ymd.m}월 ${ymd.d}일`;
+  const repDesc = !repeat ? "반복되지 않는 일정입니다." : repeat === "dates" ? (pickDates.length ? `고른 ${pickDates.length}일에 표시됩니다.` : "날짜를 골라 주세요.")
+    : repeat === "daily" ? `${pre("daily", "매일", "일마다")} 반복됩니다.`
+    : repeat === "weekly" ? (days.length ? `${pre("weekly", "매주", "주마다")} ${dayNames}요일에 반복됩니다.` : "요일을 하나 이상 골라 주세요.")
+    : repeat === "monthly" ? `${pre("monthly", "매월", "개월마다")} ${mday}일에 반복됩니다.` : `${pre("yearly", "매년", "년마다")} ${ymd.m}월 ${ymd.d}일에 반복됩니다.`;
+  const REP_OPTS = [{ k: null, l: "반복 안 함" }, { k: "daily", u: "일마다" }, { k: "weekly", u: "주마다" }, { k: "monthly", u: "개월마다" }, { k: "yearly", u: "년마다" }, { k: "dates", l: "여러 날 고르기" }];
+  const tParts = (t) => { const [h, mi] = t.split(":").map(Number); return { ap: h < 12 ? "am" : "pm", h: ((h + 11) % 12) + 1, mi }; };
+  const tJoin = ({ ap, h, mi }) => `${pad2((h % 12) + (ap === "pm" ? 12 : 0))}:${pad2(mi)}`;
+  const COLORS = ["#4AB3E0", "#E5484D", "#EC6FA9", "#F08C00", "#F2B705", "#1FBF7A", "#5BBE2A", "#2CC7C9", "#6FA3F2", "#3466E0", "#7E62D3", "#A3A8B2"];
+  const SANS = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
+  const ROW = { display: "flex", alignItems: "center", gap: 14, minHeight: 56, borderTop: "1px solid #EEEFF2", padding: "6px 0" };
+  const ICO = { flexShrink: 0, width: 24, display: "flex", justifyContent: "center", color: "#3A3C42" };
+  const TX = { fontSize: "16.2px", fontWeight: 400, color: "#1F2024" };
+  const PH = { ...TX, color: "#A3A8B2" };
+  const plain = { border: "none", outline: "none", background: "transparent", fontFamily: "inherit", padding: 0, minWidth: 0 };
+  const Ic = ({ d }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
+  /* 날짜·시간 — 글자를 누르면 휴대폰 날짜/시간 고르기 창 (투명 입력칸을 글자 위에 겹친다) */
+  const TimeBtn = ({ which, t }) => {
+    const on = timeEdit === which;
+    return (
+      <button type="button" onClick={() => setTimeEdit(v => v === which ? null : which)} aria-label={which === "start" ? "시작 시간" : "끝 시간"} aria-expanded={on}
+        style={{ ...plain, alignSelf: "center", padding: "5px 12px", borderRadius: 999, cursor: "pointer", background: on ? "#EEEFF3" : "transparent", ...TX, fontWeight: on ? 600 : 400 }}>{fmtT(t)}</button>
+    );
+  };
+  const Pick = ({ type, value, onChange, children }) => (
+    <label style={{ position: "relative", display: "block", cursor: "pointer" }}>
+      {children}
+      <input type={type} value={value} onChange={e => e.target.value && onChange(e.target.value)} aria-label={type === "date" ? "날짜" : "시간"}
+        style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer", border: "none" }} />
+    </label>
+  );
+
   const lbl = { fontSize: FS.body, color: C.sub, display: "block", marginBottom: 7, fontWeight: FW.normal };
 
   /* body 바로 아래로 — 캘린더 안에 두면 하단 메뉴가 창 아래쪽(저장 버튼)을 덮었다 */
   return createPortal(
-    /* body 로 빼서 그리므로 엄마 모드 글씨(.pm-type)를 여기서 다시 단다 (2026-12-05) */
-    <div className="pm-type" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1000 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: "22px 22px 0 0", padding: "24px 20px 40px",
-        width: "100%", maxWidth: 430, margin: "0 auto", boxSizing: "border-box", fontFamily: F }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 18 }}>
-          <div style={{ minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>{editing ? "메모 수정" : "메모 추가"}</h3>
-            <p style={{ margin: "3px 0 0", fontSize: 12, fontWeight: 600, color: C.sub }}>{m}월 {d}일 {dn}요일</p>
-          </div>
-          <button onClick={onClose} aria-label="닫기" className="jelly-tap" style={CLOSE_BTN}>✕</button>
-        </div>
-
-        <label style={lbl}>메모</label>
-        <textarea autoFocus={!editing} value={text} maxLength={MEMO_TEXT_MAX} onChange={e => setText(e.target.value)} rows={3}
-          placeholder="이 날 기억할 일 (예: 준비물 사기, 상담 전화)"
-          className="memo-faint-ph"
-          style={{ width: "100%", boxSizing: "border-box", background: CT.faint, border: `1px solid ${CT.faintB}`, borderRadius: RAD.sm,
-            padding: "12px 14px", color: C.text, fontSize: FS.cardTitle, outline: "none", fontFamily: "inherit", resize: "none",
-            lineHeight: 1.5, marginBottom: 16 }} />
-        <style>{`.memo-faint-ph::placeholder{color:#C4C9D4;opacity:1}`}</style>
-
-        {academies.length > 0 && (<>
-          <label style={lbl}>학원 (선택)</label>
-          <select value={academyId} onChange={e => setAcademyId(e.target.value)} aria-label="학원 선택" style={{ ...fieldBox, marginBottom: 16 }}>
-            <option value="">공통 (전체)</option>
-            {academies.map(a => <option key={a.id} value={String(a.id)}>{acKindLabel ? acKindLabel(a) : a.name}</option>)}
-          </select>
-        </>)}
-
-        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 7 }}>
-          <span style={{ ...lbl, marginBottom: 0 }}>반복</span>
-          <span style={{ fontSize: FS.tag, color: "#9CA3AF", fontWeight: FW.normal }}>선택하지 않으면 이 날만 반영</span>
-        </div>
-        <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-          {opts.map(o => {
-            const on = repeat === o.k;
-            return (
-              <button key={o.k} onClick={() => setRepeat(r => r === o.k ? null : o.k)} className="jelly-tap" aria-pressed={on}
-                style={{ flex: "1 1 0", minWidth: 0, padding: "9px 6px", borderRadius: RAD.pill, cursor: "pointer", fontFamily: "inherit",
-                  border: `1.5px solid ${on ? th.main : C.border}`, background: on ? `${th.main}14` : "#fff",
-                  color: on ? th.main : C.sub, fontSize: FS.sub, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
-                {o.l}
+    <div className="pm-type" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(20,20,40,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1000 }}>
+      <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 430, maxHeight: "94vh", display: "flex", flexDirection: "column", background: "#F4F5F8",
+        borderRadius: "24px 24px 0 0", boxSizing: "border-box", fontFamily: SANS }}>
+        <div style={{ overflowY: "auto", padding: "16px 14px 8px" }}>
+        {repOpen ? (
+          /* ── 반복 화면 (휴대폰 달력처럼 따로 한 장) — ‹ 로 돌아간다 ── */
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 0 8px" }}>
+              <button type="button" onClick={() => setRepOpen(false)} aria-label="뒤로" className="jelly-tap"
+                style={{ ...plain, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", color: "#1F2024", cursor: "pointer" }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
               </button>
-            );
-          })}
-        </div>
+              <span style={{ fontSize: "21.2px", fontWeight: 600, color: "#1F2024" }}>반복</span>
+            </div>
+            <p style={{ margin: "0 10px 14px", fontSize: "14.6px", color: repDesc.includes("골라") ? C.red : "#4A4E56" }}>{repDesc}</p>
+            <div style={{ background: "#fff", borderRadius: 22, padding: "2px 18px", boxShadow: "0 2px 10px rgba(40,50,90,0.05)" }}>
+              {REP_OPTS.map((o, i) => {
+                const on = repeat === o.k;
+                return (
+                  <div key={String(o.k)} role="radio" aria-checked={on} aria-label={o.l || o.u} onClick={() => setRepeat(o.k)}
+                    style={{ display: "flex", alignItems: "center", gap: 16, minHeight: 60, cursor: "pointer" }}>
+                    <span style={{ flexShrink: 0, width: 24, height: 24, borderRadius: "50%", boxSizing: "border-box", border: `2px solid ${on ? "#7E62D3" : "#C4C8D0"}`,
+                      display: "flex", alignItems: "center", justifyContent: "center" }}>{on && <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#7E62D3" }} />}</span>
+                    <span style={{ flex: 1, alignSelf: "stretch", display: "flex", alignItems: "center", gap: 6, borderTop: i ? "1px solid #EEEFF2" : "none" }}>
+                      {o.u ? (<>
+                        <input type="number" inputMode="numeric" min={1} max={99} value={every[o.k]} aria-label={`몇 ${o.u}`}
+                          onFocus={() => setRepeat(o.k)} onChange={e => setEvery(v => ({ ...v, [o.k]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+                          onBlur={() => setEvery(v => ({ ...v, [o.k]: String(everyN(o.k)) }))}
+                          style={{ ...plain, width: 34, textAlign: "center", borderBottom: "1.5px solid #C9CCD2", ...TX, color: on ? "#1F2024" : "#A3A8B2", MozAppearance: "textfield" }} />
+                        <span style={TX}>{o.u}</span>
+                      </>) : <span style={TX}>{o.l}</span>}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <style>{`.memo-rep input::-webkit-outer-spin-button,.memo-rep input::-webkit-inner-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}`}</style>
+            {repeat && repeat !== "daily" && (
+              <div style={{ marginTop: 12, background: "#fff", borderRadius: 22, padding: "16px 16px", boxShadow: "0 2px 10px rgba(40,50,90,0.05)" }}>
         {/* 주기별 날짜·요일 */}
-        <div style={{ marginBottom: repeat ? 22 : 12 }}>
+        <div>
           {repeat === "dates" && (() => {
             /* 미니 달력 — 여러 날짜를 눌러 고르고 다시 눌러 뺀다 */
             const first = new Date(calYM.y, calYM.m - 1, 1).getDay();
@@ -135,7 +231,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
                   <button onClick={() => move(-1)} aria-label="이전 달" className="jelly-tap" style={navB}>‹</button>
                   <span style={{ fontSize: FS.body, fontWeight: FW.bold, color: C.text }}>{calYM.y}년 {calYM.m}월</span>
                   <button onClick={() => move(1)} aria-label="다음 달" className="jelly-tap" style={navB}>›</button>
-                  <span style={{ marginLeft: "auto", fontSize: FS.tag, fontWeight: FW.semi, color: pickDates.length ? th.main : C.red, paddingRight: 4 }}>
+                  <span style={{ marginLeft: "auto", fontSize: FS.tag, fontWeight: FW.semi, color: pickDates.length ? "#7E62D3" : C.red, paddingRight: 4 }}>
                     {pickDates.length ? `${pickDates.length}일 선택됨` : "날짜를 골라 주세요"}
                   </span>
                 </div>
@@ -147,7 +243,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
                     return (
                       <button key={dd} onClick={() => togglePick(ds(dd))} aria-pressed={on} aria-label={`${calYM.m}월 ${dd}일`}
                         style={{ justifySelf: "center", width: 30, height: 30, borderRadius: "50%", border: on ? "none" : "1px solid transparent", cursor: "pointer",
-                          background: on ? th.main : "transparent", color: on ? "#fff" : C.text, fontSize: FS.sub, fontWeight: on ? FW.bold : FW.normal,
+                          background: on ? "#7E62D3" : "transparent", color: on ? "#fff" : C.text, fontSize: FS.sub, fontWeight: on ? FW.bold : FW.normal,
                           fontFamily: "inherit", padding: 0 }}>{dd}</button>
                     );
                   })}
@@ -162,7 +258,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
                 return (
                   <button key={x} onClick={() => toggleDay(x)} className="jelly-tap" aria-pressed={on} aria-label={`${DN[x]}요일`}
                     style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 999, cursor: "pointer", fontFamily: "inherit", padding: 0,
-                      border: `1.5px solid ${on ? th.main : C.border}`, background: on ? th.main : "#fff",
+                      border: `1.5px solid ${on ? "#7E62D3" : C.border}`, background: on ? "#7E62D3" : "#fff",
                       color: on ? "#fff" : x === 0 ? C.red : x === 6 ? "#3498DB" : C.sub, fontSize: FS.body, fontWeight: FW.semi }}>
                     {DN[x]}
                   </button>
@@ -197,18 +293,99 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
           )}
         </div>
 
-        <button onClick={() => canSave && onSave({ text, repeat: repeat || "none", dates: pickDates, days, mday,
-            md: `${String(ymd.m).padStart(2, "0")}-${String(ymd.d).padStart(2, "0")}`, academyId: academyId || undefined })} className="jelly-tap" aria-disabled={!canSave}
-          style={{ width: "100%", padding: 15, borderRadius: 14, border: "none", background: th.grad || th.main, color: "#fff",
-            fontSize: 17, fontWeight: 700, cursor: canSave ? "pointer" : "default", opacity: canSave ? 1 : 0.45, fontFamily: "inherit" }}>
-          저장하기
-        </button>
+              </div>
+            )}
+          </div>
+        ) : (
+        <div style={{ background: "#fff", borderRadius: 22, padding: "4px 20px 6px", boxShadow: "0 2px 10px rgba(40,50,90,0.05)" }}>
+          {/* 제목 + 색 */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 64 }}>
+            <input autoFocus={!editing} value={text} maxLength={MEMO_TEXT_MAX} onChange={e => setText(e.target.value)} placeholder="제목" aria-label="제목"
+              className="memo-faint-ph" style={{ ...plain, flex: 1, fontSize: "21.2px", fontWeight: 500, color: "#1F2024" }} />
+            <span style={{ position: "relative", flexShrink: 0 }}>
+              <button type="button" onClick={() => setColorOpen(v => !v)} aria-label="색 고르기" className="jelly-tap"
+                style={{ width: 26, height: 26, borderRadius: "50%", border: "none", background: color, cursor: "pointer", padding: 0 }} />
+              {colorOpen && (
+                <span style={{ position: "absolute", right: -6, top: 36, zIndex: 5, display: "grid", gridTemplateColumns: "repeat(6,30px)", gap: 12, padding: "16px 16px",
+                  background: "#fff", borderRadius: 20, boxShadow: "0 10px 30px rgba(20,24,60,0.18)" }}>
+                  {COLORS.map(c => <button key={c} type="button" onClick={() => { setColor(c); setColorOpen(false); }} aria-label="색" aria-pressed={c.toLowerCase() === color.toLowerCase()}
+                    style={{ width: 30, height: 30, borderRadius: "50%", border: "none", background: c, cursor: "pointer", padding: 0, boxSizing: "border-box",
+                      boxShadow: c.toLowerCase() === color.toLowerCase() ? `0 0 0 2.5px #fff, 0 0 0 4.5px ${c}` : "none" }} />)}
+                  {/* 원하는 색 직접 고르기 — 무지개 동그라미 */}
+                  <label aria-label="다른 색" style={{ position: "relative", width: 30, height: 30, borderRadius: "50%", cursor: "pointer",
+                    background: "conic-gradient(#ff4d4d,#ffb84d,#fff24d,#5be36b,#4dd8ff,#5b6cff,#c44dff,#ff4d4d)",
+                    boxShadow: !COLORS.some(c => c.toLowerCase() === color.toLowerCase()) ? `0 0 0 2.5px #fff, 0 0 0 4.5px ${color}` : "none" }}>
+                    <span style={{ position: "absolute", inset: 7, borderRadius: "50%", background: "radial-gradient(#fff,rgba(255,255,255,0.4))" }} />
+                    <input type="color" value={color} onChange={e => setColor(e.target.value)} style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer", border: "none", padding: 0 }} />
+                  </label>
+                </span>
+              )}
+            </span>
+          </div>
+          <style>{`.memo-faint-ph::placeholder{color:#A3A8B2;opacity:1}`}</style>
 
+          {/* 하루 종일 */}
+          <div style={ROW}>
+            <span style={ICO}><Ic d={<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>} /></span>
+            <span style={{ ...TX, flex: 1 }}>하루 종일</span>
+            <button type="button" role="switch" aria-checked={allDay} onClick={() => setAllDay(v => !v)} aria-label="하루 종일"
+              style={{ width: 46, height: 26, borderRadius: 999, border: "none", padding: 3, cursor: "pointer", background: allDay ? "#7E62D3" : "#D5D7DD", display: "flex", justifyContent: allDay ? "flex-end" : "flex-start", transition: "background .15s" }}>
+              <span style={{ width: 20, height: 20, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+            </button>
+          </div>
+          {/* 시작 → 끝 */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 28px 1fr", alignItems: "center", textAlign: "center", padding: "6px 0 18px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <Pick type="date" value={startD} onChange={v => { setStartD(v); if (endD < v) setEndD(v); }}><span style={TX}>{fmtD(startD)}</span></Pick>
+              {!allDay && <TimeBtn which="start" t={time} />}
+            </div>
+            <span style={{ color: "#A3A8B2", display: "flex", justifyContent: "center" }}><Ic d={<path d="M5 12h14M13 6l6 6-6 6" />} /></span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <Pick type="date" value={endD} onChange={v => setEndD(v < startD ? startD : v)}><span style={TX}>{fmtD(endD)}</span></Pick>
+              {!allDay && <TimeBtn which="end" t={endTime} />}
+            </div>
+          </div>
+
+          {!allDay && timeEdit && (() => {
+            /* 시간 바퀴 — 오전/오후 · 시 · 분(5분 단위) */
+            const cur = timeEdit === "start" ? time : endTime, set = timeEdit === "start" ? setStartTime : setEndTime;
+            const p = tParts(cur);
+            const mins = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), p.mi])].sort((a, b) => a - b);
+            return (
+              <div key={timeEdit} style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", gap: 18, borderTop: "1px solid #EEEFF2", padding: "10px 0 14px" }}>
+                <Wheel width={70} items={[{ v: "am", l: "오전" }, { v: "pm", l: "오후" }]} value={p.ap} onChange={v => set(tJoin({ ...tParts(cur), ap: v }))} />
+                <Wheel width={60} items={Array.from({ length: 12 }, (_, i) => ({ v: i + 1, l: String(i + 1) }))} value={p.h} onChange={v => set(tJoin({ ...tParts(cur), h: v }))} />
+                <span style={{ fontSize: "27.2px", fontWeight: 600, color: "#1F2024", marginTop: -4 }}>:</span>
+                <Wheel width={60} items={mins.map(m => ({ v: m, l: pad2(m) }))} value={p.mi} onChange={v => set(tJoin({ ...tParts(cur), mi: v }))} />
+              </div>
+            );
+          })()}
+          <style>{`.memo-wheel::-webkit-scrollbar{display:none}`}</style>
+
+          {/* 장소 */}
+          <div style={ROW}>
+            <span style={ICO}><Ic d={<><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>} /></span>
+            <input value={place} onChange={e => setPlace(e.target.value)} placeholder="장소" aria-label="장소" className="memo-faint-ph" style={{ ...plain, ...TX, flex: 1 }} />
+          </div>
+          {/* [사용자 요청 2026-12-27] '공통 (전체)' 학원 고르기 줄은 뺐다 — 학원 카드 ✏️로 열면 그 학원 메모로 저장(academyId 그대로 유지) */}
+          {/* 반복 — 누르면 아래에 주기 고르기가 펼쳐진다 (기간을 고르면 '기간 N일') */}
+          <div style={{ ...ROW, cursor: multiDay ? "default" : "pointer" }} onClick={() => !multiDay && setRepOpen(true)} role="button" aria-label="반복">
+            <span style={ICO}><Ic d={<><path d="M17 3.5l3 3-3 3" /><path d="M4 11.5v-1a4 4 0 0 1 4-4h12" /><path d="M7 20.5l-3-3 3-3" /><path d="M20 12.5v1a4 4 0 0 1-4 4H4" /></>} /></span>
+            <span style={{ ...(repeat || multiDay ? TX : PH), flex: 1 }}>{repLabel}</span>
+          </div>
+          {/* 메모 */}
+          <div style={{ ...ROW, alignItems: "flex-start", paddingTop: 16 }}>
+            <span style={{ ...ICO, paddingTop: 1 }}><Ic d={<><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="M9 9h6M9 13h6M9 17h3" /></>} /></span>
+            <textarea value={detail} onChange={e => setDetail(e.target.value)} placeholder="메모" aria-label="메모" rows={2} className="memo-faint-ph"
+              style={{ ...plain, ...TX, flex: 1, resize: "none", lineHeight: 1.5 }} />
+          </div>
+          {editing && (
+            <div style={{ borderTop: "1px solid #EEEFF2", padding: "10px 0 6px" }}>
         {editing && !askDel && (
           <button onClick={() => (isRepeat ? setAskDel(true) : onDelete("all"))} className="jelly-tap"
-            style={{ width: "100%", marginTop: 10, padding: 12, borderRadius: 14, border: `1px solid ${C.red}44`, background: "#fff",
+            style={{ width: "100%", marginTop: 0, padding: 10, borderRadius: 12, border: "none", background: "transparent",
               color: C.red, fontSize: FS.body, fontWeight: FW.semi, cursor: "pointer", fontFamily: "inherit" }}>
-            메모 삭제
+            삭제
           </button>
         )}
         {editing && askDel && (
@@ -230,6 +407,19 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
                 fontWeight: FW.semi, cursor: "pointer", fontFamily: "inherit" }}>취소</button>
           </div>
         )}
+            </div>
+          )}
+        </div>)}
+        </div>
+        {/* 아래 [취소 | 저장] 알약 — 반복 화면에선 숨긴다 (‹ 로 돌아가서 저장) */}
+        {!repOpen && (
+        <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 calc(18px + env(safe-area-inset-bottom))" }}>
+          <div style={{ display: "flex", alignItems: "center", height: 52, borderRadius: 999, background: "#fff", boxShadow: "0 4px 16px rgba(30,40,90,0.12)", overflow: "hidden" }}>
+            <button type="button" onClick={onClose} className="jelly-tap" style={{ ...plain, width: 112, height: "100%", fontSize: "16.2px", fontWeight: 600, color: "#1F2024", cursor: "pointer" }}>취소</button>
+            <span aria-hidden="true" style={{ width: 1, height: 20, background: "#E1E3E8" }} />
+            <button type="button" onClick={doSave} aria-disabled={!okSave} className="jelly-tap" style={{ ...plain, width: 112, height: "100%", fontSize: "16.2px", fontWeight: 600, color: okSave ? "#7E62D3" : "#C4C8D0", cursor: okSave ? "pointer" : "default" }}>저장</button>
+          </div>
+        </div>)}
       </div>
     </div>,
     document.body

@@ -54,7 +54,8 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
     curAbs.filter(a => a.makeupDate === s).forEach(a => out.push({ k: "mk" + a.id, bar: "#F08C00", text: `${acName(a.academyId)} 보충${a.makeupDone ? " ✓" : ""}` }));
     const [yy, mm, dd] = s.split("-").map(Number);
     curAc.filter(a => Number(a.fee || 0) > 0 && feeDueDay(a, yy, mm - 1) === dd).forEach(a => out.push({ k: "fee" + a.id, bar: BLUE, text: `${acKindLabel(a)} 학원비` }));
-    (getMemosForDate ? getMemosForDate(s) : []).forEach((m, i) => out.push({ k: "memo" + i, bar: "#7E62D3", text: String(m.text || "").split("\n")[0] }));
+    (getMemosForDate ? getMemosForDate(s) : []).forEach((m, i) => out.push({ k: "memo" + i, bar: m.color || "#7E62D3",   /* 일정 색·시간 (2026-12-27) */
+      text: `${m.allDay === false && m.time ? m.time + " " : ""}${String(m.text || "").split("\n")[0]}` }));
     return out;
   };
 
