@@ -43,9 +43,14 @@ export const memoAcPrefix = (m, academies = [], acKindLabel) => {
   return a ? `(${acKindLabel ? acKindLabel(a) : a.name}) ` : "";
 };
 
-export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "", onChangeDate }) {
+export default function MemoSheet({ dateStr: dateProp, dn: dnProp, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "", onChangeDate }) {
   /* onChangeDate: [사용자 요청 2026-12-27] 메모 관리의 '＋ 메모 추가'로 열면 맨 위에서 날짜를 고른다 */
   const editing = !!memo;
+  /* [사용자 요청 2026-12-27] 새 메모는 어디서 열든 맨 위에서 날짜를 고른다 (처음 값 = 창을 연 날짜) */
+  const [selD, setSelD] = useState(dateProp);
+  const dateStr = editing ? dateProp : (onChangeDate ? dateProp : selD);
+  const pickDay = editing ? null : (v) => { if (!v) return; onChangeDate ? onChangeDate(v) : setSelD(v); };
+  const dn = editing ? dnProp : ["일", "월", "화", "수", "목", "금", "토"][new Date(dateStr.replace(/-/g, "/")).getDay()];
   const [text, setText] = useState(memo ? memo.text : "");
   const [academyId, setAcademyId] = useState(memo?.academyId ? String(memo.academyId) : String(defaultAcademyId || ""));
   /* [사용자 확정 2026-11-27] 기본은 아무것도 안 고른 상태(null) = 이 날만. 고른 버튼을 다시 누르면 해제 */
@@ -67,7 +72,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
   });
   /* 위에서 날짜를 바꾸면(새 메모일 때만) 여러 날·요일·며칠 기본값도 그 날짜로 */
   useEffect(() => {
-    if (!onChangeDate || editing) return;
+    if (editing) return;
     const b = new Date(y, m - 1, d);
     setPickDates([dateStr]); setCalYM({ y, m }); setDays([b.getDay()]); setMday(d); setYmd({ m, d });
   }, [dateStr]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,17 +94,17 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 18 }}>
           <div style={{ minWidth: 0 }}>
             <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>{editing ? "메모 수정" : "메모 추가"}</h3>
-            {!onChangeDate && <p style={{ margin: "3px 0 0", fontSize: 12, fontWeight: 600, color: C.sub }}>{m}월 {d}일 {dn}요일</p>}
+            {editing && <p style={{ margin: "3px 0 0", fontSize: 12, fontWeight: 600, color: C.sub }}>{m}월 {d}일 {dn}요일</p>}
           </div>
           <button onClick={onClose} aria-label="닫기" className="jelly-tap" style={CLOSE_BTN}>✕</button>
         </div>
 
-        {onChangeDate && (<>
+        {pickDay && (<>
           <label style={lbl}>날짜</label>
           <label style={{ ...fieldBox, display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", marginBottom: 16, cursor: "pointer" }}>
             <span style={{ fontWeight: FW.semi }}>{y}년 {m}월 {d}일 ({dn})</span>
             <span aria-hidden="true" style={{ color: C.sub, fontSize: 12 }}>▼</span>
-            <input type="date" value={dateStr} onChange={e => e.target.value && onChangeDate(e.target.value)} aria-label="메모 날짜"
+            <input type="date" value={dateStr} onChange={e => pickDay(e.target.value)} aria-label="메모 날짜"
               style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
           </label>
         </>)}
@@ -215,7 +220,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
           )}
         </div>
 
-        <button onClick={() => canSave && onSave({ text, repeat: repeat || "none", dates: pickDates, days, mday,
+        <button onClick={() => canSave && onSave({ text, repeat: repeat || "none", date: editing ? undefined : dateStr, dates: pickDates, days, mday,
             md: `${String(ymd.m).padStart(2, "0")}-${String(ymd.d).padStart(2, "0")}`, academyId: academyId || undefined })} className="jelly-tap" aria-disabled={!canSave}
           style={{ width: "100%", padding: 15, borderRadius: 14, border: "none", background: th.grad || th.main, color: "#fff",
             fontSize: 17, fontWeight: 700, cursor: canSave ? "pointer" : "default", opacity: canSave ? 1 : 0.45, fontFamily: "inherit" }}>

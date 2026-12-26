@@ -199,8 +199,9 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
     </span>
   );
   const rows = [
-    events.length > 0 && { g: "schedule", icon: "calendar", color: "#7E62D3", label: "일정", body: evBody },
     { g: "schedule", icon: "school", color: "#3B82F6", label: "학원 일정", body: schedBody },
+    /* [사용자 요청 2026-12-27] 일정은 학원 일정 바로 아래 */
+    events.length > 0 && { g: "schedule", icon: "calendar", color: "#7E62D3", label: "일정", body: evBody },
     sup.length > 0 && { g: "schedule", icon: "bag", color: "#3B82F6", label: "준비물", body: sup.map((x, i) => mText({ k: x.k, t: x.s, only: x.only }, i)) },
     /* [사용자 요청 2026-12-09] 학원 미션은 한 미션당 한 줄 — '·' 로 잇지 않는다 */
     acadM.length > 0 && { g: "mission", icon: "guide", color: "#7C6CF6", label: "학원 미션",
