@@ -5716,12 +5716,19 @@ export default function App() {
     if(dateStr<mm.date) return false;
     const [y,m,d]=dateStr.split("-").map(Number);
     const lastDay=new Date(y,m,0).getDate();
+    /* [사용자 요청 2026-12-27] 'N일·N주·N개월·N년마다' — interval(없으면 1 = 예전 메모 그대로) */
+    const N=Math.max(1,Number(mm.interval)||1);
+    const [sy,sm,sd]=mm.date.split("-").map(Number);
+    const dayDiff=Math.round((Date.UTC(y,m-1,d)-Date.UTC(sy,sm-1,sd))/86400000);
+    if(rep==="daily") return dayDiff%N===0;
     if(rep==="weekly"){
       const days=(mm.days&&mm.days.length)?mm.days:[new Date(mm.date.replace(/-/g,"/")).getDay()];
+      if(N>1){ const sw=Date.UTC(sy,sm-1,sd)/86400000-new Date(sy,sm-1,sd).getDay(); const cw=Date.UTC(y,m-1,d)/86400000-new Date(y,m-1,d).getDay(); if(Math.round((cw-sw)/7)%N!==0) return false; }
       return days.includes(new Date(y,m-1,d).getDay());
     }
-    if(rep==="monthly"){ const t=Number(mm.mday)||Number(mm.date.slice(8)); return d===Math.min(t,lastDay); }
+    if(rep==="monthly"){ if(((y-sy)*12+(m-sm))%N!==0) return false; const t=Number(mm.mday)||Number(mm.date.slice(8)); return d===Math.min(t,lastDay); }
     if(rep==="yearly"){
+      if((y-sy)%N!==0) return false;
       const [tm,td]=(mm.md||mm.date.slice(5)).split("-").map(Number);
       return m===tm&&d===Math.min(td,lastDay);
     }
@@ -5747,13 +5754,14 @@ export default function App() {
     return [...out,...(memoList[cid]||[])];
   };
   // 저장: memo 가 없으면 새로 추가, 있으면 고친다 (반복 메모는 묶음 전체가 바뀐다)
-  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,academyId,color,allDay,time,endTime,place,detail})=>{
+  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,interval,academyId,color,allDay,time,endTime,place,detail})=>{
     const t=(text||"").trim(); if(!t) return;
     const rep=repeat||"none";
     // 주기별 설정 — '이 날만'은 고른 날짜(date)가 그 메모의 날이 된다
     const rule={repeat:rep,days:rep==="weekly"?[...(days||[])]:undefined,mday:rep==="monthly"?Number(mday)||undefined:undefined,md:rep==="yearly"?md:undefined,dates:rep==="dates"?[...new Set(dates||[])].sort():undefined,
       /* [사용자 확정 2026-12-09] 학원 메모 — 학원을 고르면 그 학원 id, 안 고르면 공통 메모(필드 없음) */
       academyId:academyId?String(academyId):undefined,
+      interval:["daily","weekly","monthly","yearly"].includes(rep)&&Number(interval)>1?Number(interval):undefined,
       /* [사용자 요청 2026-12-27] 일정 추가 창 — 색 · 시간(하루 종일이 아니면) · 장소 · 메모. 같은 메모 항목 안 선택값 (예전 메모는 없음 = 하루 종일) */
       color:color||undefined,allDay:allDay===false?false:undefined,time:allDay===false?time:undefined,endTime:allDay===false?endTime:undefined,
       place:place||undefined,detail:detail||undefined};
@@ -5762,16 +5770,16 @@ export default function App() {
       memo=null;
     }
     if(!memo){
-      const item={id:`memo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,text:t,date:(rep==="none"&&date)?date:dateStr,...rule,skip:[]};
+      const item={id:`memo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,text:t,date:(rep!=="dates"&&date)?date:dateStr,...rule,skip:[]};
       /* [2026-12-03 캘린더 C1] 같은 날·같은 반복·같은 글의 메모는 하나만 — 연속 클릭도 갱신 함수 안에서 막는다 */
-      const sig=(x)=>JSON.stringify([String(x.text||"").trim(),x.date,x.repeat||"none",x.days||null,x.mday||null,x.md||null,x.dates||null,x.academyId||null]);
+      const sig=(x)=>JSON.stringify([String(x.text||"").trim(),x.date,x.repeat||"none",x.days||null,x.mday||null,x.md||null,x.dates||null,x.academyId||null,x.interval||null]);
       const same=(list)=>(list||[]).some(x=>sig(x)===sig(item));
       if(same(memoList[cid])){ showToast("이미 있는 메모예요"); return; }
       setMemoList(p=>same(p[cid])?p:({...p,[cid]:[...(p[cid]||[]),item]}));
       showToast("메모를 저장했어요");   // [C12] 저장했다는 표시가 없었다
       return;
     }
-    setMemoList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===memo.id?{...x,text:t,...rule,date:(rep==="none"&&date)?date:x.date}:x)}));
+    setMemoList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===memo.id?{...x,text:t,...rule,date:(rep!=="dates"&&date)?date:x.date}:x)}));
     showToast("메모를 저장했어요");
   };
   // 지우기: scope "one"(반복 메모의 이 날짜만) | "all"(통째로)
