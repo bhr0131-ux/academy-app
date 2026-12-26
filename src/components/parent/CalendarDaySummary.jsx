@@ -332,7 +332,7 @@ export function MemoManageSheet({ open, date, dn, memos = [], onAdd, onEdit, onC
           )}
         </>)}
         <button onClick={onAdd} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: RAD.md, border: "none", background: th?.grad || main, color: "#fff",
-          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ {mm}월 {dd}일 ({dn})에 메모 추가</button>
+          fontSize: FS.title, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>＋ 메모 추가</button>
       </div>
     </div>
   );

@@ -13,7 +13,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 import { MEMO_TEXT_MAX } from "../../data/inputLimits.js";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, CLOSE_BTN } from "../../data/tokens.js";
 
@@ -43,7 +43,8 @@ export const memoAcPrefix = (m, academies = [], acKindLabel) => {
   return a ? `(${acKindLabel ? acKindLabel(a) : a.name}) ` : "";
 };
 
-export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "" }) {
+export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, onDelete, onClose, academies = [], acKindLabel, defaultAcademyId = "", onChangeDate }) {
+  /* onChangeDate: [사용자 요청 2026-12-27] 메모 관리의 '＋ 메모 추가'로 열면 맨 위에서 날짜를 고른다 */
   const editing = !!memo;
   const [text, setText] = useState(memo ? memo.text : "");
   const [academyId, setAcademyId] = useState(memo?.academyId ? String(memo.academyId) : String(defaultAcademyId || ""));
@@ -64,6 +65,12 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
     const [mm, dd] = (memo && memo.md ? memo.md : `${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`).split("-").map(Number);
     return { m: mm, d: dd };
   });
+  /* 위에서 날짜를 바꾸면(새 메모일 때만) 여러 날·요일·며칠 기본값도 그 날짜로 */
+  useEffect(() => {
+    if (!onChangeDate || editing) return;
+    const b = new Date(y, m - 1, d);
+    setPickDates([dateStr]); setCalYM({ y, m }); setDays([b.getDay()]); setMday(d); setYmd({ m, d });
+  }, [dateStr]);   // eslint-disable-line react-hooks/exhaustive-deps
   const opts = [{ k: "dates", l: "여러 날" }, { k: "weekly", l: "매주" }, { k: "monthly", l: "매월" }, { k: "yearly", l: "매년" }];
   const maxDayOf = (mm) => [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mm - 1];
   const toggleDay = (x) => setDays(p => p.includes(x) ? p.filter(v => v !== x) : [...p, x]);
@@ -82,11 +89,20 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 18 }}>
           <div style={{ minWidth: 0 }}>
             <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>{editing ? "메모 수정" : "메모 추가"}</h3>
-            <p style={{ margin: "3px 0 0", fontSize: 12, fontWeight: 600, color: C.sub }}>{m}월 {d}일 {dn}요일</p>
+            {!onChangeDate && <p style={{ margin: "3px 0 0", fontSize: 12, fontWeight: 600, color: C.sub }}>{m}월 {d}일 {dn}요일</p>}
           </div>
           <button onClick={onClose} aria-label="닫기" className="jelly-tap" style={CLOSE_BTN}>✕</button>
         </div>
 
+        {onChangeDate && (<>
+          <label style={lbl}>날짜</label>
+          <label style={{ ...fieldBox, display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", marginBottom: 16, cursor: "pointer" }}>
+            <span style={{ fontWeight: FW.semi }}>{y}년 {m}월 {d}일 ({dn})</span>
+            <span aria-hidden="true" style={{ color: C.sub, fontSize: 12 }}>▼</span>
+            <input type="date" value={dateStr} onChange={e => e.target.value && onChangeDate(e.target.value)} aria-label="메모 날짜"
+              style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
+          </label>
+        </>)}
         <label style={lbl}>메모</label>
         <textarea autoFocus={!editing} value={text} maxLength={MEMO_TEXT_MAX} onChange={e => setText(e.target.value)} rows={3}
           placeholder="이 날 기억할 일 (예: 준비물 사기, 상담 전화)"

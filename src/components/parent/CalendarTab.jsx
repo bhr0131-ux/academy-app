@@ -328,7 +328,7 @@ export default function CalendarTab({
       <MemoManageSheet open={memoList&&!memoSheet} date={effSelDate} dn={selInfo.dn} th={th}
         prefixOf={(m)=>memoAcPrefix(m,curAc,acKindLabel)}
         memos={getAllMemos?getAllMemos():(getMemosForDate?getMemosForDate(effSelDate):[])}
-        onAdd={()=>setMemoSheet({memo:null})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
+        onAdd={()=>setMemoSheet({memo:null,pick:true,date:effSelDate})} onEdit={(mm)=>setMemoSheet({memo:mm})} onClose={()=>setMemoList(false)}/>
 
       {/* 메모 추가·수정 창 (2026-11-27) — 닫거나 저장하면 메모 관리 목록으로 돌아간다 */}
       {/* [사용자 확정 2026-12-27] 일정 추가·수정 창 — 메모 창과 같은 모양(휴대폰 달력식), 저장은 일정(v6_events)으로 */}
@@ -346,10 +346,11 @@ export default function CalendarTab({
         (()=>{
           /* 목록에서 고른 메모는 그 메모의 날짜로 연다 (한 번 메모·옛 메모) — 반복 메모는 고른 날 기준 */
           const mm=memoSheet.memo, one=mm&&(mm.legacy||!mm.repeat||mm.repeat==="none");
-          const ds=one&&mm.date?mm.date:effSelDate;
+          const ds=memoSheet.date||(one&&mm.date?mm.date:effSelDate);
           const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];
           return (
             <MemoSheet dateStr={ds} dn={dnOf} memo={mm} th={th} CT={CT}
+              onChangeDate={memoSheet.pick?(v)=>setMemoSheet(p=>({...p,date:v})):undefined}
               academies={curAc} acKindLabel={acKindLabel} defaultAcademyId={memoSheet.acId||""}
               onClose={()=>setMemoSheet(null)}
               onSave={(v)=>{ onSaveMemo&&onSaveMemo(ds,mm,v); setMemoSheet(null); }}
