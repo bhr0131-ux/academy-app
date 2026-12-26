@@ -5747,13 +5747,16 @@ export default function App() {
     return [...out,...(memoList[cid]||[])];
   };
   // 저장: memo 가 없으면 새로 추가, 있으면 고친다 (반복 메모는 묶음 전체가 바뀐다)
-  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,academyId})=>{
+  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,academyId,color,allDay,time,endTime,place,detail})=>{
     const t=(text||"").trim(); if(!t) return;
     const rep=repeat||"none";
     // 주기별 설정 — '이 날만'은 고른 날짜(date)가 그 메모의 날이 된다
     const rule={repeat:rep,days:rep==="weekly"?[...(days||[])]:undefined,mday:rep==="monthly"?Number(mday)||undefined:undefined,md:rep==="yearly"?md:undefined,dates:rep==="dates"?[...new Set(dates||[])].sort():undefined,
       /* [사용자 확정 2026-12-09] 학원 메모 — 학원을 고르면 그 학원 id, 안 고르면 공통 메모(필드 없음) */
-      academyId:academyId?String(academyId):undefined};
+      academyId:academyId?String(academyId):undefined,
+      /* [사용자 요청 2026-12-27] 일정 추가 창 — 색 · 시간(하루 종일이 아니면) · 장소 · 메모. 같은 메모 항목 안 선택값 (예전 메모는 없음 = 하루 종일) */
+      color:color||undefined,allDay:allDay===false?false:undefined,time:allDay===false?time:undefined,endTime:allDay===false?endTime:undefined,
+      place:place||undefined,detail:detail||undefined};
     if(memo&&memo.legacy){   // 옛 메모를 고치면 새 목록으로 옮긴다
       setDayMemos(p=>{ const n={...p}; delete n[mKeyOf(cid,dateStr)]; return n; });
       memo=null;

@@ -386,7 +386,7 @@ export default function ParentHomeTab({
     isToday,
     /* [버그 점검 2026-12-25] 오늘 카드가 없는 학원의 메모는 '오늘의 메모'로 — '(학원명) 메모' (예전 한눈에 보기 규칙) */
     memos:dayMemosList?dayMemosList.filter(mm=>!mm.academyId||!homeAc.some(x=>String(x.id)===String(mm.academyId))).map(mm=>{
-      const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }):(dayMemo?[dayMemo]:[]),
+      const a=mm.academyId&&curAc.find(x=>String(x.id)===String(mm.academyId)); return `${mm.allDay===false&&mm.time?mm.time+" ":""}${a?`(${acKindLabel(a)}) `:""}${mm.text}`; }):(dayMemo?[dayMemo]:[]),
     /* [버그 점검 2026-12-25] 납부일인데 오늘 수업이 없는 학원 — 학원 카드가 없으니 따로 한 줄 카드로 */
     extraFees:feeDueAc.filter(a=>!homeAc.some(x=>String(x.id)===String(a.id))).map(a=>({label:acKindLabel(a),amount:Number(a.fee||0)})),
     rewards:getChildRewardRequests(childId).filter(r=>r.status==="pending").map(r=>r.title),
@@ -409,7 +409,7 @@ export default function ParentHomeTab({
         fee:feeDueAc.some(x=>String(x.id)===String(ac.id))?{amount:Number(ac.fee||0),account:(ac.account||"").trim()}:null,
         absentReason:ac._absent?((abs&&abs.reason)||""):null,
         makeupNote:mk?`${fmtMD(mk.date)} 결석 보충`:(ac._makeup?"보충 수업":""),
-        memos:(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id)).map(mm=>mm.text) };
+        memos:(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id)).map(mm=>`${mm.allDay===false&&mm.time?mm.time+" ":""}${mm.text}`) };
     }),
     life:homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID)).map(it=>({text:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it})),
   });
