@@ -3296,7 +3296,7 @@ export default function App() {
     [setAcademies,setAbsences,setScoreData,setRewardRequests,setRewardData,
      setTreasureData,setPetData,setSkinByChild,setSelectedTitles,setSeenTitles,setEarnedTitleIds,
      setSpecialTitles,setBestStreakData,setLastLevelByChild,setOwnedDecor,setEquippedDecor,
-     setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setGrowthGranted,setShieldData,setDayMood,
+     setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setEventList,setGrowthGranted,setShieldData,setDayMood,
      setRepeatMissions,setSupplyRules].forEach(dropKey);
     /* 성장 장비 환불 표식은 저장 effect 없이 바로 저장하는 키라 여기서도 같이 저장한다 */
     setGrowthRefund(p=>{ if(!p||!(id in p)) return p; const n={...p}; delete n[id]; save(GROWTH_REFUND_KEY,n); return n; });   // 자주 쓰는 미션도 아이별 (2026-11-27 누락 보완)
@@ -5789,7 +5789,8 @@ export default function App() {
     return [...out,...(memoList[cid]||[])];
   };
   // 저장: memo 가 없으면 새로 추가, 있으면 고친다 (반복 메모는 묶음 전체가 바뀐다)
-  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,interval,academyId,color,allDay,time,endTime,place,detail})=>{
+  const saveMemo=(cid,dateStr,memo,arg)=>{
+    const {text,repeat,date,days,mday,md,dates,interval,academyId,color,allDay,time,endTime,place,detail}=arg||{};
     const t=(text||"").trim(); if(!t) return;
     const rep=repeat||"none";
     // 주기별 설정 — '이 날만'은 고른 날짜(date)가 그 메모의 날이 된다
@@ -5814,6 +5815,9 @@ export default function App() {
       showToast("메모를 저장했어요");   // [C12] 저장했다는 표시가 없었다
       return;
     }
+    /* [버그 점검 2026-12-27] 메모 창(색·시간 칸 없음)으로 고칠 때 예전에 넣어 둔 색·시간·장소·메모는 지우지 않는다 */
+    ["color","allDay","time","endTime","place","detail"].forEach(k=>{ if(!(k in (arg||{}))) delete rule[k]; });
+    if(!("interval" in (arg||{}))&&rep===(memo.repeat||"none")) delete rule.interval;   // 주기를 그대로 두면 'N주마다'도 그대로
     setMemoList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===memo.id?{...x,text:t,...rule,date:(rep!=="dates"&&date)?date:x.date}:x)}));
     showToast("메모를 저장했어요");
   };
