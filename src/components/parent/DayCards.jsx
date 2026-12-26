@@ -24,6 +24,8 @@ const INK = "#111111";
 const LINE = "#EEEFF2";
 const GRAYTX = "#A3A8B2";
 const STRIKE = { textDecoration: "line-through" };
+/* [사용자 요청 2026-12-26] 한 것 — 검정 글씨에 검은 줄이 겹쳐 지저분했다 → 회색 글씨 + 연한 회색 줄 (준비물·미션·생활 미션·오늘만 준비물 모두) */
+const DONE_STYLE = { color: "#8A8F99", textDecoration: "line-through", textDecorationColor: "#B8BDC7" };
 
 /* 알약 색 — 시안: 학교 초록(#ECF7EF / #089F06) · 늘봄 노랑(#FFF8E5 / #D4AE01) · 피아노 파랑(#ECF6FF / #3271A4).
    학원색을 받아 같은 느낌(아주 연한 바탕 + 조금 진한 글씨)으로 만든다 */
@@ -83,7 +85,7 @@ function Row({ pill, pillBg, pillTx, onPill, children, right, first, last }) {
     <div style={{ boxSizing: "border-box", display: "flex", alignItems: "center", gap: 16, minHeight: first ? 40 : 48, padding: first ? "2px 0 11px" : "11px 0", paddingBottom: last ? 14 : 11,
       borderTop: first ? "none" : `1px solid ${LINE}` }}>
       {P}
-      <div style={{ flex: 1, minWidth: 0, fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{children}</div>
+      <div style={{ flex: 1, minWidth: 0, fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", overflowWrap: "anywhere", wordBreak: "keep-all", whiteSpace: "pre-wrap" }}>{children}</div>
       {right}
     </div>
   );
@@ -144,8 +146,9 @@ export default function DayCards({ data = {}, act = null }) {
       {memos.length > 0 && (
         <div style={{ ...cardStyle, paddingBottom: 15 }} {...(live && act.goMemo ? { role: "button", tabIndex: 0, onClick: () => act.goMemo(), className: "jelly-tap" } : {})}>
           <Head color={PURPLE} title={isToday ? "오늘의 메모" : "이 날의 메모"} />
-          <div style={{ fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: -4 }}>
-            {memos.join("\n")}
+          <div style={{ fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "keep-all", marginTop: -4 }}>
+            {/* [2026-12-26] 메모마다 따로 — 사이에 6px 숨 */}
+            {memos.map((m, i) => <div key={i} style={{ marginTop: i ? 6 : 0 }}>{m}</div>)}
           </div>
         </div>
       )}
@@ -165,13 +168,13 @@ export default function DayCards({ data = {}, act = null }) {
           rows.push({ k: "sup", pill: "준비물", onPill: live && act.editSupply ? () => act.editSupply(ac) : null,
             body: ac.supplies.map((s, i) => (
               <Fragment key={s.key}>{i > 0 ? ", " : ""}<Tap on={live && act.toggleSupply ? () => act.toggleSupply(ac, s.key) : null} label={`${s.label} ${s.on ? "챙김 취소" : "챙김"}`}
-                style={s.dayOnly ? { color: "#D9771E", ...(s.on ? STRIKE : {}) } : s.on ? STRIKE : undefined}>{s.label}{s.dayOnly && <span style={{ fontSize: "11.2px" }}>{isToday ? " (오늘만)" : " (이날만)"}</span>}</Tap></Fragment>)),
+                style={s.on ? DONE_STYLE : s.dayOnly ? { color: "#D9771E" } : undefined}>{s.label}{s.dayOnly && <span style={{ fontSize: "11.2px" }}>{isToday ? " (오늘만)" : " (이날만)"}</span>}</Tap></Fragment>)),
             right: <Check on={allOn} label={allOn ? "준비물 모두 챙김 취소" : "준비물 모두 챙김"} onClick={live && act.toggleAllSupplies ? () => act.toggleAllSupplies(ac, allOn) : null} /> });
         }
         if (ac.missions.length) rows.push({ k: "mis", pill: "미션", onPill: live && act.editMission ? () => act.editMission(ac) : null,
           body: <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{ac.missions.map((m, i) => {
             const can = live && act.toggleQuest && !m.failed;
-            const st = m.failed ? { color: GRAYTX, ...STRIKE } : m.done ? STRIKE : undefined;
+            const st = m.failed ? { color: GRAYTX, ...STRIKE } : m.done ? DONE_STYLE : undefined;
             return (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 24 }}>
                 <span style={{ flex: 1, minWidth: 0 }}><Tap on={can ? () => act.toggleQuest(m.raw, ac) : null} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} style={st}>{m.text}</Tap>{m.kid && <KidMark />}</span>
@@ -210,7 +213,7 @@ export default function DayCards({ data = {}, act = null }) {
               {life.length ? "수정" : "＋ 추가"}<HitArea /></button>) : null} />
         {life.map((m, i) => {
           const can = live && act.toggleQuest && !m.failed;
-          const st = m.failed ? { color: GRAYTX, ...STRIKE } : m.done ? STRIKE : undefined;
+          const st = m.failed ? { color: GRAYTX, ...STRIKE } : m.done ? DONE_STYLE : undefined;
           return (
             <Row key={i} first={i === 0} last={i === life.length - 1}
               right={<Check on={m.done} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} onClick={can ? () => act.toggleQuest(m.raw, null) : null} />}>

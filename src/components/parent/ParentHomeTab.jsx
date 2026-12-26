@@ -400,10 +400,12 @@ export default function ParentHomeTab({
       const mk=ac._makeup?curAbs.find(x=>x.makeupDate===homeDate&&String(x.academyId)===String(ac.id)):null;
       return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:acKindLabel(ac),
         time:d.timeText.replace("–","-"), timeColor:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:null,
-        shuttle:st?(m?<>{m[1]} 출발{arr?` · ${arr} 도착`:""} <span style={{color:"#8A8F99"}}>{m[2]}</span></>:<>{st}{arr?` · ${arr} 도착`:""}</>):null,
+        /* [2026-12-26] 시간 줄과 장소 줄을 나눈다 — 한 줄로 붙이면 '학교 후문 →' 끝에서 화살표만 남았다 */
+        shuttle:st?(m?<><div>{m[1]} 출발{arr?` · ${arr} 도착`:""}</div><div style={{color:"#8A8F99",wordBreak:"keep-all",marginTop:2}}>{m[2]}</div></>:<>{st}{arr?` · ${arr} 도착`:""}</>):null,
         supplies:[...d.baseSup.map(x=>({label:x,key:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,key:"+"+x,on:d.checkedSup.includes("+"+x),dayOnly:true}))],
         missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed,kid:!!mc.byKid,raw:mc})),
-        vacRange:vacRangeOf(ac.id), vacLabel:(ac._vacation&&holidayName)?"휴원":"방학",
+        /* [2026-12-26] 공휴일 하루 휴원은 머리에 이미 '휴원' — 같은 하루짜리 [휴원] 줄은 빼서 머리 한 줄로 */
+        vacRange:(()=>{ const r=vacRangeOf(ac.id); return (ac._vacation&&holidayName&&!r.includes("~"))?"":r; })(), vacLabel:(ac._vacation&&holidayName)?"휴원":"방학",
         fee:feeDueAc.some(x=>String(x.id)===String(ac.id))?{amount:Number(ac.fee||0),account:(ac.account||"").trim()}:null,
         absentReason:ac._absent?((abs&&abs.reason)||""):null,
         makeupNote:mk?`${fmtMD(mk.date)} 결석 보충`:(ac._makeup?"보충 수업":""),
