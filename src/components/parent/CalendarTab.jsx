@@ -45,6 +45,7 @@ import { useEffect, useRef, useState } from "react";
 import MemoSheet, { memoAcPrefix } from "./MemoSheet.jsx";
 import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
+import MonthGrid from "./MonthGrid.jsx";
 
 
 
@@ -130,99 +131,30 @@ export default function CalendarTab({
             className="jelly-tap" aria-label={isWeek?"이전 주":"이전 달"}
             style={{background:"none",border:"none",borderRadius:RAD.sm,width:20,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0,padding:0}}>‹</button>
           <span className="pm-plain" style={{fontWeight:600,fontSize:17,color:"#000",whiteSpace:"nowrap"}}>{/* 홈 날짜 줄과 같은 글꼴·굵기 (사용자 요청 2026-12-18) */}
-            {isWeek?weekTitle:`${calDate.getFullYear()}년 ${calDate.getMonth()+1}월`}
+            {isWeek?weekTitle:`${calDate.getMonth()+1}월`}
           </span>
           <button onClick={()=>isWeek?goWeek(1):goMonth(1)}
             className="jelly-tap" aria-label={isWeek?"다음 주":"다음 달"}
             style={{background:"none",border:"none",borderRadius:RAD.sm,width:20,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0,padding:0}}>›</button>
         </div>
         {/* [사용자 요청 2026-12-11] '↩ 이번 주로'·'↩ 이번 달로' 버튼은 뺐다 */}
+        {/* [2026-12-26 월간 시안] 오른쪽 — [＋ 메모] [오늘] */}
+        {!isWeek&&(<div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:6}}>
+          {canManage&&<button type="button" onClick={()=>setMemoSheet({memo:null})} className="jelly-tap" aria-label="메모 추가"
+            style={{position:"relative",width:32,height:32,border:"none",background:"none",color:"#1F2024",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg><HitArea/></button>}
+          <button type="button" onClick={()=>pickDate(TODAY)} className="jelly-tap" aria-label="오늘로"
+            style={{position:"relative",height:26,padding:"0 10px",borderRadius:999,border:"1px solid #DADCE2",background:"#fff",color:"#3A3C42",
+              fontFamily:"inherit",fontSize:"12.2px",fontWeight:500,cursor:"pointer"}}>오늘<HitArea/></button>
+        </div>)}
       </div>
 
       {/* ── 월간 보기 ── */}
       {calView==="month"&&(<>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center",marginBottom:4}}>
-        {CAL_DAYS.map((d,i)=>(
-          <div key={d} style={{fontSize:FS.sub,fontWeight:FW.normal,color:i===0?"#E74C3C":i===6?"#3498DB":C.sub,padding:"4px 0"}}>{d}</div>
-        ))}
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
-        {calDays.map((day,i)=>{
-          if(!day) return <div key={i}/>;
-          const dn=getDN(calDate.getFullYear(),calDate.getMonth(),day);
-          const acList=curAc.filter(a=>hasClassOnDay(a,dn));
-          const mk=mKey(childId,calDate.getFullYear(),calDate.getMonth(),day);
-          const now=new Date();
-          const isToday=now.getDate()===day&&now.getMonth()===calDate.getMonth()&&now.getFullYear()===calDate.getFullYear();
-          const dateStr=`${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
-          const holiday=getHolidayName(dateStr);
-          const isSel=effSelDate===dateStr;
-          /* 달력에는 '평소와 다른 일'만 찍는다 — 매일 반복되는 학원·셔틀은 안 찍는다
-             (사용자 확정: 🚌가 모든 날에 붙어 정작 결석·보충이 묻혔다). */
-          /* [사용자 확정 2026-08-10] 도형 셋만 찍으니 달력에서 알 수 있는 게 너무 적었다 →
-             일곱 가지를 다 되살리되, 도형 대신 '짧은 글자'로 작게 쓴다. 도형은 범례를
-             봐야 뜻을 알지만 글자는 바로 읽힌다. 색은 그대로라 익숙해지면 색만 봐도 된다.
-             앞에 오는 것부터 중요한 순서 — 결석·보충·완료·휴원·학원비·준비물·메모. */
-          const onVac=acList.some(a=>isVacationDay(childId,a.id,dateStr));
-          const marks=[];
-          if(curAbs.some(a=>a.date===dateStr)) marks.push("absent");
-          if(curAbs.some(a=>a.makeupDate===dateStr&&!a.makeupDone)) marks.push("makeup");
-          if(curAbs.some(a=>a.makeupDate===dateStr&&a.makeupDone)) marks.push("makeupDone");
-          /* 공휴일에 고른 '쉬는 학원'만이면 '쉬는 날' — 진짜 방학이 하나라도 있으면 '방학' (2026-12-08) */
-          if(onVac) marks.push(acList.some(a=>isVacationDay(childId,a.id,dateStr)&&!isHolidayRestDay(childId,a.id,dateStr))?"vacation":"rest");
-          if(curAc.some(a=>Number(a.fee||0)>0&&feeDueDay(a,calDate.getFullYear(),calDate.getMonth())===day)) marks.push("fee");
-          /* [사용자 요청 2026-12-10] 준비물 표시는 달력 칸에서 뺀다 — 아래 '선택한 날짜' 카드에 늘 나오므로 */
-          // 메모 — 여러 개·반복 메모까지 (반복 날짜도 자동으로 찍힌다, 2026-11-27). 옛 한 줄 메모도 함께
-          if(getMemosForDate?getMemosForDate(dateStr).length>0:(dayMemos[mk]||"").trim()) marks.push("memo");
-          /* [사용자 확정 2026-08-19] 그날 가는 학원을 학원 카드 색 점으로 찍는다.
-             글자 표시는 '평소와 다른 일'만 찍는 규칙 그대로고, 점은 그 아래 층이다 —
-             한 달을 펼쳐 놓고 '이 아이가 어느 요일에 어디를 가는지'가 한눈에 보인다.
-             목록은 홈·상세와 같은 getDayPlan 을 쓴다(결석·휴원은 빠지고 보충은 들어온다).
-             같은 학원이 정규+보충으로 두 장이어도 가방은 하나라 점도 하나만 찍는다. */
-          const dayAc=[...getDayPlan(curAc,curAbs,dateStr,dn,(acId)=>isVacationDay(childId,acId,dateStr))
-            .filter(a=>!a._absent)
-            .reduce((m,a)=>m.set(String(a.id),a),new Map()).values()];
-          return (
-            /* [사용자 확정 2026-08-10] 칸마다 테두리를 두르니 버튼 31개를 늘어놓은 것처럼 보였다.
-               보통 날은 테두리·배경 없이, 고른 날만 옅은 배경 + 테두리. 높이 50 → 38 (−24%). */
-            <div key={i} onClick={()=>setCalSelDate(dateStr)}
-              style={{background:isSel?`${th.main}12`:"transparent",borderRadius:RAD.sm,padding:"3px 2px",minHeight:38,cursor:"pointer",
-                border:`1px solid ${isSel?th.main+"55":"transparent"}`,
-                display:"flex",flexDirection:"column",alignItems:"center",gap:1,transition:"background .15s"}}>
-              {/* 오늘은 숫자만 동그라미로 감싼다 — 칸 전체를 칠하면 안의 표시가 안 보인다 (사용자 지적) */}
-              <div style={{width:20,height:20,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",
-                background:isToday?th.main:"transparent",
-                fontSize:FS.sub,fontWeight:isToday||isSel?FW.bold:FW.normal,
-                color:isToday?"#fff":holiday||dn==="일"?"#E74C3C":dn==="토"?"#3498DB":C.text}}>{day}</div>
-              {dayAc.length>0&&(
-                /* 점은 숫자 바로 아래 한 줄 — 공휴일 이름보다도 위 (사용자 확정 2026-12-08) — 여섯 개까지 찍고 넘치면 아랫줄로 접힌다.
-                   (한 칸이 360px 기준 약 44px 라 5.5px 점 여섯 개가 겨우 들어간다) */
-                <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",alignItems:"center",
-                  columnGap:3,rowGap:2,width:"100%",marginTop:1}}>
-                  {dayAc.map(a=>(
-                    <span key={a._key} title={a.name} aria-hidden="true"
-                      style={{width:5.5,height:5.5,borderRadius:"50%",flexShrink:0,
-                        background:a.color||th.main}}/>
-                  ))}
-                </div>
-              )}
-              {holiday&&(
-                /* 공휴일 이름만 눈금(FS) 밖의 9px — 한 칸이 44px 라 FS.tag(11.5)로는 '대체공휴일'이 잘린다 */
-                <div style={{fontSize:9,color:"#E74C3C",fontWeight:FW.normal,lineHeight:1.1,maxWidth:"100%",
-                  overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{holiday}</div>
-              )}
-              {marks.length>0&&(
-                /* 칸이 좁아 한 줄에 두 개쯤 들어간다 — 넘치면 아랫줄로 접힌다.
-                   글자끼리 붙어 한 단어처럼 보이지 않게 가로 간격을 세로보다 넓게 준다. */
-                <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",alignItems:"center",
-                  columnGap:4,rowGap:1,width:"100%",marginTop:1}}>
-                  {marks.map(k=><MarkText key={k} kind={k} size={8.5}/>)}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {/* [사용자 요청 2026-12-26] 휴대폰 달력 위젯 같은 월간 달력 — MonthGrid (흔한 구성 + 미션팡 글꼴·색) */}
+      <MonthGrid year={calDate.getFullYear()} month={calDate.getMonth()} todayStr={TODAY} selStr={effSelDate} onPick={(d)=>setCalSelDate(d)}
+        childId={childId} curAc={curAc} curAbs={curAbs} isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay}
+        getMemosForDate={getMemosForDate} acKindLabel={acKindLabel} th={th}/>
       {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래.
           [사용자 요청 2026-12-09] 3곳 제한·[더보기]를 없애고 처음부터 전부 보인다 (넘치면 다음 줄로) */}
       {curAc.length>0&&(
