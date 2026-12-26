@@ -39,8 +39,7 @@ const Dot = ({ color }) => <span aria-hidden="true" style={{ flexShrink: 0, widt
 
 /* [사용자 시안 2026-12-27] 카드 머리 그림 — public/assets/dayicons/*.webp (없는 학원은 예전처럼 색 점) */
 const ICON = (k) => `assets/dayicons/${k}.webp`;
-/* 그림이 있는 학원은 알약도 그림 색으로 (시안: 학교 초록 · 피아노 노랑 · 태권도 파랑) */
-const AC_ICONS = [[/학교/, "school", "#EAF6EC", "#1E9E3E"], [/피아노/, "piano", "#FFF6DE", "#E0A200"], [/태권도/, "taekwondo", "#EAF3FC", "#3F86D4"]];
+const AC_ICONS = [[/학교/, "school"], [/피아노/, "piano"], [/태권도/, "taekwondo"]];
 const acIconRow = (label) => AC_ICONS.find(([re]) => re.test(String(label || "")));
 export const acIconOf = (label) => { const f = acIconRow(label); return f ? ICON(f[1]) : null; };
 const Ico = ({ src, color }) => src
@@ -175,8 +174,8 @@ export default function DayCards({ data = {}, act = null }) {
       {emptyBox}
 
       {academies.map(ac => {
-        const ir = acIconRow(ac.label);
-        const pillBg = ir ? ir[2] : tint(ac.color, 0.9), pillTx = ir ? ir[3] : shade(ac.color, 0.28);
+        /* [사용자 확정 2026-12-27] 알약 색은 늘 학원 등록에서 고른 색 (그림이 있어도) */
+        const pillBg = tint(ac.color, 0.9), pillTx = shade(ac.color, 0.28);
         const rows = [];
         if (ac.shuttle) rows.push({ k: "shuttle", pill: "셔틀", body: ac.shuttle });
         if (ac.supplies.length) {
