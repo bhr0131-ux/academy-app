@@ -43,7 +43,8 @@ import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
 import { useEffect, useRef, useState } from "react";
 import MemoSheet, { memoAcPrefix } from "./MemoSheet.jsx";
-import EventSheet from "./EventSheet.jsx";   // 캘린더 ＋ 일정 창 (2026-12-27)
+import EventSheet from "./EventSheet.jsx";
+import MonthPickerSheet from "./MonthPickerSheet.jsx";   // 연·월 고르기 (2026-12-27)   // 캘린더 ＋ 일정 창 (2026-12-27)
 import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 import MonthGrid from "./MonthGrid.jsx";
@@ -72,7 +73,8 @@ export default function CalendarTab({
   /* [사용자 확정 2026-11-27] 고른 날 학원 카드는 홈 탭과 겹친다 → 접어 두고, 누르면 펼친다.
      열쇠는 '날짜:카드' — 날짜를 바꾸면 다시 모두 접힌 상태로 보인다. */
   const [memoSheet, setMemoSheet] = useState(null);   // 메모 창 {memo: 고칠 메모 | null(새로)}
-  const [evSheet, setEvSheet] = useState(null);       // 일정 창 {ev: 고칠 일정 | null(새로)} — 캘린더 ＋ (2026-12-27)
+  const [evSheet, setEvSheet] = useState(null);
+  const [ymPick, setYmPick] = useState(false);       // '12월' 눌러 연·월 고르기 (2026-12-27)       // 일정 창 {ev: 고칠 일정 | null(새로)} — 캘린더 ＋ (2026-12-27)
   const [memoList, setMemoList] = useState(false);    // [메모 관리] 목록 창 (2026-11-30)
   /* 홈 '오늘 챙길 일'의 메모 줄로 들어오면 [메모 관리]를 바로 연다 (2026-12-03) */
   useEffect(()=>{ if(openMemoReq){ setMemoList(true); onMemoReqDone&&onMemoReqDone(); } },[openMemoReq]);
@@ -133,9 +135,17 @@ export default function CalendarTab({
           <button onClick={()=>isWeek?goWeek(-1):goMonth(-1)}
             className="jelly-tap" aria-label={isWeek?"이전 주":"이전 달"}
             style={{background:"none",border:"none",borderRadius:RAD.sm,width:20,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0,padding:0}}>‹</button>
+          {isWeek?(
           <span className="pm-plain" style={{fontWeight:600,fontSize:17,color:"#000",whiteSpace:"nowrap"}}>{/* 홈 날짜 줄과 같은 글꼴·굵기 (사용자 요청 2026-12-18) */}
-            {isWeek?weekTitle:`${calDate.getMonth()+1}월`}
+            {weekTitle}
           </span>
+          ):(
+          /* [사용자 요청 2026-12-27] '12월'을 누르면 연·월 고르기 — 올해가 아니면 연도도 보인다 */
+          <button type="button" onClick={()=>setYmPick(true)} className="pm-plain jelly-tap" aria-label="연·월 고르기"
+            style={{border:"none",background:"none",padding:"0 2px",cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:17,color:"#000",whiteSpace:"nowrap"}}>
+            {calDate.getFullYear()!==parseLocal(TODAY).getFullYear()?`${calDate.getFullYear()}년 `:""}{calDate.getMonth()+1}월
+          </button>
+          )}
           <button onClick={()=>isWeek?goWeek(1):goMonth(1)}
             className="jelly-tap" aria-label={isWeek?"다음 주":"다음 달"}
             style={{background:"none",border:"none",borderRadius:RAD.sm,width:20,height:32,fontSize:18,fontWeight:FW.semi,cursor:"pointer",color:C.sub,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",flexShrink:0,padding:0}}>›</button>
@@ -143,12 +153,11 @@ export default function CalendarTab({
         {/* [사용자 요청 2026-12-11] '↩ 이번 주로'·'↩ 이번 달로' 버튼은 뺐다 */}
         {/* [2026-12-26 월간 시안] 오른쪽 — [＋ 메모] [오늘] */}
         {!isWeek&&(<div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:6}}>
+          {/* [사용자 요청 2026-12-27] '오늘' 버튼은 빼고, ＋는 '일정 추가' 버튼으로 */}
           {canManage&&<button type="button" onClick={()=>setEvSheet({ev:null})} className="jelly-tap" aria-label="일정 추가"
-            style={{position:"relative",width:32,height:32,border:"none",background:"none",color:"#1F2024",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg><HitArea/></button>}
-          <button type="button" onClick={()=>pickDate(TODAY)} className="jelly-tap" aria-label="오늘로"
-            style={{position:"relative",height:26,padding:"0 10px",borderRadius:999,border:"1px solid #DADCE2",background:"#fff",color:"#3A3C42",
-              fontFamily:"inherit",fontSize:"12.2px",fontWeight:500,cursor:"pointer"}}>오늘<HitArea/></button>
+            style={{position:"relative",height:30,padding:"0 12px 0 9px",borderRadius:999,border:"none",background:"#7E62D314",color:"#6A4FC4",cursor:"pointer",
+              display:"flex",alignItems:"center",gap:3,fontFamily:"inherit",fontSize:"13.2px",fontWeight:600,whiteSpace:"nowrap"}}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>일정 추가<HitArea/></button>}
         </div>)}
       </div>
 
@@ -333,6 +342,8 @@ export default function CalendarTab({
 
       {/* 메모 추가·수정 창 (2026-11-27) — 닫거나 저장하면 메모 관리 목록으로 돌아간다 */}
       {/* [사용자 확정 2026-12-27] 일정 추가·수정 창 — 메모 창과 같은 모양(휴대폰 달력식), 저장은 일정(v6_events)으로 */}
+      {ymPick&&<MonthPickerSheet year={calDate.getFullYear()} month={calDate.getMonth()} onClose={()=>setYmPick(false)}
+        onPick={(y,m)=>{ setCalDate(new Date(y,m,1)); setCalSelDate(null); setYmPick(false); }}/>}
       {evSheet&&(()=>{
         const ev=evSheet.ev, ds=ev&&(!ev.repeat||ev.repeat==="none")?ev.date:effSelDate;
         const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];

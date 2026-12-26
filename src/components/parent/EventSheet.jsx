@@ -25,7 +25,7 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];   // 칩은 월~일 순서 (값은 get
 
 /* [사용자 요청 2026-12-27] 시간 고르기 바퀴 — 휴대폰 달력처럼 위아래로 굴려 고른다 (가운데 줄이 고른 값) */
 const WH = 42;
-function Wheel({ items, value, onChange, width = 72 }) {
+export function Wheel({ items, value, onChange, width = 72 }) {
   const ref = useRef(null), tm = useRef(0);
   useEffect(() => {
     const i = Math.max(0, items.findIndex(x => x.v === value));
