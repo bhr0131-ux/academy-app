@@ -3751,9 +3751,12 @@ export default function App() {
       /* [사용자 확정 2026-12-03 · B7] 휴원(방학·공휴일 쉼)인 날은 그 학원 미션을 뺀다 — 학원 카드가 없어
          체크할 곳 없이 '챙길 일'에만 남았다. 학원은 쉬어도 할 미션은 생활 미션에 따로 넣는다.
          데이터는 지우지 않는다 — 휴원을 풀면 그대로 다시 보인다. */
-      if(String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date)) return;
-      (entry.homeworks||[]).forEach(h=>items.push({...h,kind:"homework",academyId,date,academyName:ac.name,academyColor:ac.color,label:h.text}));
-      (entry.todos||[]).forEach(t=>items.push({...t,kind:"todo",academyId,date,academyName:ac.name,academyColor:ac.color,label:t.text}));
+      /* [사용자 확정 2026-12-27] 휴원날에 빼는 건 '학원 가는 날' 반복으로 생긴 미션만 — 직접 추가한 미션(규칙 없음)이나
+         매일·요일 반복은 그대로 두고, 홈에서는 생활 미션 끝에 '(과목)'을 붙여 보여 준다 */
+      const vac=String(academyId)!==String(EXTRA_QUEST_ID)&&isVacationDay(cid,academyId,date);
+      const classRule=(x)=>x.ruleId&&(missionRules[cid]||[]).some(r=>r.id===x.ruleId&&(r.type||"class")==="class");
+      (entry.homeworks||[]).forEach(h=>{ if(vac&&classRule(h)) return; items.push({...h,kind:"homework",academyId,date,academyName:ac.name,academyColor:ac.color,label:h.text}); });
+      (entry.todos||[]).forEach(t=>{ if(vac&&classRule(t)) return; items.push({...t,kind:"todo",academyId,date,academyName:ac.name,academyColor:ac.color,label:t.text}); });
     });
     return items;
   };

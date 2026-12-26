@@ -406,7 +406,7 @@ export default function ParentHomeTab({
         /* [2026-12-26] 시간 줄과 장소 줄을 나눈다 — 한 줄로 붙이면 '학교 후문 →' 끝에서 화살표만 남았다 */
         shuttle:st?(m?<><div>{m[1]} 출발{arr?` · ${arr} 도착`:""}</div><div style={{color:"#8A8F99",wordBreak:"keep-all",marginTop:2}}>{m[2]}</div></>:<>{st}{arr?` · ${arr} 도착`:""}</>):null,
         supplies:[...d.baseSup.map(x=>({label:x,key:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,key:"+"+x,on:d.checkedSup.includes("+"+x),dayOnly:true}))],
-        missions:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed,kid:!!mc.byKid,raw:mc})),
+        missions:ac._vacation?[]:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed,kid:!!mc.byKid,raw:mc})),
         /* [2026-12-26] 공휴일 하루 휴원은 머리에 이미 '휴원' — 같은 하루짜리 [휴원] 줄은 빼서 머리 한 줄로 */
         vacRange:(()=>{ const r=vacRangeOf(ac.id); return (ac._vacation&&holidayName&&!r.includes("~"))?"":r; })(), vacLabel:(ac._vacation&&holidayName)?"휴원":"방학",
         fee:feeDueAc.some(x=>String(x.id)===String(ac.id))?{amount:Number(ac.fee||0),account:(ac.account||"").trim()}:null,
@@ -415,8 +415,8 @@ export default function ParentHomeTab({
         memos:(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id)).map(mm=>`${mm.allDay===false&&mm.time?mm.time+" ":""}${mm.text}`) };
     }),
     life:[...homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID)).map(it=>({text:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it})),
-      /* [사용자 요청 2026-12-27] 그날 수업이 없는 학원의 미션 — 학원 카드가 없으니 생활 미션 맨 끝에 '책읽기 (학교)'처럼 */
-      ...homeQuestItems.filter(it=>String(it.academyId)!==String(EXTRA_QUEST_ID)&&!homeAc.some(a=>String(a.id)===String(it.academyId))).map(it=>{
+      /* [사용자 요청 2026-12-27] 그날 수업이 없는(또는 휴원인) 학원의 미션 — 체크할 학원 카드가 없으니 생활 미션 맨 끝에 '책읽기 (학교)'처럼 */
+      ...homeQuestItems.filter(it=>String(it.academyId)!==String(EXTRA_QUEST_ID)&&!homeAc.some(a=>String(a.id)===String(it.academyId)&&!a._vacation)).map(it=>{
         const a=curAc.find(x=>String(x.id)===String(it.academyId));
         return {text:a?`${it.label} (${acKindLabel(a)})`:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it,ac:{id:it.academyId}};
       })],
