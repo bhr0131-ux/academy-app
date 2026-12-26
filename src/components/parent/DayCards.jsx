@@ -39,9 +39,7 @@ const Dot = ({ color }) => <span aria-hidden="true" style={{ flexShrink: 0, widt
 
 /* [사용자 시안 2026-12-27] 카드 머리 그림 — public/assets/dayicons/*.webp (없는 학원은 예전처럼 색 점) */
 const ICON = (k) => `assets/dayicons/${k}.webp`;
-const AC_ICONS = [[/학교/, "school"], [/피아노/, "piano"], [/태권도/, "taekwondo"]];
-const acIconRow = (label) => AC_ICONS.find(([re]) => re.test(String(label || "")));
-export const acIconOf = (label) => { const f = acIconRow(label); return f ? ICON(f[1]) : null; };
+/* 학원 그림은 과목(종류)별 — data.academies[].icon (gameData 의 ACADEMY_KINDS img) */
 const Ico = ({ src, color }) => src
   ? <img src={src} alt="" aria-hidden="true" draggable={false} style={{ flexShrink: 0, width: 25, height: 25, objectFit: "contain", margin: "0 0 0 -2px" }} />
   : <Dot color={color} />;
@@ -213,7 +211,7 @@ export default function DayCards({ data = {}, act = null }) {
         if (ac.memos.length) rows.push({ k: "memo", pill: "메모", onPill: live && act.goMemo ? () => act.goMemo(ac.id) : null, body: ac.memos.join("\n") });
         return (
           <div key={ac.key} style={{ ...cardStyle, paddingBottom: rows.length ? 0 : 2 }}>
-            <Head color={ac.color} icon={acIconOf(ac.label)} title={ac.label} time={ac.time} timeColor={ac.timeColor} right={live && act.menu ? <Menu items={act.menu(ac)} /> : null} />
+            <Head color={ac.color} icon={ac.icon} title={ac.label} time={ac.time} timeColor={ac.timeColor} right={live && act.menu ? <Menu items={act.menu(ac)} /> : null} />
             {rows.map((r, i) => <Row key={r.k} first={i === 0} last={i === rows.length - 1} pill={r.pill} pillBg={pillBg} pillTx={pillTx} onPill={r.onPill} right={r.right}>{r.body}</Row>)}
           </div>
         );
