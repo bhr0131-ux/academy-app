@@ -453,7 +453,7 @@ export const ACADEMY_KINDS = [
   { key:"daycare",    label:"어린이집",     icon:"🏡",  kw:"어린이집" },
   /* [사용자 요청 2026-11-22] 유치원도 따로 — 던전 이름은 어린이집과 같은 '배움의 놀이터' 규칙(kw 유치원) */
   { key:"kindergarten", label:"유치원",     icon:"🧸",  kw:"유치원" },
-  { key:"school",     label:"학교",        icon:"🎒",  kw:"학교" },
+  { key:"school",     label:"학교",        icon:"🎒",  kw:"학교", img:"school" },
   { key:"english",    label:"영어",        icon:"📖",  kw:"영어" },
   { key:"math",       label:"수학",        icon:"🔢",  kw:"수학" },
   { key:"korean",     label:"국어",        icon:"✍️",  kw:"국어" },
@@ -467,7 +467,7 @@ export const ACADEMY_KINDS = [
   { key:"science",    label:"과학",        icon:"🔬",  kw:"과학" },
   { key:"coding",     label:"코딩",        icon:"💻",  kw:"코딩" },
   { key:"robot",      label:"로봇",        icon:"🤖",  kw:"로봇" },
-  { key:"piano",      label:"피아노",      icon:"🎹",  kw:"피아노" },
+  { key:"piano",      label:"피아노",      icon:"🎹",  kw:"피아노", img:"piano" },
   { key:"violin",     label:"바이올린",     icon:"🎻",  kw:"바이올린" },
   { key:"cello",      label:"첼로",        icon:"🎼",  kw:"첼로" },
   { key:"guitar",     label:"기타(악기)",   icon:"🎸",  kw:"기타" },
@@ -478,7 +478,7 @@ export const ACADEMY_KINDS = [
   { key:"drawing",    label:"그림",        icon:"🖍️",  kw:"그림" },
   { key:"sketch",     label:"드로잉",      icon:"🖍️",  kw:"드로잉" },
   { key:"design",     label:"디자인",      icon:"🖌️",  kw:"디자인" },
-  { key:"taekwondo",  label:"태권도",      icon:"🥋",  kw:"태권도" },
+  { key:"taekwondo",  label:"태권도",      icon:"🥋",  kw:"태권도", img:"taekwondo" },
   { key:"kendo",      label:"검도",        icon:"⚔️",  kw:"검도" },
   { key:"jiujitsu",   label:"주짓수",      icon:"🤼",  kw:"주짓수" },
   { key:"judo",       label:"유도",        icon:"🤼",  kw:"유도" },
@@ -502,6 +502,16 @@ export const ACADEMY_KINDS = [
 ];
 export const ACADEMY_KIND_CUSTOM = "custom";   // 목록에 없어 직접 적은 종류
 export const getAcademyKind = (key) => ACADEMY_KINDS.find(k=>k.key===key) || null;
+/* [사용자 확정 2026-12-27] 과목 그림 — 종류에 img(파일 이름)가 있으면 public/assets/subjects/<img>.webp.
+   새 그림을 받으면 그 종류 줄에 img 만 달면 홈 카드·종류 고르기 등에 함께 나온다 (없으면 이모지·색 점 그대로) */
+export const kindImgSrc = (k) => (k && k.img) ? `assets/subjects/${k.img}.webp` : null;
+export const getAcademyKindImg = (ac) => {
+  if(!ac) return null;
+  const k = getAcademyKind(ac.kind)
+    || (ac.kindLabel ? ACADEMY_KINDS.find(x=>x.label===String(ac.kindLabel).trim()) : null)
+    || guessAcademyKind(ac.kindLabel||ac.name||"");
+  return kindImgSrc(k);
+};
 /* 종류를 안 고르고 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 준다 (수정 화면 기본값용).
    2단계로 찾는다. ① 종류 이름이 그대로 들어 있나 ("피아노학원" → 피아노)
    ② 아니면 던전 규칙의 낱말로 과목을 알아낸 뒤 그 과목의 대표 종류로 ("청담어학원" → 어학 → 영어)

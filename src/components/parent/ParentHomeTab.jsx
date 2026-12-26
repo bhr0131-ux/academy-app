@@ -35,6 +35,7 @@ import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK
 import { TODAY, addDays, copyText } from "../../utils/dates.js";
 import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
+import { getAcademyKindImg } from "../../data/gameData.jsx";
 import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import ShareTodaySheet from "./ShareTodaySheet.jsx";
@@ -398,7 +399,9 @@ export default function ParentHomeTab({
       const m=st&&st.match(/^(\d{1,2}:\d{2})\s+([\s\S]+)$/); const arr=st?getShuttleArrive(ac,hDN):"";
       const abs=ac._absent?curAbs.find(x=>x.date===homeDate&&String(x.academyId)===String(ac.id)):null;
       const mk=ac._makeup?curAbs.find(x=>x.makeupDate===homeDate&&String(x.academyId)===String(ac.id)):null;
-      return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:acKindLabel(ac),
+      /* [사용자 확정 2026-12-27] 카드 제목 — 학원 이름을 적었으면 학원 이름, 비워 뒀으면(이름 = 종류) 과목명 */
+      const nm=String(ac.name||"").trim(), kl=acKindLabel(ac);
+      return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:(nm&&nm!==kl)?nm:kl, icon:getAcademyKindImg(ac),
         time:d.timeText.replace("–","-"), timeColor:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:null,
         /* [2026-12-26] 시간 줄과 장소 줄을 나눈다 — 한 줄로 붙이면 '학교 후문 →' 끝에서 화살표만 남았다 */
         shuttle:st?(m?<><div>{m[1]} 출발{arr?` · ${arr} 도착`:""}</div><div style={{color:"#8A8F99",wordBreak:"keep-all",marginTop:2}}>{m[2]}</div></>:<>{st}{arr?` · ${arr} 도착`:""}</>):null,
