@@ -7696,9 +7696,10 @@ export default function App() {
           background:"linear-gradient(90deg,#4DB6E8,#7A63CC 50%,#F07AA0)",WebkitBackgroundClip:"text",backgroundClip:"text",color:"transparent"}}>미션팡</span>{/* 로고 미정 — 임시 */}
         <span style={{flex:1}}/>
         {!isGuest&&<button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
-          style={{flexShrink:0,width:42,height:42,borderRadius:"50%",border:"none",background:"#CDB2EA",cursor:"pointer",padding:0,
+          style={{flexShrink:0,width:44,height:44,borderRadius:"50%",border:"none",background:"transparent",cursor:"pointer",padding:0,
             display:"flex",alignItems:"center",justifyContent:"center",position:"relative"}}>
-          <EmojiIcon emoji="🧭" size={20}/>
+          {/* [사용자 시안 2026-12-27] 별 모자 웃는 얼굴 */}
+          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:44,height:44,display:"block"}}/>
         </button>}
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
