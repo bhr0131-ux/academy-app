@@ -43,6 +43,7 @@ import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
 import { useEffect, useRef, useState } from "react";
 import MemoSheet, { memoAcPrefix } from "./MemoSheet.jsx";
+import EventSheet from "./EventSheet.jsx";   // 캘린더 ＋ 일정 창 (2026-12-27)
 import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 import MonthGrid from "./MonthGrid.jsx";
@@ -335,7 +336,7 @@ export default function CalendarTab({
         const ev=evSheet.ev, ds=ev&&(!ev.repeat||ev.repeat==="none")?ev.date:effSelDate;
         const dnOf=["일","월","화","수","목","금","토"][parseLocal(ds).getDay()];
         return (
-          <MemoSheet dateStr={ds} dn={dnOf} memo={ev} th={th} CT={CT} asEvent academies={[]}
+          <EventSheet dateStr={ds} dn={dnOf} memo={ev} th={th} CT={CT} asEvent academies={[]}
             onClose={()=>setEvSheet(null)}
             onSave={(v)=>{ onSaveEvent&&onSaveEvent(ds,ev,v); setEvSheet(null); }}
             onDelete={(scope)=>{ onDeleteEvent&&onDeleteEvent(effSelDate,ev,scope); setEvSheet(null); }}/>
