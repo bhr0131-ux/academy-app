@@ -68,7 +68,8 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
         { k: "evd" + i + m.id, block: true, ev: true, evObj: m, bg: m.color || "#7E62D3", tx: "#fff", text: cont ? "" : title(m) });
     });
     timedEv.forEach((m, i) => out.push({ k: "evt" + i + m.id, evObj: m, dot: m.color || "#7E62D3", text: `${m.time ? m.time.replace(/^0/, "") + " " : ""}${title(m)}` }));
-    if (plain.length) out.push({ k: "memoN", bar: "#7E62D3", text: `메모 ${plain.length}개` });
+    /* [사용자 요청 2026-12-27] '메모 N개'는 달력에 너무 반복돼서 그리지 않는다 (메모는 선택한 날짜 카드에서) */
+    void plain;
     return out;
   };
 
