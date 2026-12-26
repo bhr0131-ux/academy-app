@@ -167,7 +167,7 @@ export default function DayCards({ data = {}, act = null }) {
       {rewards.length > 0 && <LineCard title="보상" icon={ICON("star")} value={rewards.join(", ")} onClick={live ? act.goReward : null} check checkOn={false} />}
       {notices.length > 0 && <LineCard title="알림" icon={ICON("bell")} valueColor={INK} value={notices.join(", ")} onClick={live ? act.goFamily : null} check checkOn={false} />}
       {extraFees.map((f, i) => <LineCard key={"fee" + i} title="학원비" value={`${f.label}${f.amount > 0 ? ` ${f.amount.toLocaleString()}원` : ""} · ${isToday ? "오늘" : "이날"} 납부일`} onClick={live ? act.goFee : null} />)}
-      {tomorrow.length > 0 && <LineCard title="내일 준비물" value={tomorrow.join(", ")} onClick={live ? act.goTomorrow : null} />}
+      {/* [사용자 요청 2026-12-27] '내일 준비물' 카드는 뺐다 (data.tomorrow 는 그대로 두되 그리지 않는다) */}
 
       {emptyBox}
 
