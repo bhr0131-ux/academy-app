@@ -401,7 +401,7 @@ export default function ParentHomeTab({
       const mk=ac._makeup?curAbs.find(x=>x.makeupDate===homeDate&&String(x.academyId)===String(ac.id)):null;
       /* [사용자 확정 2026-12-27] 카드 제목 — 학원 이름을 적었으면 학원 이름, 비워 뒀으면(이름 = 종류) 과목명 */
       const nm=String(ac.name||"").trim(), kl=acKindLabel(ac);
-      return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:(nm&&nm!==kl)?nm:kl, icon:getAcademyKindImg(ac),
+      return { key:String(ac._key||ac.id), id:ac.id, raw:ac, color:ac.color, label:(nm&&nm!==kl)?nm:kl, icon:getAcademyKindImg(ac), closed:!!ac._vacation,
         time:d.timeText.replace("–","-"), timeColor:ac._absent?C.red:ac._vacation?"#C79A00":ac._makeup?C.orange:null,
         /* [2026-12-26] 시간 줄과 장소 줄을 나눈다 — 한 줄로 붙이면 '학교 후문 →' 끝에서 화살표만 남았다 */
         shuttle:st?(m?<><div>{m[1]} 출발{arr?` · ${arr} 도착`:""}</div><div style={{color:"#8A8F99",wordBreak:"keep-all",marginTop:2}}>{m[2]}</div></>:<>{st}{arr?` · ${arr} 도착`:""}</>):null,
@@ -550,14 +550,6 @@ export default function ParentHomeTab({
         </div>
       ):null}} act={dayAct}/>
       </div>
-      {/* 일정 이미지로 공유 — 시안엔 없지만 기능은 그대로 (맨 아래 작은 버튼) */}
-      <div style={{display:"flex",justifyContent:"center",margin:"2px 0 10px"}}>
-        <button type="button" onClick={()=>setShareData(buildShareData())} className="jelly-tap" aria-label="일정 이미지로 공유하기"
-          style={{display:"inline-flex",alignItems:"center",gap:6,height:32,padding:"0 14px",borderRadius:999,border:"1px solid #E4E5EA",background:"#fff",
-            color:"#7E62D3",fontFamily:"inherit",fontSize:"12.6px",fontWeight:500,cursor:"pointer"}}>
-          <CareIcon name="share" size={13}/>일정 이미지로 공유</button>
-      </div>
-
       {/* (옮김 2026-12-21, 사용자 요청) 따로 있던 '생활 미션' 흰 카드(왼쪽 회청색 세로선) → 위 학원 타임라인의 맨 마지막 노드(lifeNode) */}
 
       {/* [사용자 확정 2026-08-10] 빨간날에 학원을 앱이 알아서 다 빼면, 그날 여는 학원이
@@ -583,6 +575,14 @@ export default function ParentHomeTab({
           <span style={{flexShrink:0,fontSize:12,fontWeight:FW.bold,color:"#B9B3AD"}}>›</span>
         </button>
       )}
+
+      {/* 일정 이미지로 공유 — [사용자 요청 2026-12-27] 늘 맨 마지막 (공휴일 '쉬어요' 줄보다도 아래) */}
+      <div style={{display:"flex",justifyContent:"center",margin:"10px 0 10px"}}>
+        <button type="button" onClick={()=>setShareData(buildShareData())} className="jelly-tap" aria-label="일정 이미지로 공유하기"
+          style={{display:"inline-flex",alignItems:"center",gap:6,height:32,padding:"0 14px",borderRadius:999,border:"1px solid #E4E5EA",background:"#fff",
+            color:"#7E62D3",fontFamily:"inherit",fontSize:"12.6px",fontWeight:500,cursor:"pointer"}}>
+          <CareIcon name="share" size={13}/>일정 이미지로 공유</button>
+      </div>
 
       {/* ── 그날의 미션 (보기 전용) ──────────────────────────────────────
           [사용자 확정 2026-11-21] 홈은 '그날 일정을 한눈에 보는 곳'으로 — 학원 아래에 미션도 늘어놓는다.
