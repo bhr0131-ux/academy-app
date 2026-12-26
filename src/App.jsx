@@ -3554,7 +3554,8 @@ export default function App() {
   };
   const openSupplyAdd=()=>{
     if(!curAc.length){ showToast("등록된 학원이 없어요"); return; }
-    setManageItem({mode:"add",kind:"supply",text:"",acId:curAc[0].id,sched:"class",days:[],date:TODAY,minDate:TODAY,schedOptions:["class","days","date"],row:{src:"new"}});
+    /* [사용자 요청 2026-12-27] '언제' 맨 앞에 '오늘'(기본) — 저장은 특정 날짜(오늘)와 같다 */
+    setManageItem({mode:"add",kind:"supply",text:"",acId:curAc[0].id,sched:"today",days:[],date:TODAY,minDate:TODAY,schedOptions:["today","class","days","date"],row:{src:"new"}});
   };
   const setBaseSup=(cid,acId,fn)=>setAcademies(prev=>({...prev,[cid]:(prev[cid]||[]).map(a=>String(a.id)===String(acId)?{...a,baseSupplies:fn(a.baseSupplies||[])}:a)}));
   const addDaySupply=(cid,acId,date,text)=>{
@@ -3571,7 +3572,8 @@ export default function App() {
     if((ac?.baseSupplies||[]).some(x=>x===text&&x!==exceptBase)) return true;
     return (supplyRules[childId]||[]).some(r=>r.id!==exceptRule&&String(r.acId)===String(acId)&&r.text===text);
   };
-  const saveManageItem=(f)=>{
+  const saveManageItem=(f0)=>{
+    const f=f0&&f0.sched==="today"?{...f0,sched:"date",date:TODAY}:f0;   // '오늘' = 오늘 날짜 하나
     const cid=childId, row=f.row||{}, text=f.text.trim();
     const acOf=(id)=>curAc.find(a=>String(a.id)===String(id));
     if(!text){ showToast(f.kind==="supply"?"준비물 이름을 입력해 주세요":"미션 내용을 입력해 주세요"); return; }
@@ -9374,14 +9376,7 @@ export default function App() {
                   ):(
                     <p style={{fontSize:FS.sub,color:AC_HELP,margin:"0 0 8px"}}>매일 챙겨야 할 준비물이 있다면 입력해주세요</p>
                   )}
-                  {/* [사용자 확정 2026-12-05] 체크박스 '항상' → [수업마다]/[이번만] 두 버튼. 위 줄 버튼, 아래 줄 입력칸 */}
-                  <div role="group" aria-label="준비물 챙길 때" style={{display:"flex",gap:6,marginBottom:6}}>
-                    {[[true,"수업마다"],[false,"이번만"]].map(([v,lb])=>{const on=acSupAlways===v; return (
-                      <button key={lb} onClick={()=>setAcSupAlways(v)} aria-pressed={on}
-                        style={{flex:1,padding:"8px 0",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,
-                          fontWeight:on?FW.bold:FW.semi,border:`1.5px solid ${on?th.main:AC_LINE}`,background:on?`${th.main}14`:"#fff",color:on?th.main:AC_LBL}}>{lb}</button>
-                    );})}
-                  </div>
+                  {/* [사용자 요청 2026-12-27] [수업마다]/[이번만] 버튼은 뺐다 — 학원 창의 준비물은 늘 '수업마다'(창을 열 때 acSupAlways=true) */}
                   <div style={{display:"flex",gap:6}}>
                     <input value={supplyInput} onChange={e=>setSupplyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addAcSupply()}
                       placeholder={acSupAlways?"수업마다 챙길 준비물 입력":`${dLabel} 준비물 입력`} style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.title}}/>

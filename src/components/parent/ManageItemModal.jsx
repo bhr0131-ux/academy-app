@@ -18,7 +18,7 @@ import CoinStepper from "./CoinStepper.jsx";
    ════════════════════════════════════════════════════════════════════════ */
 /* [사용자 확정 2026-12-05] 미션 반복 이름은 등록 창과 같게 — 이날만 · 매일 · 매주 요일 선택 · 날짜 선택 · 수업일마다 */
 const MISSION_SCHED_LABEL = { class: "수업일마다", daily: "매일", days: "매주 요일 선택", date: "이날만", dates: "날짜 선택" };
-const SCHED_LABEL = { class: "학원 가는 날마다", daily: "매일", days: "요일 고르기", date: "특정 날짜", dates: "정한 날짜들" };
+const SCHED_LABEL = { today: "오늘", class: "학원 가는 날마다", daily: "매일", days: "요일 고르기", date: "특정 날짜", dates: "정한 날짜들" };
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 export default function ManageItemModal({ item, academies = [], onSave, onDelete, onClose, th, inp, coinLabel = "코인", coinEmoji = "💎", xpEmoji = "⭐", xpLabel = "10점" }) {
@@ -89,6 +89,7 @@ export default function ManageItemModal({ item, academies = [], onSave, onDelete
           )}
           {f.sched === "dates" && <p style={{ margin: 0, fontSize: FS.sub, color: C.text }}>{f.datesText || "-"}</p>}
           {f.sched === "class" && <p style={{ margin: 0, fontSize: FS.tag, ...SUB_LABEL }}>고른 학원에 가는 날마다 보여요</p>}
+          {f.sched === "today" && <p style={{ margin: 0, fontSize: FS.tag, ...SUB_LABEL }}>오늘 하루만 챙길 준비물이에요</p>}
         </>)}
 
         {isM && (<>
