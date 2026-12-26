@@ -367,16 +367,7 @@ export default function MemoSheet({ dateStr, dn, memo = null, th, CT, onSave, on
             <span style={ICO}><Ic d={<><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>} /></span>
             <input value={place} onChange={e => setPlace(e.target.value)} placeholder="장소" aria-label="장소" className="memo-faint-ph" style={{ ...plain, ...TX, flex: 1 }} />
           </div>
-          {/* 학원 (공통 / 학원별) */}
-          {academies.length > 0 && (
-            <div style={ROW}>
-              <span style={ICO}><Ic d={<><rect x="4" y="5.5" width="16" height="14" rx="2.5" /><path d="M8 3.5v4M16 3.5v4M4 10h16" /></>} /></span>
-              <select value={academyId} onChange={e => setAcademyId(e.target.value)} aria-label="학원 선택" style={{ ...plain, ...TX, flex: 1, appearance: "none", WebkitAppearance: "none", cursor: "pointer" }}>
-                <option value="">공통 (전체)</option>
-                {academies.map(a => <option key={a.id} value={String(a.id)}>{acKindLabel ? acKindLabel(a) : a.name}</option>)}
-              </select>
-            </div>
-          )}
+          {/* [사용자 요청 2026-12-27] '공통 (전체)' 학원 고르기 줄은 뺐다 — 학원 카드 ✏️로 열면 그 학원 메모로 저장(academyId 그대로 유지) */}
           {/* 반복 — 누르면 아래에 주기 고르기가 펼쳐진다 (기간을 고르면 '기간 N일') */}
           <div style={{ ...ROW, cursor: multiDay ? "default" : "pointer" }} onClick={() => !multiDay && setRepOpen(true)} role="button" aria-label="반복">
             <span style={ICO}><Ic d={<><path d="M17 3.5l3 3-3 3" /><path d="M4 11.5v-1a4 4 0 0 1 4-4h12" /><path d="M7 20.5l-3-3 3-3" /><path d="M20 12.5v1a4 4 0 0 1-4 4H4" /></>} /></span>
