@@ -199,26 +199,16 @@ export default function DayCards({ data = {}, act = null }) {
   };
   return (
     <div style={{ fontFamily: SANS }}>
-      {/* 오늘의 메모 — 학원에 딸리지 않은 그날 메모 */}
-      {memos.length > 0 && (
+      {/* 오늘의 메모 — 학원에 딸리지 않은 그날 메모 + [사용자 요청 2026-12-27] 캘린더 일정은 카드 따로 두지 않고 맨 아래 '☆ 일정 :' 줄로 */}
+      {(memos.length > 0 || events.length > 0) && (
         <div style={{ ...cardStyle, paddingBottom: 15 }} {...(live && act.goMemo ? { role: "button", tabIndex: 0, onClick: () => act.goMemo(), className: "jelly-tap" } : {})}>
           <Head color={PURPLE} icon={ICON("memo")} title={isToday ? "오늘의 메모" : "이 날의 메모"} right={live && act.goMemo ? <Menu onTap={() => act.goMemo()} label="메모 보기·추가" /> : null} />
           <div style={{ fontSize: "13.2px", fontWeight: 400, color: INK, lineHeight: "21px", letterSpacing: "-0.2px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "keep-all", marginTop: -4 }}>
             {/* [2026-12-26] 메모마다 따로 — 사이에 6px 숨 */}
             {memos.map((m, i) => <div key={i} style={{ marginTop: i ? 6 : 0 }}>{m}</div>)}
-          </div>
-        </div>
-      )}
-      {/* [사용자 확정 2026-12-27] 캘린더 일정 — 색 점 · 시각 · 제목 · 장소 (누르면 캘린더) */}
-      {events.length > 0 && (
-        <div style={{ ...cardStyle, paddingBottom: 13 }} {...(live && act.goCalendar ? { role: "button", tabIndex: 0, onClick: () => act.goCalendar(), className: "jelly-tap" } : {})}>
-          <Head color={PURPLE} title={isToday ? "오늘 일정" : "이 날 일정"} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: -4 }}>
             {events.map((e, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: "13.2px", lineHeight: "20px", color: INK, letterSpacing: "-0.2px", minWidth: 0 }}>
-                <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, borderRadius: "50%", background: e.color, alignSelf: "center" }} />
-                {e.time && <span style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums", color: "#3A3C42" }}>{e.time}</span>}
-                <span style={{ minWidth: 0, wordBreak: "keep-all", overflowWrap: "anywhere" }}>{e.text}{e.place && <span style={{ color: "#8A8F99" }}> · {e.place}</span>}</span>
+              <div key={"ev" + i} style={{ marginTop: memos.length || i ? 6 : 0 }}>
+                <span style={{ color: e.color || PURPLE }}>☆</span> 일정 : {e.time ? `${e.time} ` : ""}{e.text}{e.place && <span style={{ color: "#8A8F99" }}> · {e.place}</span>}
               </div>
             ))}
           </div>
