@@ -226,8 +226,8 @@ export default function DayCards({ data = {}, act = null }) {
           const st = m.failed ? { color: GRAYTX, ...STRIKE } : m.done ? DONE_STYLE : undefined;
           return (
             <Row key={i} first={i === 0} last={i === life.length - 1}
-              right={<Check on={m.done} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} onClick={can ? () => act.toggleQuest(m.raw, null) : null} />}>
-              <Tap on={can ? () => act.toggleQuest(m.raw, null) : null} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} style={st}>{m.text}</Tap>{m.kid && <KidMark />}
+              right={<Check on={m.done} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} onClick={can ? () => act.toggleQuest(m.raw, m.ac || null) : null} />}>
+              <Tap on={can ? () => act.toggleQuest(m.raw, m.ac || null) : null} label={`${m.text} ${m.done ? "완료 취소" : "완료"}`} style={st}>{m.text}</Tap>{m.kid && <KidMark />}
             </Row>);
         })}
       </div>

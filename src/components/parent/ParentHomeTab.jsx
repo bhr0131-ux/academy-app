@@ -414,7 +414,12 @@ export default function ParentHomeTab({
         makeupNote:mk?`${fmtMD(mk.date)} 결석 보충`:(ac._makeup?"보충 수업":""),
         memos:(dayMemosList||[]).filter(mm=>mm.academyId&&String(mm.academyId)===String(ac.id)).map(mm=>`${mm.allDay===false&&mm.time?mm.time+" ":""}${mm.text}`) };
     }),
-    life:homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID)).map(it=>({text:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it})),
+    life:[...homeQuestItems.filter(it=>String(it.academyId)===String(EXTRA_QUEST_ID)).map(it=>({text:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it})),
+      /* [사용자 요청 2026-12-27] 그날 수업이 없는 학원의 미션 — 학원 카드가 없으니 생활 미션 맨 끝에 '책읽기 (학교)'처럼 */
+      ...homeQuestItems.filter(it=>String(it.academyId)!==String(EXTRA_QUEST_ID)&&!homeAc.some(a=>String(a.id)===String(it.academyId))).map(it=>{
+        const a=curAc.find(x=>String(x.id)===String(it.academyId));
+        return {text:a?`${it.label} (${acKindLabel(a)})`:it.label,done:!!it.done,failed:!!it.failed,kid:!!it.byKid,raw:it,ac:{id:it.academyId}};
+      })],
   });
   const lifeAcObj={id:EXTRA_QUEST_ID,name:"생활 습관 미션",color:th.main};
   const dayAct={
