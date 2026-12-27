@@ -22,7 +22,7 @@ import Chevron from "./Chevron.jsx";
      onAddAcademy · onCopyAcademy · canCopy · onEditAcademy · onSms · onCopyAccount · onOpenMap
    ════════════════════════════════════════════════════════════════════════ */
 export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getAcademyTheme, kidSkin, feePanel, todayAcIds,
-  onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, onSms, onCopyAccount, onOpenMap }) {
+  onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, readOnly = false, onSms, onCopyAccount, onOpenMap }) {
   const [open, setOpen] = useState({});
   /* [사용자 확정 2026-12-05] 학원 목록 / 학원비 2단 탭 — 처음엔 학원 목록 */
   const [view, setView] = useState("list");
@@ -76,7 +76,8 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
       )}
 
       {/* ③ 학원 추가 · 복사 — 홈과 같은 치수 */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
+      {/* [2026-12-27] 요일 제한 보호자(readOnly)는 보기만 — 추가·복사 버튼 없음 */}
+      {!readOnly && <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
         <button data-guide="academy-add" onClick={onAddAcademy} className="jelly-tap"
           style={{ flexShrink: 0, fontSize: FS.sub, padding: "7px 12px", borderRadius: RAD.sm, border: "none",
             background: th.grad, color: "#fff", fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>
@@ -90,7 +91,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
             학원 복사
           </button>
         )}
-      </div>
+      </div>}
       </>)}
     </div>
   );
