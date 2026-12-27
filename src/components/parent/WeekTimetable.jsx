@@ -164,16 +164,20 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
               return (
                 <div key={b.key} title={`${b.label} ${fmt(b.start)}~${fmt(b.end)}${b.off ? ` (${b.off})` : mk ? " (보충)" : ""}`}
                   style={{ position: "absolute", top: top + 1, height: h, left: `calc(${w * b.col}% + 1.5px)`, width: `calc(${w}% - 3px)`, boxSizing: "border-box",
-                    borderRadius: 7, padding: "3px 3px 2px", overflow: "hidden",
+                    borderRadius: 7, padding: "2px 3px 1px", overflow: "hidden",
                     background: off ? OFF_BG : mk ? `${b.ac.color}18` : b.ac.color,
                     border: mk ? `1px dashed ${b.ac.color}` : "none",
                     color: off ? OFF_TX : mk ? b.ac.color : "#fff" }}>
-                  {(off || mk) && h >= 30 && <span style={{ position: "absolute", top: 2, right: 3, fontSize: "8.6px", fontWeight: 600, color: off ? OFF_TX : undefined }}>{off ? b.off : b.done ? "보충✓" : "보충"}</span>}
-                  <div style={{ fontSize: "11.2px", fontWeight: 700, lineHeight: "14px", wordBreak: "keep-all", overflowWrap: "anywhere", marginTop: (off || mk) && h >= 30 ? 9 : 0,
-                    whiteSpace: h < 30 ? "nowrap" : undefined }}>{b.label}{(off || mk) && h < 30 && <span style={{ fontSize: "8.6px", fontWeight: 600, marginLeft: 2 }}>{off ? b.off : "보충"}</span>}</div>
+                  {(off || mk) && h >= 30 && (b.end - b.start) < 40 && <span style={{ position: "absolute", top: 2, right: 3, fontSize: "8.6px", fontWeight: 600, color: off ? OFF_TX : undefined }}>{off ? b.off : b.done ? "보충✓" : "보충"}</span>}
+                  <div style={{ fontSize: "11.2px", fontWeight: 700, lineHeight: "14px", wordBreak: "keep-all", overflowWrap: "anywhere", marginTop: (off || mk) && h >= 30 && (b.end - b.start) < 40 ? 9 : 0,
+                    /* [사용자 요청 2026-12-27] 40분 이상 수업은 3줄 — 이름 한 줄 + '시작~' + '끝 (결석·휴원·보충)' */
+                    ...((b.end - b.start) >= 40 ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" } : {}),
+                    ...(h < 30 ? { whiteSpace: "nowrap" } : {}) }}>{b.label}{(off || mk) && h < 30 && <span style={{ fontSize: "8.6px", fontWeight: 600, marginLeft: 2 }}>{off ? b.off : "보충"}</span>}</div>
                   {/* 자리가 넉넉하면 끝나는 시각까지 '10:00~10:40', 좁으면 시작 시각만 */}
                   {h >= 30 && <div style={{ fontSize: "9.4px", fontWeight: 500, opacity: 0.9, marginTop: 1, lineHeight: "12px", fontVariantNumeric: "tabular-nums", wordBreak: "keep-all", overflowWrap: "normal" }}>
-                    {h >= 44 ? <>{fmt(b.start)}~<wbr />{fmt(b.end)}</> : fmt(b.start)}</div>}
+                    {(b.end - b.start) >= 40 ? <>{fmt(b.start)}~<wbr /><span style={{ whiteSpace: "nowrap" }}>{fmt(b.end)}</span></> : fmt(b.start)}</div>}
+                  {/* 40분 이상 결석·휴원·보충 — 자리가 있으면 시간 아래 한 줄 더 (좁으면 회색·점선 모양으로만) */}
+                  {(off || mk) && (b.end - b.start) >= 40 && h >= 54 && <div style={{ fontSize: "8.6px", fontWeight: 700, lineHeight: "11px", marginTop: 1 }}>{off ? b.off : b.done ? "보충✓" : "보충"}</div>}
                 </div>
               );
             })}
