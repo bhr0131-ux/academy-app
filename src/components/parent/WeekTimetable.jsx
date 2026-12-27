@@ -40,7 +40,12 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   getMemosForDate, getEventsForDate, isVacationDay, isHolidayRestDay, acKindLabel, pickWeekDay, effSelDate, TODAY, th, markColors = {} }) {
   const main = th?.main || "#7E62D3";
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
+  /* 현재 시각 선 — 다음 정각 분에 맞춰 1분마다 (최대 59초 늦던 것 보정) */
+  useEffect(() => {
+    let iv = null;
+    const to = setTimeout(() => { setNow(new Date()); iv = setInterval(() => setNow(new Date()), 60000); }, 60000 - (Date.now() % 60000) + 50);
+    return () => { clearTimeout(to); if (iv) clearInterval(iv); };
+  }, []);
 
   /* 요일마다 블록·미정 칩·머리 점 만들기 */
   const days = weekDays.map((day, i) => {
@@ -57,7 +62,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
       const s = toMin(ac.classTime);
       const b = { key: `c${ac.id}`, ac, kind: "class", off, label: acKindLabel(ac) };
       if (s == null || s === 0) { untimed.push(b); return; }
-      blocks.push({ ...b, start: s, end: s + (Number(ac.duration) > 0 ? Number(ac.duration) : 60) });
+      blocks.push({ ...b, start: s, end: Math.min(24 * 60, s + (Number(ac.duration) > 0 ? Number(ac.duration) : 60)) });   // 자정 넘는 수업은 24:00에서 자른다
     });
     /* 보충 — 정규 수업이 없는 학원의 보충만 따로 블록(정규 수업이 있는 날의 보충은 기존 주간처럼 그 수업에 붙는 표시라 블록을 겹쳐 그리지 않는다) */
     mkOn.filter(x => !ids.has(String(x.academyId))).forEach(x => {
@@ -66,7 +71,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
       const b = { key: `m${x.id}`, ac, kind: "makeup", off: null, label: acKindLabel(ac), done: !!x.makeupDone };
       if (s == null) { untimed.push(b); return; }
       const e = toMin(x.makeupEnd);
-      blocks.push({ ...b, start: s, end: e && e > s ? e : s + (Number(ac.duration) > 0 ? Number(ac.duration) : 60) });
+      blocks.push({ ...b, start: s, end: Math.min(24 * 60, e && e > s ? e : s + (Number(ac.duration) > 0 ? Number(ac.duration) : 60)) });
     });
     const [y, m, d] = date.split("-").map(Number);
     const hol = getHolidayName(date);
