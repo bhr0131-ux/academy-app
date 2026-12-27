@@ -10,7 +10,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 import { useEffect, useState } from "react";
 
-const HOUR_H = 52;                         // 1시간 높이
+const HOUR_H = 68;                         // 1시간 높이 — [사용자 요청 2026-12-27] 위아래로 길게(과목·시간 다 보이게)
 const TIME_COL = 34;                       // 왼쪽 시각 칸 폭
 const RED = "#E74C3C", BLUE = "#3498DB";
 const OFF_BG = "#F1F5F9", OFF_TX = "#94A3B8";
@@ -82,8 +82,9 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   /* 시간축 압축 */
   const all = cols.flatMap(x => x.blocks);
   const empty = all.length === 0;
-  const h0 = empty ? 14 : Math.floor(Math.min(...all.map(b => b.start)) / 60);
-  const h1 = empty ? 19 : Math.max(h0 + 1, Math.ceil(Math.max(...all.map(b => b.end)) / 60));
+  /* [사용자 요청 2026-12-27] 기본 13~20시 — 그보다 이르거나 늦은 일정이 있을 때만 넓힌다 */
+  const h0 = empty ? 13 : Math.min(13, Math.floor(Math.min(...all.map(b => b.start)) / 60));
+  const h1 = empty ? 20 : Math.max(20, Math.ceil(Math.max(...all.map(b => b.end)) / 60));
   const gridH = (h1 - h0) * HOUR_H;
   const hasUntimed = cols.some(x => x.untimed.length);
 
@@ -170,7 +171,9 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
                   {(off || mk) && h >= 30 && <span style={{ position: "absolute", top: 2, right: 3, fontSize: "8.6px", fontWeight: 600, color: off ? OFF_TX : undefined }}>{off ? b.off : b.done ? "보충✓" : "보충"}</span>}
                   <div style={{ fontSize: "11.2px", fontWeight: 700, lineHeight: "14px", wordBreak: "keep-all", overflowWrap: "anywhere", marginTop: (off || mk) && h >= 30 ? 9 : 0,
                     whiteSpace: h < 30 ? "nowrap" : undefined }}>{b.label}{(off || mk) && h < 30 && <span style={{ fontSize: "8.6px", fontWeight: 600, marginLeft: 2 }}>{off ? b.off : "보충"}</span>}</div>
-                  {h >= 40 && <div style={{ fontSize: "9.4px", fontWeight: 500, opacity: 0.85, marginTop: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(b.start)}</div>}
+                  {/* 자리가 넉넉하면 끝나는 시각까지 '10:00~10:40', 좁으면 시작 시각만 */}
+                  {h >= 30 && <div style={{ fontSize: "9.4px", fontWeight: 500, opacity: 0.9, marginTop: 1, lineHeight: "12px", fontVariantNumeric: "tabular-nums", wordBreak: "keep-all", overflowWrap: "normal" }}>
+                    {h >= 44 ? <>{fmt(b.start)}~<wbr />{fmt(b.end)}</> : fmt(b.start)}</div>}
                 </div>
               );
             })}
