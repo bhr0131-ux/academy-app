@@ -3296,7 +3296,7 @@ export default function App() {
     [setAcademies,setAbsences,setScoreData,setRewardRequests,setRewardData,
      setTreasureData,setPetData,setSkinByChild,setSelectedTitles,setSeenTitles,setEarnedTitleIds,
      setSpecialTitles,setBestStreakData,setLastLevelByChild,setOwnedDecor,setEquippedDecor,
-     setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setGrowthGranted,setShieldData,setDayMood,
+     setAvatarOwned,setAvatarEquipped,setCharDisplayMode,setDiscoveryData,setBankData,setMissionRules,setMemoList,setEventList,setGrowthGranted,setShieldData,setDayMood,
      setRepeatMissions,setSupplyRules].forEach(dropKey);
     /* 성장 장비 환불 표식은 저장 effect 없이 바로 저장하는 키라 여기서도 같이 저장한다 */
     setGrowthRefund(p=>{ if(!p||!(id in p)) return p; const n={...p}; delete n[id]; save(GROWTH_REFUND_KEY,n); return n; });   // 자주 쓰는 미션도 아이별 (2026-11-27 누락 보완)
@@ -3554,7 +3554,8 @@ export default function App() {
   };
   const openSupplyAdd=()=>{
     if(!curAc.length){ showToast("등록된 학원이 없어요"); return; }
-    setManageItem({mode:"add",kind:"supply",text:"",acId:curAc[0].id,sched:"class",days:[],date:TODAY,minDate:TODAY,schedOptions:["class","days","date"],row:{src:"new"}});
+    /* [사용자 요청 2026-12-27] '언제' 맨 앞에 '오늘'(기본) — 저장은 특정 날짜(오늘)와 같다 */
+    setManageItem({mode:"add",kind:"supply",text:"",acId:curAc[0].id,sched:"today",days:[],date:TODAY,minDate:TODAY,schedOptions:["today","class","days","date"],row:{src:"new"}});
   };
   const setBaseSup=(cid,acId,fn)=>setAcademies(prev=>({...prev,[cid]:(prev[cid]||[]).map(a=>String(a.id)===String(acId)?{...a,baseSupplies:fn(a.baseSupplies||[])}:a)}));
   const addDaySupply=(cid,acId,date,text)=>{
@@ -3571,7 +3572,8 @@ export default function App() {
     if((ac?.baseSupplies||[]).some(x=>x===text&&x!==exceptBase)) return true;
     return (supplyRules[childId]||[]).some(r=>r.id!==exceptRule&&String(r.acId)===String(acId)&&r.text===text);
   };
-  const saveManageItem=(f)=>{
+  const saveManageItem=(f0)=>{
+    const f=f0&&f0.sched==="today"?{...f0,sched:"date",date:TODAY}:f0;   // '오늘' = 오늘 날짜 하나
     const cid=childId, row=f.row||{}, text=f.text.trim();
     const acOf=(id)=>curAc.find(a=>String(a.id)===String(id));
     if(!text){ showToast(f.kind==="supply"?"준비물 이름을 입력해 주세요":"미션 내용을 입력해 주세요"); return; }
@@ -5481,7 +5483,7 @@ export default function App() {
   const addAcSupply=()=>{
     const v=supplyInput.trim(); if(!v) return;
     if(acSupAlways){
-      if((newAc.baseSupplies||[]).includes(v)){ showToast("이미 항상 챙길 준비물에 있어요"); return; }
+      if((newAc.baseSupplies||[]).includes(v)){ showToast("이미 반복 준비물에 있어요"); return; }
       setNewAc(p=>({...p,baseSupplies:[...(p.baseSupplies||[]),v]}));
     } else {
       if(acDaySup.includes(v)||(newAc.baseSupplies||[]).includes(v)){ showToast("이미 있는 준비물이에요"); return; }
@@ -5789,7 +5791,8 @@ export default function App() {
     return [...out,...(memoList[cid]||[])];
   };
   // 저장: memo 가 없으면 새로 추가, 있으면 고친다 (반복 메모는 묶음 전체가 바뀐다)
-  const saveMemo=(cid,dateStr,memo,{text,repeat,date,days,mday,md,dates,interval,academyId,color,allDay,time,endTime,place,detail})=>{
+  const saveMemo=(cid,dateStr,memo,arg)=>{
+    const {text,repeat,date,days,mday,md,dates,interval,academyId,color,allDay,time,endTime,place,detail}=arg||{};
     const t=(text||"").trim(); if(!t) return;
     const rep=repeat||"none";
     // 주기별 설정 — '이 날만'은 고른 날짜(date)가 그 메모의 날이 된다
@@ -5814,6 +5817,9 @@ export default function App() {
       showToast("메모를 저장했어요");   // [C12] 저장했다는 표시가 없었다
       return;
     }
+    /* [버그 점검 2026-12-27] 메모 창(색·시간 칸 없음)으로 고칠 때 예전에 넣어 둔 색·시간·장소·메모는 지우지 않는다 */
+    ["color","allDay","time","endTime","place","detail"].forEach(k=>{ if(!(k in (arg||{}))) delete rule[k]; });
+    if(!("interval" in (arg||{}))&&rep===(memo.repeat||"none")) delete rule.interval;   // 주기를 그대로 두면 'N주마다'도 그대로
     setMemoList(p=>({...p,[cid]:(p[cid]||[]).map(x=>x.id===memo.id?{...x,text:t,...rule,date:(rep!=="dates"&&date)?date:x.date}:x)}));
     showToast("메모를 저장했어요");
   };
@@ -9356,7 +9362,7 @@ export default function App() {
                     <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
                       {base.map((x,i)=>(
                         <span key={`b${i}`} style={chipS(true)}>
-                          <span style={{fontSize:10.5,fontWeight:900,padding:"1px 6px",borderRadius:8,background:th.main,color:"#fff"}}>항상</span>
+                          <span style={{fontSize:10.5,fontWeight:900,padding:"1px 6px",borderRadius:8,background:th.main,color:"#fff"}}>반복</span>
                           {x}<button aria-label={`${x} 빼기`} onClick={()=>setNewAc(p=>({...p,baseSupplies:p.baseSupplies.filter((_,j)=>j!==i)}))} style={xBtn()}>✕</button>
                         </span>
                       ))}
@@ -9370,14 +9376,7 @@ export default function App() {
                   ):(
                     <p style={{fontSize:FS.sub,color:AC_HELP,margin:"0 0 8px"}}>매일 챙겨야 할 준비물이 있다면 입력해주세요</p>
                   )}
-                  {/* [사용자 확정 2026-12-05] 체크박스 '항상' → [수업마다]/[이번만] 두 버튼. 위 줄 버튼, 아래 줄 입력칸 */}
-                  <div role="group" aria-label="준비물 챙길 때" style={{display:"flex",gap:6,marginBottom:6}}>
-                    {[[true,"수업마다"],[false,"이번만"]].map(([v,lb])=>{const on=acSupAlways===v; return (
-                      <button key={lb} onClick={()=>setAcSupAlways(v)} aria-pressed={on}
-                        style={{flex:1,padding:"8px 0",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",fontSize:FS.body,
-                          fontWeight:on?FW.bold:FW.semi,border:`1.5px solid ${on?th.main:AC_LINE}`,background:on?`${th.main}14`:"#fff",color:on?th.main:AC_LBL}}>{lb}</button>
-                    );})}
-                  </div>
+                  {/* [사용자 요청 2026-12-27] [수업마다]/[이번만] 버튼은 뺐다 — 학원 창의 준비물은 늘 '수업마다'(창을 열 때 acSupAlways=true) */}
                   <div style={{display:"flex",gap:6}}>
                     <input value={supplyInput} onChange={e=>setSupplyInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addAcSupply()}
                       placeholder={acSupAlways?"수업마다 챙길 준비물 입력":`${dLabel} 준비물 입력`} style={{...acInp,flex:1,width:"auto",minWidth:0,fontSize:FS.title}}/>

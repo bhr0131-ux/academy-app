@@ -52,7 +52,7 @@ export default function DaySupplySheet({ ac, dateLabel, dateText, date, isClassD
   const add = () => {
     const v = text.trim(); if (!v) return;
     if (always) {
-      if (base.includes(v)) { onToast && onToast("이미 항상 챙길 준비물에 있어요"); return; }
+      if (base.includes(v)) { onToast && onToast("이미 반복 준비물에 있어요"); return; }
       onAddBase(v);
       if (day.includes(v)) onSaveEntry({ ...entry, supplies: day.filter(x => x !== v) });   // 그날 칸에 있던 같은 이름은 항상으로 옮긴다
     } else {
@@ -134,8 +134,8 @@ export default function DaySupplySheet({ ac, dateLabel, dateText, date, isClassD
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             {shownBase.map(x => (
               <span key={`b${x}`} style={chipS(true)}>
-                <span style={{ fontSize: 10.5, fontWeight: 900, padding: "1px 6px", borderRadius: 8, background: th.main, color: "#fff" }}>항상</span>
-                {x}<button aria-label={`${x} 항상에서 빼기`} onClick={() => onRemoveBase(x)} style={xBtn}>✕</button>
+                <span style={{ fontSize: 10.5, fontWeight: 900, padding: "1px 6px", borderRadius: 8, background: th.main, color: "#fff" }}>반복</span>
+                {x}<button aria-label={`${x} 반복에서 빼기`} onClick={() => onRemoveBase(x)} style={xBtn}>✕</button>
               </span>
             ))}
             {day.map((x, i) => (

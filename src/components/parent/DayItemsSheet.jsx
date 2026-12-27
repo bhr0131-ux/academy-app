@@ -92,7 +92,7 @@ export default function DayItemsSheet({ kind = "supply", name, color, dateText, 
               <div key={it.key} style={{ display: "flex", gap: 5, alignItems: "center" }}>
                 <span style={{ flex: 1, minWidth: 0, minHeight: 30, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 6, padding: "4px 10px",
                   borderRadius: 9, background: it.always ? `${main}12` : "#F7F8FB", border: `1px solid ${it.always ? `${main}33` : C.border}` }}>
-                  {it.always ? <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 900, padding: "1px 6px", borderRadius: 7, background: main, color: "#fff" }}>{isM ? "반복" : "항상"}</span>
+                  {it.always ? <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 900, padding: "1px 6px", borderRadius: 7, background: main, color: "#fff" }}>반복</span>
                     : isM && <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 900, padding: "0px 5px", borderRadius: 7, background: "#fff", color: main, border: `1px solid ${main}66` }}>이번만</span>}
                   <span style={{ minWidth: 0, fontSize: FS.body, fontWeight: FW.semi, color: it.done ? C.sub : C.text, textDecoration: it.done ? "line-through" : "none",
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.text}</span>
