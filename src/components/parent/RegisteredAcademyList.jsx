@@ -192,8 +192,8 @@ export default function RegisteredAcademyList({
 
         return (
           /* 카드 껍데기는 '오늘의 학원'과 같은 값 — 흰 바탕, 왼쪽 세로선만 학원색 */
-          <div key={ac.id} style={{ background: "#fff", borderRadius: RAD.md, marginBottom: 14,
-            border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm,
+          <div key={ac.id} style={{ background: "#fff", borderRadius:16, marginBottom: 14,
+            border:"none", boxShadow: SHADOW_PM.sm,
             overflow: "hidden", display: "flex" }}>
             <div style={{ width: 4, background: ac.color, flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>

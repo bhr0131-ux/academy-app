@@ -130,7 +130,7 @@ export default function CalendarTab({
       {/* [사용자 요청 2026-12-10] [일일 | 주간 | 월간] — 달력 카드 위 맨 윗자리, 다른 탭과 같은 둥근 캡슐. 일일은 홈 탭으로 */}
       <SegmentTabs variant="underline" style={{margin:"11px -3px 26px"}} label="보기 전환" th={th} value={calView} onChange={k=>{ if(k==="daily"){ onGoDaily&&onGoDaily(); return; } setCalView(k); }}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
-      <div style={{background:"#FFFFFF",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"10px 10px 10px",boxShadow:SHADOW_PM.sm}}>
+      <div style={{background:"#FFFFFF",border:"none",borderRadius:16,padding:"10px 10px 10px",boxShadow:SHADOW_PM.sm}}>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:4,rowGap:6,marginBottom:8,minWidth:0}}>
         <div style={{display:"flex",alignItems:"center",flexShrink:0,minWidth:0}}>
           <button onClick={()=>isWeek?goWeek(-1):goMonth(-1)}

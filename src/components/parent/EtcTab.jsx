@@ -53,8 +53,8 @@ export default function EtcTab({ D }) {
 
   /* ── 한 벌로 쓰는 치수 ────────────────────────────────────────────────
      카드는 전부 같은 껍데기, 버튼은 큰 것/작은 것 두 벌뿐이다. */
-  const card   = { ...gameCard, padding:"15px 16px", marginBottom:14,
-                   border:`1px solid ${th.main}22`, boxShadow:SHADOW_PM.sm };
+  const card   = { ...gameCard, borderRadius:16, padding:"15px 16px", marginBottom:14,
+                   border:"none", boxShadow:SHADOW_PM.sm };
   const title  = { fontSize:FS.title, fontWeight:FW.bold, margin:"0 0 3px", color:C.text,
                    display:"flex", alignItems:"center", gap:7 };
   /* [사용자 확정 2026-11-27] 카드 설명 문구는 굵지 않게 — 이 앱 글꼴(카페24)은 굵기가 하나뿐이라 굵어 보였다.
