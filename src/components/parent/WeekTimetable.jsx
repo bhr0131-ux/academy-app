@@ -1,7 +1,8 @@
 /* ════════════════════════════════════════════════════════════════════════
    WeekTimetable — 주간 캘린더 시간표형 (사용자 요청 2026-12-27)
    · 요일 칸: 기본 월~금 5칸, 그 주 토·일에 수업·보충이 있으면 월~일 7칸
-   · 시간축: 그 주 일정의 최소 시작(내림) ~ 최대 종료(올림)로 압축 (없으면 14~19시)
+   · 시간축: 기본 13~20시(더 이르거나 늦은 일정이 있으면 넓힘), 시작·끝이 없는 긴 중간 구간(2시간 이상)은 26px로 접고 ⋮
+   · 3시간 이상 정규 일정(어린이집·학교 등)은 연한 틴트 + 테두리로 톤다운
    · 시각이 없거나 00:00 인 수업, 시각 없는 보충은 맨 위 '시간 미정' 줄에 칩으로
    · 정규 수업 = 학원 색 블록, 보충 = 연한 바탕 + 점선, 결석·휴원·방학 = 연회색 + 작은 상태 글자
    · 오늘 칸 연한 테마색 바탕 + 현재 시각 빨간 선(1분마다)
@@ -11,6 +12,8 @@
 import { useEffect, useState } from "react";
 
 const HOUR_H = 68;                         // 1시간 높이 — [사용자 요청 2026-12-27] 위아래로 길게(과목·시간 다 보이게)
+const FOLD_H = 26;                         // [사용자 요청 2026-12-27] 아무 시작·끝도 없는 긴 중간 구간(2시간 이상)은 이 높이로 접는다
+const LONG_MIN = 180;                      // 3시간 이상 정규 일정(어린이집·학교 등)은 연한 톤
 const TIME_COL = 34;                       // 왼쪽 시각 칸 폭
 const RED = "#E74C3C", BLUE = "#3498DB";
 const OFF_BG = "#F1F5F9", OFF_TX = "#94A3B8";
@@ -85,7 +88,23 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   /* [사용자 요청 2026-12-27] 기본 13~20시 — 그보다 이르거나 늦은 일정이 있을 때만 넓힌다 */
   const h0 = empty ? 13 : Math.min(13, Math.floor(Math.min(...all.map(b => b.start)) / 60));
   const h1 = empty ? 20 : Math.max(20, Math.ceil(Math.max(...all.map(b => b.end)) / 60));
-  const gridH = (h1 - h0) * HOUR_H;
+  /* ── 중간 구간 접기 — 1시간 슬롯마다 '접기 가능'(어느 요일에도 그 안에서 시작·끝나는 블록이 없고,
+        긴 일정이 지나가는 중간) 이면 연속 2시간 이상을 FOLD_H 한 줄로. 시작·끝이 든 칸은 열려 있어 시각이 보인다. */
+  const timed = cols.flatMap(x => x.blocks);
+  const foldable = (t) => !timed.some(b => (b.start >= t && b.start < t + 60) || (b.end > t && b.end <= t + 60))
+    && timed.some(b => b.start < t && b.end > t + 60);
+  const segs = [];
+  { let y = 0, hh = h0;
+    while (hh < h1) {
+      let k = hh; while (k < h1 && foldable(k * 60)) k++;
+      if (k - hh >= 2) { segs.push({ start: hh * 60, end: k * 60, fold: true, y, h: FOLD_H }); y += FOLD_H; hh = k; }
+      else { segs.push({ start: hh * 60, end: hh * 60 + 60, fold: false, y, h: HOUR_H }); y += HOUR_H; hh++; }
+    } }
+  const minToY = (min) => {
+    const sg = segs.find(g => min >= g.start && min < g.end) || (min >= h1 * 60 ? segs[segs.length - 1] : segs[0]);
+    return sg.y + Math.max(0, Math.min(1, (min - sg.start) / (sg.end - sg.start))) * sg.h;
+  };
+  const gridH = segs.reduce((a, g) => a + g.h, 0);
   const hasUntimed = cols.some(x => x.untimed.length);
 
   const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -141,45 +160,56 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
       <div style={{ position: "relative", display: "flex", height: gridH + 8, paddingTop: 8 }}>
         {/* 시각 칸 */}
         <div style={{ width: TIME_COL, flexShrink: 0, position: "relative" }}>
-          {Array.from({ length: h1 - h0 + 1 }, (_, i) => (
-            <span key={i} style={{ position: "absolute", top: i * HOUR_H - 6, left: 0, fontSize: "9.8px", color: "#9AA0AA", fontVariantNumeric: "tabular-nums" }}>{String(h0 + i).padStart(2, "0")}:00</span>
-          ))}
+          {segs.map((g, i) => g.fold
+            ? <span key={i} aria-hidden="true" style={{ position: "absolute", top: g.y + g.h / 2 - 7, left: 12, fontSize: "9.8px", lineHeight: "14px", color: "#B8BDC7" }}>⋮</span>
+            : <span key={i} style={{ position: "absolute", top: g.y - 6, left: 0, fontSize: "9.8px", color: "#9AA0AA", fontVariantNumeric: "tabular-nums" }}>{fmt(g.start)}</span>)}
+          {!segs[segs.length - 1].fold && <span style={{ position: "absolute", top: gridH - 6, left: 0, fontSize: "9.8px", color: "#9AA0AA", fontVariantNumeric: "tabular-nums" }}>{fmt(h1 * 60)}</span>}
         </div>
         {/* 가로 눈금 — 정각 실선, 30분 점선 */}
         <div aria-hidden="true" style={{ position: "absolute", left: TIME_COL, right: 0, top: 8, height: gridH, pointerEvents: "none" }}>
-          {Array.from({ length: h1 - h0 + 1 }, (_, i) => (
-            <div key={i}>
-              <div style={{ position: "absolute", left: 0, right: 0, top: i * HOUR_H, borderTop: "1px solid #ECEEF2" }} />
-              {i < h1 - h0 && <div style={{ position: "absolute", left: 0, right: 0, top: i * HOUR_H + HOUR_H / 2, borderTop: "1px dashed #F2F3F6" }} />}
-            </div>
-          ))}
+          {segs.map((g, i) => g.fold
+            ? <div key={i} style={{ position: "absolute", left: 0, right: 0, top: g.y, height: g.h, boxSizing: "border-box", background: "#FAFBFD", borderTop: "1px dashed #E2E5EC", borderBottom: "1px dashed #E2E5EC" }} />
+            : <div key={i}>
+                {!(i > 0 && segs[i - 1].fold) && <div style={{ position: "absolute", left: 0, right: 0, top: g.y, borderTop: "1px solid #ECEEF2" }} />}
+                <div style={{ position: "absolute", left: 0, right: 0, top: g.y + g.h / 2, borderTop: "1px dashed #F2F3F6" }} />
+              </div>)}
+          {!segs[segs.length - 1].fold && <div style={{ position: "absolute", left: 0, right: 0, top: gridH, borderTop: "1px solid #ECEEF2" }} />}
         </div>
         {/* 요일 칸 */}
         {cols.map((x, ci) => (
           <div key={x.date} onClick={() => pickWeekDay(x.date)} role="button" aria-label={`${x.d}일 시간표`}
             style={{ ...colStyle(x), height: gridH, borderLeft: ci ? "1px solid #F4F5F8" : "none" }}>
             {x.blocks.map(b => {
-              const top = (b.start - h0 * 60) / 60 * HOUR_H, h = Math.max(16, (b.end - b.start) / 60 * HOUR_H - 2);
+              const top = minToY(b.start), h = Math.max(16, minToY(b.end) - minToY(b.start) - 2);
               const w = 100 / b.cols, off = !!b.off, mk = b.kind === "makeup";
+              const isLong = (b.end - b.start) >= LONG_MIN, soft = isLong && !off && !mk;   // 3시간 이상 정규 일정 = 연한 톤
+              const folds = isLong ? segs.filter(g => g.fold && g.start >= b.start && g.end <= b.end) : [];
+              const long4 = String(b.label || "").length >= 4;
               return (
                 <div key={b.key} title={`${b.label} ${fmt(b.start)}~${fmt(b.end)}${b.off ? ` (${b.off})` : mk ? " (보충)" : ""}`}
                   style={{ position: "absolute", top: top + 1, height: h, left: `calc(${w * b.col}% + 1.5px)`, width: `calc(${w}% - 3px)`, boxSizing: "border-box",
-                    borderRadius: 7, padding: "3px 3px 2px", overflow: "hidden",
-                    background: off ? OFF_BG : mk ? `${b.ac.color}18` : b.ac.color,
-                    border: mk ? `1px dashed ${b.ac.color}` : "none",
-                    color: off ? OFF_TX : mk ? b.ac.color : "#fff" }}>
-                  {(off || mk) && h >= 30 && <span style={{ position: "absolute", top: 2, right: 3, fontSize: "8.6px", fontWeight: 600, color: off ? OFF_TX : undefined }}>{off ? b.off : b.done ? "보충✓" : "보충"}</span>}
-                  <div style={{ fontSize: "11.2px", fontWeight: 700, lineHeight: "14px", wordBreak: "keep-all", overflowWrap: "anywhere", marginTop: (off || mk) && h >= 30 ? 9 : 0,
-                    whiteSpace: h < 30 ? "nowrap" : undefined }}>{b.label}{(off || mk) && h < 30 && <span style={{ fontSize: "8.6px", fontWeight: 600, marginLeft: 2 }}>{off ? b.off : "보충"}</span>}</div>
+                    borderRadius: 7, padding: "3px 2px 2px", overflow: "hidden",
+                    background: off ? OFF_BG : mk ? `${b.ac.color}18` : soft ? `${b.ac.color}1C` : b.ac.color,
+                    border: mk ? `1px dashed ${b.ac.color}` : soft ? `1px solid ${b.ac.color}4D` : "none",
+                    color: off ? OFF_TX : (mk || soft) ? b.ac.color : "#fff" }}>
+                  {/* 접힌 구간을 지나는 긴 일정 — 그 자리 가운데 작은 ⋮ (줄여진 구간 표시) */}
+                  {folds.map(g => <span key={g.start} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: g.y + g.h / 2 - top - 1 - 7, textAlign: "center", fontSize: "10px", lineHeight: "14px", opacity: 0.45 }}>⋮</span>)}
+                  {(off || mk) && h >= 30 && (b.end - b.start) < 40 && <span style={{ position: "absolute", top: 2, right: 3, fontSize: "8.6px", fontWeight: 600, color: off ? OFF_TX : undefined }}>{off ? b.off : b.done ? "보충✓" : "보충"}</span>}
+                  <div style={{ fontSize: long4 ? "10.2px" : "11.2px", letterSpacing: long4 ? "-0.3px" : undefined, fontWeight: 700, lineHeight: "14px", wordBreak: "keep-all", overflowWrap: "anywhere", marginTop: (off || mk) && h >= 30 && (b.end - b.start) < 40 ? 9 : 0,
+                    /* [사용자 요청 2026-12-27] 40분 이상 수업은 3줄 — 이름 한 줄 + '시작~' + '끝 (결석·휴원·보충)' */
+                    ...((b.end - b.start) >= 40 ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" } : {}),
+                    ...(h < 30 ? { whiteSpace: "nowrap" } : {}) }}>{b.label}{(off || mk) && h < 30 && <span style={{ fontSize: "8.6px", fontWeight: 600, marginLeft: 2 }}>{off ? b.off : "보충"}</span>}</div>
                   {/* 자리가 넉넉하면 끝나는 시각까지 '10:00~10:40', 좁으면 시작 시각만 */}
                   {h >= 30 && <div style={{ fontSize: "9.4px", fontWeight: 500, opacity: 0.9, marginTop: 1, lineHeight: "12px", fontVariantNumeric: "tabular-nums", wordBreak: "keep-all", overflowWrap: "normal" }}>
-                    {h >= 44 ? <>{fmt(b.start)}~<wbr />{fmt(b.end)}</> : fmt(b.start)}</div>}
+                    {(b.end - b.start) >= 40 ? <>{fmt(b.start)}~<wbr /><span style={{ whiteSpace: "nowrap" }}>{fmt(b.end)}</span></> : fmt(b.start)}</div>}
+                  {/* 40분 이상 결석·휴원·보충 — 자리가 있으면 시간 아래 한 줄 더 (좁으면 회색·점선 모양으로만) */}
+                  {(off || mk) && (b.end - b.start) >= 40 && h >= 54 && <div style={{ fontSize: "8.6px", fontWeight: 700, lineHeight: "11px", marginTop: 1 }}>{off ? b.off : b.done ? "보충✓" : "보충"}</div>}
                 </div>
               );
             })}
             {/* 현재 시각 선 — 오늘 칸 */}
             {showNow && ci === todayIdx && (
-              <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: (nowMin - h0 * 60) / 60 * HOUR_H, height: 0, borderTop: `1px solid ${RED}`, boxShadow: "0 0 0 0.75px rgba(255,255,255,0.85)", zIndex: 3, pointerEvents: "none" }}>
+              <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: minToY(nowMin), height: 0, borderTop: `1px solid ${RED}`, boxShadow: "0 0 0 0.75px rgba(255,255,255,0.85)", zIndex: 3, pointerEvents: "none" }}>
                 <span style={{ position: "absolute", left: -3, top: -3.5, width: 6, height: 6, borderRadius: "50%", background: RED, boxShadow: "0 0 0 1px #fff" }} />
               </div>
             )}
