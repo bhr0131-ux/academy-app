@@ -37,7 +37,7 @@ function layoutDay(blocks) {
 }
 
 export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, childId, curAc = [], curAbs = [], getHolidayName, feeDueDay,
-  getMemosForDate, getEventsForDate, isVacationDay, isHolidayRestDay, acKindLabel, pickWeekDay, effSelDate, TODAY, th, markColors = {} }) {
+  getMemosForDate, getEventsForDate, isVacationDay, isHolidayRestDay, acKindLabel, pickWeekDay, effSelDate, TODAY, th, markColors = {}, dayOk = () => true }) {
   const main = th?.main || "#7E62D3";
   const [now, setNow] = useState(() => new Date());
   /* 현재 시각 선 — 다음 정각 분에 맞춰 1분마다 (최대 59초 늦던 것 보정) */
@@ -50,9 +50,10 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   /* 요일마다 블록·미정 칩·머리 점 만들기 */
   const days = weekDays.map((day, i) => {
     const date = addDays(weekMon, i);
-    const items = byDay[day] || [];
+    const ok = dayOk(date);   // [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일은 비운 칸(빗금)
+    const items = ok ? (byDay[day] || []) : [];
     const absOn = curAbs.filter(x => x.date === date);
-    const mkOn = curAbs.filter(x => x.makeupDate === date);
+    const mkOn = ok ? curAbs.filter(x => x.makeupDate === date) : [];
     const ids = new Set(items.map(it => String(it.id)));
     const blocks = [], untimed = [];
     items.forEach(ac => {
@@ -77,10 +78,10 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
     const hol = getHolidayName(date);
     const dots = [];
     if (hol) dots.push(RED);
-    if (curAc.some(a => Number(a.fee || 0) > 0 && feeDueDay(a, y, m - 1) === d)) dots.push(markColors.fee || "#3B82F6");
-    if ((getMemosForDate ? getMemosForDate(date) : []).length) dots.push(markColors.memo || "#D97706");
-    (getEventsForDate ? getEventsForDate(date) : []).slice(0, 2).forEach(ev => dots.push(ev.color || "#7E62D3"));
-    return { day, date, d, hol, blocks: layoutDay(blocks), untimed, dots, weekend: i >= 5 };
+    if (ok && curAc.some(a => Number(a.fee || 0) > 0 && feeDueDay(a, y, m - 1) === d)) dots.push(markColors.fee || "#3B82F6");
+    if (ok && (getMemosForDate ? getMemosForDate(date) : []).length) dots.push(markColors.memo || "#D97706");
+    (ok && getEventsForDate ? getEventsForDate(date) : []).slice(0, 2).forEach(ev => dots.push(ev.color || "#7E62D3"));
+    return { day, date, d, hol, ok, blocks: layoutDay(blocks), untimed, dots, weekend: i >= 5 };
   });
 
   /* 토·일에 수업·보충이 있을 때만 7칸 */
@@ -114,9 +115,10 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
 
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const todayIdx = cols.findIndex(x => x.date === TODAY);
-  const showNow = todayIdx >= 0 && nowMin >= h0 * 60 && nowMin <= h1 * 60;
+  const showNow = todayIdx >= 0 && cols[todayIdx].ok && nowMin >= h0 * 60 && nowMin <= h1 * 60;
 
-  const colStyle = (x) => ({ flex: 1, minWidth: 0, position: "relative", cursor: "pointer", background: x.date === TODAY ? `${main}0D` : "transparent" });
+  const colStyle = (x) => ({ flex: 1, minWidth: 0, position: "relative", cursor: "pointer",
+    background: !x.ok ? "repeating-linear-gradient(135deg,#F6F7F9 0 6px,#FFFFFF 6px 12px)" : x.date === TODAY ? `${main}0D` : "transparent" });
   const dayColor = (x) => (x.hol || x.day === "일") ? RED : x.day === "토" ? BLUE : "#1F2024";
 
   const Chip = ({ b }) => {

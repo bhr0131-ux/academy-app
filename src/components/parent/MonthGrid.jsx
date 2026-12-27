@@ -23,7 +23,7 @@ const tint = (c, w) => "#" + hex(c).map(x => Math.round(x + (255 - x) * w).toStr
 const shade = (c, k) => "#" + hex(c).map(x => Math.round(x * (1 - k)).toString(16).padStart(2, "0")).join("");
 
 export default function MonthGrid({ year, month, todayStr, selStr, onPick, childId, curAc = [], curAbs = [],
-  isVacationDay = () => false, isHolidayRestDay = () => false, getMemosForDate, getEventsForDate, onEventTap, acKindLabel = (a) => a.name, th }) {
+  isVacationDay = () => false, isHolidayRestDay = () => false, getMemosForDate, getEventsForDate, onEventTap, acKindLabel = (a) => a.name, th, dayOk = () => true }) {
   const first = new Date(year, month, 1).getDay();
   const last = new Date(year, month + 1, 0).getDate();
   const cells = Math.ceil((first + last) / 7) * 7;
@@ -83,8 +83,10 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
       const d = new Date(year, month, day);
       const dn = DAYS[d.getDay()];
       const hol = getHolidayName(s);
-      const items = inMonth ? itemsOf(s, c) : [];
-      const dots = inMonth ? [...getDayPlan(curAc, curAbs, s, dn, (acId) => isVacationDay(childId, acId, s)).filter(a => !a._absent)
+      /* [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일 칸은 공휴일 이름만 남기고 비운다 */
+      const ok = inMonth && dayOk(s);
+      const items = ok ? itemsOf(s, c) : (inMonth && hol ? [{ k: "hol", block: true, bg: "#FBE3E5", tx: "#B4232A", text: hol }] : []);
+      const dots = ok ? [...getDayPlan(curAc, curAbs, s, dn, (acId) => isVacationDay(childId, acId, s)).filter(a => !a._absent)
         .reduce((m, a) => m.set(String(a.id), a), new Map()).values()] : [];
       const isToday = s === todayStr, isSel = inMonth && s === selStr;
       const numColor = !inMonth ? "#C9CCD2" : (hol || c === 0) ? RED : c === 6 ? BLUE : INK;

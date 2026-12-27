@@ -22,6 +22,7 @@
    · 기기 개인 화면 설정(효과음·하단 탭 순서·마지막 본 탭/날짜)은 올리지 않는다.
    ════════════════════════════════════════════════════════════════════════ */
 import { db, ensureAnonAuth } from "./firebase.js";
+import { normDays } from "../data/familyRoles.js";
 import {
   doc, collection, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, onSnapshot, serverTimestamp, query, where,
 } from "firebase/firestore";
@@ -204,7 +205,7 @@ export const subscribeJoinRequests = (fid, cb, onError) =>
 const accessFields = (a = {}) => ({
   role: a.role === "child" || a.role === "guest" ? a.role : "parent",
   allowedChildIds: (a.role === "child" || a.role === "guest") && Array.isArray(a.allowedChildIds) && a.allowedChildIds.length ? a.allowedChildIds.map(String) : null,
-  permissions: a.role === "guest" ? { tabs: Array.isArray(a.permissions?.tabs) ? a.permissions.tabs : ["home", "calendar"], calendarManage: !!a.permissions?.calendarManage } : null,
+  permissions: a.role === "guest" ? { tabs: Array.isArray(a.permissions?.tabs) ? a.permissions.tabs : ["home", "calendar"], calendarManage: !!a.permissions?.calendarManage, days: normDays(a.permissions?.days) } : null,
 });
 export const approveJoin = async (fid, req, ownerUid, access) => {
   const b = writeBatch(db);

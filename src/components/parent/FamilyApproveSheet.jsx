@@ -18,7 +18,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { C, FS, FW, RAD, SUB_LABEL, CLOSE_BTN } from "../../data/tokens.js";
-import { ROLE_OPTS, GUEST_TABS, DEFAULT_GUEST_PERMS, JOIN_WHO, whoLabel, normRole } from "../../data/familyRoles.js";
+import { ROLE_OPTS, GUEST_TABS, DEFAULT_GUEST_PERMS, JOIN_WHO, whoLabel, normRole, DAY_LIMIT_WHO, WEEK_DAYS_KO, normDays } from "../../data/familyRoles.js";
 import { NAV_ICONS } from "./ParentNav.jsx";
 import ChildFace from "./ChildFace.jsx";
 
@@ -40,6 +40,10 @@ export default function FamilyApproveSheet({ mode = "approve", person = {}, init
     return t.includes("home") ? t : ["home", ...t];
   });
   const [calManage, setCalManage] = useState(!!p0.calendarManage);
+  /* [사용자 요청 2026-12-27] 이모·삼촌·돌봄선생님·기타는 보여줄 요일도 고른다 — 기본은 모든 요일 */
+  const [days, setDays] = useState(() => normDays(p0.days) || WEEK_DAYS_KO);
+  const dayPick = DAY_LIMIT_WHO.includes(person.who) || !!normDays(p0.days);
+  const toggleDay = (k) => setDays((v) => v.includes(k) ? v.filter((x) => x !== k) : WEEK_DAYS_KO.filter((d) => d === k || v.includes(d)));
   const [step, setStep] = useState("set");   // set | preview
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -48,13 +52,15 @@ export default function FamilyApproveSheet({ mode = "approve", person = {}, init
   const access = {
     role,
     allowedChildIds: limited ? (kids.length === allIds.length ? null : kids) : null,
-    permissions: role === "guest" ? { tabs: GUEST_TABS.map((g) => g.k).filter((k) => tabs.includes(k)), calendarManage: tabs.includes("calendar") && calManage } : null,
+    permissions: role === "guest" ? { tabs: GUEST_TABS.map((g) => g.k).filter((k) => tabs.includes(k)), calendarManage: tabs.includes("calendar") && calManage,
+      days: dayPick ? normDays(days) : null } : null,
   };
   const shownKids = limited ? children.filter((c) => kids.includes(String(c.id))) : children;
   const toggleKid = (id) => setKids((v) => v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
   const toggleTab = (k) => { if (k === "home") return; setTabs((v) => v.includes(k) ? v.filter((x) => x !== k) : [...v, k]); };
   const goPreview = () => {
     if (limited && kids.length === 0) { setErr("보여줄 아이를 1명 이상 골라 주세요"); return; }
+    if (role === "guest" && dayPick && days.length === 0) { setErr("보여줄 요일을 1개 이상 골라 주세요"); return; }
     setErr(""); setStep("preview");
   };
   const confirm = async () => {
@@ -149,6 +155,23 @@ export default function FamilyApproveSheet({ mode = "approve", person = {}, init
                 );
               })}
             </div>
+            {dayPick && (<>
+              <p style={{ ...sec, marginTop: 16 }}>④ 보여줄 요일</p>
+              <div role="group" aria-label="보여줄 요일" style={{ display: "flex", gap: 5, marginBottom: 6 }}>
+                {WEEK_DAYS_KO.map((k) => {
+                  const on = days.includes(k);
+                  return (
+                    <button key={k} role="checkbox" aria-checked={on} aria-label={`${k}요일`} onClick={() => toggleDay(k)} className="jelly-tap"
+                      style={{ flex: 1, minWidth: 0, height: 36, borderRadius: 10, cursor: "pointer", fontFamily: "inherit", fontSize: FS.body, fontWeight: FW.semi,
+                        border: `1.5px solid ${on ? th.main : C.border}`, background: on ? th.main : "#fff",
+                        color: on ? "#fff" : k === "일" ? C.red : k === "토" ? "#3498DB" : C.sub }}>{k}</button>
+                  );
+                })}
+              </div>
+              <p style={{ margin: "0 0 4px", fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.5 }}>
+                {days.length === 7 ? "모든 요일을 보여줘요. 해당 없는 요일을 눌러 끄면 그 요일 일정은 보이지 않아요." : `${days.join("·")}요일만 보여줘요. 다른 요일은 홈·캘린더에서 가려져요.`}
+              </p>
+            </>)}
           </>)}
 
           {role === "parent" && (
@@ -159,7 +182,7 @@ export default function FamilyApproveSheet({ mode = "approve", person = {}, init
         </>)}
 
         {step === "preview" && <Preview role={role} kids={shownKids} tabs={access.permissions?.tabs || []}
-          calManage={!!access.permissions?.calendarManage} th={th} name={name} />}
+          calManage={!!access.permissions?.calendarManage} days={access.permissions?.days || null} th={th} name={name} />}
 
         {err && <p style={{ margin: "10px 0 0", fontSize: FS.sub, color: C.red, fontWeight: FW.semi }}>{err}</p>}
 
@@ -179,7 +202,7 @@ export default function FamilyApproveSheet({ mode = "approve", person = {}, init
 }
 
 /* 상대방 화면 미리보기 — 아이 목록 · 하단 탭 · 캘린더 관리 메뉴 (아이 역할이면 아이 화면만) */
-function Preview({ role, kids, tabs, calManage, th, name }) {
+function Preview({ role, kids, tabs, calManage, days, th, name }) {
   const frame = { border: `1.5px solid ${C.border}`, borderRadius: 18, overflow: "hidden", background: "#F7F8FA" };
   const kidRow = (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "10px 12px", background: `${th.main}14` }}>
@@ -234,6 +257,7 @@ function Preview({ role, kids, tabs, calManage, th, name }) {
     <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "flex", flexDirection: "column", gap: 4 }}>
       {GUEST_TABS.map((g) => <li key={g.k} style={{ listStyle: "none" }}>{note(g.label, tabs.includes(g.k))}</li>)}
       {tabs.includes("calendar") && note("메모 관리 · 방학 기간 관리 · 결석·보충 관리 목록", calManage)}
+      {days && note(`${days.join("·")}요일 일정만 (다른 요일은 가려져요)`, true)}
       {note("아이 화면 들어가기", false)}
     </ul>
   </>);
