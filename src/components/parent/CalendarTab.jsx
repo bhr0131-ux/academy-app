@@ -48,6 +48,7 @@ import MonthPickerSheet from "./MonthPickerSheet.jsx";   // 연·월 고르기 (
 import HitArea from "./HitArea.jsx";
 import CalendarDaySummary, { ManageMenuButton, MemoManageSheet } from "./CalendarDaySummary.jsx";
 import MonthGrid from "./MonthGrid.jsx";
+import WeekTimetable from "./WeekTimetable.jsx";
 
 
 
@@ -184,136 +185,14 @@ export default function CalendarTab({
 
       {/* ── 주간 보기 — 요일을 가로 7칸으로 쪼개면 글자가 두세 줄로 끊긴다.
              세로 목록으로 두면 시간과 학원을 한 줄에 읽을 수 있다 (사용자 확정). ── */}
+      {/* [사용자 요청 2026-12-27] 주간 = 시간표형(타임테이블) — WeekTimetable.jsx (예전 요일별 목록은 git 기록에) */}
       {calView==="week"&&(()=>{
-        const weekDates={};
-        WEEK_DAYS.forEach((d,i)=>{ weekDates[d]=addDays(weekMon,i); });
-        // getWeeklySchedule 은 요일별로 주므로 주간 순서(월~일)로 다시 늘어놓는다
         const byDay={}; getWeeklySchedule(childId).forEach(r=>{ byDay[r.day]=r.items; });
         return (
-          <div style={{display:"flex",flexDirection:"column",gap:0}}>
-            {WEEK_DAYS.map((day,di)=>{
-              const items=byDay[day]||[];
-              const dayDate=weekDates[day];
-              const isTodayRow=dayDate===TODAY;
-              const isSelRow=dayDate===effSelDate;
-              /* [사용자 확정 2026-11-27] 주간에도 월간 달력의 특이사항을 함께 —
-                   학원 줄 옆: 결석 · 보충/보충✓ · 휴원
-                   카드 아래 칩: 학원비 · 준비물(그날만 바뀐 것) · 메모(내용 한 줄) */
-              const absOn=curAbs.filter(x=>x.date===dayDate);
-              const mkOn=curAbs.filter(x=>x.makeupDate===dayDate);
-              const itemIds=new Set(items.map(it=>String(it.id)));
-              // 정규 수업이 없는 학원의 보충은 줄을 하나 더 만든다
-              const extraMk=mkOn.filter(x=>!itemIds.has(String(x.academyId))).map(x=>curAc.find(a=>String(a.id)===String(x.academyId))).filter(Boolean);
-              const [yy,mm,dd]=dayDate.split("-").map(Number);
-              const holidayOn=getHolidayName(dayDate);   // 공휴일 — 월간 달력처럼 (2026-12-08)
-              const feeOn=curAc.filter(a=>Number(a.fee||0)>0&&feeDueDay(a,yy,mm-1)===dd);
-              const supOn=false;   /* [사용자 요청 2026-12-10] 주간 칩 줄에서도 준비물은 뺀다 (아래 카드에 나옴) */
-              const memosOn=getMemosForDate?getMemosForDate(dayDate):[];
-              const evOn=getEventsForDate?getEventsForDate(dayDate):[];   // [2026-12-27] 일정 — 색 점 + 시각 + 제목 칩
-              const pill=(kind,txt,key)=>(<span key={key||kind} style={{flexShrink:0,display:"inline-flex",alignItems:"center",gap:3,fontSize:11,fontWeight:FW.semi,
-                color:MARK_COLORS[kind],background:`${MARK_COLORS[kind]}14`,borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{txt}</span>);
-              const acBadges=(acId)=>{
-                const out=[];
-                if(absOn.some(x=>String(x.academyId)===String(acId))) out.push(pill("absent","결석","ab"));
-                mkOn.filter(x=>String(x.academyId)===String(acId)).forEach(x=>out.push(x.makeupDone?pill("makeupDone","보충 ✓",`m${x.id}`):pill("makeup","보충",`m${x.id}`)));
-                return out;
-              };
-              /* [사용자 요청 2026-12-09] 파스텔 알약 대신 [● 점 + 검정 과목명] 고정폭(76) — 요일마다 시간 시작선이 세로로 맞는다 */
-              const acBadge=(ac,off)=>(<span style={{display:"inline-flex",alignItems:"center",gap:6,width:76,flexShrink:0,minWidth:0}}>
-                <span aria-hidden style={{width:7,height:7,borderRadius:"50%",background:off?"#D1D5DB":ac.color,flexShrink:0}}/>
-                <span style={{minWidth:0,fontSize:FS.body,fontWeight:FW.bold,color:off?"#B4BAC6":C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{acKindLabel(ac)}</span>
-              </span>);
-              /* [사용자 확정 2026-12-08] 공휴일 칩 — 학원이 없는 날은 '일정 없음' 앞 같은 줄, 학원이 있으면 아래 칩 줄 맨 앞 */
-              const noSched=items.length===0&&extraMk.length===0;
-              const holidayPill=holidayOn?(<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,
-                color:"#E74C3C",background:"#E74C3C14",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>{holidayOn}</span>):null;
-              const hasChips=(holidayOn&&!noSched)||feeOn.length||supOn||memosOn.length||evOn.length;
-              return (
-                /* [사용자 요청 2026-12-09] 요일 카드 7개 → 얇은 가로선 목록. 선택한 날은 연한 배경만 */
-                <div key={day} onClick={()=>pickWeekDay(dayDate)} aria-pressed={isSelRow}
-                  style={{borderTop:di>0?`1px solid ${C.border}`:"none",background:isSelRow?`${th.main}12`:"transparent",borderRadius:isSelRow?RAD.sm:0,
-                    padding:"9px 6px",cursor:"pointer",display:"flex",gap:10,alignItems:"flex-start"}}>
-                  {/* 날짜 칸 폭 — 글자 눈금을 FS.tag(11.5)로 올리면서 '8월 16일'이 두 줄로
-                      접혔다. 한 줄에 들어가는 폭으로 넓힌다. */}
-                  {/* [사용자 요청 2026-12-09] 요일을 크게, 날짜는 작게 ('수 9일'). 오늘은 아래 알약 배지 */}
-                  <div style={{flexShrink:0,width:56,textAlign:"left"}}>
-                    <p style={{margin:0,whiteSpace:"nowrap",lineHeight:1.3}}>
-                      <span style={{fontSize:15,fontWeight:FW.bold,color:isTodayRow?th.main:(holidayOn||day==="일")?"#E74C3C":day==="토"?"#3498DB":C.text}}>{day}</span>
-                      <span style={{fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,marginLeft:3}}>{dd}일</span>
-                    </p>
-                    {isTodayRow&&<span style={{fontSize:10,fontWeight:FW.bold,background:th.main,color:"#fff",borderRadius:RAD.sm,padding:"1px 6px",display:"inline-block",marginTop:2}}>오늘</span>}
-                  </div>
-                  <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",gap:10}}>
-                    {/* [C7] 정규 수업은 없어도 보충이 있으면 '일정 없음'을 쓰지 않는다 */}
-                    {items.length===0
-                      ? (extraMk.length?null:<p style={{margin:0,display:"flex",alignItems:"center",gap:6,fontSize:FS.sub,fontWeight:FW.normal,color:C.sub}}>{holidayPill}<span style={{opacity:0.7}}>일정 없음</span></p>)
-                      : items.map(ac=>{
-                          const onVac=isVacationDay(childId,ac.id,dayDate);
-                          return (
-                            /* [사용자 확정 2026-08-10] 취소선이 글꼴과 겹쳐 지저분했다 →
-                               줄 전체를 흐리게 하고 시간 자리에 주황 '휴원' 배지를 넣는다.
-
-                               [2026-08-10] 한 줄에 종류와 학원 이름이 둘 다 있어 같은 뜻이 두 번
-                               나왔다 → 한 칸만 남기고, 색 띠 → 시간(회색) → 이름(진한 남색·굵게,
-                               남는 폭 전부) 순으로 왼쪽부터 바로 읽히게 했다.
-                               [2026-08-11] 남기는 쪽을 학원 이름에서 '과목 종류'로 바꿨다(사용자 확정).
-                               주간은 한 주 흐름을 훑는 화면이라 '무슨 수업인가'가 먼저다.
-                               어느 학원인지는 날짜를 눌러 월간 상세에서 본다.
-                               길면 두 줄로 내리지 않고 말줄임 — 카드 높이를 일정하게 둔다. */
-                            /* [사용자 확정 2026-11-27] 휴원이어도 시간은 그대로, 배지(결석·보충·휴원)는 과목 바로 옆.
-                               안 가는 수업(결석·휴원)은 시간·과목을 연회색으로 낮춰 가는 수업과 한눈에 구분 */
-                            (()=>{ const off=onVac||absOn.some(x=>String(x.academyId)===String(ac.id)); const offC="#B4BAC6";
-                            return (
-                            /* [사용자 요청 2026-12-09] [파스텔 학원 배지] → [시간] → [상태 배지] */
-                            <div key={ac.id} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
-                              {acBadge(ac,off)}
-                              <span style={{flexShrink:0,fontSize:FS.sub,fontWeight:600,color:off?offC:"#64748B",whiteSpace:"nowrap"}}>{timeRange(ac.classTime,ac.duration)}</span>
-                              {onVac&&(isHolidayRestDay(childId,ac.id,dayDate)?pill("rest","휴원","vac"):pill("vacation","방학","vac"))}
-                              {acBadges(ac.id)}
-                            </div>
-                            ); })()
-                          );
-                        })}
-                    {/* 정규 수업이 없는 날의 보충 */}
-                    {extraMk.map(ac=>(
-                      <div key={`mk${ac.id}`} style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
-                        {acBadge(ac,false)}
-                        {/* [C7] 시간 자리에 '보충' 글자 대신 보충 시작 시각 (없으면 예전처럼 '보충') */}
-                        <span style={{flexShrink:0,fontSize:FS.sub,fontWeight:600,color:"#64748B",whiteSpace:"nowrap"}}>{(()=>{ const mk=mkOn.find(x=>String(x.academyId)===String(ac.id))||{}; return mk.makeupStart?(mk.makeupEnd?`${mk.makeupStart}~${mk.makeupEnd}`:mk.makeupStart):"보충"; })()}</span>
-                        {acBadges(ac.id)}
-                      </div>
-                    ))}
-                    {/* 날짜 단위 알림 — 공휴일(맨 앞) · 학원비 · 준비물 · 메모(내용 한 줄) */}
-                    {hasChips?(
-                      <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:5,marginTop:items.length||extraMk.length?-2:0,minWidth:0}}>
-                        {holidayOn&&!noSched&&holidayPill}
-                        {feeOn.length>0&&pill("fee",`학원비 ${feeOn.map(a=>acKindLabel(a)).join("·")}`)}
-                        {/* 준비물 칩도 메모 칩처럼 연회색 바탕 — 글자색만 준비물 색 (2026-12-09) */}
-                        {supOn&&<span style={{flexShrink:0,display:"inline-flex",alignItems:"center",fontSize:11,fontWeight:FW.semi,color:MARK_COLORS.supply,background:"#F3F4F6",borderRadius:999,padding:"1px 7px",whiteSpace:"nowrap"}}>준비물</span>}
-                        {evOn.map(ev=>(
-                          <span key={ev.id} style={{flexShrink:1,minWidth:0,maxWidth:"100%",display:"inline-flex",alignItems:"center",gap:4,fontSize:11,fontWeight:FW.semi,
-                            color:C.text,background:"#F3F4F6",borderRadius:999,padding:"1px 8px"}}>
-                            <span aria-hidden="true" style={{width:6,height:6,borderRadius:"50%",background:ev.color||"#7E62D3",flexShrink:0}}/>
-                            {ev.allDay===false&&ev.time&&<span style={{flexShrink:0,fontVariantNumeric:"tabular-nums"}}>{ev.time}</span>}
-                            <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontWeight:FW.normal}}>{String(ev.text||"").split("\n")[0]}</span>
-                          </span>
-                        ))}
-                        {memosOn.length>0&&(
-                          <span style={{flex:"1 1 120px",minWidth:0,display:"inline-flex",alignItems:"center",gap:4,fontSize:11,fontWeight:FW.semi,
-                            color:"#6B7280",background:"#F3F4F6",borderRadius:999,padding:"1px 8px"}}>
-                            <span style={{flexShrink:0,color:MARK_COLORS.memo}}>메모</span>
-                            <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:C.text,fontWeight:FW.normal}}>{memosOn[0].text.split("\n")[0]}</span>
-                            {/* 여러 개면 '… 외 N건' — 숫자만 붙이면 몇 번째 메모인지 헷갈렸다 (2026-11-27) */}
-                            {memosOn.length>1&&<span style={{flexShrink:0,color:"#6B7280"}}>외 {memosOn.length-1}건</span>}
-                          </span>
-                        )}
-                      </div>
-                    ):null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <WeekTimetable weekMon={weekMon} weekDays={WEEK_DAYS} byDay={byDay} addDays={addDays} childId={childId} curAc={curAc} curAbs={curAbs}
+            getHolidayName={getHolidayName} feeDueDay={feeDueDay} getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate}
+            isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} acKindLabel={acKindLabel} pickWeekDay={pickWeekDay}
+            effSelDate={effSelDate} TODAY={TODAY} th={th} markColors={MARK_COLORS}/>
         );
       })()}
 
