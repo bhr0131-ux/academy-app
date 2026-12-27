@@ -46,12 +46,13 @@
 .pm-type [style*="font-size: 14px"]   { font-size: 15.5px !important; }   /* 학원명·미션 내용 */
 .pm-type [style*="font-size: 15px"]   { font-size: 16.5px !important; }   /* 구역 제목·주요 버튼 */
 
-/* ── 제목 — 써라운드 유지 (단일 굵기 글꼴) ── */
+/* ── 제목 — [사용자 요청 2026-12-27] 홈 탭(오늘의 메모·학원 카드 제목)과 같은 Pretendard 600 으로 통일.
+      (예전: 써라운드 700 — 탭마다 제목 글꼴이 달라 보였다) 크기는 아래 눈금 그대로. */
 .pm-type h1, .pm-type h2, .pm-type h3, .pm-type .pm-title,
 .pm-type [style*="font-size: 17px"] {
-  font-family: 'Cafe24Ssurround', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
-  font-weight: 700 !important;
-  letter-spacing: 0;
+  font-family: 'PretendardKS', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.2px;
 }
 .pm-type h1[style] { font-size: 20px !important; }   /* 화면 상단 제목 (오늘의 일정 …) */
 

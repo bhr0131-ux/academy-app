@@ -37,7 +37,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
         <div style={{ textAlign: "center", padding: "22px 16px", background: "#fff", borderRadius: RAD.lg, border: `1.5px dashed ${th.main}40`,
           fontSize: FS.cardTitle, ...SUB_LABEL }}>등록된 학원이 없어요</div>
       ) : feePanel && (
-        <div style={{ background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: RAD.lg, padding: "14px 12px 4px", boxShadow: SHADOW_PM.sm }}>
+        <div style={{ background: "#FFFFFF", border:"none", borderRadius:16, padding: "14px 12px 4px", boxShadow: SHADOW_PM.sm }}>
           {feePanel}
         </div>
       ))}

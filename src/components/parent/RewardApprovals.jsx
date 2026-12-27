@@ -53,8 +53,8 @@ export default function RewardApprovals({
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {requests.map(req => (
-          <div key={req.id} style={{ background: "#fff", borderRadius: RAD.md, padding: "11px 12px",
-            border: `1px solid ${C.border}`, boxShadow: SHADOW_PM.sm }}>
+          <div key={req.id} style={{ background: "#fff", borderRadius:16, padding: "11px 12px",
+            border:"none", boxShadow: SHADOW_PM.sm }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9 }}>
               <EmojiIcon emoji={req.emoji} size={24}/>
               <div style={{ flex: 1, minWidth: 0 }}>

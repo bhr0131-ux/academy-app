@@ -8012,8 +8012,8 @@ export default function App() {
                         {/* [사용자 확정 2026-11-25] 홈 카드와 같은 톤 — 흰 카드 + 연라벤더 머리(진한 그라데이션 대신) */}
                         {/* [사용자 확정 2026-12-03] 카드 위 색 띠 머리를 걷고, 아래 섹션들과 같은 1단계 머리(SectionHead)를 카드 바깥 위에 */}
                         <SectionHead icon={missionSub==="supply"?"bag":"mission"} label={missionSub==="supply"?"준비물 추가":"미션 추가"} th={th} style={{margin:"0 0 2px"}}/>
-                        <div data-guide="mission-add" style={{borderRadius:RAD.md,overflow:"hidden",boxShadow:SHADOW_PM.sm,
-                          border:`1px solid ${C.border}`,background:"#fff"}}>
+                        <div data-guide="mission-add" style={{borderRadius:16,overflow:"hidden",boxShadow:SHADOW_PM.sm,
+                          border:"none",background:"#fff"}}>
 
                         {/* 학원 목록 — 버튼 아래로 펼친다 */}
                         {(()=>{
@@ -8120,7 +8120,7 @@ export default function App() {
                           sign:xpAdjustSign, setSign:setXpAdjustSign,
                           label:xpAdjustLabel, setLabel:setXpAdjustLabel,
                           input:xpAdjustInput, setInput:setXpAdjustInput,
-                          card:{background:"#fff",border:`1px solid ${C.border}`,borderRadius:RAD.lg,padding:"14px 14px",marginTop:22,boxShadow:SHADOW_PM.sm},
+                          card:{background:"#fff",border:"none",borderRadius:16,padding:"14px 14px",marginTop:22,boxShadow:SHADOW_PM.sm},
                           secTitle:{fontSize:FS.title,fontWeight:FW.bold,margin:"0 0 3px",color:C.text},
                           secSub:{fontSize:FS.sub,color:C.sub,margin:0,lineHeight:1.45} }}/>
                       </div>

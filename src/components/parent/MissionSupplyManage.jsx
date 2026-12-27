@@ -1,6 +1,6 @@
 import { useState } from "react";
 import HitArea from "./HitArea.jsx";
-import { C, FS, FW, RAD, SUB_LABEL, SOFT_BTN } from "../../data/tokens.js";
+import { C, FS, FW, RAD, SUB_LABEL, SOFT_BTN, SHADOW_PM } from "../../data/tokens.js";
 import SectionHead from "./SectionHead.jsx";
 import CareIcon from "./CareIcons.jsx";
 
@@ -37,8 +37,8 @@ function Rows({ title, icon, rows, onEdit, th, more = false, hideAc = false }) {
         {/* [사용자 요청 2026-12-11] 2줄 카드 — 윗줄: 본문(크고 진하게) / 아랫줄: 학원 점·이름 · 반복/날짜(차분하게).
             생활 미션은 섹션 제목이 이미 '생활 미션'이라 아랫줄에 학원 자리를 빼고 반복·날짜만(hideAc). 오른쪽 [수정]은 SOFT_BTN */}
         {shown.map(r => (
-          <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 10px 9px 12px", borderRadius: 11,
-            background: "#fff", border: `1px solid ${C.border}` }}>
+          <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 10px 9px 12px", borderRadius: 12,
+            background: "#fff", border: "none", boxShadow: SHADOW_PM.sm }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ margin: 0, fontSize: FS.body, fontWeight: FW.bold, color: r.done ? "#9CA3AF" : C.text, textDecoration: r.done ? "line-through" : "none",
                 overflowWrap: "anywhere", lineHeight: 1.4 }}>{r.text}</p>

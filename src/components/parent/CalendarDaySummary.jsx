@@ -215,7 +215,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   ].filter(Boolean);
 
   return (
-    <div style={{ marginTop: 14, background: mixWhite(main, 0.94), border: `1px solid ${main}30`, borderRadius: RAD.md, padding: "12px 15px 8px", boxShadow: SHADOW_PM.sm }}>{/* [사용자 요청 2026-12-10] 은은한 테마색 바탕 (6%) */}
+    <div style={{ marginTop: 14, background: mixWhite(main, 0.94), border:"none", borderRadius:16, padding: "12px 15px 8px", boxShadow: SHADOW_PM.sm }}>{/* [사용자 요청 2026-12-10] 은은한 테마색 바탕 (6%) */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, marginBottom: 6 }}>
         <p className="pm-title" style={{ margin: 0, fontSize: FS.title, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ fontSize: FS.sub, ...SUB_LABEL }}>선택한 날짜 · </span>{m0 + 1}월 {day}일 <span style={{ fontSize: FS.body, ...SUB_LABEL }}>{dn}요일</span>
@@ -243,8 +243,8 @@ export function ManageMenuButton({ label, icon, onClick, open, arrow = ">", th, 
   return (
     <button onClick={onClick} className="jelly-tap" aria-expanded={arrow === "v" ? !!open : undefined}
       /* bare: 바깥 카드가 테두리·그림자를 가질 때 (결석·보충 관리 — 같은 카드 안에서 펼친다, 2026-11-30) */
-      style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "13px 14px", borderRadius: RAD.md,
-        border: bare ? "none" : `1px solid ${C.border}`, background: bare ? "transparent" : "#fff", boxShadow: bare ? "none" : SHADOW_PM.sm,
+      style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "13px 14px", borderRadius:16,
+        border: "none", background: bare ? "transparent" : "#fff", boxShadow: bare ? "none" : SHADOW_PM.sm,
         cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
       <span style={{ color: main, display: "flex" }}><CareIcon name={icon} size={15} /></span>
       <span className="pm-title" style={{ flex: 1, fontSize: FS.title, fontWeight: FW.bold, color: C.text }}>{label}</span>
