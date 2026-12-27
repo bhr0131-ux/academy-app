@@ -109,7 +109,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
-  dayOk = () => true,   // [사용자 요청 2026-12-27] 요일 제한 보호자 — 고르지 않은 요일이면 카드 대신 안내
+  dayOk = () => true,   // [사용자 요청 2026-12-27] 요일 제한 보호자 — 고르지 않은 요일은 일정 없는 날처럼 비운다
   canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(캘린더 관리 꺼짐)는 [출결·메모] 메뉴를 숨긴다
   onAcAttendAction,   // [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — kind: "absent" | "makeup" | "vacation"
   onGoCalendar,   // [사용자 요청 2026-12-09] [주간]·[월간] → 캘린더 탭 (그 날짜가 든 달·주)
@@ -536,13 +536,8 @@ export default function ParentHomeTab({
           준비물·미션 글자나 ✓ 를 누르면 바로 체크, 알약(준비물·미션·메모)을 누르면 수정 창, 학원 카드 '⋯' 에 수정·출결·메모 */}
       <div ref={acListRef} style={{margin:"0 -7px"}}>
         {/* [사용자 요청 2026-12-27] '오늘은 학원 일정이 없어요' 상자는 뺐다 — 학원을 하나도 등록 안 했을 때(학원 등록하기 안내)만 남긴다 */}
-        {!dayOk(homeDate)?(
-          <div style={{background:"#fff",borderRadius:16,boxShadow:"0 2px 10px rgba(40,50,90,0.05)",margin:"0 0 13px",padding:"26px 18px",textAlign:"center"}}>
-            <div aria-hidden="true" style={{fontSize:28}}>🔒</div>
-            <p style={{margin:"8px 0 0",fontSize:"14.2px",fontWeight:600,color:"#111"}}>이 요일은 보여주지 않도록 설정돼 있어요</p>
-            <p style={{margin:"4px 0 0",fontSize:"12.6px",color:"#8A8F99"}}>필요하면 방장에게 요일을 열어 달라고 해 주세요</p>
-          </div>
-        ):<DayCards data={{...buildDayData(),emptyBox:curAc.length===0?(
+        {/* [사용자 요청 2026-12-27] 정하지 않은 요일은 막힌 티 없이 — 아무것도 없는 날처럼 비워 둔다 */}
+        {!dayOk(homeDate)?null:<DayCards data={{...buildDayData(),emptyBox:curAc.length===0?(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
           <img src={ADV_SIT_IMG[childGender]||ADV_SIT_IMG.boy} alt="" draggable={false}

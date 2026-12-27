@@ -50,7 +50,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   /* 요일마다 블록·미정 칩·머리 점 만들기 */
   const days = weekDays.map((day, i) => {
     const date = addDays(weekMon, i);
-    const ok = dayOk(date);   // [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일은 비운 칸(빗금)
+    const ok = dayOk(date);   // [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일은 막힌 티 없이 빈 날처럼
     const items = ok ? (byDay[day] || []) : [];
     const absOn = curAbs.filter(x => x.date === date);
     const mkOn = ok ? curAbs.filter(x => x.makeupDate === date) : [];
@@ -118,7 +118,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   const showNow = todayIdx >= 0 && cols[todayIdx].ok && nowMin >= h0 * 60 && nowMin <= h1 * 60;
 
   const colStyle = (x) => ({ flex: 1, minWidth: 0, position: "relative", cursor: "pointer",
-    background: !x.ok ? "repeating-linear-gradient(135deg,#F6F7F9 0 6px,#FFFFFF 6px 12px)" : x.date === TODAY ? `${main}0D` : "transparent" });
+    background: x.date === TODAY ? `${main}0D` : "transparent" });   // 정하지 않은 요일도 빗금 없이 — 그냥 빈 날처럼
   const dayColor = (x) => (x.hol || x.day === "일") ? RED : x.day === "토" ? BLUE : "#1F2024";
 
   const Chip = ({ b }) => {

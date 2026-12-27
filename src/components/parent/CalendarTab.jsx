@@ -204,18 +204,14 @@ export default function CalendarTab({
           [＋ 메모]는 아래 [메모 관리 >] 로 옮겼다. */}
       {(
         <div ref={summaryRef} style={{scrollMarginBottom:90}}>
-        {!dayOk(effSelDate)?(
-          <div style={{marginTop:14,background:"#fff",borderRadius:16,boxShadow:"0 2px 10px rgba(40,50,90,0.05)",padding:"22px 16px",textAlign:"center"}}>
-            <div aria-hidden="true" style={{fontSize:24}}>🔒</div>
-            <p style={{margin:"6px 0 0",fontSize:"14.2px",fontWeight:600,color:"#111"}}>이 요일은 보여주지 않도록 설정돼 있어요</p>
-          </div>
-        ):<CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
-          isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
-          getEventsForDate={getEventsForDate} onEditEvent={canManage?(ev)=>setEvSheet({ev}):undefined}
+        {/* [사용자 요청 2026-12-27] 정하지 않은 요일은 막힌 티 없이 — 일정이 없는 날처럼 (학원·결석·메모·일정 없이 넘긴다) */}
+        {(()=>{ const ok=dayOk(effSelDate); return <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={ok?curAc:[]} curAbs={ok?curAbs:[]} th={th}
+          isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={ok?getDailyEntry:()=>({})} getMemosForDate={ok?getMemosForDate:()=>[]}
+          getEventsForDate={ok?getEventsForDate:()=>[]} onEditEvent={canManage?(ev)=>setEvSheet({ev}):undefined}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
           onToday={()=>pickDate(null)} onOpenMemos={canManage?()=>setMemoList(true):undefined}
           onAddMemo={canManage?()=>setMemoSheet({memo:null}):undefined}
-          onAcAction={!canManage?undefined:(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>}
+          onAcAction={!canManage?undefined:(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>; })()}
         </div>
       )}
 

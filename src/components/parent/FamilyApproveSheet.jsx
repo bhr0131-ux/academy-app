@@ -169,7 +169,7 @@ export default function FamilyApproveSheet({ mode = "approve", person = {}, init
                 })}
               </div>
               <p style={{ margin: "0 0 4px", fontSize: FS.tag, ...SUB_LABEL, lineHeight: 1.5 }}>
-                {days.length === 7 ? "모든 요일을 보여줘요. 해당 없는 요일을 눌러 끄면 그 요일 일정은 보이지 않아요." : `${days.join("·")}요일만 보여줘요. 다른 요일은 홈·캘린더에서 가려져요.`}
+                {days.length === 7 ? "모든 요일을 보여줘요. 해당 없는 요일을 눌러 끄면 그 요일 일정은 보이지 않아요." : `${days.join("·")}요일만 보여줘요. 다른 요일 일정은 상대 화면에 아예 나타나지 않아요.`}
               </p>
             </>)}
           </>)}
@@ -257,7 +257,7 @@ function Preview({ role, kids, tabs, calManage, days, th, name }) {
     <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "flex", flexDirection: "column", gap: 4 }}>
       {GUEST_TABS.map((g) => <li key={g.k} style={{ listStyle: "none" }}>{note(g.label, tabs.includes(g.k))}</li>)}
       {tabs.includes("calendar") && note("메모 관리 · 방학 기간 관리 · 결석·보충 관리 목록", calManage)}
-      {days && note(`${days.join("·")}요일 일정만 (다른 요일은 가려져요)`, true)}
+      {days && note(`${days.join("·")}요일 일정만 (다른 요일은 없는 것처럼 안 보여요)`, true)}
       {note("아이 화면 들어가기", false)}
     </ul>
   </>);

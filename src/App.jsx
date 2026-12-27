@@ -1573,7 +1573,7 @@ export default function App() {
   const DOW_KO=["일","월","화","수","목","금","토"];
   const dowKo=(ds)=>DOW_KO[new Date(String(ds).replace(/-/g,"/")).getDay()];
   const dayIn=(k)=>!limDays||limDays.includes(k);
-  const limBlock=()=>showToast("정해진 요일만 보는 보호자는 보기만 할 수 있어요",2200);   // 숨긴 버튼에 닿았을 때의 안전망
+  const limBlock=()=>showToast("지금은 볼 수만 있어요",2000);   // 숨긴 버튼에 닿았을 때의 안전망
   const acClassDayList=(a)=>a.useCustomSchedule?(a.schedules||[]).map(s=>s.day):(a.days||[]);
   const acDayOk=(a)=>{ const ds=acClassDayList(a); return !ds.length||ds.some(dayIn); };
   const limAc=(list)=>!limDays?list:list.filter(acDayOk).map(a=>({...a,days:(a.days||[]).filter(dayIn),

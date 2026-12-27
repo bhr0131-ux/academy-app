@@ -83,7 +83,7 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
       const d = new Date(year, month, day);
       const dn = DAYS[d.getDay()];
       const hol = getHolidayName(s);
-      /* [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일 칸은 공휴일 이름만 남기고 비운다 */
+      /* [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일 칸은 일정 없는 날처럼 (공휴일 이름만) */
       const ok = inMonth && dayOk(s);
       const items = ok ? itemsOf(s, c) : (inMonth && hol ? [{ k: "hol", block: true, bg: "#FBE3E5", tx: "#B4232A", text: hol }] : []);
       const dots = ok ? [...getDayPlan(curAc, curAbs, s, dn, (acId) => isVacationDay(childId, acId, s)).filter(a => !a._absent)
