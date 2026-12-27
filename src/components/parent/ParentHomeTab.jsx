@@ -109,7 +109,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
-  dayOk = () => true,   // [사용자 요청 2026-12-27] 요일 제한 보호자 — 고르지 않은 요일이면 카드 대신 안내
+  dayOk = () => true,   // [사용자 요청 2026-12-27] 요일 제한 보호자 — 고르지 않은 요일은 일정 없는 날처럼 비운다
   canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(캘린더 관리 꺼짐)는 [출결·메모] 메뉴를 숨긴다
   onAcAttendAction,   // [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — kind: "absent" | "makeup" | "vacation"
   onGoCalendar,   // [사용자 요청 2026-12-09] [주간]·[월간] → 캘린더 탭 (그 날짜가 든 달·주)
@@ -131,6 +131,11 @@ export default function ParentHomeTab({
     if (onGoFee) onGoFee(month, hd.getFullYear());
     if (onGoTab) onGoTab("academy");
   };
+  const shiftDs=(ds,n)=>{ const d=new Date(ds.replace(/-/g,"/")); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  /* [사용자 요청 2026-12-27] 요일 제한 — 정하지 않은 요일은 고를 수 없다: 그 방향으로 가장 가까운 허용 요일로 */
+  const nearOk=(ds,dir=1)=>{ let x=ds; for(let i=0;i<7&&!dayOk(x);i++) x=shiftDs(x,dir); return x; };
+  /* 보고 있는 날이 정하지 않은 요일이면(오늘이 그런 날일 때 등) 가장 가까운 다음 허용 요일로 옮긴다 */
+  useEffect(()=>{ if(!dayOk(homeDate)){ const n=nearOk(homeDate,1); if(n!==homeDate) setHomeDate(n); } },[homeDate]);   // eslint-disable-line
   const hd=new Date(homeDate.replace(/-/g,"/"));
   const hDN=["일","월","화","수","목","금","토"][hd.getDay()];
   const isToday=homeDate===TODAY;
@@ -502,7 +507,7 @@ export default function ParentHomeTab({
         style={{margin:"11px -3px 34px"}}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
       <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 -3px 33px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
-        <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
+        <button onClick={()=>setHomeDate(nearOk(addDays(homeDate,-1),-1))} className="jelly-tap" aria-label="이전 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-start",flexShrink:0}}>
           <img src="assets/ui/arrow-left.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
@@ -515,11 +520,11 @@ export default function ParentHomeTab({
               <HitArea/>
             </button>
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
-              onChange={e=>{ if(e.target.value) setHomeDate(e.target.value); }} style={IS_IOS?DATE_OVERLAY_INPUT:HIDDEN_DATE_INPUT}/>
+              onChange={e=>{ if(e.target.value) setHomeDate(nearOk(e.target.value,1)); }} style={IS_IOS?DATE_OVERLAY_INPUT:HIDDEN_DATE_INPUT}/>
           </span>
           {/* [사용자 요청 2026-12-11] 날짜 옆 '오늘·내일·어제' 배지와 '↩ 오늘로' 버튼은 뺐다 */}
         </div>
-        <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
+        <button onClick={()=>setHomeDate(nearOk(addDays(homeDate,1),1))} className="jelly-tap" aria-label="다음 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-end",flexShrink:0}}>
           <img src="assets/ui/arrow-right.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
       </div>
@@ -536,13 +541,8 @@ export default function ParentHomeTab({
           준비물·미션 글자나 ✓ 를 누르면 바로 체크, 알약(준비물·미션·메모)을 누르면 수정 창, 학원 카드 '⋯' 에 수정·출결·메모 */}
       <div ref={acListRef} style={{margin:"0 -7px"}}>
         {/* [사용자 요청 2026-12-27] '오늘은 학원 일정이 없어요' 상자는 뺐다 — 학원을 하나도 등록 안 했을 때(학원 등록하기 안내)만 남긴다 */}
-        {!dayOk(homeDate)?(
-          <div style={{background:"#fff",borderRadius:16,boxShadow:"0 2px 10px rgba(40,50,90,0.05)",margin:"0 0 13px",padding:"26px 18px",textAlign:"center"}}>
-            <div aria-hidden="true" style={{fontSize:28}}>🔒</div>
-            <p style={{margin:"8px 0 0",fontSize:"14.2px",fontWeight:600,color:"#111"}}>이 요일은 보여주지 않도록 설정돼 있어요</p>
-            <p style={{margin:"4px 0 0",fontSize:"12.6px",color:"#8A8F99"}}>필요하면 방장에게 요일을 열어 달라고 해 주세요</p>
-          </div>
-        ):<DayCards data={{...buildDayData(),emptyBox:curAc.length===0?(
+        {/* [사용자 요청 2026-12-27] 정하지 않은 요일은 막힌 티 없이 — 아무것도 없는 날처럼 비워 둔다 */}
+        {!dayOk(homeDate)?null:<DayCards data={{...buildDayData(),emptyBox:curAc.length===0?(
         <div style={{textAlign:"center",padding:"18px 20px 20px",marginBottom:14,
           background:"#fff",borderRadius:RAD.lg,border:`1.5px dashed ${th.main}40`}}>
           <img src={ADV_SIT_IMG[childGender]||ADV_SIT_IMG.boy} alt="" draggable={false}

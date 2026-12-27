@@ -1566,7 +1566,25 @@ export default function App() {
   const isGuest=famAccess.role==="guest";
   const canManageCal=!isGuest||!!famAccess.permissions?.calendarManage;
   /* [사용자 요청 2026-12-27] 요일 제한(이모·삼촌·돌봄선생님·기타) — 고르지 않은 요일은 홈·캘린더에서 가린다 */
-  const dayOk=(ds)=>dayAllowed(famAccess,ds);   // 캘린더 관리(메모·방학·결석·보충 등록) 허용
+  const dayOk=(ds)=>dayAllowed(famAccess,ds);
+  /* [사용자 요청 2026-12-27] '요일 정해 주면 그 외 요일은 다 막기' — 학원 관리·미션·메모 관리·결석 목록도 정한 요일 것만.
+     다른 요일 기록이 지워지지 않게, 요일이 정해진 보호자는 학원·미션을 보기만 한다 (고치기·추가는 막음) */
+  const limDays=isGuest?(famAccess.permissions?.days||null):null;
+  const DOW_KO=["일","월","화","수","목","금","토"];
+  const dowKo=(ds)=>DOW_KO[new Date(String(ds).replace(/-/g,"/")).getDay()];
+  const dayIn=(k)=>!limDays||limDays.includes(k);
+  const limBlock=()=>showToast("지금은 볼 수만 있어요",2000);   // 숨긴 버튼에 닿았을 때의 안전망
+  const acClassDayList=(a)=>a.useCustomSchedule?(a.schedules||[]).map(s=>s.day):(a.days||[]);
+  const acDayOk=(a)=>{ const ds=acClassDayList(a); return !ds.length||ds.some(dayIn); };
+  const limAc=(list)=>!limDays?list:list.filter(acDayOk).map(a=>({...a,days:(a.days||[]).filter(dayIn),
+    schedules:(a.schedules||[]).filter(s=>dayIn(s.day)),shuttles:(a.shuttles||[]).filter(s=>!s.day||dayIn(s.day))}));
+  const limMemos=(list)=>!limDays?list:(list||[]).filter(m=>{
+    const rep=m.repeat||"none";
+    if(rep==="none") return dayIn(dowKo(m.date));
+    if(rep==="dates") return (m.dates||[]).some(d=>dayIn(dowKo(d)));
+    if(rep==="weekly"){ const ds=(m.days&&m.days.length)?m.days:[new Date(String(m.date).replace(/-/g,"/")).getDay()]; return ds.some(n=>dayIn(DOW_KO[Number(n)]??n)); }
+    return true; });
+  const limAbs=(list)=>!limDays?list:(list||[]).filter(x=>dayIn(dowKo(x.date))||(x.makeupDate&&dayIn(dowKo(x.makeupDate))));   // 캘린더 관리(메모·방학·결석·보충 등록) 허용
   /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 (허용된 아이 안에서) */
   useEffect(()=>{ if(kidsView.length&&!kidsView.some(c=>c.id===childId)) setChildId(kidsView[0].id); },[kidsView,childId]);
   /* 아이 역할 기기는 아이 화면만, 제한 보호자는 엄마 화면의 허용된 탭만 */
@@ -3541,6 +3559,27 @@ export default function App() {
     ];
     /* [사용자 확정 2026-12-03] 반복 미션을 생활·학원으로 나눠 각 섹션 맨 앞에 붙인다 (repeat 는 예전 호출부 호환용으로 남김) */
     return {missions:{repeat:mRepeat,lifeRepeat:mRepeat.filter(r=>r.isLife),acadRepeat:mRepeat.filter(r=>!r.isLife),life,acad},supplies:{repeat:sRepeat,dated:dsup}};
+  };
+  /* [사용자 요청 2026-12-27] 요일 제한 보호자 — 미션·준비물 목록도 정한 요일 것만 (반복 요일·날짜 글자도 정한 요일만) */
+  const limRows=(rows)=>{
+    if(!limDays) return rows;
+    const acOk=(id)=>{ const a=curAc.find(x=>String(x.id)===String(id)); return !a||acDayOk(a); };
+    const mdOk=(d)=>dayIn(dowKo(d));
+    const mOk=(r)=>{ if(r.src==="mrule"){ const u=r.rule;
+        if(u.type==="daily") return true;
+        if(u.type==="class") return String(u.acId)===String(EXTRA_QUEST_ID)||acOk(u.acId);
+        if(u.type==="dates") return (u.dates||[]).some(d=>d>=TODAY&&mdOk(d));
+        return (u.days||[]).some(dayIn); }
+      return !r.date||mdOk(r.date); };
+    const mWhen=(r)=>{ if(r.src!=="mrule") return r; const u=r.rule;
+      if(u.type==="days") return {...r,when:`매주 ${(u.days||[]).filter(dayIn).join("·")}`};
+      if(u.type==="dates") return {...r,when:(u.dates||[]).filter(d=>d>=TODAY&&mdOk(d)).sort().map(d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`).join("·")};
+      return r; };
+    const sOk=(r)=>r.src==="base"?acOk(r.acId):r.src==="srule"?(r.rule.days||[]).some(dayIn):(!r.date||mdOk(r.date));
+    const sWhen=(r)=>r.src==="srule"?{...r,when:`매주 ${(r.rule.days||[]).filter(dayIn).join("·")}`}:r;
+    const m=rows.missions, f=(l)=>l.filter(mOk).map(mWhen);
+    return {missions:{repeat:f(m.repeat),lifeRepeat:f(m.lifeRepeat),acadRepeat:f(m.acadRepeat),life:f(m.life),acad:f(m.acad)},
+      supplies:{repeat:rows.supplies.repeat.filter(sOk).map(sWhen),dated:rows.supplies.dated.filter(sOk)}};
   };
   /* [수정] 을 누르면 — 줄 종류에 맞춰 창을 연다 */
   const openManageEdit=(row)=>{
@@ -7434,7 +7473,7 @@ export default function App() {
   /* 학원비 칸 — 홈 '전체 학원'과 하단 [학원 관리] 탭이 같은 것을 쓴다 (2026-11-30) */
   const feePanelNode=(
               <FeeTab embedded nameOf={acKindLabel}
-                th={th} CT={CT} curAc={curAc}
+                th={th} CT={CT} curAc={limAc(curAc)}
                 feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
                 isPaid={isPaid} payRec={payRec} payStatus={payStatus}
                 feeMenu={feeMenu} setFeeMenu={setFeeMenu}
@@ -7898,7 +7937,7 @@ export default function App() {
               window.scrollTo(0,0);
             }}
             th={th} CT={CT} childId={childId} childGender={childGender}
-            curAc={curAc} curAbs={curAbsLive}
+            curAc={limAc(curAc)} curAbs={limAbs(curAbsLive)}
             calDate={calDate} setCalDate={setCalDate} calDays={calDays}
             calSelDate={calSelDate} setCalSelDate={setCalSelDate}
             calView={calView} setCalView={setCalView}
@@ -7906,7 +7945,7 @@ export default function App() {
             memoEdit={memoEdit} setMemoEdit={setMemoEdit}
             memoDraft={memoDraft} setMemoDraft={setMemoDraft}
             mKey={mKey} isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry}
-            getMemosForDate={(d)=>getMemosForDate(childId,d)} getAllMemos={()=>getAllMemos(childId)}
+            getMemosForDate={(d)=>getMemosForDate(childId,d)} getAllMemos={()=>limMemos(getAllMemos(childId))}
             openMemoReq={memoOpenReq} onMemoReqDone={()=>setMemoOpenReq(false)}
             onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)}
             getEventsForDate={(d)=>getEventsForDate(childId,d)} onSaveEvent={(d,ev,v)=>saveEvent(childId,d,ev,v)} onDeleteEvent={(d,ev,scope)=>deleteEvent(childId,d,ev,scope)}
@@ -7953,7 +7992,7 @@ export default function App() {
                 <AbsenceTab embedded
                   th={th} CT={CT} curAc={curAc}
                   /* 지워진 학원의 '주인 없는 기록'은 여기서 미리 걸러서 넘긴다 */
-                  absList={curAbsLive}
+                  absList={limAbs(curAbsLive)}
                   absMonth={absMonth} setAbsMonth={setAbsMonth}
                   absFilter={absFilter} setAbsFilter={setAbsFilter}
                   absMenu={absMenu} setAbsMenu={setAbsMenu}
@@ -8013,8 +8052,8 @@ export default function App() {
                             상자 하나를 아래로 늘리는 모양이라 같은 컴포넌트로 읽힌다. */}
                         {/* [사용자 확정 2026-11-25] 홈 카드와 같은 톤 — 흰 카드 + 연라벤더 머리(진한 그라데이션 대신) */}
                         {/* [사용자 확정 2026-12-03] 카드 위 색 띠 머리를 걷고, 아래 섹션들과 같은 1단계 머리(SectionHead)를 카드 바깥 위에 */}
-                        <SectionHead icon={missionSub==="supply"?"bag":"mission"} label={missionSub==="supply"?"준비물 추가":"미션 추가"} th={th} style={{margin:"0 0 2px"}}/>
-                        <div data-guide="mission-add" style={{borderRadius:16,overflow:"hidden",boxShadow:SHADOW_PM.sm,
+                        {!limDays&&<SectionHead icon={missionSub==="supply"?"bag":"mission"} label={missionSub==="supply"?"준비물 추가":"미션 추가"} th={th} style={{margin:"0 0 2px"}}/>}
+                        <div data-guide="mission-add" style={{...(limDays?{display:"none"}:{}),borderRadius:16,overflow:"hidden",boxShadow:SHADOW_PM.sm,
                           border:"none",background:"#fff"}}>
 
                         {/* 학원 목록 — 버튼 아래로 펼친다 */}
@@ -8083,13 +8122,13 @@ export default function App() {
                       )}
                       {/* ── 등록된 미션·준비물 관리 (사용자 확정 2026-11-30) — '오늘의 미션'·'반복 미션' 목록을 대신한다.
                           [미션 전체 보기 | 준비물 전체 보기], 줄마다 [수정] → ManageItemModal ── */}
-                      {(()=>{ const rows=buildManageRows();
+                      {(()=>{ const rows=limRows(buildManageRows());
                         /* [사용자 확정 2026-12-04] rows.missions 는 배열이 아니라 {lifeRepeat,acadRepeat,life,acad,…} 묶음이라
                            .length 가 없다 → '미션 전체 보기'에 나오는 줄 수(생활+학원)를 더해 보상 관리 미리보기 조건으로 넘긴다 */
                         const m=rows.missions, manageMissionCount=m.lifeRepeat.length+m.life.length+m.acadRepeat.length+m.acad.length;
                         return (<>
-                        {missionSub!=="reward"&&<MissionSupplyManage view={missionSub} missions={rows.missions} supplies={rows.supplies} onEdit={openManageEdit} th={th}
-                          pastCount={getPastQuestCandidates(childId,TODAY).length} onOpenPast={()=>setShowPastMissionModal(TODAY)} />}
+                        {missionSub!=="reward"&&<MissionSupplyManage view={missionSub} missions={rows.missions} supplies={rows.supplies} onEdit={limDays?undefined:openManageEdit} th={th}
+                          pastCount={getPastQuestCandidates(childId,TODAY).filter(c=>dayIn(dowKo(c.date))).length} onOpenPast={()=>setShowPastMissionModal(TODAY)} />}
                       {/* ── 보상 서브탭 (사용자 확정 2026-12-05) — 구매 승인 대기(있을 때) + 보상 관리 전체 목록(접지 않음).
                           미션 탭은 비밀번호로 들어오므로 여기선 바로 고칠 수 있다(parentLocked=false). ── */}
                       {missionSub==="reward"&&(
@@ -8156,12 +8195,13 @@ export default function App() {
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {/* [사용자 확정 2026-11-30] 하단 [학원 관리] 탭 — 학원비(맨 위) · 전체 학원 · 추가/복사 */}
         {tab==="academy"&&(
-          <AcademyManageTab th={th} CT={CT} curAc={curAc} acKindLabel={acKindLabel} getAcademyTheme={getAcademyTheme} kidSkin={kidSkin}
+          <AcademyManageTab th={th} CT={CT} curAc={limAc(curAc)} acKindLabel={acKindLabel} getAcademyTheme={getAcademyTheme} kidSkin={kidSkin}
             feePanel={feePanelNode}
-            todayAcIds={new Set(getDayPlan(curAc,curAbsLive,TODAY,todayDN(),(acId)=>isVacationDay(childId,acId,TODAY)).filter(a=>!a._absent).map(a=>String(a.id)))}
+            todayAcIds={!dayOk(TODAY)?new Set():new Set(getDayPlan(curAc,curAbsLive,TODAY,todayDN(),(acId)=>isVacationDay(childId,acId,TODAY)).filter(a=>!a._absent).map(a=>String(a.id)))}
             canCopy={children.filter(c=>c.id!==childId).length>0}
-            onAddAcademy={openAdd} onEditAcademy={openEdit}
-            onCopyAcademy={()=>{ acCopyingRef.current=false; setCopySourceChildId(children.find(c=>c.id!==childId)?.id||""); setCopySelectedAcademyIds([]); setShowAcademyCopyModal(true); }}
+            readOnly={!!limDays}
+            onAddAcademy={limDays?limBlock:openAdd} onEditAcademy={limDays?undefined:openEdit}
+            onCopyAcademy={limDays?limBlock:()=>{ acCopyingRef.current=false; setCopySourceChildId(children.find(c=>c.id!==childId)?.id||""); setCopySelectedAcademyIds([]); setShowAcademyCopyModal(true); }}
             onSms={(ac)=>{ setShowSmsModal(ac); setSmsDraft(""); }}
             onCopyAccount={(txt)=>{ copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요")); }}
             onOpenMap={(addr)=>openExternal(`https://map.naver.com/p/search/${encodeURIComponent(addr)}`,{noPin:true})} />
@@ -8408,6 +8448,7 @@ export default function App() {
       {showPastMissionModal&&(()=>{
         const date=showPastMissionModal;
         const cands=getPastQuestCandidates(childId,date)
+          .filter(c=>dayIn(dowKo(c.date)))   // [2026-12-27] 요일 제한 보호자 — 정한 요일 것만
           .slice()
           .sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0); // 최근 날짜 먼저
         return (
@@ -9654,7 +9695,7 @@ export default function App() {
       {/* 홈 [메모] 줄 → 메모 관리 팝업 (캘린더와 같은 창, 2026-12-03) */}
       <HomeMemoPopup open={homeMemoOpen&&appMode==="parent"&&tab==="home"} onClose={()=>{ setHomeMemoOpen(false); setHomeMemoAcId(""); }}
         academies={curAc} acKindLabel={acKindLabel} defaultAcademyId={homeMemoAcId}
-        date={homeDate} th={th} CT={CT} getAllMemos={()=>getAllMemos(childId)}
+        date={homeDate} th={th} CT={CT} getAllMemos={()=>limMemos(getAllMemos(childId))}
         onSaveMemo={(d,memo,v)=>saveMemo(childId,d,memo,v)} onDeleteMemo={(d,memo,scope)=>deleteMemo(childId,d,memo,scope)} />
       {/* 미션·준비물 관리 탭의 추가·수정 창 (2026-11-30) */}
       <ManageItemModal item={manageItem} th={th} inp={inp} coinLabel={TM.coin} coinEmoji={TM.coinEmoji} xpEmoji={TM.xpEmoji} xpLabel={`${DEFAULT_HOMEWORK_SCORE}${TM.xpUnit}`}

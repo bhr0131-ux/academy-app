@@ -58,7 +58,7 @@ function Rows({ title, icon, rows, onEdit, th, more = false, hideAc = false }) {
               </div>
             </div>
             {/* [2026-12-05] 누르는 자리 40px 이상 — 보이는 버튼(30px)은 그대로 */}
-            <button onClick={() => onEdit && onEdit(r)} className="jelly-tap" style={{ ...SOFT_BTN, height: 30, position: "relative" }}>수정<HitArea/></button>
+            {onEdit && <button onClick={() => onEdit(r)} className="jelly-tap" style={{ ...SOFT_BTN, height: 30, position: "relative" }}>수정<HitArea/></button>}
           </div>
         ))}
       </div>
