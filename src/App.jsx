@@ -7,7 +7,7 @@ import "./styles/kidTypography.css";      // 아이 모드 글씨·터치 영역
 import { TODAY, refreshToday, parseLocal, toStr, fmt, addDays, todayDN, getCalDays, getDN, newId, save, load, setSaveErrorHandler, clearAllStorage, smsLink, copyText, DEFAULT_CHILDREN } from "./utils/dates.js";
 import { useSyncState } from "./utils/useSyncState.js";
 import useFamilySync, { FAMILY_ACCESS_KEY } from "./utils/useFamilySync.js";
-import { FULL_ACCESS, canOpenTab } from "./data/familyRoles.js";
+import { FULL_ACCESS, canOpenTab, dayAllowed } from "./data/familyRoles.js";
 import { FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY } from "./utils/familySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
 import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
@@ -1564,7 +1564,9 @@ export default function App() {
   const kidsView=allowedKids.length?allowedKids:(noAllowedKids?[]:children);
   const isKidOnly=famAccess.role==="child";
   const isGuest=famAccess.role==="guest";
-  const canManageCal=!isGuest||!!famAccess.permissions?.calendarManage;   // 캘린더 관리(메모·방학·결석·보충 등록) 허용
+  const canManageCal=!isGuest||!!famAccess.permissions?.calendarManage;
+  /* [사용자 요청 2026-12-27] 요일 제한(이모·삼촌·돌봄선생님·기타) — 고르지 않은 요일은 홈·캘린더에서 가린다 */
+  const dayOk=(ds)=>dayAllowed(famAccess,ds);   // 캘린더 관리(메모·방학·결석·보충 등록) 허용
   /* 받은 아이 목록에 지금 고른 아이가 없으면 첫 아이로 (허용된 아이 안에서) */
   useEffect(()=>{ if(kidsView.length&&!kidsView.some(c=>c.id===childId)) setChildId(kidsView[0].id); },[kidsView,childId]);
   /* 아이 역할 기기는 아이 화면만, 제한 보호자는 엄마 화면의 허용된 탭만 */
@@ -7781,7 +7783,7 @@ export default function App() {
         {/* [2026-08-09] 화면 본문을 components/parent/ParentHomeTab.jsx 로 옮겼다
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {tab==="home"&&(
-          <ParentHomeTab onToast={(m)=>showToast(m)} canManage={canManageCal}
+          <ParentHomeTab onToast={(m)=>showToast(m)} canManage={canManageCal} dayOk={dayOk}
             familyRequests={family?.isOwner?(family.requests||[]):[]}
             onGoFamily={()=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab("etc"); setTimeout(()=>{ const el=document.querySelector('[data-family-card]'); if(el) el.scrollIntoView({block:"start"}); else window.scrollTo(0,0); },250); }}
             /* [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — 캘린더 요약 카드 ⋮ 와 같은 방식으로 그 학원·그 날짜를 넣고 연다 */
@@ -7889,7 +7891,7 @@ export default function App() {
             데이터·저장은 여전히 여기 App에 있고, 아래로는 값과 콜백만 내려보낸다. */}
         {/* [사용자 확정 2026-11-24] 달력 탭 = 달력 + 그 아래 결석·보충. 예전 'absence' 탭으로 오면 같은 화면에서 결석·보충 칸으로 내려 준다 */}
         {(tab==="calendar"||tab==="absence")&&(
-          <CalendarTab
+          <CalendarTab dayOk={dayOk}
             onGoDaily={()=>{
               if(calSelDate) setHomeDate(calSelDate);
               setTab("home");

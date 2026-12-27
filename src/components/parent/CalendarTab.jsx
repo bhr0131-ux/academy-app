@@ -60,6 +60,7 @@ export default function CalendarTab({
   dayMemos = {}, setDayMemos, memoEdit, setMemoEdit, memoDraft, setMemoDraft,
   mKey, isVacationDay, isHolidayRestDay = () => false, getDailyEntry, getWeeklySchedule, acKindLabel, toggleMakeup, isFeePaidOn,
   onSms, onVacation,
+  dayOk = () => true,   // [사용자 요청 2026-12-27] 요일 제한 보호자 — 고르지 않은 요일은 달력·시간표·요약에서 가린다
   canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(calendarManage:false)는 메모·방학 관리 메뉴를 숨긴다
   getMemosForDate, getAllMemos, onSaveMemo, onDeleteMemo,
   getEventsForDate, onSaveEvent, onDeleteEvent,   /* [2026-12-27] 캘린더 일정 (메모와 따로) */
@@ -167,7 +168,7 @@ export default function CalendarTab({
       {/* [사용자 요청 2026-12-26] 휴대폰 달력 위젯 같은 월간 달력 — MonthGrid (흔한 구성 + 미션팡 글꼴·색) */}
       <MonthGrid year={calDate.getFullYear()} month={calDate.getMonth()} todayStr={TODAY} selStr={effSelDate} onPick={(d)=>setCalSelDate(d)}
         childId={childId} curAc={curAc} curAbs={curAbs} isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay}
-        getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate} acKindLabel={acKindLabel} th={th}
+        getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate} acKindLabel={acKindLabel} th={th} dayOk={dayOk}
         onEventTap={canManage?(ev,d)=>{ setCalSelDate(d); setEvSheet({ev}); }:undefined}/>
       {/* [사용자 확정 2026-12-05] 학원 색 점 안내 — 얇은 선 아래.
           [사용자 요청 2026-12-09] 3곳 제한·[더보기]를 없애고 처음부터 전부 보인다 (넘치면 다음 줄로) */}
@@ -192,7 +193,7 @@ export default function CalendarTab({
           <WeekTimetable weekMon={weekMon} weekDays={WEEK_DAYS} byDay={byDay} addDays={addDays} childId={childId} curAc={curAc} curAbs={curAbs}
             getHolidayName={getHolidayName} feeDueDay={feeDueDay} getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate}
             isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} acKindLabel={acKindLabel} pickWeekDay={pickWeekDay}
-            effSelDate={effSelDate} TODAY={TODAY} th={th} markColors={MARK_COLORS}/>
+            effSelDate={effSelDate} TODAY={TODAY} th={th} markColors={MARK_COLORS} dayOk={dayOk}/>
         );
       })()}
 
@@ -203,13 +204,18 @@ export default function CalendarTab({
           [＋ 메모]는 아래 [메모 관리 >] 로 옮겼다. */}
       {(
         <div ref={summaryRef} style={{scrollMarginBottom:90}}>
-        <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
+        {!dayOk(effSelDate)?(
+          <div style={{marginTop:14,background:"#fff",borderRadius:16,boxShadow:"0 2px 10px rgba(40,50,90,0.05)",padding:"22px 16px",textAlign:"center"}}>
+            <div aria-hidden="true" style={{fontSize:24}}>🔒</div>
+            <p style={{margin:"6px 0 0",fontSize:"14.2px",fontWeight:600,color:"#111"}}>이 요일은 보여주지 않도록 설정돼 있어요</p>
+          </div>
+        ):<CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={curAc} curAbs={curAbs} th={th}
           isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={getDailyEntry} getMemosForDate={getMemosForDate}
           getEventsForDate={getEventsForDate} onEditEvent={canManage?(ev)=>setEvSheet({ev}):undefined}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}
           onToday={()=>pickDate(null)} onOpenMemos={canManage?()=>setMemoList(true):undefined}
           onAddMemo={canManage?()=>setMemoSheet({memo:null}):undefined}
-          onAcAction={!canManage?undefined:(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>
+          onAcAction={!canManage?undefined:(kind,ac,ds)=>{ if(kind==="memo"){ setMemoSheet({memo:null,acId:ac.id}); return; } onDayAction&&onDayAction(kind,ac,ds); }}/>}
         </div>
       )}
 

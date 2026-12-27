@@ -15,8 +15,19 @@ export const JOIN_WHO = [
   { k: "dad",   label: "아빠",           wish: "parent" },
   { k: "child", label: "아이",           wish: "child" },
   { k: "grand", label: "할머니·할아버지", wish: "guest" },
-  { k: "etc",   label: "기타",           wish: "guest" },
+  { k: "aunt",  label: "이모·삼촌",       wish: "guest" },   // [사용자 요청 2026-12-27]
+  { k: "sitter", label: "돌봄선생님",     wish: "guest" },   // [사용자 요청 2026-12-27]
+  { k: "etc",   label: "기타",           wish: "guest" },   // 늘 맨 마지막
 ];
+/* [사용자 요청 2026-12-27] 요일도 고를 수 있는 사람 — 해당 없는 요일은 그 기기에 보이지 않게 (기본은 모든 요일) */
+export const DAY_LIMIT_WHO = ["aunt", "sitter", "etc"];
+export const WEEK_DAYS_KO = ["월", "화", "수", "목", "금", "토", "일"];
+/* permissions.days — 고른 요일 배열. 없거나 7요일 다면 null(제한 없음) */
+export const normDays = (d) => {
+  if (!Array.isArray(d)) return null;
+  const v = WEEK_DAYS_KO.filter((k) => d.includes(k));
+  return v.length && v.length < 7 ? v : null;
+};
 export const whoLabel = (k) => (JOIN_WHO.find((w) => w.k === k) || {}).label || "";
 
 /* 방장이 고르는 역할 */
@@ -50,7 +61,14 @@ export const accessOf = (member) => {
   const p = member.permissions && typeof member.permissions === "object" ? member.permissions : DEFAULT_GUEST_PERMS;
   const tabs = Array.isArray(p.tabs) && p.tabs.length ? p.tabs.filter((t) => GUEST_TABS.some((g) => g.k === t)) : DEFAULT_GUEST_PERMS.tabs;
   return { role, allowedChildIds: ids, limited: true,
-    permissions: role === "guest" ? { tabs: tabs.includes("home") ? tabs : ["home", ...tabs], calendarManage: !!p.calendarManage } : null };
+    permissions: role === "guest" ? { tabs: tabs.includes("home") ? tabs : ["home", ...tabs], calendarManage: !!p.calendarManage, days: normDays(p.days) } : null };
+};
+/* 이 날짜(YYYY-MM-DD)를 이 기기에 보여 줄까 — 요일 제한이 있는 제한 보호자만 가린다 */
+export const dayAllowed = (access, dateStr) => {
+  const days = access && access.limited && access.permissions ? access.permissions.days : null;
+  if (!days || !dateStr) return true;
+  const dow = new Date(String(dateStr).replace(/-/g, "/")).getDay();
+  return days.includes(["일", "월", "화", "수", "목", "금", "토"][dow]);
 };
 /* 이 탭을 열 수 있나 (guest 만 제한, child 는 엄마 화면 자체가 없다) */
 export const canOpenTab = (access, tab) => {
