@@ -31,6 +31,7 @@ import CareIcon from "./CareIcons.jsx";
 import EmojiIcon from "../EmojiIcon.jsx";
 import { dayGroupLabel, Row, RowAct } from "./AcademyTab.jsx";
 import Chevron from "./Chevron.jsx";
+import { getAcademyKindImg } from "../../data/gameData.jsx";
 
 /* 학원 등록월 "YYYY-MM" → "2026년 3월" (형식이 아니면 빈 문자열) */
 const enrolledText = (v) => /^\d{4}-\d{2}$/.test(v || "") ? `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월` : "";
@@ -191,27 +192,30 @@ export default function RegisteredAcademyList({
           || ac.phone || (ac.account || "").trim() || !!ac.enrolledMonth || !!(ac.memo || "").trim();
 
         return (
-          /* 카드 껍데기는 '오늘의 학원'과 같은 값 — 흰 바탕, 왼쪽 세로선만 학원색 */
+          /* 카드 껍데기는 홈 학원 카드와 같은 값 — 흰 바탕, 테두리 없이 그림자 (2026-12-27 왼쪽 학원색 세로선 → 홈처럼 과목 그림) */
           <div key={ac.id} style={{ background: "#fff", borderRadius:16, marginBottom: 14,
             border:"none", boxShadow: SHADOW_PM.sm,
             overflow: "hidden", display: "flex" }}>
-            <div style={{ width: 4, background: ac.color, flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
 
               {/* 접힌 줄 — '오늘의 학원'과 같은 자리·같은 크기. 시간 앞에 요일만 더 붙는다. */}
               <button onClick={() => setOpen(p => { if (!p[ac.id]) return { [ac.id]: true };   /* 펼칠 땐 이 학원만 (아코디언) */
                 const n = { ...p }; delete n[ac.id]; return n; })}   /* 접을 땐 이 학원만 — '모두 펼치기' 뒤에도 하나씩 접힌다 */ className="jelly-tap"
                 aria-expanded={isOpen} aria-label={`${ac.name} 상세보기`}
-                style={{ width: "100%", border: "none", background: "transparent", padding: "10px 16px 10px 12px",
+                style={{ width: "100%", border: "none", background: "transparent", padding: "2px 14px 0 17px", minHeight: 48, boxSizing: "border-box",
                   display: "flex", alignItems: "center", gap: 9, cursor: "pointer", textAlign: "left", fontFamily: "inherit",
                   touchAction: "manipulation", userSelect: "none", WebkitUserSelect: "none" }}>
+                {/* [사용자 요청 2026-12-27] 제목줄은 홈 학원 카드 머리와 같은 디자인 — 과목 그림(없으면 색 점) · 검정 16.2/600 · 옅은 시간 11.2 */}
+                {getAcademyKindImg(ac)
+                  ? <img src={getAcademyKindImg(ac)} alt="" aria-hidden="true" draggable={false} style={{ flexShrink: 0, width: 25, height: 25, objectFit: "contain", margin: "0 -3px 0 -2px" }} />
+                  : <span aria-hidden="true" style={{ flexShrink: 0, width: 21, height: 21, borderRadius: "50%", background: ac.color, marginRight: -3 }} />}
                 <span style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 7,
                   overflow: "hidden", whiteSpace: "nowrap" }}>
                   {/* [버그 수정 2026-11-30] '오늘' 표까지 붙으면 과목 이름이 'I' 한 글자로 눌렸다 —
                       과목 이름은 줄이지 않고, 긴 요일·시간 쪽이 '…'로 줄어든다 */}
-                  <span className="pm-title" style={{ fontSize: FS.title, fontWeight: FW.bold, color: ac.color, flexShrink: 0, maxWidth: "45%",
+                  <span className="pm-plain" style={{ fontSize: "16.2px", fontWeight: 600, color: "#111111", letterSpacing: "-0.3px", flexShrink: 0, maxWidth: "45%",
                     overflow: "hidden", textOverflow: "ellipsis" }}>{acKindLabel(ac)}</span>
-                  <span style={{ fontSize: FS.cardTitle, fontWeight: FW.normal, flexShrink: 1, minWidth: 0, color: SUBD,
+                  <span style={{ fontSize: "11.2px", fontWeight: 400, flexShrink: 1, minWidth: 0, color: "#3A3C42", fontVariantNumeric: "tabular-nums",
                     overflow: "hidden", textOverflow: "ellipsis" }}>{whenLabel(ac)}</span>
                   {/* [사용자 확정 2026-09-28] 지금 보고 있는 날짜에 가는 학원임을 여기서도
                       바로 알 수 있게 — '오늘 가는 학원' 쪽과 같은 짧은 날짜 표(todayTag)를 붙인다. */}
