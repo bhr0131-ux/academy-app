@@ -5483,7 +5483,7 @@ export default function App() {
   const addAcSupply=()=>{
     const v=supplyInput.trim(); if(!v) return;
     if(acSupAlways){
-      if((newAc.baseSupplies||[]).includes(v)){ showToast("이미 항상 챙길 준비물에 있어요"); return; }
+      if((newAc.baseSupplies||[]).includes(v)){ showToast("이미 반복 준비물에 있어요"); return; }
       setNewAc(p=>({...p,baseSupplies:[...(p.baseSupplies||[]),v]}));
     } else {
       if(acDaySup.includes(v)||(newAc.baseSupplies||[]).includes(v)){ showToast("이미 있는 준비물이에요"); return; }
@@ -9362,7 +9362,7 @@ export default function App() {
                     <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
                       {base.map((x,i)=>(
                         <span key={`b${i}`} style={chipS(true)}>
-                          <span style={{fontSize:10.5,fontWeight:900,padding:"1px 6px",borderRadius:8,background:th.main,color:"#fff"}}>항상</span>
+                          <span style={{fontSize:10.5,fontWeight:900,padding:"1px 6px",borderRadius:8,background:th.main,color:"#fff"}}>반복</span>
                           {x}<button aria-label={`${x} 빼기`} onClick={()=>setNewAc(p=>({...p,baseSupplies:p.baseSupplies.filter((_,j)=>j!==i)}))} style={xBtn()}>✕</button>
                         </span>
                       ))}
