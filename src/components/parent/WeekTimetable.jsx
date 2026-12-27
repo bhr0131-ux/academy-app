@@ -117,8 +117,8 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   const todayIdx = cols.findIndex(x => x.date === TODAY);
   const showNow = todayIdx >= 0 && cols[todayIdx].ok && nowMin >= h0 * 60 && nowMin <= h1 * 60;
 
-  const colStyle = (x) => ({ flex: 1, minWidth: 0, position: "relative", cursor: "pointer",
-    background: x.date === TODAY ? `${main}0D` : "transparent" });   // 정하지 않은 요일도 빗금 없이 — 그냥 빈 날처럼
+  const colStyle = (x) => ({ flex: 1, minWidth: 0, position: "relative", cursor: x.ok ? "pointer" : "default",
+    background: x.date === TODAY && x.ok ? `${main}0D` : "transparent" });   // 정하지 않은 요일도 빗금 없이 — 그냥 빈 날처럼
   const dayColor = (x) => (x.hol || x.day === "일") ? RED : x.day === "토" ? BLUE : "#1F2024";
 
   const Chip = ({ b }) => {
@@ -138,11 +138,12 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
         {cols.map(x => {
           const sel = x.date === effSelDate;
           return (
-            <div key={x.date} onClick={() => pickWeekDay(x.date)} role="button" aria-label={`${x.d}일 ${x.day}요일`} aria-pressed={sel}
+            <div key={x.date} onClick={x.ok ? () => pickWeekDay(x.date) : undefined} role={x.ok ? "button" : undefined} aria-disabled={x.ok ? undefined : true}
+              aria-label={`${x.d}일 ${x.day}요일`} aria-pressed={x.ok ? sel : undefined}
               style={{ ...colStyle(x), textAlign: "center", padding: "2px 0 6px", borderRadius: "10px 10px 0 0" }}>
-              <div style={{ fontSize: "11.2px", fontWeight: 500, color: dayColor(x), opacity: 0.85 }}>{x.day}</div>
+              <div style={{ fontSize: "11.2px", fontWeight: 500, color: x.ok ? dayColor(x) : "#D3D6DC", opacity: 0.85 }}>{x.day}</div>
               <div style={{ margin: "2px auto 0", width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-                background: sel ? main : "transparent", color: sel ? "#fff" : dayColor(x), fontSize: "16.2px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{x.d}</div>
+                background: sel ? main : "transparent", color: sel ? "#fff" : x.ok ? dayColor(x) : "#D3D6DC", fontSize: "16.2px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{x.d}</div>
               <div style={{ height: 6, marginTop: 2, display: "flex", justifyContent: "center", gap: 2 }}>
                 {x.dots.slice(0, 4).map((c, i) => <span key={i} aria-hidden="true" style={{ width: 4.5, height: 4.5, borderRadius: "50%", background: c }} />)}
               </div>
@@ -156,7 +157,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
         <div style={{ display: "flex", alignItems: "flex-start", borderBottom: "1px solid #ECEEF2", padding: "4px 0 2px" }}>
           <span style={{ width: TIME_COL, flexShrink: 0, fontSize: "9.2px", color: "#9AA0AA", lineHeight: "12px", paddingTop: 1 }}>시간<br />미정</span>
           {cols.map(x => (
-            <div key={x.date} onClick={() => pickWeekDay(x.date)} style={colStyle(x)}>
+            <div key={x.date} onClick={x.ok ? () => pickWeekDay(x.date) : undefined} style={colStyle(x)}>
               {x.untimed.map(b => <Chip key={b.key} b={b} />)}
             </div>
           ))}
@@ -184,7 +185,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
         </div>
         {/* 요일 칸 */}
         {cols.map((x, ci) => (
-          <div key={x.date} onClick={() => pickWeekDay(x.date)} role="button" aria-label={`${x.d}일 시간표`}
+          <div key={x.date} onClick={x.ok ? () => pickWeekDay(x.date) : undefined} role={x.ok ? "button" : undefined} aria-label={`${x.d}일 시간표`}
             style={{ ...colStyle(x), height: gridH, borderLeft: ci ? "1px solid #F4F5F8" : "none" }}>
             {x.blocks.map(b => {
               const top = minToY(b.start), h = Math.max(16, minToY(b.end) - minToY(b.start) - 2);

@@ -131,6 +131,11 @@ export default function ParentHomeTab({
     if (onGoFee) onGoFee(month, hd.getFullYear());
     if (onGoTab) onGoTab("academy");
   };
+  const shiftDs=(ds,n)=>{ const d=new Date(ds.replace(/-/g,"/")); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  /* [사용자 요청 2026-12-27] 요일 제한 — 정하지 않은 요일은 고를 수 없다: 그 방향으로 가장 가까운 허용 요일로 */
+  const nearOk=(ds,dir=1)=>{ let x=ds; for(let i=0;i<7&&!dayOk(x);i++) x=shiftDs(x,dir); return x; };
+  /* 보고 있는 날이 정하지 않은 요일이면(오늘이 그런 날일 때 등) 가장 가까운 다음 허용 요일로 옮긴다 */
+  useEffect(()=>{ if(!dayOk(homeDate)){ const n=nearOk(homeDate,1); if(n!==homeDate) setHomeDate(n); } },[homeDate]);   // eslint-disable-line
   const hd=new Date(homeDate.replace(/-/g,"/"));
   const hDN=["일","월","화","수","목","금","토"][hd.getDay()];
   const isToday=homeDate===TODAY;
@@ -502,7 +507,7 @@ export default function ParentHomeTab({
         style={{margin:"11px -3px 34px"}}
         items={[{key:"daily",label:"일일"},{key:"week",label:"주간"},{key:"month",label:"월간"}]}/>
       <div style={{display:"flex",alignItems:"center",gap:2,margin:"0 -3px 33px",padding:"0 13px"}}>{/* 화살표는 탭 선 끝에서 13px(시안 30) 안쪽 */}
-        <button onClick={()=>setHomeDate(addDays(homeDate,-1))} className="jelly-tap" aria-label="이전 날"
+        <button onClick={()=>setHomeDate(nearOk(addDays(homeDate,-1),-1))} className="jelly-tap" aria-label="이전 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-start",flexShrink:0}}>
           <img src="assets/ui/arrow-left.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
         <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,minWidth:0}}>
@@ -515,11 +520,11 @@ export default function ParentHomeTab({
               <HitArea/>
             </button>
             <input type="date" data-date-pick-input tabIndex={-1} aria-hidden="true" value={homeDate}
-              onChange={e=>{ if(e.target.value) setHomeDate(e.target.value); }} style={IS_IOS?DATE_OVERLAY_INPUT:HIDDEN_DATE_INPUT}/>
+              onChange={e=>{ if(e.target.value) setHomeDate(nearOk(e.target.value,1)); }} style={IS_IOS?DATE_OVERLAY_INPUT:HIDDEN_DATE_INPUT}/>
           </span>
           {/* [사용자 요청 2026-12-11] 날짜 옆 '오늘·내일·어제' 배지와 '↩ 오늘로' 버튼은 뺐다 */}
         </div>
-        <button onClick={()=>setHomeDate(addDays(homeDate,1))} className="jelly-tap" aria-label="다음 날"
+        <button onClick={()=>setHomeDate(nearOk(addDays(homeDate,1),1))} className="jelly-tap" aria-label="다음 날"
           style={{position:"relative",width:24,height:32,background:"none",border:"none",padding:0,color:"#000",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"flex-end",flexShrink:0}}>
           <img src="assets/ui/arrow-right.webp" alt="" aria-hidden="true" draggable={false} style={{display:"block",width:10,height:17}}/><HitArea/></button>
       </div>

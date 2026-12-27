@@ -92,13 +92,15 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
       const numColor = !inMonth ? "#C9CCD2" : (hol || c === 0) ? RED : c === 6 ? BLUE : INK;
       const MAX = 3, shown = items.slice(0, MAX), more = items.length - shown.length;
       row.push(
-        <div key={s} onClick={inMonth ? () => onPick(s) : undefined} role={inMonth ? "button" : undefined} aria-label={inMonth ? `${d.getMonth() + 1}월 ${d.getDate()}일` : undefined}
-          style={{ minWidth: 0, minHeight: 84, padding: "5px 0 4px", cursor: inMonth ? "pointer" : "default", position: "relative",
+        <div key={s} onClick={ok ? () => onPick(s) : undefined} role={ok ? "button" : undefined} aria-label={ok ? `${d.getMonth() + 1}월 ${d.getDate()}일` : undefined}
+          aria-disabled={inMonth && !ok ? true : undefined}
+          style={{ minWidth: 0, minHeight: 84, padding: "5px 0 4px", cursor: ok ? "pointer" : "default", position: "relative",
             background: isSel && !isToday ? "#F1EDFB" : "transparent", borderRadius: 8,
-            boxShadow: isToday ? "inset 0 0 0 1.5px #6B6F78" : "none" }}>
+            boxShadow: isToday && (ok || !inMonth) ? "inset 0 0 0 1.5px #6B6F78" : "none" }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 2 }}>
             <span style={{ minWidth: 22, height: 22, padding: "0 3px", boxSizing: "border-box", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center",
-              background: isToday ? "#1F2024" : "transparent", color: isToday ? "#fff" : numColor,
+              /* [2026-12-27] 고를 수 없는 요일(요일 제한) — 숫자를 연하게 */
+              background: isToday && (ok || !inMonth) ? "#1F2024" : "transparent", color: isToday && (ok || !inMonth) ? "#fff" : inMonth && !ok ? "#D3D6DC" : numColor,
               fontSize: "14.6px", fontWeight: isToday ? 700 : 500, fontVariantNumeric: "tabular-nums" }}>{d.getDate()}</span>
           </div>
           {dots.length > 0 && (
