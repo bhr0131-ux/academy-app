@@ -74,14 +74,9 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
       const e = toMin(x.makeupEnd);
       blocks.push({ ...b, start: s, end: Math.min(24 * 60, e && e > s ? e : s + (Number(ac.duration) > 0 ? Number(ac.duration) : 60)) });
     });
-    const [y, m, d] = date.split("-").map(Number);
+    const d = Number(date.slice(8, 10));
     const hol = getHolidayName(date);
-    const dots = [];
-    if (hol) dots.push(RED);
-    if (ok && curAc.some(a => Number(a.fee || 0) > 0 && feeDueDay(a, y, m - 1) === d)) dots.push(markColors.fee || "#3B82F6");
-    if (ok && (getMemosForDate ? getMemosForDate(date) : []).length) dots.push(markColors.memo || "#D97706");
-    (ok && getEventsForDate ? getEventsForDate(date) : []).slice(0, 2).forEach(ev => dots.push(ev.color || "#7E62D3"));
-    return { day, date, d, hol, ok, blocks: layoutDay(blocks), untimed, dots, weekend: i >= 5 };
+    return { day, date, d, hol, ok, blocks: layoutDay(blocks), untimed, weekend: i >= 5 };
   });
 
   /* 토·일에 수업·보충이 있을 때만 7칸 */
@@ -144,9 +139,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
               <div style={{ fontSize: "11.2px", fontWeight: 500, color: x.ok ? dayColor(x) : "#D3D6DC", opacity: 0.85 }}>{x.day}</div>
               <div style={{ margin: "2px auto 0", width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
                 background: sel ? main : "transparent", color: sel ? "#fff" : x.ok ? dayColor(x) : "#D3D6DC", fontSize: "16.2px", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{x.d}</div>
-              <div style={{ height: 6, marginTop: 2, display: "flex", justifyContent: "center", gap: 2 }}>
-                {x.dots.slice(0, 4).map((c, i) => <span key={i} aria-hidden="true" style={{ width: 4.5, height: 4.5, borderRadius: "50%", background: c }} />)}
-              </div>
+              {/* [사용자 요청 2026-12-30] 날짜 아래 점(공휴일·학원비·메모·일정)은 뺐다 */}
             </div>
           );
         })}
