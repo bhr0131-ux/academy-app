@@ -7778,11 +7778,12 @@ export default function App() {
           background:"linear-gradient(90deg,#4DB6E8,#7A63CC 50%,#F07AA0)",WebkitBackgroundClip:"text",backgroundClip:"text",color:"transparent"}}>미션팡</span>{/* 로고 미정 — 임시 */}
         <span style={{flex:1}}/>
         {!isGuest&&<button data-guide="kid-view" onClick={exitParentMode} className="jelly-tap" aria-label="아이용 화면으로 바꾸기"
-          style={{flexShrink:0,width:44,height:44,borderRadius:"50%",border:"none",background:"transparent",cursor:"pointer",padding:0,
-            display:"flex",alignItems:"center",justifyContent:"center",position:"relative"}}>
+          style={{flexShrink:0,width:46,height:46,borderRadius:"50%",border:"none",background:"#fff",cursor:"pointer",padding:0,overflow:"hidden",
+            display:"flex",alignItems:"center",justifyContent:"center",position:"relative",boxShadow:`0 1px 4px ${raw}40`}}>
           {/* [사용자 시안 2026-12-27] 별 모자 웃는 얼굴 */}
-          {/* [사용자 요청 2026-12-30] 왼쪽 아이 사진 버튼과 같은 효과 — 아이 테마색 옅은 그림자(모양을 따라가게 drop-shadow) + 젤리 눌림 */}
-          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:44,height:44,display:"block",filter:`drop-shadow(0 1px 2px ${raw}40)`}}/>
+          {/* [사용자 요청 2026-12-30] 왼쪽 아이 사진 버튼과 똑같이 — 46px 흰 동그라미 + 테마색 그림자 + 젤리 눌림.
+              그림은 128px 중 동그라미가 114px(가장자리 투명 여백) → 52px로 그려야 보이는 동그라미가 46px */}
+          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:52,height:52,flexShrink:0,display:"block"}}/>
         </button>}
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
