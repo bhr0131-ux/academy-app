@@ -30,6 +30,7 @@
      showSample          : 설치 24시간 이내인가 (판단은 App이 한다)
    ════════════════════════════════════════════════════════════════════════ */
 
+import { hasFeeSetup, feeTypeOf, feeLabel } from "../../data/feeCalc.js";
 import { useState } from "react";
 import { C, RAD, FW, FS, DAYS, mixWhite, mixBlack, SHADOW_PM } from "../../data/tokens.js";
 import CareIcon from "./CareIcons.jsx";
@@ -254,8 +255,8 @@ export default function AcademyTab({
                        표의 한 줄처럼 보였다 → 아래 여백을 넉넉히(16px) 줘서 '정보'와 '연락'을 나눈다.
                        대신 행끼리는 2px 촘촘하게(Row 의 padding). */
                     <div style={{marginTop:8,paddingTop:4,paddingBottom:12,borderTop:`1px solid ${C.border}`}}>
-                      {Number(ac.fee||0)>0&&<Row icon="fee" label="월 학원비" value={`${Number(ac.fee).toLocaleString()}원`}/>}
-                      {Number(ac.fee||0)>0&&<Row icon="calendar" label="납부일" value={`매월 ${ac.payDay}일`}/>}
+                      {hasFeeSetup(ac)&&<Row icon="fee" label={feeTypeOf(ac)==="month"?"월 학원비":"학원비"} value={feeLabel(ac)}/>}
+                      {hasFeeSetup(ac)&&<Row icon="calendar" label="납부일" value={`매월 ${ac.payDay}일`}/>}
                       {/* 계좌는 눌러서 복사 — 이체할 때 옮겨 적지 않아도 된다 (사용자 확정) */}
                       {(ac.account||"").trim()&&<Row icon="bank" label="입금 계좌" value={ac.account}
                         action={onCopyAccount&&<RowAct label="복사" color={ac.color} onPress={()=>onCopyAccount(ac.account)}/>}/>}
@@ -265,7 +266,7 @@ export default function AcademyTab({
                       {/* 전화번호는 아래 버튼에서 주소 밑 한 줄로 내렸다 — 버튼이 카드에서 제일 세 보였다 */}
                       {ac.phone&&<Row icon="phone" label="연락처" value={ac.phone} soft/>}
                       {(ac.shuttleInfo||ac.shuttleArrive)&&<Row icon="shuttle" label="셔틀" value={[ac.shuttleInfo,ac.shuttleArrive&&`${ac.shuttleArrive} 도착`].filter(Boolean).join(" · ")}/>}
-                      {!(Number(ac.fee||0)>0||ac.teacher||ac.address||ac.shuttleInfo||ac.shuttleArrive||ac.phone||(ac.account||"").trim())&&(
+                      {!(hasFeeSetup(ac)||ac.teacher||ac.address||ac.shuttleInfo||ac.shuttleArrive||ac.phone||(ac.account||"").trim())&&(
                         <p style={{margin:"8px 0 2px",fontSize:FS.sub,fontWeight:FW.normal,color:C.sub,opacity:0.75}}>더 등록된 정보가 없어요</p>
                       )}
                     </div>

@@ -27,6 +27,7 @@
      onHolidayRest(name)   : 공휴일에만 나오는 '공휴일엔 쉬어요' 시트 열기
    ════════════════════════════════════════════════════════════════════════ */
 
+import { hasFeeSetup } from "../../data/feeCalc.js";
 import HitArea from "./HitArea.jsx";
 import SegmentTabs from "./SegmentTabs.jsx";
 import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from "../../utils/datePicker.js";
@@ -109,6 +110,7 @@ export default function ParentHomeTab({
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
   onGoTab, onGoReward, onOpenSupplyCheck, onOpenMissionCheck, onSms, onEditDaily,
+  feeOfMonth = (a) => Number(a.fee || 0),   // [2026-12-30] 그달 학원비 (계산 방식 반영 — App 이 넘김)
   dayOk = () => true,   // [사용자 요청 2026-12-27] 요일 제한 보호자 — 고르지 않은 요일은 일정 없는 날처럼 비운다
   canManage = true,   // [사용자 요청 2026-12-16] 가족 공유 제한 보호자(캘린더 관리 꺼짐)는 [출결·메모] 메뉴를 숨긴다
   onAcAttendAction,   // [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — kind: "absent" | "makeup" | "vacation"
@@ -187,7 +189,9 @@ export default function ParentHomeTab({
   /* [사용자 확정 2026-11-21] 학원비 — 납부일 '당일'에만, 그달 아직 납부 완료를 안 누른 곳만 센다.
      (달력의 납부일 ▲ 표시와 같은 기준: 학원비가 있고 납부일 = 이 날짜의 '일') */
   const feeMonth=hd.getMonth()+1;
-  const feeDueAc=curAc.filter(a=>Number(a.fee||0)>0&&feeDueDay(a,hd.getFullYear(),hd.getMonth())===hd.getDate()&&!isFeePaid(a.id,feeMonth,hd.getFullYear()));
+  /* [사용자 요청 2026-12-30] 학원비 계산 방식 — 수업 횟수로·매달 달라요도 납부일에 챙긴다 (금액은 그달 계산값, 미정이면 0 → '이날 납부일') */
+  const feeDueAc=curAc.filter(a=>hasFeeSetup(a)&&feeDueDay(a,hd.getFullYear(),hd.getMonth())===hd.getDate()&&!isFeePaid(a.id,feeMonth,hd.getFullYear()))
+    .map(a=>({...a,fee:feeOfMonth(a,hd.getFullYear(),feeMonth)}));
   /* [사용자 확정 2026-11-21] 내일 준비물 — 오늘을 보고 있고 저녁 6시가 넘었을 때만.
      전날 밤 가방을 미리 챙기라는 뜻. 세는 법은 위 '준비물'과 같다(가는 학원만, 학원마다 한 번) */
   const tomorrow=addDays(homeDate,1);
