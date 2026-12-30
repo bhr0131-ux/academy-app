@@ -7782,8 +7782,9 @@ export default function App() {
             display:"flex",alignItems:"center",justifyContent:"center",position:"relative",boxShadow:`0 1px 4px ${raw}40`}}>
           {/* [사용자 시안 2026-12-27] 별 모자 웃는 얼굴 */}
           {/* [사용자 요청 2026-12-30] 왼쪽 아이 사진 버튼과 똑같이 — 46px 흰 동그라미 + 테마색 그림자 + 젤리 눌림.
-              그림은 128px 중 동그라미가 114px(가장자리 투명 여백) → 52px로 그려야 보이는 동그라미가 46px */}
-          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:52,height:52,flexShrink:0,display:"block"}}/>
+              [사용자 요청 2026-12-30] 아이 선택 기준 통일 — 왼쪽 머리 그림이 흰 동그라미 안 36px 이므로
+              별 모자 얼굴(그림 128px 중 색 있는 부분 세로 104px)도 36px 이 되게 44px 로 그린다 */}
+          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:44,height:44,flexShrink:0,display:"block",marginTop:-1}}/>
         </button>}
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
