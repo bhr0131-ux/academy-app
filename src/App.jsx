@@ -2369,7 +2369,8 @@ export default function App() {
     acCopyingRef.current=true;
     setAcademies(prev=>{
       const current=prev[childId]||[];
-      const copied=fresh.map(ac=>({...ac,id:newId(),createdAt:new Date().toISOString()}));
+      /* [2026-12-30] '매달 달라요'의 달별 금액(monthFees)은 그 아이 것 — 복사하지 않는다 (방식·1회 수업료는 가져간다) */
+      const copied=fresh.map(ac=>{ const {monthFees:_mf,...rest}=ac; return {...rest,id:newId(),createdAt:new Date().toISOString()}; });
       return {...prev,[childId]:[...current,...copied]};
     });
     setShowAcademyCopyModal(false);
@@ -9104,18 +9105,19 @@ export default function App() {
         if(!ac) return null;
         const rec=payRec(ac.id);
         return (
-          <FeePaySheet ac={feeTypeOf(ac)==="month"?ac:withMonthFee(ac,feeYear,feeMonth)} month={feeMonth} today={TODAY} value={rec}
+          <FeePaySheet ac={feeTypeOf(ac)==="month"||!hasFeeSetup(ac)?ac:withMonthFee(ac,feeYear,feeMonth)} month={feeMonth} today={TODAY} value={rec}
             showFee showRecord={!!rec}
             /* [사용자 요청 2026-12-30] 수업 횟수로·매달 달라요 — 금액 칸 대신 방식 안내 (방식·1회 금액은 학원 수정에서) */
-            feeNote={feeTypeOf(ac)==="month"?null:feeLabel(ac)}
+            feeNote={feeTypeOf(ac)==="month"||!hasFeeSetup(ac)?null:feeLabel(ac)}
             /* 미등록 '＋ 학원비 추가' — 맨 위에서 학원을 고른다 (사용자 확정 2026-11-23) */
             pickList={feeEdit.pick?curAc.filter(a=>!hasFeeSetup(a)):null}
             onPick={(id)=>setFeeEdit(p=>p&&({...p,id}))}
             tone={{text:C.text,sub:C.sub,border:C.border,faint:CT.faint,green:C.green,red:C.red,orange:C.orange,main:th.main,grad:th.grad}}
             onClose={()=>setFeeEdit(null)}
             onSave={(v)=>{
-              const fixed=feeTypeOf(ac)==="month";
-              setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===ac.id?{...x,...(fixed?{fee:v.fee}:{}),payDay:v.payDay}:x)}));
+              /* 학원비를 아직 안 적은 학원(1회 수업료 0원 등)은 여기서 넣는 금액이 '매달 같은 금액'이 된다 */
+              const fixed=feeTypeOf(ac)==="month"||!hasFeeSetup(ac);
+              setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===ac.id?{...x,...(fixed?{fee:v.fee,feeType:"month"}:{}),payDay:v.payDay}:x)}));
               if(rec) savePayRec(ac.id,{date:v.date,amount:v.amount,method:v.method,memo:v.memo,fee:fixed?v.fee:(Number(rec.fee)||Number(withMonthFee(ac,feeYear,feeMonth).fee)||0)});
               setFeeEdit(null); showToast("학원비를 저장했어요");
             }}
@@ -9135,7 +9137,7 @@ export default function App() {
               <div style={{display:"flex",gap:8}}>
                 <button onClick={()=>setFeeDelAsk(null)} className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
                 <button onClick={()=>{ const id=feeDelAsk; setFeeDelAsk(null);
-                    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===id?{...x,fee:0}:x)}));
+                    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===id?{...x,fee:0,feeType:"month"}:x)}));   // [2026-12-30] 계산 방식도 기본으로 — 안 그러면 '매달 달라요'는 지워지지 않는다
                     showToast("학원비를 지웠어요"); }}
                   className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:"none",background:C.red,color:"#fff",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>지우기</button>
               </div>
