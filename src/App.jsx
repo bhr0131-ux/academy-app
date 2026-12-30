@@ -7480,7 +7480,7 @@ export default function App() {
   /* 학원비 칸 — 홈 '전체 학원'과 하단 [학원 관리] 탭이 같은 것을 쓴다 (2026-11-30) */
   const feePanelNode=(
               <FeeTab embedded nameOf={acKindLabel}
-                th={th} CT={CT} curAc={limAc(curAc).map(a=>withMonthFee(a,feeYear,feeMonth))}
+                th={th} CT={CT} curAc={limAc(curAc.map(a=>withMonthFee(a,feeYear,feeMonth)))}
                 feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
                 isPaid={isPaid} payRec={payRec} payStatus={payStatus}
                 feeMenu={feeMenu} setFeeMenu={setFeeMenu}
