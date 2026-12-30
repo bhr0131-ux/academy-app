@@ -41,7 +41,7 @@ export const payMethodLabel = (k) => PAY_METHODS.find(m => m.key === k)?.label |
 const won = (v) => { const n = String(v ?? "").replace(/[^0-9]/g, ""); return n ? Number(n).toLocaleString() : ""; };
 
 export default function FeePaySheet({ ac, month, value, today, onClose, onSave, onUnpay, tone,
-  showFee = false, showRecord = true, pickList = null, onPick }) {
+  showFee = false, showRecord = true, pickList = null, onPick, feeNote = null }) {
   const editing = !!value;
   const [date,   setDate]   = useState(value?.date || today);
   const [amount, setAmount] = useState(String(value?.amount ?? ac?.fee ?? ""));
@@ -54,7 +54,7 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
   /* [사용자 확정 2026-11-26] 학원비 금액이 비면 0원으로 저장돼 '미등록'에 그대로 남는다 —
      반영이 안 된 것처럼 보였다. 금액 칸이 비면 저장 버튼을 흐리게 하고, 누르면 안내한다. */
   const [feeErr, setFeeErr] = useState(false);
-  const needFee = showFee && !(Number(feeV) > 0);
+  const needFee = showFee && !feeNote && !(Number(feeV) > 0);
   /* [사용자 확정 2026-12-03 학원관리 테스트 A4·A10·A15]
      · 납부 금액을 비우면 0원 납부로 저장됐다 → 1원 이상일 때만 저장
      · 납부일 0·45 를 받고 말없이 1·31 로 바꿨다 → 31 넘게는 못 치고, 0 이면 안내
@@ -128,6 +128,12 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
 
         {/* 학원비 설정 — ⋮ > 학원비 수정으로 열었을 때만. 매달 바뀌지 않는 값이라 위에 둔다. */}
         {showFee && (<>
+          {/* [사용자 요청 2026-12-30] 수업 횟수로·매달 달라요 학원 — 월 학원비 칸 대신 방식 한 줄 */}
+          {feeNote ? (<>
+          <label style={lbl}>학원비</label>
+          <div style={{ ...inp, fontWeight: 600, marginBottom: 5, background: "#F7F8FA" }}>{feeNote}</div>
+          <p style={{ margin: "0 0 13px", fontSize: 12, fontWeight: 600, color: tone.sub }}>계산 방식과 금액은 학원 수정에서 바꿀 수 있어요.</p>
+          </>) : (<>
           <label style={lbl}>월 학원비 (원)</label>
           <div style={{ position: "relative", marginBottom: feeErr && needFee ? 6 : 13 }}>
             {/* 예시 글자는 실제 값과 헷갈리지 않게 더 흐리게 (사용자 확정 2026-11-26) */}
@@ -142,6 +148,7 @@ export default function FeePaySheet({ ac, month, value, today, onClose, onSave, 
           {feeErr && needFee && (
             <p role="alert" style={{ margin: "0 0 13px", fontSize: 13, fontWeight: 700, color: tone.red }}>학원비 금액을 입력해 주세요</p>
           )}
+          </>)}
 
           <label style={lbl}>납부일 (매월)</label>
           <div style={{ position: "relative", marginBottom: showRecord ? 20 : 18 }}>

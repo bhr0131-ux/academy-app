@@ -47,6 +47,8 @@ import FeePaySheet, { payMethodLabel } from "./components/parent/FeePaySheet.jsx
 import ChildFace from "./components/parent/ChildFace.jsx";
 import CoinStepper from "./components/parent/CoinStepper.jsx";
 import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
+import MonthFeeSheet from "./components/parent/MonthFeeSheet.jsx";
+import { FEE_TYPES, feeTypeOf, monthFeeOf, monthKey, countClassesInMonth, classDaysOf, hasFeeSetup, feeLabel } from "./data/feeCalc.js";
 import ResetAllConfirmModal from "./components/parent/ResetAllConfirmModal.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
@@ -633,6 +635,7 @@ export default function App() {
   const [moreMenuOpen,           setMoreMenuOpen]           = useState(false);            // '더보기' 눌러 위로 열리는 메뉴
   const [showKindPicker,         setShowKindPicker]         = useState(false);            // 학원 종류 고르기 시트
   const [homeAcOpen,             setHomeAcOpen]             = useState({});                // 엄마용 홈 '오늘의 학원' 펼친 카드
+  const [monthFeeAsk,setMonthFeeAsk]=useState(null);   // [2026-12-30] '매달 달라요' 그달 금액 넣기 {acId}
   const [feeEdit,                setFeeEdit]                = useState(null);             // 학원비 입력 팝업 {id,fee,payDay}
   /* [사용자 확정 2026-08-09] 학원비 납부 기록 — '언제 얼마를 어떻게 냈나'.
      기존 납부 여부(v6_paid)는 그대로 두고 새 키에만 쌓는다. 기록이 없어도
@@ -2366,7 +2369,8 @@ export default function App() {
     acCopyingRef.current=true;
     setAcademies(prev=>{
       const current=prev[childId]||[];
-      const copied=fresh.map(ac=>({...ac,id:newId(),createdAt:new Date().toISOString()}));
+      /* [2026-12-30] '매달 달라요'의 달별 금액(monthFees)은 그 아이 것 — 복사하지 않는다 (방식·1회 수업료는 가져간다) */
+      const copied=fresh.map(ac=>{ const {monthFees:_mf,...rest}=ac; return {...rest,id:newId(),createdAt:new Date().toISOString()}; });
       return {...prev,[childId]:[...current,...copied]};
     });
     setShowAcademyCopyModal(false);
@@ -2803,7 +2807,7 @@ export default function App() {
     showSupplyCheck || showMissionCheck || showPastMissionModal || resetAllAsk ||
     showRewardModal || showPinChangeModal || showRecoverySetupModal || showRecoveryModal ||
     showResetPinModal || showVacModal || showChildMgr || showAcademyCopyModal ||
-    paySheet || feeEdit || feeDelAsk || showAddAcModal || showDetailModal ||
+    paySheet || feeEdit || feeDelAsk || monthFeeAsk || showAddAcModal || showDetailModal ||
     showDailyModal || showSmsModal || showTmplEdit || showAbsModal || showKindPicker ||
     holidayRest || daySupplyEdit || dayMissionEdit || manageItem || showTmplManager || showNavOrder || homeMemoOpen ||
     (absMgrOpen && (tab==="calendar"||tab==="absence"))
@@ -5461,7 +5465,7 @@ export default function App() {
     /* [사용자 확정 2026-12-10 QA⑤] 같은 이름 학원 — 같은 학원의 다른 반일 수 있어 막지는 않되, 저장 전에 한 번 묻는다 */
     if(force!==true&&(curAc||[]).some(a=>a.id!==editTarget&&String(a.name||"").trim()===finalName)){ setDupAcAsk(finalName); return; }
     const { _endDraft:_dropEndDraft, ...newAcPlain }=newAc;   // 화면 전용 임시값은 저장하지 않는다
-    const cleaned={...newAcPlain,name:finalName,kind:newAc.kind,kindLabel,fee:Number(newAc.fee||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
+    const cleaned={...newAcPlain,name:finalName,kind:newAc.kind,kindLabel,fee:feeTypeOf(newAc)==="month"?Number(newAc.fee||0):0,feeType:feeTypeOf(newAc),feePerClass:Number(newAc.feePerClass||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
     const savedId=editTarget!==null?editTarget:newId();
     /* 그날 준비물(항상 아님) — 학원 저장과 함께 그 날짜 칸에 넣는다. 미션·체크 상태는 그대로 둔다 */
     { const supD=acSupDateFor({...newAc,id:savedId});
@@ -5579,7 +5583,7 @@ export default function App() {
     return best;
   };
   const payStatus=(a)=>{
-    if(Number(a.fee||0)===0) return {key:"none",label:"-",color:C.sub,free:true};
+    if(Number(a.fee||0)===0&&!hasFeeSetup(a)) return {key:"none",label:"-",color:C.sub,free:true};   // [2026-12-30] 매달 달라요(금액 미정)도 납부일은 센다
     /* [사용자 확정 2026-08-18] 이 화면의 색은 딱 세 갈래만 말한다.
          · 아직 안 왔다 (납부 예정 · D-3)  → 검정, 그냥 읽을 값
          · 오늘이거나 지났다 (오늘 납부일 · N일 지남) → 빨강, 지금 내야 한다
@@ -5721,6 +5725,9 @@ export default function App() {
      저장은 그대로 v6_vac 하루짜리 — 보이는 이름과 방학 목록에서만 가른다 */
   const isHolidayRestDay=(cid,aId,dateStr)=>!!getHolidayName(dateStr)&&!isLongVacDay(cid,aId,dateStr)
     &&getVacations(cid,aId).some(v=>v.start===dateStr&&v.end===dateStr);
+  /* [사용자 요청 2026-12-30] 학원비 계산 방식 — 보는 달 학원비를 계산해 a.fee 자리에 넣어 준다 (저장값은 그대로) */
+  const withMonthFee=(a,y,m)=>{ if(feeTypeOf(a)==="month") return a;
+    const v=monthFeeOf(a,y,m,(ds)=>isVacationDay(childId,a.id,ds)); return {...a,fee:v.amount,_fee:v}; };
   const applyHolidayRest=(dateStr,restIds)=>{
     const want=new Set((restIds||[]).map(String));
     setVacations(p=>{
@@ -7473,13 +7480,14 @@ export default function App() {
   /* 학원비 칸 — 홈 '전체 학원'과 하단 [학원 관리] 탭이 같은 것을 쓴다 (2026-11-30) */
   const feePanelNode=(
               <FeeTab embedded nameOf={acKindLabel}
-                th={th} CT={CT} curAc={limAc(curAc)}
+                th={th} CT={CT} curAc={limAc(curAc).map(a=>withMonthFee(a,feeYear,feeMonth))}
                 feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
                 isPaid={isPaid} payRec={payRec} payStatus={payStatus}
                 feeMenu={feeMenu} setFeeMenu={setFeeMenu}
                 onPay={(acId)=>{ setFeeMenu(null); setPaySheet({acId}); }}
                 onEditFee={(v)=>{ setFeeMenu(null); setFeeEdit(v); }}
                 onAddFee={(acId)=>setFeeEdit({id:acId,fee:"",payDay:"1",pick:true})}
+                onSetMonthFee={(a)=>setMonthFeeAsk({acId:a.id})}
                 onCopyAccount={(txt)=>{
                   copyText(txt).then(ok=>showToast(ok?"계좌번호를 복사했어요":"복사할 수 없어요"));
                 }}
@@ -7825,7 +7833,7 @@ export default function App() {
         {/* [2026-08-09] 화면 본문을 components/parent/ParentHomeTab.jsx 로 옮겼다
             (CLAUDE.md 규칙 3). 데이터·저장은 여전히 App에 있고, 값과 콜백만 내려보낸다. */}
         {tab==="home"&&(
-          <ParentHomeTab onToast={(m)=>showToast(m)} canManage={canManageCal} dayOk={dayOk}
+          <ParentHomeTab onToast={(m)=>showToast(m)} canManage={canManageCal} dayOk={dayOk} feeOfMonth={(a,y,m)=>Number(withMonthFee(a,y,m).fee||0)}
             familyRequests={family?.isOwner?(family.requests||[]):[]}
             onGoFamily={()=>{ if(rewardUnlocked) setRewardUnlocked(false); setTab("etc"); setTimeout(()=>{ const el=document.querySelector('[data-family-card]'); if(el) el.scrollIntoView({block:"start"}); else window.scrollTo(0,0); },250); }}
             /* [사용자 요청 2026-12-09] 학원 카드 [결석·방학 ▾] — 캘린더 요약 카드 ⋮ 와 같은 방식으로 그 학원·그 날짜를 넣고 연다 */
@@ -9073,7 +9081,7 @@ export default function App() {
         const ac=curAc.find(a=>a.id===paySheet.acId);
         if(!ac) return null;
         return (
-          <FeePaySheet ac={ac} month={feeMonth} today={TODAY} value={payRec(ac.id)}
+          <FeePaySheet ac={withMonthFee(ac,feeYear,feeMonth)} month={feeMonth} today={TODAY} value={payRec(ac.id)}
             tone={{text:C.text,sub:C.sub,border:C.border,faint:CT.faint,green:C.green,red:C.red,orange:C.orange,main:th.main,grad:th.grad}}
             onClose={()=>setPaySheet(null)}
             onSave={(rec)=>{ savePayRec(ac.id,rec); setPaySheet(null); showToast("납부 처리했어요"); }}
@@ -9081,6 +9089,15 @@ export default function App() {
         );
       })()}
 
+      {/* [사용자 요청 2026-12-30] '매달 달라요' 학원 — 보는 달 금액 넣기 (학원 객체의 monthFees["YYYY-MM"]) */}
+      {monthFeeAsk&&(()=>{
+        const ac=curAc.find(a=>a.id===monthFeeAsk.acId); if(!ac) return null;
+        const k=monthKey(feeYear,feeMonth);
+        return <MonthFeeSheet ac={{...ac,name:acKindLabel(ac)}} year={feeYear} month={feeMonth} value={(ac.monthFees||{})[k]||0} th={th}
+          onClose={()=>setMonthFeeAsk(null)}
+          onSave={(n)=>{ setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===ac.id?{...x,monthFees:{...(x.monthFees||{}),[k]:n}}:x)}));
+            setMonthFeeAsk(null); showToast(`${feeMonth}월 학원비를 넣었어요`); }}/>;
+      })()}
       {/* [사용자 확정 2026-08-17] '학원비 수정'과 '납부 기록'이 따로 뜨던 두 시트를 하나로.
           같은 학원비를 두 군데서 만지는 셈이었다. 이미 낸 달이면 기록 칸까지 함께 나온다. */}
       {feeEdit&&(()=>{
@@ -9088,16 +9105,20 @@ export default function App() {
         if(!ac) return null;
         const rec=payRec(ac.id);
         return (
-          <FeePaySheet ac={ac} month={feeMonth} today={TODAY} value={rec}
+          <FeePaySheet ac={feeTypeOf(ac)==="month"||!hasFeeSetup(ac)?ac:withMonthFee(ac,feeYear,feeMonth)} month={feeMonth} today={TODAY} value={rec}
             showFee showRecord={!!rec}
+            /* [사용자 요청 2026-12-30] 수업 횟수로·매달 달라요 — 금액 칸 대신 방식 안내 (방식·1회 금액은 학원 수정에서) */
+            feeNote={feeTypeOf(ac)==="month"||!hasFeeSetup(ac)?null:feeLabel(ac)}
             /* 미등록 '＋ 학원비 추가' — 맨 위에서 학원을 고른다 (사용자 확정 2026-11-23) */
-            pickList={feeEdit.pick?curAc.filter(a=>!(Number(a.fee||0)>0)):null}
+            pickList={feeEdit.pick?curAc.filter(a=>!hasFeeSetup(a)):null}
             onPick={(id)=>setFeeEdit(p=>p&&({...p,id}))}
             tone={{text:C.text,sub:C.sub,border:C.border,faint:CT.faint,green:C.green,red:C.red,orange:C.orange,main:th.main,grad:th.grad}}
             onClose={()=>setFeeEdit(null)}
             onSave={(v)=>{
-              setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===ac.id?{...x,fee:v.fee,payDay:v.payDay}:x)}));
-              if(rec) savePayRec(ac.id,{date:v.date,amount:v.amount,method:v.method,memo:v.memo,fee:v.fee});
+              /* 학원비를 아직 안 적은 학원(1회 수업료 0원 등)은 여기서 넣는 금액이 '매달 같은 금액'이 된다 */
+              const fixed=feeTypeOf(ac)==="month"||!hasFeeSetup(ac);
+              setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===ac.id?{...x,...(fixed?{fee:v.fee,feeType:"month"}:{}),payDay:v.payDay}:x)}));
+              if(rec) savePayRec(ac.id,{date:v.date,amount:v.amount,method:v.method,memo:v.memo,fee:fixed?v.fee:(Number(rec.fee)||Number(withMonthFee(ac,feeYear,feeMonth).fee)||0)});
               setFeeEdit(null); showToast("학원비를 저장했어요");
             }}
             onUnpay={rec?()=>{ clearPayRec(ac.id); setFeeEdit(null); showToast("미납으로 되돌렸어요"); }:undefined} />
@@ -9116,7 +9137,7 @@ export default function App() {
               <div style={{display:"flex",gap:8}}>
                 <button onClick={()=>setFeeDelAsk(null)} className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:`1px solid ${C.border}`,background:"#fff",color:C.sub,fontSize:FS.body,fontWeight:FW.semi,cursor:"pointer",fontFamily:"inherit"}}>취소</button>
                 <button onClick={()=>{ const id=feeDelAsk; setFeeDelAsk(null);
-                    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===id?{...x,fee:0}:x)}));
+                    setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>x.id===id?{...x,fee:0,feeType:"month"}:x)}));   // [2026-12-30] 계산 방식도 기본으로 — 안 그러면 '매달 달라요'는 지워지지 않는다
                     showToast("학원비를 지웠어요"); }}
                   className="jelly-tap" style={{flex:1,padding:"13px 0",borderRadius:RAD.md,border:"none",background:C.red,color:"#fff",fontSize:FS.body,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit"}}>지우기</button>
               </div>
@@ -9353,7 +9374,10 @@ export default function App() {
               const sh=parseShuttle(newAc.shuttleInfo||"");
               const shSum=newAc.useCustomShuttle?`요일별 ${(newAc.shuttleSchedules||[]).filter(x=>x.time||x.place||x.arrive).length}일`:[sh.time&&`${sh.time} 출발`,newAc.shuttleArrive&&`${newAc.shuttleArrive} 도착`,sh.place].filter(Boolean).join(" · ");
               const feeN=Number(newAc.fee||0);
-              const feeSum=[feeN>0?`${feeN.toLocaleString()}원`:"",(feeN>0&&newAc.payDay)?`매월 ${newAc.payDay}일`:"",(!feeN&&newAc.account)?"계좌 등록됨":""].filter(Boolean).join(" · ");
+              const feeT=feeTypeOf(newAc), feeR=Number(newAc.feePerClass||0);
+              const feeSum=feeT==="class"?[feeR>0?`1회 ${feeR.toLocaleString()}원`:"수업 횟수로",newAc.payDay?`매월 ${newAc.payDay}일`:""].filter(Boolean).join(" · ")
+                :feeT==="vary"?["매달 달라요",newAc.payDay?`매월 ${newAc.payDay}일`:""].filter(Boolean).join(" · ")
+                :[feeN>0?`${feeN.toLocaleString()}원`:"",(feeN>0&&newAc.payDay)?`매월 ${newAc.payDay}일`:"",(!feeN&&newAc.account)?"계좌 등록됨":""].filter(Boolean).join(" · ");
               const tSum=newAc.teacher||newAc.phone||newAc.address||"";
               const mSum=(newAc.memo||"").split("\n")[0];
               /* 학원 등록월 — 비어 있으면 저장할 때 이번 달로 들어간다 (2026-12-08) */
@@ -9523,13 +9547,27 @@ export default function App() {
               )}
               </AcAccordion>
               <AcAccordion hidden={!showRow("fee")} first={firstRow==="fee"} icon={ic("fee")} title="학원비 · 납부일 · 계좌" summary={feeSum} open={acSecFee} onToggle={()=>setAcSecFee(v=>!v)}>
+              {/* [사용자 요청 2026-12-30] 학원비 계산 방식 — 매달 같은 금액 / 수업 횟수로 / 매달 달라요 */}
+              {(()=>{ const ft=feeTypeOf(newAc); return (
+                <div role="radiogroup" aria-label="학원비 계산 방식" style={{display:"flex",gap:6,marginBottom:12}}>
+                  {FEE_TYPES.map(t=>{ const on=ft===t.key; return (
+                    <button key={t.key} type="button" role="radio" aria-checked={on} onClick={()=>setNewAc(p=>({...p,feeType:t.key}))} className="jelly-tap"
+                      style={{flex:1,minWidth:0,padding:"9px 2px",borderRadius:10,fontFamily:"inherit",cursor:"pointer",fontSize:"12.6px",fontWeight:on?600:500,whiteSpace:"nowrap",
+                        border:`1.5px solid ${on?th.main:C.border}`,background:on?`${th.main}12`:"#fff",color:on?th.main:"#5F6672"}}>{t.label}</button>
+                  ); })}
+                </div>
+              ); })()}
               <div style={{display:"flex",gap:10,marginBottom:12}}>
                 {/* [사용자 확정 2026-08-10] 150000 보다 150,000 이 읽기 쉽다 — 치는 동안에도 콤마를 찍는다.
                     숫자 키패드는 inputMode 로 그대로 뜬다. */}
-                <div style={{flex:1,minWidth:0}}><label style={acSubLbl}><CareIcon name="fee" size={14}/>월 학원비(원)</label>
+                {feeTypeOf(newAc)==="month"&&<div style={{flex:1,minWidth:0}}><label style={acSubLbl}><CareIcon name="fee" size={14}/>월 학원비(원)</label>
                   <input inputMode="numeric" value={Number(newAc.fee||0)>0?Number(newAc.fee).toLocaleString():""}
                     onChange={e=>{ const n=Number(String(e.target.value).replace(/[^0-9]/g,"")); setNewAc(p=>({...p,fee:Number.isNaN(n)?0:n})); }}
-                    placeholder="예: 150,000" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/></div>
+                    placeholder="예: 150,000" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/></div>}
+                {feeTypeOf(newAc)==="class"&&<div style={{flex:1,minWidth:0}}><label style={acSubLbl}><CareIcon name="fee" size={14}/>1회 수업료(원)</label>
+                  <input inputMode="numeric" value={Number(newAc.feePerClass||0)>0?Number(newAc.feePerClass).toLocaleString():""}
+                    onChange={e=>{ const n=Number(String(e.target.value).replace(/[^0-9]/g,"")); setNewAc(p=>({...p,feePerClass:Number.isNaN(n)?0:n})); }}
+                    placeholder="예: 25,000" style={{...acInp,fontSize:FS.title,padding:"10px 12px",marginBottom:0}}/></div>}
                 <div style={{flex:1,minWidth:0}}><label style={acSubLbl}><CareIcon name="calendar" size={14}/>납부일</label>
                   <div style={{position:"relative"}}>
                     <input inputMode="numeric" value={newAc.payDay===""?"":String(newAc.payDay)}
@@ -9540,7 +9578,17 @@ export default function App() {
                   </div>
                   <p style={{margin:"4px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP}}>매월 {newAc.payDay||1}일</p>
                 </div>
+                {feeTypeOf(newAc)==="vary"&&<div style={{flex:1,minWidth:0}}/>}
               </div>
+              {/* 방식별 안내 한 줄 */}
+              {feeTypeOf(newAc)==="class"&&(()=>{ const [yy,mm]=TODAY.split("-").map(Number); const cnt=countClassesInMonth(newAc,yy,mm), r=Number(newAc.feePerClass||0), ds=classDaysOf(newAc);
+                return <div style={{margin:"-2px 0 12px",padding:"9px 11px",borderRadius:10,background:`${th.main}0D`,fontSize:FS.tag,color:"#4B5160",lineHeight:1.5}}>
+                  {/* [사용자 요청 2026-12-30] 어느 요일 기준인지 먼저 — '휴일 빼고 전부 센다'로 읽히지 않게 */}
+                  {!ds.length?<>위 <b style={{color:C.text}}>수업 요일</b>을 고르면 그 요일만 세서 학원비를 계산해 드려요.</>
+                    :<><b style={{color:C.text}}>{ds.join("·")} (주 {ds.length}회) 수업 기준</b>{r>0?<> → {mm}월 {cnt}회 × {r.toLocaleString()}원 = <b style={{color:C.text}}>{(cnt*r).toLocaleString()}원</b></>:<> · 1회 수업료를 넣으면 달마다 계산해 드려요</>}</>}
+                  <br/><span style={{color:AC_HELP}}>수업 요일만 세고, 방학·휴원 날은 빼요. 결석 차감은 납부할 때 금액을 고쳐 주세요.</span></div>; })()}
+              {feeTypeOf(newAc)==="vary"&&<div style={{margin:"-2px 0 12px",padding:"9px 11px",borderRadius:10,background:`${th.main}0D`,fontSize:FS.tag,color:"#4B5160",lineHeight:1.5}}>
+                금액은 매달 <b style={{color:C.text}}>학원비 탭</b>에서 그달 안내받은 대로 넣어요.<br/><span style={{color:AC_HELP}}>과외·센터처럼 달마다 금액이 다른 곳에 맞아요.</span></div>}
               {/* [사용자 확정 2026-08-10] 이체할 때마다 문자를 찾아 헤매지 않게 계좌를 여기 적어 둔다.
                   선택 입력이고, 적어 두면 학원 카드에서 눌러 복사할 수 있다. */}
               <label style={acSubLbl}><CareIcon name="bank" size={14}/>입금 계좌 <span style={{...hintSpan,color:AC_HELP,opacity:1}}>(선택)</span></label>
@@ -9656,7 +9704,7 @@ export default function App() {
             </div>
             {/* [사용자 확정 2026-08-11] 💰 📆 🎒 👩‍🏫 📍 는 기기마다 그림체가 달라
                 한 줄씩 색이 튀었다 → 학원 탭·학원비 탭과 같은 선 아이콘으로. */}
-            {[["fee","월 학원비",`${Number(showDetailModal.fee||0).toLocaleString()}원`],["calendar","납부일",`매월 ${showDetailModal.payDay}일`],["bag","기본 준비물",(showDetailModal.baseSupplies||[]).join(", ")||"없음"],...(showDetailModal.teacher?[["teacher","선생님",showDetailModal.teacher]]:[]),...(showDetailModal.address?[["pin","주소",showDetailModal.address]]:[])].map(([ic,k,v])=>(
+            {[["fee",feeTypeOf(showDetailModal)==="month"?"월 학원비":"학원비",feeLabel(showDetailModal)],["calendar","납부일",`매월 ${showDetailModal.payDay}일`],["bag","기본 준비물",(showDetailModal.baseSupplies||[]).join(", ")||"없음"],...(showDetailModal.teacher?[["teacher","선생님",showDetailModal.teacher]]:[]),...(showDetailModal.address?[["pin","주소",showDetailModal.address]]:[])].map(([ic,k,v])=>(
               <div key={k} style={{display:"flex",justifyContent:"space-between",padding:"10px 0",borderBottom:`1px solid ${C.border}`}}>
                 <span style={{fontSize:17,color:C.sub,flexShrink:0,display:"flex",alignItems:"center",gap:7}}><CareIcon name={ic} size={15}/>{k}</span>
                 <span style={{fontSize:17,fontWeight:600,color:C.text,textAlign:"right",maxWidth:"58%",marginLeft:8}}>{v}</span>

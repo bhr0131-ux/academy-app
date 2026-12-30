@@ -24,6 +24,7 @@
    그리기만 하고 저장은 하지 않는다 — 추가·수정은 전부 위로 알린다.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { hasFeeSetup, feeTypeOf, feeLabel } from "../../data/feeCalc.js";
 import { C, RAD, FW, FS, mixWhite, SOFT_BTN, SHADOW_PM } from "../../data/tokens.js";
 import { getShuttleText, getShuttleArrive } from "../../data/sampleData.js";
 import { TODAY } from "../../utils/dates.js";
@@ -188,7 +189,7 @@ export default function RegisteredAcademyList({
         const shuttleRows = ac.useCustomShuttle
           ? groupedShuttleRows(ac)
           : ((ac.shuttleInfo || ac.shuttleArrive) ? [{ d: "", text: ac.shuttleInfo || "", arrive: ac.shuttleArrive || "" }] : []);
-        const hasDetail = Number(ac.fee || 0) > 0 || ac.teacher || ac.address
+        const hasDetail = hasFeeSetup(ac) || ac.teacher || ac.address
           || ac.phone || (ac.account || "").trim() || !!ac.enrolledMonth || !!(ac.memo || "").trim();
 
         return (
@@ -308,8 +309,8 @@ export default function RegisteredAcademyList({
                       </p>
                     )}
                     {hasDetail && (<>
-                      {Number(ac.fee || 0) > 0 && <Row icon="fee" label="월 학원비" value={`${Number(ac.fee).toLocaleString()}원`} />}
-                      {Number(ac.fee || 0) > 0 && <Row icon="calendar" label="납부일" value={`매월 ${ac.payDay}일`} />}
+                      {hasFeeSetup(ac) && <Row icon="fee" label={feeTypeOf(ac) === "month" ? "월 학원비" : "학원비"} value={feeLabel(ac)} />}
+                      {hasFeeSetup(ac) && <Row icon="calendar" label="납부일" value={`매월 ${ac.payDay}일`} />}
                       {(ac.account || "").trim() && <Row icon="bank" label="입금 계좌" value={ac.account}
                         action={onCopyAccount && <RowAct label="복사" color={ac.color} onPress={() => onCopyAccount(ac.account)} />} />}
                       {ac.teacher && <Row icon="teacher" label="선생님" value={ac.teacher} />}

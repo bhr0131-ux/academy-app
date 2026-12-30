@@ -38,7 +38,7 @@ const SUBD = "#5F678C";
 export default function FeeTab({
   th, CT, curAc = [], feeMonth, setFeeMonth, feeYear = new Date().getFullYear(), setFeeYear = () => {},
   isPaid, payRec, payStatus, feeMenu, setFeeMenu,
-  onPay, onEditFee, onDeleteFee, onCopyAccount, onAddFee,
+  onPay, onEditFee, onDeleteFee, onCopyAccount, onAddFee, onSetMonthFee,
   embedded = false,
   nameOf = (a) => a.name,   // 카드에 쓸 이름 — 홈에서는 위 학원 목록과 같은 짧은 이름(acKindLabel) (2026-11-26)   // 홈 '전체 학원' 아래 카드 안에 들어갈 때 — 머리 한 줄에 '학원비'와 월 이동을 함께 (2026-11-25)
 }) {
@@ -49,7 +49,9 @@ export default function FeeTab({
   const feeOf=(a)=>{ const r=isPaid(a.id)?payRec(a.id):null; return r&&Number(r.fee)>0?Number(r.fee):Number(a.fee||0); };
   /* [2026-12-03 A6] 학원을 등록하기 전 달 — 미납이 아니라 '기록 없음'. 합계·낼 곳에서 뺀다 (App payStatus 가 판단) */
   const isBefore=(a)=>!isPaid(a.id)&&payStatus(a).key==="before";
-  const billed=curAc.filter(a=>Number(a.fee||0)>0&&!isBefore(a));      // 학원비가 있는 학원만 센다
+  /* [사용자 요청 2026-12-30] 학원비 계산 방식 — '매달 달라요'인데 그달 금액을 아직 안 넣은 곳도 '낼 곳'에 둔다 (a._fee: App 이 붙여 줌) */
+  const hasF=(a)=>Number(a.fee||0)>0||!!(a._fee&&a._fee.undecided);
+  const billed=curAc.filter(a=>hasF(a)&&!isBefore(a));      // 학원비가 있는 학원만 센다
   const paidList=billed.filter(a=>isPaid(a.id));
   const total=billed.reduce((s,a)=>s+feeOf(a),0);
   const paidSum=paidList.reduce((s,a)=>s+feeOf(a),0);
@@ -67,19 +69,19 @@ export default function FeeTab({
   const [doneOpen, setDoneOpen] = useState(false);
   const [beforeOpen, setBeforeOpen] = useState(false);
   const [unregOpen, setUnregOpen] = useState(false);     // '학원비 미등록 N곳' 펼치기 (2026-12-07)   // '등록 전 · 기록 없음' 묶음 (2026-12-03 A6)
-  const isDone=(a)=>Number(a.fee||0)>0&&isPaid(a.id);
+  const isDone=(a)=>hasF(a)&&isPaid(a.id);
   /* [사용자 확정 2026-11-23] 낼 곳 · 납부 완료 · 미등록 세 묶음으로 나눈다.
      미등록(학원비를 안 적은 곳)은 카드를 늘어놓지 않고 'N곳'과 '＋ 학원비 추가' 하나만 —
      누르면 시트 맨 위에서 학원을 고른다. */
   /* [사용자 확정 2026-12-05] 낼 곳은 등록 순서가 아니라 급한 순서로 —
        ① 납부일 지난 곳 → ② 오늘 납부일 → ③ 납부일 가까운 순 (보는 달 납부일 오름차순, 같으면 등록 순서) */
   const feeRank=(a)=>{ const k=payStatus(a).key; return k==="late"?0:k==="today"?1:2; };
-  const todoAc=curAc.filter(a=>Number(a.fee||0)>0&&!isPaid(a.id)&&!isBefore(a))
+  const todoAc=curAc.filter(a=>hasF(a)&&!isPaid(a.id)&&!isBefore(a))
     .map((a,i)=>({a,i,r:feeRank(a),d:feeDueDay(a,feeYear,feeMonth-1)}))
     .sort((x,y)=>x.r-y.r||x.d-y.d||x.i-y.i).map(x=>x.a);
   const doneAc=curAc.filter(isDone);
-  const beforeAc=curAc.filter(a=>Number(a.fee||0)>0&&isBefore(a));
-  const unregAc=curAc.filter(a=>!(Number(a.fee||0)>0));
+  const beforeAc=curAc.filter(a=>hasF(a)&&isBefore(a));
+  const unregAc=curAc.filter(a=>!hasF(a));
   const groups=[
     {key:"todo",head:`납부 예정 ${todoAc.length}곳`,items:todoAc,fold:false},
     {key:"done",head:`납부 완료 ${doneAc.length}곳`,items:doneAc,fold:true},
@@ -188,7 +190,8 @@ export default function FeeTab({
       const st=payStatus(a);
       const paid=isPaid(a.id);
       const rec=payRec(a.id);
-      const hasFee=Number(a.fee||0)>0;
+      const hasFee=hasF(a);
+      const fv=a._fee||null, undecided=!!(fv&&fv.undecided);
       /* [사용자 확정 2026-08-10] 카드 안 동작은 전부 '내역 보기'와 같은 모양 —
          네모 버튼이 아니라 밑줄 글자 — 로 통일하고, 색은 그 카드의 상태색을 쓴다.
          납부일이 지난 카드의 '납부 처리'는 빨강처럼
@@ -244,7 +247,9 @@ export default function FeeTab({
               {/* [사용자 확정 2026-08-10] 미납 카드가 여러 개면 같은 배지가 줄줄이 반복돼
                   화면이 붉고 답답해 보였다 → 배경을 아주 옅게(5%) 깐다.
                   글자는 아래 링크와 똑같은 actC 를 쓴다 — 한 상태에 색은 하나. */}
-              {hasFee&&<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 9px",borderRadius:RAD.sm,background:`${st.color}0D`,color:actC,whiteSpace:"nowrap"}}>{paid&&!rec?"납부 완료 · 상세 미입력":st.label}</span>}
+              {hasFee&&(undecided
+                ?<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 9px",borderRadius:RAD.sm,background:"#F1F2F5",color:"#6B7280",whiteSpace:"nowrap"}}>금액 미정</span>
+                :<span style={{flexShrink:0,fontSize:FS.tag,fontWeight:FW.semi,padding:"3px 9px",borderRadius:RAD.sm,background:`${st.color}0D`,color:actC,whiteSpace:"nowrap"}}>{paid&&!rec?"납부 완료 · 상세 미입력":st.label}</span>)}
               <button onClick={()=>setFeeMenu(m=>m===a.id?null:a.id)} className="jelly-tap"
                 aria-label={`${nameOf(a)} 더보기`} aria-expanded={feeMenu===a.id}
                 style={{flexShrink:0,width:24,height:24,borderRadius:RAD.sm,border:"none",background:"none",color:SUBD,fontSize:FS.title,fontWeight:FW.bold,cursor:"pointer",fontFamily:"inherit",lineHeight:1}}>⋮</button>
@@ -252,7 +257,11 @@ export default function FeeTab({
             {hasFee?(
               /* 금액은 학원 이름보다 한 단계 작게 — 제목과 금액이 바로 구분되게 (사용자 확정 2026-11-26) */
               <p style={{margin:"3px 0 0",fontSize:FS.body,fontWeight:FW.semi,color:C.text,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
-                {feeOf(a).toLocaleString()}원
+                {undecided?<span style={{color:SUBD,fontWeight:FW.normal,fontSize:FS.sub}}>{feeMonth}월 금액을 아직 안 넣었어요</span>:<>{feeOf(a).toLocaleString()}원</>}
+                {/* [사용자 요청 2026-12-30] 수업 횟수로 — 몇 회 × 1회 금액인지 / 매달 달라요 — 이 달 금액 표시 */}
+                {fv&&fv.type==="class"&&!paid&&<span style={{fontSize:FS.tag,...SUB_LABEL,marginLeft:6}}>예상 · {(fv.days||[]).join("·")} {fv.count}회 × {fv.rate.toLocaleString()}원</span>}
+                {fv&&fv.type==="vary"&&!undecided&&!paid&&<button onClick={()=>onSetMonthFee&&onSetMonthFee(a)} className="jelly-tap"
+                  style={{background:"none",border:"none",padding:"0 0 0 6px",fontFamily:"inherit",cursor:"pointer",fontSize:FS.tag,...SUB_LABEL,textDecoration:"underline",textUnderlineOffset:2}}>{feeMonth}월 금액 · 수정</button>}
                 {paid&&<span style={{fontSize:FS.tag,...SUB_LABEL,marginLeft:6}}>
                   · 매월 {a.payDay}일
                 </span>}
@@ -293,9 +302,13 @@ export default function FeeTab({
                   {st.key==="before"?"학원 등록 전 달이에요":<>납부 예정일 {feeMonth}월 {feeDueDay(a,feeYear,feeMonth-1)}일</>}
                 </span>
                 {/* [사용자 확정 2026-11-25] 밑줄 글자 대신 작은 알약 버튼 */}
-                <button onClick={()=>onPay(a.id)} className="jelly-tap" style={{...payPill,marginLeft:"auto"}}>
-                  납부 기록
-                </button>
+                {undecided
+                  ?<button onClick={()=>onSetMonthFee&&onSetMonthFee(a)} className="jelly-tap" style={{...payPill,marginLeft:"auto",background:"#fff",color:th.main,border:`1px solid ${th.main}55`}}>
+                    금액 입력
+                  </button>
+                  :<button onClick={()=>onPay(a.id)} className="jelly-tap" style={{...payPill,marginLeft:"auto"}}>
+                    납부 기록
+                  </button>}
               </div>
             )}
             {/* 입금 계좌 — [사용자 확정 2026-08-10] 이체할 때마다 문자를 찾아 헤매지 않게.
