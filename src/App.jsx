@@ -7781,7 +7781,8 @@ export default function App() {
           style={{flexShrink:0,width:44,height:44,borderRadius:"50%",border:"none",background:"transparent",cursor:"pointer",padding:0,
             display:"flex",alignItems:"center",justifyContent:"center",position:"relative"}}>
           {/* [사용자 시안 2026-12-27] 별 모자 웃는 얼굴 */}
-          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:44,height:44,display:"block"}}/>
+          {/* [사용자 요청 2026-12-30] 왼쪽 아이 사진 버튼과 같은 효과 — 아이 테마색 옅은 그림자(모양을 따라가게 drop-shadow) + 젤리 눌림 */}
+          <img src="assets/dayicons/kid-star.webp" alt="" aria-hidden="true" draggable={false} style={{width:44,height:44,display:"block",filter:`drop-shadow(0 1px 2px ${raw}40)`}}/>
         </button>}
         {/* [사용자 확정 2026-11-27] 샘플 아이를 처음 고르면 한 번 알려 준다 — 이제 이름 버튼을 가리킨다 */}
         {!sampleHintSeen&&isSampleChild(curChild)&&!showCoachmark&&(
