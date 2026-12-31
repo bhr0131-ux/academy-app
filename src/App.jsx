@@ -7916,7 +7916,14 @@ export default function App() {
             onEditMission={(ac,date)=>{
               /* [사용자 확정 2026-12-03] 홈의 미션 수정은 비밀번호 없이 바로 연다 — 그날 미션 글자 추가·수정·삭제만 되는 창이고
                  완료한 미션은 지울 수 없다(체크를 풀어야 함). 점수·반복 규칙은 여전히 잠긴 [미션] 탭에서만. 엄마 권한(rewardUnlocked)도 켜지 않는다. */
-              setDayMissionEdit({acId:ac.id,date});
+              /* [사용자 요청 2026-12-31] 홈의 미션 수정도 미션 탭과 같은 미션 창으로 — 반복 설정(오늘만·수업일마다·매일·요일·날짜)까지 고를 수 있게 */
+              const life=String(ac.id)===String(EXTRA_QUEST_ID);
+              const real=life?null:curAc.find(x=>String(x.id)===String(ac.id));
+              setShowDailyModal({academyId:ac.id,date,acName:life?"생활 습관 미션":(real?.name||ac.name),acColor:life?th.main:(real?.color||ac.color),
+                baseSupplies:life?[]:(real?.baseSupplies||[]),fromMission:true,acPick:false});
+              setMissionRepeat({type:"once",days:[],dates:[]}); setMissionCoin(null);
+              setDailyHwInput(""); setDailySupInput(""); setDailyTodoInput("");
+              setDailyHwPoint(DEFAULT_HOMEWORK_SCORE); setDailyTodoPoint(DEFAULT_HOMEWORK_SCORE);
             }}
             onHolidayRest={(name)=>{
               const hd=new Date(homeDate.replace(/-/g,"/"));
