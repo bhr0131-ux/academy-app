@@ -10,7 +10,7 @@ import useFamilySync, { FAMILY_ACCESS_KEY } from "./utils/useFamilySync.js";
 import { FULL_ACCESS, canOpenTab, dayAllowed } from "./data/familyRoles.js";
 import { FAMILY_ID_KEY, FAMILY_CODE_KEY, FAMILY_NICK_KEY, FAMILY_PENDING_KEY } from "./utils/familySync.js";
 import { loadOrMigrateDaily, saveDailyShards, dirtyMonths } from "./utils/dailyStore.js";
-import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay } from "./data/sampleData.js";
+import { buildSampleData, SAMPLE_TMPL, EMPTY_AC, EMPTY_ABS, makeupTimeText, hasClassOnDay, getScheduleForDay, getClassTime, getClassDuration, getSchedules, getShuttleText, getShuttleArrive, parseShuttle, joinShuttle, getRemainLabel, toKoreanTime, getDayPlan, feeDueDay, acActiveOn } from "./data/sampleData.js";
 import { CharacterSectionHeader, GameModalHeader, GameModalButton, KidCoachmark } from "./components/helpers.jsx";
 import { ModeSelect, OnboardingFlow } from "./components/Onboarding.jsx";
 import FamilyStartScreen from "./components/FamilyStartScreen.jsx";
@@ -48,6 +48,8 @@ import ChildFace from "./components/parent/ChildFace.jsx";
 import CoinStepper from "./components/parent/CoinStepper.jsx";
 import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
 import MonthFeeSheet from "./components/parent/MonthFeeSheet.jsx";
+import VacOverlapSheet from "./components/parent/VacOverlapSheet.jsx";
+import { isLongVacKind, gaehakOf, daysBetween, GAEHAK_NOTICE_DAYS, VAC_OVERLAP_SEEN_KEY } from "./data/longVacation.js";
 import { FEE_TYPES, feeTypeOf, monthFeeOf, monthKey, countClassesInMonth, classDaysOf, hasFeeSetup, feeLabel } from "./data/feeCalc.js";
 import ResetAllConfirmModal from "./components/parent/ResetAllConfirmModal.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
@@ -635,6 +637,8 @@ export default function App() {
   const [moreMenuOpen,           setMoreMenuOpen]           = useState(false);            // '더보기' 눌러 위로 열리는 메뉴
   const [showKindPicker,         setShowKindPicker]         = useState(false);            // 학원 종류 고르기 시트
   const [homeAcOpen,             setHomeAcOpen]             = useState({});                // 엄마용 홈 '오늘의 학원' 펼친 카드
+  const [vacOverlapSeen,setVacOverlapSeen]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(VAC_OVERLAP_SEEN_KEY)||"{}")||{}; }catch{ return {}; } });   // [2026-12-31] 개학 겹침 팝업 본 기록 (새 키, 이 기기만)
+  const [vacOverlapLater,setVacOverlapLater]=useState(false);   // '나중에' — 이번 실행 동안만 닫기
   const [monthFeeAsk,setMonthFeeAsk]=useState(null);   // [2026-12-30] '매달 달라요' 그달 금액 넣기 {acId}
   const [feeEdit,                setFeeEdit]                = useState(null);             // 학원비 입력 팝업 {id,fee,payDay}
   /* [사용자 확정 2026-08-09] 학원비 납부 기록 — '언제 얼마를 어떻게 냈나'.
@@ -5408,6 +5412,9 @@ export default function App() {
       const e1=s1+(Number(sl.dur)>0?Number(sl.dur):40);
       (curAc||[]).forEach(ac=>{
         if(editTarget!==null&&String(ac.id)===String(editTarget)) return;
+        if(ac.endDate&&ac.endDate<TODAY) return;   // 이미 끝난 학원
+        /* [사용자 요청 2026-12-31] 학교·어린이집·유치원이 지금 긴 방학 중이면 그 시간에 다른 학원을 넣어도 경고하지 않는다 (개학 일주일 전에 따로 알린다) */
+        if(isLongVacKind(ac)&&isVacationDay(childId,ac.id,TODAY)) return;
         const sc=getScheduleForDay(ac,sl.day); const s2=ovMin(sc?.time); if(s2==null) return;
         const e2=s2+(Number(sc.duration)>0?Number(sc.duration):40);
         if(ovHit(s1,e1,s2,e2)) out.push(`${sl.day} ${ovHHMM(s2)}~${ovHHMM(e2)}에 '${acKindLabel(ac)}' 수업과 시간이 겹쳐요.`);
@@ -5465,7 +5472,7 @@ export default function App() {
     /* [사용자 확정 2026-12-10 QA⑤] 같은 이름 학원 — 같은 학원의 다른 반일 수 있어 막지는 않되, 저장 전에 한 번 묻는다 */
     if(force!==true&&(curAc||[]).some(a=>a.id!==editTarget&&String(a.name||"").trim()===finalName)){ setDupAcAsk(finalName); return; }
     const { _endDraft:_dropEndDraft, ...newAcPlain }=newAc;   // 화면 전용 임시값은 저장하지 않는다
-    const cleaned={...newAcPlain,name:finalName,kind:newAc.kind,kindLabel,fee:feeTypeOf(newAc)==="month"?Number(newAc.fee||0):0,feeType:feeTypeOf(newAc),feePerClass:Number(newAc.feePerClass||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
+    const cleaned={...newAcPlain,name:finalName,kind:newAc.kind,kindLabel,fee:feeTypeOf(newAc)==="month"?Number(newAc.fee||0):0,feeType:feeTypeOf(newAc),feePerClass:Number(newAc.feePerClass||0),duration:Number(newAc.duration||0),payDay:Number(newAc.payDay||1),account:(newAc.account||"").trim(),enrolledMonth:(newAc.enrolledMonth||"").trim()||TODAY.slice(0,7),endDate:/^\d{4}-\d{2}-\d{2}$/.test(newAc.endDate||"")?newAc.endDate:"",baseSupplies:newAc.baseSupplies||[],baseHomeworks:newAc.baseHomeworks||[],schedules:(newAc.schedules||[]).map(s=>({...s,duration:Number(s.duration)||40}))};
     const savedId=editTarget!==null?editTarget:newId();
     /* 그날 준비물(항상 아님) — 학원 저장과 함께 그 날짜 칸에 넣는다. 미션·체크 상태는 그대로 둔다 */
     { const supD=acSupDateFor({...newAc,id:savedId});
@@ -5734,7 +5741,7 @@ export default function App() {
       const next={...p};
       let seq=0;
       curAc.forEach(a=>{
-        if(isLongVacDay(childId,a.id,dateStr)) return;          // 진짜 방학 중이면 그대로 둔다
+        if(isVacationDay(childId,a.id,dateStr)) return;          // 진짜 방학 중이면 그대로 둔다
         const k=vacKey(childId,a.id);
         const list=next[k]||[];
         const has=list.some(v=>v.start===dateStr&&v.end===dateStr);
@@ -8328,7 +8335,7 @@ export default function App() {
         const list=curAc.filter(a=>hasClassOnDay(a,dn));
         const toggle=(id)=>setHolidayRest(v=>({...v,
           ids:v.ids.includes(String(id))?v.ids.filter(x=>x!==String(id)):[...v.ids,String(id)]}));
-        const allOn=list.length>0&&list.every(a=>holidayRest.ids.includes(String(a.id))||isLongVacDay(childId,a.id,homeDate));
+        const allOn=list.length>0&&list.every(a=>holidayRest.ids.includes(String(a.id))||isVacationDay(childId,a.id,homeDate));
         return (
         <div onClick={()=>setHolidayRest(null)} style={{position:"fixed",inset:0,background:"rgba(20,20,40,0.55)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:1000}}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"22px 22px 0 0",padding:"10px 18px calc(26px + env(safe-area-inset-bottom))",width:"100%",maxWidth:430,boxSizing:"border-box",maxHeight:"84vh",overflowY:"auto"}}>
@@ -8353,7 +8360,7 @@ export default function App() {
               </button>
               <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:14}}>
                 {list.map(a=>{
-                  const locked=isLongVacDay(childId,a.id,homeDate);       // 여러 날짜리 방학 중 — 여기서 못 바꾼다
+                  const locked=isVacationDay(childId,a.id,homeDate);       // 여러 날짜리 방학 중 — 여기서 못 바꾼다
                   const on=locked||holidayRest.ids.includes(String(a.id));
                   return (
                     <button key={a.id} onClick={()=>!locked&&toggle(a.id)} className={locked?"":"jelly-tap"}
@@ -9096,6 +9103,30 @@ export default function App() {
         );
       })()}
 
+      {/* [사용자 요청 2026-12-31] 개학 일주일 전 — 방학 중 등록한 학원이 개학 뒤 기관 수업과 겹치면 종료일을 묻는다 */}
+      {appMode==="parent"&&tab==="home"&&!isGuest&&!vacOverlapLater&&!anyModalOpen&&!showCoachmark&&(()=>{
+        const slotsOf=(a,dn)=>{ const sc=getScheduleForDay(a,dn); const s=ovMin(sc?.time); return s==null?null:{s,e:s+(Number(sc.duration)>0?Number(sc.duration):40)}; };
+        for(const S of curAc){
+          if(!isLongVacKind(S)||!acActiveOn(S,TODAY)) continue;
+          const g=gaehakOf(TODAY,(ds)=>isVacationDay(childId,S.id,ds),(dn)=>hasClassOnDay(S,dn)); if(!g) continue;
+          const n=daysBetween(TODAY,g.gaehak); if(n<1||n>GAEHAK_NOTICE_DAYS) continue;
+          for(const A2 of curAc){
+            if(String(A2.id)===String(S.id)||isLongVacKind(A2)) continue;
+            if(A2.endDate&&A2.endDate<g.gaehak) continue;
+            const key=`${childId}|${A2.id}|${g.gaehak}`; if(vacOverlapSeen[key]) continue;
+            const hits=DAYS.flatMap(dn=>{ if(!hasClassOnDay(S,dn)||!hasClassOnDay(A2,dn)) return []; const x=slotsOf(S,dn), y=slotsOf(A2,dn);
+              return x&&y&&ovHit(x.s,x.e,y.s,y.e)?[`${dn} ${acKindLabel(S)} ${ovHHMM(x.s)}~${ovHHMM(x.e)} · ${acKindLabel(A2)} ${ovHHMM(y.s)}~${ovHHMM(y.e)}`]:[]; });
+            if(!hits.length) continue;
+            const markSeen=()=>{ const nx={...vacOverlapSeen,[key]:true}; setVacOverlapSeen(nx); try{ localStorage.setItem(VAC_OVERLAP_SEEN_KEY,JSON.stringify(nx)); }catch{ /* 무시 */ } };
+            return <VacOverlapSheet key={key} schoolName={S.name||acKindLabel(S)} acName={A2.name||acKindLabel(A2)} acColor={A2.color} gaehak={g.gaehak} hits={hits} today={TODAY} th={th}
+              onLater={()=>setVacOverlapLater(true)}
+              onKeep={()=>{ markSeen(); showToast("계속 다니는 걸로 둘게요"); }}
+              onEnd={(d)=>{ setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>String(x.id)===String(A2.id)?{...x,endDate:d}:x)})); markSeen();
+                showToast(`${acKindLabel(A2)} · ${Number(d.slice(5,7))}월 ${Number(d.slice(8,10))}일까지로 넣었어요`); }}/>;
+          }
+        }
+        return null;
+      })()}
       {/* [사용자 요청 2026-12-30] '매달 달라요' 학원 — 보는 달 금액 넣기 (학원 객체의 monthFees["YYYY-MM"]) */}
       {monthFeeAsk&&(()=>{
         const ac=curAc.find(a=>a.id===monthFeeAsk.acId); if(!ac) return null;
@@ -9338,6 +9369,11 @@ export default function App() {
             )}
             {/* [사용자 확정 2026-12-10] 다른 학원과 시간이 겹치면 알려만 준다 (저장은 그대로) */}
             {OverlapNote({msgs:acOverlapMsgs(),mb:14})}
+            {/* [사용자 요청 2026-12-31] 방학 중인 기관 — 겹쳐도 괜찮다는 안내 한 줄 */}
+            {(()=>{ const vs=curAc.filter(a=>isLongVacKind(a)&&(editTarget===null||String(a.id)!==String(editTarget))&&isVacationDay(childId,a.id,TODAY));
+              if(!vs.length||isLongVacKind(newAc)) return null;
+              return <div role="note" style={{background:"#EEF4FF",border:"1px solid #C9DAFB",borderRadius:RAD.sm,padding:"8px 11px",margin:"-4px 0 14px",fontSize:FS.tag,color:"#35579A",lineHeight:1.5,wordBreak:"keep-all"}}>
+                🏖️ {vs.map(a=>acKindLabel(a)).join("·")} 방학 중이라 그 시간에 다른 학원을 넣어도 괜찮아요. 개학 일주일 전에 겹치는지 알려 드릴게요.</div>; })()}
             {/* 일정 색상 — 필수 화면 (2026-12-07 '색상' → '일정 색상') */}
             <label style={acLbl}>일정 색상</label>
             <div style={{display:"flex",gap:8,marginBottom:18,flexWrap:"wrap"}}>
@@ -9389,7 +9425,8 @@ export default function App() {
               const mSum=(newAc.memo||"").split("\n")[0];
               /* 학원 등록월 — 비어 있으면 저장할 때 이번 달로 들어간다 (2026-12-08) */
               const ymText=(v)=>`${v.slice(0,4)}년 ${Number(v.slice(5,7))}월`;
-              const enSum=/^\d{4}-\d{2}$/.test(newAc.enrolledMonth||"")?ymText(newAc.enrolledMonth):`이번 달 (${TODAY.slice(0,4)}년 ${Number(TODAY.slice(5,7))}월)`;
+              const enSum0=/^\d{4}-\d{2}$/.test(newAc.enrolledMonth||"")?ymText(newAc.enrolledMonth):`이번 달 (${TODAY.slice(0,4)}년 ${Number(TODAY.slice(5,7))}월)`;
+              const enSum=newAc.endDate?`${enSum0} · ${Number(newAc.endDate.slice(5,7))}/${Number(newAc.endDate.slice(8,10))} 종료`:enSum0;
               const enVal=/^\d{4}-\d{2}$/.test(newAc.enrolledMonth||"")?newAc.enrolledMonth:TODAY.slice(0,7);
               const enY=Number(enVal.slice(0,4)), enM=Number(enVal.slice(5,7)), thisY=Number(TODAY.slice(0,4));
               const enYears=[]; for(let y=thisY;y>=Math.min(2018,enY);y--) enYears.push(y);
@@ -9622,7 +9659,7 @@ export default function App() {
                 </button>
               </div>
               </AcAccordion>
-              <AcAccordion hidden={!showRow("enrolled")} first={firstRow==="enrolled"} icon={ic("calendar")} title="학원 등록월" summary={enSum} open={acSecEnrolled} onToggle={()=>setAcSecEnrolled(v=>!v)}>
+              <AcAccordion hidden={!showRow("enrolled")} first={firstRow==="enrolled"} icon={ic("calendar")} title="학원 등록월 · 종료일" summary={enSum} open={acSecEnrolled} onToggle={()=>setAcSecEnrolled(v=>!v)}>
               {/* 모바일 웹뷰에서 <input type="month"> 가 안 뜨는 기기가 있어 연·월 select 두 개로 받는다 */}
               <div style={{display:"flex",gap:8}}>
                 <select aria-label="등록 연도" value={enY} onChange={e=>setEn(e.target.value,enM)}
@@ -9635,6 +9672,14 @@ export default function App() {
                 </select>
               </div>
               <p style={{margin:"6px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP}}>비워 두면 이번 달로 저장돼요</p>
+              {/* [사용자 요청 2026-12-31] 수업 종료일 — 방학특강처럼 끝나는 날이 정해진 학원. 그다음 날부터 일정에서 빠진다 */}
+              <label style={{...acSubLbl,marginTop:14}}><CareIcon name="calendar" size={14}/>수업 종료일 <span style={{...hintSpan,color:AC_HELP,opacity:1}}>(선택)</span></label>
+              <div style={{display:"flex",gap:8}}>
+                <input type="date" value={newAc.endDate||""} onChange={e=>setNewAc(p=>({...p,endDate:e.target.value}))}
+                  style={{...acInp,flex:1,width:"auto",fontSize:FS.title,padding:"10px 12px",marginBottom:0,background:"#fff"}}/>
+                {newAc.endDate&&<button type="button" onClick={()=>setNewAc(p=>({...p,endDate:""}))} style={acSideBtn}>지우기</button>}
+              </div>
+              <p style={{margin:"6px 0 0",fontSize:FS.tag,fontWeight:FW.normal,color:AC_HELP}}>{newAc.endDate?`${Number(newAc.endDate.slice(5,7))}월 ${Number(newAc.endDate.slice(8,10))}일 수업까지 나오고, 다음 날부터 일정에서 빠져요`:"방학특강처럼 끝나는 날이 있으면 넣어 주세요"}</p>
               </AcAccordion>
               <AcAccordion hidden={!showRow("memo")} first={firstRow==="memo"} icon={ic("memo")} title="비고" summary={mSum} open={acSecMemo} onToggle={()=>setAcSecMemo(v=>!v)}>
               <textarea value={newAc.memo} onChange={e=>setNewAc(p=>({...p,memo:e.target.value}))} placeholder="특이사항, 레벨, 기타 안내 등" style={{...acInp,fontSize:FS.title,padding:"10px 12px",minHeight:70,resize:"none",marginBottom:0}}/>

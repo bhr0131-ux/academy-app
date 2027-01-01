@@ -37,7 +37,7 @@ const CAL_DAYS = ["일","월","화","수","목","금","토"];
 /* [사용자 확정 2026-12-08] 주간 보기만 월요일부터 (월간 달력은 그대로 일요일부터) */
 const WEEK_DAYS = ["월","화","수","목","금","토","일"];
 import { TODAY, getDN, toStr, addDays, parseLocal } from "../../utils/dates.js";
-import { hasClassOnDay, getDayPlan, feeDueDay } from "../../data/sampleData.js";
+import { hasClassOnDay, getDayPlan, feeDueDay, acActiveOn } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
@@ -87,7 +87,7 @@ export default function CalendarTab({
   const selInfo=(()=>{
     const d=parseLocal(effSelDate), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();   // 로컬 날짜로 (new Date("YYYY-MM-DD") 는 UTC 기준이라 시간대에 따라 하루 밀릴 수 있다)
     const dn=getDN(y,m,day);
-    const acList=curAc.filter(a=>hasClassOnDay(a,dn));
+    const acList=curAc.filter(a=>hasClassOnDay(a,dn)&&acActiveOn(a,effSelDate));
     const mk=mKey(childId,y,m,day);
     const absOnDay=curAbs.filter(a=>a.date===effSelDate);
     const makeupOnDay=curAbs.filter(a=>a.makeupDate===effSelDate);

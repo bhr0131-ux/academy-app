@@ -34,7 +34,8 @@ import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from ".
 import { Fragment, useEffect, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID, MEMO_INLINE_MAX } from "../../data/tokens.js";
 import { TODAY, addDays, copyText } from "../../utils/dates.js";
-import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay } from "../../data/sampleData.js";
+import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay, acActiveOn } from "../../data/sampleData.js";
+import { isLongVacKind, gaehakOf, daysBetween, GAEHAK_NOTICE_DAYS } from "../../data/longVacation.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import { getAcademyKindImg } from "../../data/gameData.jsx";
 import CareIcon from "./CareIcons.jsx";
@@ -153,7 +154,10 @@ export default function ParentHomeTab({
      결석한 학원도 카드는 남기고 시간 자리에만 '결석'을 쓴다 — 아이용 지도에서는 아예 뺀다.
      그날이 보충일인 학원은 목록에 끼워 넣는다(시간 있으면 그 자리, 없으면 맨 뒤).
      아래 결석·보충 요약 줄은 그대로 둔다 — 사유·보충 날짜는 거기서만 볼 수 있다. */
-  const vacAcToday=curAc.filter(a=>hasClassOnDay(a,hDN)&&isVacationDay(childId,a.id,homeDate));
+  /* [사용자 요청 2026-12-31] 학교·어린이집·유치원의 긴 방학은 매일 '방학' 카드를 띄우지 않고 개학 일주일 전부터만 '개학 D-n' */
+  const gaehakInfo=(a)=>isLongVacKind(a)?gaehakOf(homeDate,(ds)=>isVacationDay(childId,a.id,ds),(dn)=>hasClassOnDay(a,dn)):null;
+  const vacAcToday=curAc.filter(a=>hasClassOnDay(a,hDN)&&acActiveOn(a,homeDate)&&isVacationDay(childId,a.id,homeDate))
+    .filter(a=>{ const g=gaehakInfo(a); return !g||daysBetween(homeDate,g.gaehak)<=GAEHAK_NOTICE_DAYS; });
   /* [사용자 요청 2026-12-09] 방학·휴원 학원도 결석처럼 카드는 남긴다(시간 자리 '방학'/'휴원').
      공용 getDayPlan(아이 탐험지도도 씀)은 그대로 두고 여기서만 끼워 넣는다. 가는 학원 계산에서는 _vacation 을 뺀다 */
   const homeAc=(()=>{
@@ -420,7 +424,9 @@ export default function ParentHomeTab({
         supplies:[...d.baseSup.map(x=>({label:x,key:x,on:d.checkedSup.includes(x)})),...d.sup.map(x=>({label:x,key:"+"+x,on:d.checkedSup.includes("+"+x),dayOnly:true}))],
         missions:ac._vacation?[]:d.missionAll.map(mc=>({text:mc.text,done:!!mc.done,failed:!!mc.failed,kid:!!mc.byKid,raw:mc})),
         /* [2026-12-26] 공휴일 하루 휴원은 머리에 이미 '휴원' — 같은 하루짜리 [휴원] 줄은 빼서 머리 한 줄로 */
-        vacRange:(()=>{ const r=vacRangeOf(ac.id); return (ac._vacation&&holidayName&&!r.includes("~"))?"":r; })(), vacLabel:(ac._vacation&&holidayName)?"휴원":"방학",
+        ...(()=>{ const g=ac._vacation?gaehakInfo(ac):null;
+          if(g){ const n=daysBetween(homeDate,g.gaehak); return {vacRange:`${fmtMD(g.gaehak)} (${n>0?`D-${n}`:"오늘"})`,vacLabel:"개학"}; }
+          return {vacRange:(()=>{ const r=vacRangeOf(ac.id); return (ac._vacation&&holidayName&&!r.includes("~"))?"":r; })(), vacLabel:(ac._vacation&&holidayName)?"휴원":"방학"}; })(),
         fee:feeDueAc.some(x=>String(x.id)===String(ac.id))?{amount:Number(ac.fee||0),account:(ac.account||"").trim()}:null,
         absentReason:ac._absent?((abs&&abs.reason)||""):null,
         makeupNote:mk?`${fmtMD(mk.date)} 결석 보충`:(ac._makeup?"보충 수업":""),

@@ -51,7 +51,7 @@ export default function WeekTimetable({ weekMon, weekDays, byDay, addDays, child
   const days = weekDays.map((day, i) => {
     const date = addDays(weekMon, i);
     const ok = dayOk(date);   // [사용자 요청 2026-12-27] 요일 제한 — 고르지 않은 요일은 막힌 티 없이 빈 날처럼
-    const items = ok ? (byDay[day] || []) : [];
+    const items = ok ? (byDay[day] || []).filter(a => !(a.endDate && date > a.endDate)) : [];   // [2026-12-31] 학원 종료일 뒤로는 빼기
     const absOn = curAbs.filter(x => x.date === date);
     const mkOn = ok ? curAbs.filter(x => x.makeupDate === date) : [];
     const ids = new Set(items.map(it => String(it.id)));

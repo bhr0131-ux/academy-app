@@ -311,6 +311,7 @@ export default function RegisteredAcademyList({
                     {hasDetail && (<>
                       {hasFeeSetup(ac) && <Row icon="fee" label={feeTypeOf(ac) === "month" ? "월 학원비" : "학원비"} value={feeLabel(ac)} />}
                       {hasFeeSetup(ac) && <Row icon="calendar" label="납부일" value={`매월 ${ac.payDay}일`} />}
+                      {ac.endDate && <Row icon="calendar" label="수업 종료일" value={`${Number(ac.endDate.slice(5, 7))}월 ${Number(ac.endDate.slice(8, 10))}일까지`} />}
                       {(ac.account || "").trim() && <Row icon="bank" label="입금 계좌" value={ac.account}
                         action={onCopyAccount && <RowAct label="복사" color={ac.color} onPress={() => onCopyAccount(ac.account)} />} />}
                       {ac.teacher && <Row icon="teacher" label="선생님" value={ac.teacher} />}

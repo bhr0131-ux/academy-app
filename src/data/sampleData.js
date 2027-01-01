@@ -146,10 +146,12 @@ export const getSchedules = (academy) => {
 const _min = (t) => { const [h,m]=String(t||"00:00").split(":").map(Number); return (h||0)*60+(m||0); };
 const _hhmm = (n) => `${String(Math.floor(((n%1440)+1440)%1440/60)).padStart(2,"0")}:${String(((n%60)+60)%60).padStart(2,"0")}`;
 
+/* [사용자 요청 2026-12-31] 학원 종료일(endDate) — 그날 뒤로는 정규 수업이 없다 (보충은 그대로) */
+export const acActiveOn = (a, date) => !(a && a.endDate && date && date > a.endDate);
 export const getDayPlan = (academies = [], absences = [], date, day, isVacation = () => false) => {
   const absToday = new Set((absences||[]).filter(a=>a.date===date).map(a=>String(a.academyId)));
   const timed = (academies||[])
-    .filter(a => hasClassOnDay(a, day) && !isVacation(a.id))
+    .filter(a => hasClassOnDay(a, day) && !isVacation(a.id) && acActiveOn(a, date))
     .map(a => {
       const sc = getScheduleForDay(a, day);
       const absent = absToday.has(String(a.id));
