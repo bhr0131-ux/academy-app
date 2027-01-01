@@ -34,7 +34,7 @@ import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from ".
 import { Fragment, useEffect, useRef, useState } from "react";
 import { C, FS, FW, RAD, mixWhite, mixBlack, SHADOW, SHADOW_PM, DEFAULT_HOMEWORK_SCORE, SUB_LABEL, EXTRA_QUEST_ID, MEMO_INLINE_MAX } from "../../data/tokens.js";
 import { TODAY, addDays, copyText } from "../../utils/dates.js";
-import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay, acActiveOn } from "../../data/sampleData.js";
+import { hasClassOnDay, getScheduleForDay, getShuttleText, getShuttleArrive, makeupTimeText, getDayPlan, feeDueDay, acActiveOn, acsOnDate } from "../../data/sampleData.js";
 import { isLongVacKind, gaehakOf, daysBetween, GAEHAK_NOTICE_DAYS } from "../../data/longVacation.js";
 import { ADV_SIT_IMG, getHolidayName } from "../../data/characters.js";
 import { getAcademyKindImg } from "../../data/gameData.jsx";
@@ -106,7 +106,7 @@ function TLRow({ label, children, edit, bg, onClick }){
 
 export default function ParentHomeTab({
   familyRequests = [], onGoFamily,
-  th, CT, TM, childId, childGender, kidSkin, curAc = [], curAbs = [],
+  th, CT, TM, childId, childGender, kidSkin, curAc: curAcRaw = [], curAbs = [],
   homeDate, setHomeDate, homeAcOpen = {}, setHomeAcOpen, navH = 58,
   isVacationDay, getDailyEntry, getQuestItemsForDate, getChildRewardRequests,
   acKindLabel, getAcademyTheme,
@@ -139,6 +139,8 @@ export default function ParentHomeTab({
   const nearOk=(ds,dir=1)=>{ let x=ds; for(let i=0;i<7&&!dayOk(x);i++) x=shiftDs(x,dir); return x; };
   /* 보고 있는 날이 정하지 않은 요일이면(오늘이 그런 날일 때 등) 가장 가까운 다음 허용 요일로 옮긴다 */
   useEffect(()=>{ if(!dayOk(homeDate)){ const n=nearOk(homeDate,1); if(n!==homeDate) setHomeDate(n); } },[homeDate]);   // eslint-disable-line
+  /* [사용자 요청 2026-12-31] 날짜 정해 바꾼 일정 — 홈은 보고 있는 날 기준 요일·시간으로 */
+  const curAc=acsOnDate(curAcRaw,homeDate);
   const hd=new Date(homeDate.replace(/-/g,"/"));
   const hDN=["일","월","화","수","목","금","토"][hd.getDay()];
   const isToday=homeDate===TODAY;

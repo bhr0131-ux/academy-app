@@ -156,8 +156,16 @@ function whenLabel(ac) {
 export default function RegisteredAcademyList({
   th, CT, curAc = [], acKindLabel, getAcademyTheme, kidSkin,
   open = {}, setOpen, onEdit, onSms, onCopyAccount, onOpenMap,
-  todayAcIds, todayTag,
+  todayAcIds, todayTag, onCancelNext, today = "",
 }) {
+  /* [사용자 요청 2026-12-31] 날짜 정해 바꿀 일정 — '월·수 14:00~15:00' */
+  const nsText = (ns) => {
+    const hm = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+    const f = (v) => `${String(Math.floor(v / 60) % 24).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
+    const list = ns.useCustomSchedule ? (ns.schedules || []) : (ns.days || []).map(d => ({ day: d, time: ns.time, duration: ns.duration }));
+    const g = {}; list.forEach(s => { const a = hm(s.time); const k = a == null ? "시간 미정" : `${f(a)}~${f(a + (Number(s.duration) || 40))}`; (g[k] = g[k] || []).push(s.day); });
+    return Object.entries(g).map(([k, ds]) => `${ds.join("·")} ${k}`).join(" / ");
+  };
   if (curAc.length === 0) {
     return (
       /* [사용자 확정 2026-08-16] 배경을 학원 카드와 같은 흰색으로 — 빈 칸만 색이 달라 튀었다.
@@ -222,6 +230,9 @@ export default function RegisteredAcademyList({
                       바로 알 수 있게 — '오늘 가는 학원' 쪽과 같은 짧은 날짜 표(todayTag)를 붙인다. */}
                   {todayAcIds?.has(String(ac.id)) && todayTag && (
                     <span style={{ ...chip, flexShrink: 0, background: `${th.main}16`, color: th.main, fontWeight: FW.bold }}>{todayTag}</span>
+                  )}
+                  {ac.nextSchedule && ac.nextSchedule.from > today && (
+                    <span style={{ ...chip, flexShrink: 0, background: "#EEF4FF", color: "#35579A", fontWeight: FW.semi }}>{Number(ac.nextSchedule.from.slice(5, 7))}/{Number(ac.nextSchedule.from.slice(8, 10))} 변경</span>
                   )}
                 </span>
                 {/* 화살표는 카드 오른쪽 끝에서 안쪽으로 들여 놓는다 — 가장자리 제스처 구역과
@@ -298,6 +309,15 @@ export default function RegisteredAcademyList({
                     ))}
                   </div>
 
+                  {ac.nextSchedule && ac.nextSchedule.from && ac.nextSchedule.from > today && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#EEF4FF", border: "1px solid #C9DAFB", borderRadius: 10, padding: "8px 11px", margin: "2px 0 10px" }}>
+                      <span style={{ flex: 1, minWidth: 0, fontSize: FS.sub, color: "#35579A", lineHeight: 1.5, wordBreak: "keep-all" }}>
+                        📅 <b>{Number(ac.nextSchedule.from.slice(5, 7))}월 {Number(ac.nextSchedule.from.slice(8, 10))}일부터</b> {nsText(ac.nextSchedule)}
+                      </span>
+                      {onCancelNext && <button onClick={() => onCancelNext(ac)} className="jelly-tap" style={{ flexShrink: 0, border: "1px solid #C9DAFB", background: "#fff", color: "#35579A",
+                        borderRadius: 999, padding: "5px 11px", fontSize: FS.tag, fontWeight: FW.semi, fontFamily: "inherit", cursor: "pointer" }}>취소</button>}
+                    </div>
+                  )}
                   {/* (뺐음 2026-12-08 사용자 확정) ④ 주황 비고 상자 — 비고는 아래 ⑤ 표의 한 줄로 옮겼다 */}
 
                   {/* ⑤ 매일 확인하지 않는 값들 — 학원 탭과 같은 표(Row)를 그대로 쓴다.

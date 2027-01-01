@@ -22,7 +22,7 @@ import Chevron from "./Chevron.jsx";
      onAddAcademy · onCopyAcademy · canCopy · onEditAcademy · onSms · onCopyAccount · onOpenMap
    ════════════════════════════════════════════════════════════════════════ */
 export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getAcademyTheme, kidSkin, feePanel, todayAcIds,
-  onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, readOnly = false, onSms, onCopyAccount, onOpenMap }) {
+  onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, readOnly = false, onSms, onCopyAccount, onOpenMap, onCancelNext, today }) {
   const [open, setOpen] = useState({});
   /* [사용자 확정 2026-12-05] 학원 목록 / 학원비 2단 탭 — 처음엔 학원 목록 */
   const [view, setView] = useState("list");
@@ -71,7 +71,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
           todayAcIds={todayAcIds} todayTag="오늘"
           getAcademyTheme={getAcademyTheme} kidSkin={kidSkin}
           open={open} setOpen={setOpen}
-          onEdit={onEditAcademy} onSms={onSms}
+          onEdit={onEditAcademy} onSms={onSms} onCancelNext={onCancelNext} today={today}
           onCopyAccount={onCopyAccount} onOpenMap={onOpenMap} />
       )}
 
