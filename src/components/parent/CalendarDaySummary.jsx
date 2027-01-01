@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { hasFeeSetup } from "../../data/feeCalc.js";
+import { hasFeeSetup, feeActiveIn } from "../../data/feeCalc.js";
 import { C, FS, FW, RAD, SHADOW, SHADOW_PM, CLOSE_BTN, EXTRA_QUEST_ID, SUB_LABEL, mixWhite, MEMO_INLINE_MAX } from "../../data/tokens.js";
 import { TODAY, parseLocal } from "../../utils/dates.js";
 import { getDayPlan, feeDueDay, getScheduleForDay, makeupTimeText } from "../../data/sampleData.js";
@@ -158,7 +158,7 @@ export default function CalendarDaySummary({ date, dn, childId, curAc = [], curA
   const etc = [];
   const hol = getHolidayName(date);
   if (hol) etc.push(<span key="hol" style={{ color: C.red }}>{hol}</span>);
-  curAc.filter(a => hasFeeSetup(a) && feeDueDay(a, y, m0) === day).forEach(a => {
+  curAc.filter(a => hasFeeSetup(a) && feeActiveIn(a, y, m0 + 1) && feeDueDay(a, y, m0) === day).forEach(a => {
     const paid = isFeePaidOn && isFeePaidOn(a.id, m0 + 1, y);
     etc.push(<span key={`fee${a.id}`}>{kind(a)} 학원비 내는 날 <span style={{ fontSize: FS.sub, color: paid ? C.green : C.orange, fontWeight: FW.bold }}>{paid ? "납부 완료" : "미납"}</span></span>);
   });

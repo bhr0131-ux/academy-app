@@ -22,7 +22,7 @@ import Chevron from "./Chevron.jsx";
      onAddAcademy · onCopyAcademy · canCopy · onEditAcademy · onSms · onCopyAccount · onOpenMap
    ════════════════════════════════════════════════════════════════════════ */
 export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getAcademyTheme, kidSkin, feePanel, todayAcIds,
-  onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, readOnly = false, onSms, onCopyAccount, onOpenMap }) {
+  onAddAcademy, onCopyAcademy, canCopy = false, onEditAcademy, readOnly = false, onSms, onCopyAccount, onOpenMap, onCancelNext, today }) {
   const [open, setOpen] = useState({});
   /* [사용자 확정 2026-12-05] 학원 목록 / 학원비 2단 탭 — 처음엔 학원 목록 */
   const [view, setView] = useState("list");
@@ -50,7 +50,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
         const allOpen = curAc.length > 0 && curAc.every(a => open[a.id]);
         const toggleAll = () => setOpen(allOpen ? {} : Object.fromEntries(curAc.map(a => [a.id, true])));
         return (
-          <SectionHead icon="school" label="전체 학원" th={th} note={curAc.length > 0 ? `${curAc.length}곳` : null}
+          <SectionHead icon="school" label="전체 학원" th={th} note={(() => { const n = curAc.filter(a => !(a.endDate && today && a.endDate < today)).length; return n > 0 ? `${n}곳` : null; })()}
             right={curAc.length > 0 ? (
               <button type="button" onClick={toggleAll} className="jelly-tap" aria-expanded={allOpen}
                 aria-label={allOpen ? "학원 모두 접기" : "학원 모두 펼치기"}
@@ -71,7 +71,7 @@ export default function AcademyManageTab({ th, CT, curAc = [], acKindLabel, getA
           todayAcIds={todayAcIds} todayTag="오늘"
           getAcademyTheme={getAcademyTheme} kidSkin={kidSkin}
           open={open} setOpen={setOpen}
-          onEdit={onEditAcademy} onSms={onSms}
+          onEdit={onEditAcademy} onSms={onSms} onCancelNext={onCancelNext} today={today}
           onCopyAccount={onCopyAccount} onOpenMap={onOpenMap} />
       )}
 

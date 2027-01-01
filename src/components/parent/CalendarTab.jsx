@@ -37,7 +37,7 @@ const CAL_DAYS = ["일","월","화","수","목","금","토"];
 /* [사용자 확정 2026-12-08] 주간 보기만 월요일부터 (월간 달력은 그대로 일요일부터) */
 const WEEK_DAYS = ["월","화","수","목","금","토","일"];
 import { TODAY, getDN, toStr, addDays, parseLocal } from "../../utils/dates.js";
-import { hasClassOnDay, getDayPlan, feeDueDay } from "../../data/sampleData.js";
+import { hasClassOnDay, getDayPlan, feeDueDay, acActiveOn, acsOnDate } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
 import CareIcon from "./CareIcons.jsx";
 import { MarkText, MARK_COLORS } from "./CalendarMarks.jsx";
@@ -87,7 +87,7 @@ export default function CalendarTab({
   const selInfo=(()=>{
     const d=parseLocal(effSelDate), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();   // 로컬 날짜로 (new Date("YYYY-MM-DD") 는 UTC 기준이라 시간대에 따라 하루 밀릴 수 있다)
     const dn=getDN(y,m,day);
-    const acList=curAc.filter(a=>hasClassOnDay(a,dn));
+    const acList=acsOnDate(curAc,effSelDate).filter(a=>hasClassOnDay(a,dn)&&acActiveOn(a,effSelDate));
     const mk=mKey(childId,y,m,day);
     const absOnDay=curAbs.filter(a=>a.date===effSelDate);
     const makeupOnDay=curAbs.filter(a=>a.makeupDate===effSelDate);
@@ -191,7 +191,7 @@ export default function CalendarTab({
              세로 목록으로 두면 시간과 학원을 한 줄에 읽을 수 있다 (사용자 확정). ── */}
       {/* [사용자 요청 2026-12-27] 주간 = 시간표형(타임테이블) — WeekTimetable.jsx (예전 요일별 목록은 git 기록에) */}
       {calView==="week"&&(()=>{
-        const byDay={}; getWeeklySchedule(childId).forEach(r=>{ byDay[r.day]=r.items; });
+        const byDay={}; getWeeklySchedule(childId,weekMon).forEach(r=>{ byDay[r.day]=r.items; });
         return (
           <WeekTimetable weekMon={weekMon} weekDays={WEEK_DAYS} byDay={byDay} addDays={addDays} childId={childId} curAc={curAc} curAbs={curAbs}
             getHolidayName={getHolidayName} feeDueDay={feeDueDay} getMemosForDate={getMemosForDate} getEventsForDate={getEventsForDate}
@@ -208,7 +208,7 @@ export default function CalendarTab({
       {(
         <div ref={summaryRef} style={{scrollMarginBottom:90}}>
         {/* [사용자 요청 2026-12-27] 정하지 않은 요일은 막힌 티 없이 — 일정이 없는 날처럼 (학원·결석·메모·일정 없이 넘긴다) */}
-        {(()=>{ const ok=dayOk(effSelDate); return <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={ok?curAc:[]} curAbs={ok?curAbs:[]} th={th}
+        {(()=>{ const ok=dayOk(effSelDate); return <CalendarDaySummary date={effSelDate} dn={selInfo.dn} childId={childId} curAc={ok?acsOnDate(curAc,effSelDate):[]} curAbs={ok?curAbs:[]} th={th}
           isVacationDay={isVacationDay} isHolidayRestDay={isHolidayRestDay} getDailyEntry={ok?getDailyEntry:()=>({})} getMemosForDate={ok?getMemosForDate:()=>[]}
           getEventsForDate={ok?getEventsForDate:()=>[]} onEditEvent={canManage?(ev)=>setEvSheet({ev}):undefined}
           acKindLabel={acKindLabel} isFeePaidOn={isFeePaidOn}

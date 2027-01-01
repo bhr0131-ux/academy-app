@@ -146,10 +146,22 @@ export const getSchedules = (academy) => {
 const _min = (t) => { const [h,m]=String(t||"00:00").split(":").map(Number); return (h||0)*60+(m||0); };
 const _hhmm = (n) => `${String(Math.floor(((n%1440)+1440)%1440/60)).padStart(2,"0")}:${String(((n%60)+60)%60).padStart(2,"0")}`;
 
-export const getDayPlan = (academies = [], absences = [], date, day, isVacation = () => false) => {
+/* [사용자 요청 2026-12-31] 학원 종료일(endDate) — 그날 뒤로는 정규 수업이 없다 (보충은 그대로) */
+export const acActiveOn = (a, date) => !(a && a.endDate && date && date > a.endDate);
+/* [사용자 요청 2026-12-31] 날짜를 정해 바꾸는 일정 — academy.nextSchedule = {from, days, time, duration, useCustomSchedule, schedules}
+   그 날짜(from)부터는 새 요일·시간으로 본다. 저장값은 고쳐 쓰지 않고 볼 때만 바꿔 읽는다 */
+export const SCHED_FIELDS = ["days", "time", "duration", "useCustomSchedule", "schedules"];
+export const acOnDate = (a, date) => {
+  const ns = a && a.nextSchedule;
+  if (!ns || !ns.from || !date || date < ns.from) return a;
+  return { ...a, days: ns.days || [], time: ns.time || "", duration: ns.duration || 40, useCustomSchedule: !!ns.useCustomSchedule, schedules: ns.schedules || [] };
+};
+export const acsOnDate = (list, date) => (list || []).map(a => acOnDate(a, date));
+export const getDayPlan = (academies0 = [], absences = [], date, day, isVacation = () => false) => {
+  const academies = acsOnDate(academies0, date);   // [2026-12-31] 날짜 정해 바꾼 일정
   const absToday = new Set((absences||[]).filter(a=>a.date===date).map(a=>String(a.academyId)));
   const timed = (academies||[])
-    .filter(a => hasClassOnDay(a, day) && !isVacation(a.id))
+    .filter(a => hasClassOnDay(a, day) && !isVacation(a.id) && acActiveOn(a, date))
     .map(a => {
       const sc = getScheduleForDay(a, day);
       const absent = absToday.has(String(a.id));

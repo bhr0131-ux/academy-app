@@ -10,7 +10,7 @@
      · 숫자 아래 작은 학원색 점 — 그날 가는 학원 (예전 달력 그대로)
    그리기만 한다 — 저장 키는 건드리지 않는다.
    ════════════════════════════════════════════════════════════════════════ */
-import { hasFeeSetup } from "../../data/feeCalc.js";
+import { hasFeeSetup, feeActiveIn } from "../../data/feeCalc.js";
 import { getDayPlan, feeDueDay } from "../../data/sampleData.js";
 import { getHolidayName } from "../../data/characters.js";
 
@@ -54,7 +54,7 @@ export default function MonthGrid({ year, month, todayStr, selStr, onPick, child
     curAbs.filter(a => a.date === s).forEach(a => out.push({ k: "abs" + a.id, bar: RED, text: `${acName(a.academyId)} 결석` }));
     curAbs.filter(a => a.makeupDate === s).forEach(a => out.push({ k: "mk" + a.id, bar: "#F08C00", text: `${acName(a.academyId)} 보충${a.makeupDone ? " ✓" : ""}` }));
     const [yy, mm, dd] = s.split("-").map(Number);
-    curAc.filter(a => hasFeeSetup(a) && feeDueDay(a, yy, mm - 1) === dd).forEach(a => out.push({ k: "fee" + a.id, bar: BLUE, text: `${acKindLabel(a)} 학원비` }));
+    curAc.filter(a => hasFeeSetup(a) && feeActiveIn(a, yy, mm) && feeDueDay(a, yy, mm - 1) === dd).forEach(a => out.push({ k: "fee" + a.id, bar: BLUE, text: `${acKindLabel(a)} 학원비` }));
     /* [사용자 확정 2026-12-27] ＋ 로 만든 일정은 구글 캘린더처럼 — 하루 종일·기간 = 색 칠한 띠(흰 글씨), 시간 있는 일정 = 색 점 + 시각 + 제목.
        메모 관리로 넣은 메모는 하나하나 늘어놓지 않고 '메모 N개' 한 줄로 */
     const evs = getEventsForDate ? getEventsForDate(s) : [];   // 캘린더 ＋ 로 넣은 일정 (v6_events)

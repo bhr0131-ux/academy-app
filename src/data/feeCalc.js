@@ -7,7 +7,7 @@
      · vary  : 매달 달라요           — a.monthFees["YYYY-MM"] (그달 금액을 학원비 탭에서 넣는다)
    결석은 학원마다 셈법이 달라 횟수에서 빼지 않는다 — 실제 낸 금액은 납부 기록에서 고친다.
    ════════════════════════════════════════════════════════════════════════ */
-import { hasClassOnDay } from "./sampleData.js";
+import { hasClassOnDay, acActiveOn, acOnDate, feeDueDay } from "./sampleData.js";
 
 export const FEE_TYPES = [
   { key: "month", label: "매달 같은 금액" },
@@ -24,7 +24,7 @@ export const countClassesInMonth = (ac, y, m, isVac = () => false) => {
   let n = 0;
   for (let d = 1; d <= last; d++) {
     const ds = `${monthKey(y, m)}-${String(d).padStart(2, "0")}`;
-    if (hasClassOnDay(ac, DN[new Date(y, m - 1, d).getDay()]) && !isVac(ds)) n++;
+    if (hasClassOnDay(acOnDate(ac, ds), DN[new Date(y, m - 1, d).getDay()]) && !isVac(ds) && acActiveOn(ac, ds)) n++;
   }
   return n;
 };
@@ -60,4 +60,10 @@ export const feeLabel = (a) => {
   if (t === "class") { const ds = classDaysOf(a); return `1회 ${Number(a.feePerClass || 0).toLocaleString()}원${ds.length ? ` · ${ds.join("·")}` : ""}`; }
   if (t === "vary") return "매달 달라요";
   return `${Number(a.fee || 0).toLocaleString()}원`;
+};
+
+/* [사용자 요청 2026-12-31] 그만둔 학원 — 그달 납부일 전에 수업이 끝났으면 그달 학원비·납부 알림에서 뺀다 (m: 1~12) */
+export const feeActiveIn = (a, y, m) => {
+  if (!a || !a.endDate) return true;
+  return a.endDate >= `${monthKey(y, m)}-${String(feeDueDay(a, y, m - 1)).padStart(2, "0")}`;
 };
