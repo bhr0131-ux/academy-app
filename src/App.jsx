@@ -5401,6 +5401,10 @@ export default function App() {
   const ovMin=(t)=>{ const m=/^(\d{1,2}):(\d{2})/.exec(String(t||"")); return m?Number(m[1])*60+Number(m[2]):null; };
   const ovHHMM=(v)=>`${String(Math.floor(v/60)%24).padStart(2,"0")}:${String(v%60).padStart(2,"0")}`;
   const ovHit=(s1,e1,s2,e2)=>s1<e2&&s2<e1;
+  /* [사용자 요청 2026-12-31] 긴 방학 중이고 개학이 일주일보다 더 남았으면 그 기관과의 겹침은 조용히 (개학 일주일 안으로 들어오면 다시 알린다 — 일정 고칠 때 보이게) */
+  const longVacQuiet=(ac)=>{ if(!isLongVacKind(ac)) return false;
+    const g=gaehakOf(TODAY,(ds)=>isVacationDay(childId,ac.id,ds),(dn)=>hasClassOnDay(ac,dn));
+    return !!g&&daysBetween(TODAY,g.gaehak)>GAEHAK_NOTICE_DAYS; };
   /* 학원 추가·수정 창: 고른 요일·시간이 이 아이의 다른 학원 수업과 겹치는 목록 */
   const acOverlapMsgs=()=>{
     const slots=newAc.useCustomSchedule
@@ -5414,7 +5418,7 @@ export default function App() {
         if(editTarget!==null&&String(ac.id)===String(editTarget)) return;
         if(ac.endDate&&ac.endDate<TODAY) return;   // 이미 끝난 학원
         /* [사용자 요청 2026-12-31] 학교·어린이집·유치원이 지금 긴 방학 중이면 그 시간에 다른 학원을 넣어도 경고하지 않는다 (개학 일주일 전에 따로 알린다) */
-        if(isLongVacKind(ac)&&isVacationDay(childId,ac.id,TODAY)) return;
+        if(longVacQuiet(ac)) return;
         const sc=getScheduleForDay(ac,sl.day); const s2=ovMin(sc?.time); if(s2==null) return;
         const e2=s2+(Number(sc.duration)>0?Number(sc.duration):40);
         if(ovHit(s1,e1,s2,e2)) out.push(`${sl.day} ${ovHHMM(s2)}~${ovHHMM(e2)}에 '${acKindLabel(ac)}' 수업과 시간이 겹쳐요.`);
@@ -9120,6 +9124,7 @@ export default function App() {
             const markSeen=()=>{ const nx={...vacOverlapSeen,[key]:true}; setVacOverlapSeen(nx); try{ localStorage.setItem(VAC_OVERLAP_SEEN_KEY,JSON.stringify(nx)); }catch{ /* 무시 */ } };
             return <VacOverlapSheet key={key} schoolName={S.name||acKindLabel(S)} acName={A2.name||acKindLabel(A2)} acColor={A2.color} gaehak={g.gaehak} hits={hits} today={TODAY} th={th}
               onLater={()=>setVacOverlapLater(true)}
+              onEditSchedule={()=>{ setVacOverlapLater(true); openEdit(A2); }}
               onKeep={()=>{ markSeen(); showToast("계속 다니는 걸로 둘게요"); }}
               onEnd={(d)=>{ setAcademies(prev=>({...prev,[childId]:(prev[childId]||[]).map(x=>String(x.id)===String(A2.id)?{...x,endDate:d}:x)})); markSeen();
                 showToast(`${acKindLabel(A2)} · ${Number(d.slice(5,7))}월 ${Number(d.slice(8,10))}일까지로 넣었어요`); }}/>;
@@ -9370,7 +9375,7 @@ export default function App() {
             {/* [사용자 확정 2026-12-10] 다른 학원과 시간이 겹치면 알려만 준다 (저장은 그대로) */}
             {OverlapNote({msgs:acOverlapMsgs(),mb:14})}
             {/* [사용자 요청 2026-12-31] 방학 중인 기관 — 겹쳐도 괜찮다는 안내 한 줄 */}
-            {(()=>{ const vs=curAc.filter(a=>isLongVacKind(a)&&(editTarget===null||String(a.id)!==String(editTarget))&&isVacationDay(childId,a.id,TODAY));
+            {(()=>{ const vs=curAc.filter(a=>(editTarget===null||String(a.id)!==String(editTarget))&&longVacQuiet(a));
               if(!vs.length||isLongVacKind(newAc)) return null;
               return <div role="note" style={{background:"#EEF4FF",border:"1px solid #C9DAFB",borderRadius:RAD.sm,padding:"8px 11px",margin:"-4px 0 14px",fontSize:FS.tag,color:"#35579A",lineHeight:1.5,wordBreak:"keep-all"}}>
                 🏖️ {vs.map(a=>acKindLabel(a)).join("·")} 방학 중이라 그 시간에 다른 학원을 넣어도 괜찮아요. 개학 일주일 전에 겹치는지 알려 드릴게요.</div>; })()}

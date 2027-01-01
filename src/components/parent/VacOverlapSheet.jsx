@@ -7,7 +7,8 @@
      schoolName, acName, acColor
      gaehak   : 개학일 'YYYY-MM-DD'
      hits     : ['월 09:00~12:50', …] 겹치는 요일·시간(기관 쪽)
-     onEnd(date) : 종료일 저장   onKeep() : 계속 다녀요(다시 안 물음)   onLater() : 나중에(오늘만 닫기)
+     onEditSchedule() : 학원 일정 수정 창 열기 (사용자 확정 2026-12-31 — 보통은 그만두지 않고 시간을 바꾼다)
+     onEnd(date) : 종료일 저장   onKeep() : 그대로 둘게요(다시 안 물음)   onLater() : 나중에(이번만 닫기)
    ════════════════════════════════════════════════════════════════════════ */
 import { useState } from "react";
 import { C, FS, FW, CLOSE_BTN } from "../../data/tokens.js";
@@ -16,7 +17,7 @@ const shift = (ds, n) => { const d = new Date(ds.replace(/-/g, "/")); d.setDate(
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const md = (ds) => { const d = new Date(ds.replace(/-/g, "/")); return `${d.getMonth() + 1}월 ${d.getDate()}일(${"일월화수목금토"[d.getDay()]})`; };
 
-export default function VacOverlapSheet({ schoolName, acName, acColor, gaehak, hits = [], today, onEnd, onKeep, onLater, th }) {
+export default function VacOverlapSheet({ schoolName, acName, acColor, gaehak, hits = [], today, onEditSchedule, onEnd, onKeep, onLater, th }) {
   const main = (th && th.main) || "#7A63CC";
   const dayBefore = shift(gaehak, -1);
   const [pick, setPick] = useState(false);
@@ -41,16 +42,20 @@ export default function VacOverlapSheet({ schoolName, acName, acColor, gaehak, h
             {hits.slice(0, 4).map((h, i) => <div key={i}>{h}</div>)}
           </div>
         )}
-        <p style={{ margin: "0 0 10px", fontSize: FS.tag, color: C.sub }}>방학 동안만 다니는 학원이면 종료일을 넣어 두세요. 종료일 다음 날부터 일정에서 빠져요.</p>
+        <p style={{ margin: "0 0 10px", fontSize: FS.tag, color: C.sub, wordBreak: "keep-all" }}>개학 뒤 바뀌는 요일·시간으로 학원 일정을 고쳐 주세요.</p>
         {!pick ? (<>
-          <button onClick={() => onEnd(dayBefore)} className="jelly-tap" style={{ ...btn, background: main, color: "#fff" }}>개학 전날 {md(dayBefore)}까지 다녀요</button>
-          <button onClick={() => setPick(true)} className="jelly-tap" style={{ ...btn, marginTop: 8, background: "#fff", color: main, border: `1.5px solid ${main}55` }}>종료일 직접 고르기</button>
+          <button onClick={onEditSchedule} className="jelly-tap" style={{ ...btn, background: main, color: "#fff" }}>학원 일정 수정하기</button>
+          <button onClick={() => setPick(true)} className="jelly-tap" style={{ ...btn, marginTop: 8, background: "#fff", color: main, border: `1.5px solid ${main}55` }}>방학 동안만 다녀요 (종료일 넣기)</button>
         </>) : (<>
+          <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+            <button onClick={() => setDate(dayBefore)} className="jelly-tap" style={{ border: `1px solid ${date === dayBefore ? main : C.border}`, background: date === dayBefore ? `${main}12` : "#fff",
+              color: date === dayBefore ? main : "#4B5160", borderRadius: 999, padding: "6px 12px", fontSize: FS.tag, fontWeight: FW.semi, fontFamily: "inherit", cursor: "pointer" }}>개학 전날 ({md(dayBefore)})</button>
+          </div>
           <input type="date" value={date} min={today} onChange={e => setDate(e.target.value)}
             style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${C.border}`, borderRadius: 12, padding: "11px 13px", fontSize: 16, fontFamily: "inherit", color: C.text, background: "#F7F8FA" }} />
           <button disabled={!date} onClick={() => date && onEnd(date)} className="jelly-tap" style={{ ...btn, marginTop: 8, background: date ? main : "#E3E5EA", color: "#fff" }}>이날까지 다녀요</button>
         </>)}
-        <button onClick={onKeep} className="jelly-tap" style={{ ...btn, marginTop: 8, background: "#F3F4F6", color: "#4B5160", fontWeight: FW.semi }}>계속 다녀요 (시간을 따로 바꿀게요)</button>
+        <button onClick={onKeep} className="jelly-tap" style={{ ...btn, marginTop: 8, background: "#F3F4F6", color: "#4B5160", fontWeight: FW.semi }}>그대로 둘게요</button>
       </div>
     </div>
   );
