@@ -5388,8 +5388,11 @@ export default function App() {
   };
   const openAdd=()=>{ acSavingRef.current=false; setEditTarget(null); setConfirmDelAc(false); setNewAc({...EMPTY_AC,color:getNextAcademyColor(),baseSupplies:[],baseHomeworks:[],kind:"",kindLabel:"",enrolledMonth:TODAY.slice(0,7)}); setSupplyInput(""); setAcSupAlways(true); setAcDaySup([]); setShowAcMore(false); setAcSecFee(false); setAcSecInfo(false); setAcSecMemo(false); setAcSecSup(false); setAcSecShuttle(false); setAcSecEnrolled(false); setAcGuideDaysOk(false); setAcGuideTimeOk(false); setAcMoreOpen(false); setShowAddAcModal(true); };
   /* [사용자 요청 2026-12-31] 날짜 정해 바꾸는 일정 — 수정 창에서 비교할 원래 요일·시간 */
-  const schedSig=(a)=>JSON.stringify(SCHED_FIELDS.map(k=>k==="duration"?Number(a[k]||0):k==="useCustomSchedule"?!!a[k]:(a[k]||(k==="time"?"":[]))));
-  const openEdit=(ac0,schedFrom="")=>{
+  const schedSig=(a)=>JSON.stringify([[...(a.days||[])].sort(),String(a.time||""),Number(a.duration||0),!!a.useCustomSchedule,
+    (a.schedules||[]).map(s=>[s.day,String(s.time||""),Number(s.duration||0)]).sort((x,y)=>String(x[0]).localeCompare(String(y[0])))]);
+  const openEdit=(acIn,schedFrom="")=>{
+    /* [버그 점검 2027-01-01] 홈·캘린더에서 넘어온 학원은 그날 기준으로 바꿔 읽은 값일 수 있다 — 저장된 원본으로 연다 */
+    const ac0=(curAc||[]).find(a=>String(a.id)===String(acIn&&acIn.id))||acIn;
     /* 바뀔 날짜가 이미 지났으면 새 일정을 지금 일정으로 올려서 연다 (저장할 때 반영) */
     const ac=(ac0.nextSchedule&&ac0.nextSchedule.from&&TODAY>=ac0.nextSchedule.from)?(()=>{ const {nextSchedule:_n,...r}=acOnDate(ac0,TODAY); return r; })():ac0;
     /* 종류 없이 등록했던 예전 학원 — 이름 속 낱말로 종류를 되짚어 기본값으로 채운다
@@ -5650,7 +5653,7 @@ export default function App() {
     const ac=(curAc||[]).find(a=>String(a.id)===String(newAbs.academyId));
     const dn=["일","월","화","수","목","금","토"][parseLocal(newAbs.date).getDay()];
     setNewAbs({...EMPTY_ABS}); setShowAbsModal(false);
-    showToast(ac&&!hasClassOnDay(ac,dn)?`저장됨 ✓ · 이 날은 ${ac.name} 수업이 없는 날이에요`:undefined);
+    showToast(ac&&!hasClassOnDay(acOnDate(ac,newAbs.date),dn)?`저장됨 ✓ · 이 날은 ${ac.name} 수업이 없는 날이에요`:undefined);
   };
   /* [사용자 확정 2026-12-05] 보충 일정 등록 — 고른 결석 기록에 보충 날짜·시간을 넣는다. '새 결석'이면 결석 기록을 같이 만든다 */
   /* 보충을 붙일 수 있는 결석 — 그 학원·보충 미정·결석일이 보충 날짜와 같거나 앞 (창 목록·미리 선택·저장이 같은 기준) */
@@ -5721,8 +5724,8 @@ export default function App() {
   /* [2026-12-03 A12] {날짜}·{시간}은 오늘이 아니라 '오늘 또는 다음 수업일' — 월·수·금 학원인데 목요일 날짜가 들어갔다 */
   const applyTmpl=(tmpl,ac)=>{
     const dnOf=(x)=>["일","월","화","수","목","금","토"][parseLocal(x).getDay()];
-    let d=TODAY; for(let i=0;i<14;i++){ if(hasClassOnDay(ac,dnOf(d))) break; d=addDays(d,1); }
-    if(!hasClassOnDay(ac,dnOf(d))) d=TODAY;
+    let d=TODAY; for(let i=0;i<14;i++){ if(hasClassOnDay(acOnDate(ac,d),dnOf(d))) break; d=addDays(d,1); }
+    if(!hasClassOnDay(acOnDate(ac,d),dnOf(d))) d=TODAY;
     setSmsDraft(tmpl.body.replace(/{아이이름}/g,curChild?.name||"").replace(/{학원명}/g,ac.name).replace(/{날짜}/g,fmt(d)).replace(/{시간}/g,getClassTime(ac,dnOf(d))||getSchedules(ac)[0]?.time||""));
   };
   const saveTmpl=()=>{
@@ -8355,7 +8358,7 @@ export default function App() {
       {holidayRest&&(()=>{
         const hd=new Date(homeDate.replace(/-/g,"/"));
         const dn=["일","월","화","수","목","금","토"][hd.getDay()];
-        const list=curAc.filter(a=>hasClassOnDay(a,dn));
+        const list=acsOnDate(curAc,homeDate).filter(a=>hasClassOnDay(a,dn)&&acActiveOn(a,homeDate));
         const toggle=(id)=>setHolidayRest(v=>({...v,
           ids:v.ids.includes(String(id))?v.ids.filter(x=>x!==String(id)):[...v.ids,String(id)]}));
         const allOn=list.length>0&&list.every(a=>holidayRest.ids.includes(String(a.id))||isVacationDay(childId,a.id,homeDate));
