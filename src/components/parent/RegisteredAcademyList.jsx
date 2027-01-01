@@ -24,6 +24,7 @@
    그리기만 하고 저장은 하지 않는다 — 추가·수정은 전부 위로 알린다.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { useState } from "react";
 import { hasFeeSetup, feeTypeOf, feeLabel } from "../../data/feeCalc.js";
 import { C, RAD, FW, FS, mixWhite, SOFT_BTN, SHADOW_PM } from "../../data/tokens.js";
 import { getShuttleText, getShuttleArrive } from "../../data/sampleData.js";
@@ -156,7 +157,7 @@ function whenLabel(ac) {
 export default function RegisteredAcademyList({
   th, CT, curAc = [], acKindLabel, getAcademyTheme, kidSkin,
   open = {}, setOpen, onEdit, onSms, onCopyAccount, onOpenMap,
-  todayAcIds, todayTag, onCancelNext, today = "",
+  todayAcIds, todayTag, onCancelNext, today = TODAY,
 }) {
   /* [사용자 요청 2026-12-31] 날짜 정해 바꿀 일정 — '월·수 14:00~15:00' */
   const nsText = (ns) => {
@@ -166,6 +167,10 @@ export default function RegisteredAcademyList({
     const g = {}; list.forEach(s => { const a = hm(s.time); const k = a == null ? "시간 미정" : `${f(a)}~${f(a + (Number(s.duration) || 40))}`; (g[k] = g[k] || []).push(s.day); });
     return Object.entries(g).map(([k, ds]) => `${ds.join("·")} ${k}`).join(" / ");
   };
+  /* [사용자 요청 2026-12-31] 수업 종료일이 지난 학원은 '그만둔 학원'으로 따로 */
+  const liveAc = curAc.filter(a => !(a.endDate && today && a.endDate < today));
+  const endedAc = curAc.filter(a => a.endDate && today && a.endDate < today);
+  const [endedOpen, setEndedOpen] = useState(false);
   if (curAc.length === 0) {
     return (
       /* [사용자 확정 2026-08-16] 배경을 학원 카드와 같은 흰색으로 — 빈 칸만 색이 달라 튀었다.
@@ -181,12 +186,7 @@ export default function RegisteredAcademyList({
     );
   }
 
-  return (
-    <div>
-      {[...curAc].sort((a, b) => {
-        const ka = sortKey(a), kb = sortKey(b);
-        return ka.d - kb.d || ka.m - kb.m;
-      }).map((ac) => {
+  const renderCard = (ac) => {
         const isOpen = !!open[ac.id];
         const supplies = ac.baseSupplies || [];
         const themeIcon = getAcademyTheme ? getAcademyTheme(ac.name, kidSkin, ac.kind).icon : "";
@@ -230,6 +230,9 @@ export default function RegisteredAcademyList({
                       바로 알 수 있게 — '오늘 가는 학원' 쪽과 같은 짧은 날짜 표(todayTag)를 붙인다. */}
                   {todayAcIds?.has(String(ac.id)) && todayTag && (
                     <span style={{ ...chip, flexShrink: 0, background: `${th.main}16`, color: th.main, fontWeight: FW.bold }}>{todayTag}</span>
+                  )}
+                  {ac.endDate && ac.endDate < today && (
+                    <span style={{ ...chip, flexShrink: 0, background: "#F1F2F4", color: "#6B7280", fontWeight: FW.semi }}>{Number(ac.endDate.slice(5, 7))}/{Number(ac.endDate.slice(8, 10))} 종료</span>
                   )}
                   {ac.nextSchedule && ac.nextSchedule.from > today && (
                     <span style={{ ...chip, flexShrink: 0, background: "#EEF4FF", color: "#35579A", fontWeight: FW.semi }}>{Number(ac.nextSchedule.from.slice(5, 7))}/{Number(ac.nextSchedule.from.slice(8, 10))} 변경</span>
@@ -372,7 +375,27 @@ export default function RegisteredAcademyList({
             </div>
           </div>
         );
-      })}
+      };
+  return (
+    <div>
+      {[...liveAc].sort((a, b) => {
+        const ka = sortKey(a), kb = sortKey(b);
+        return ka.d - kb.d || ka.m - kb.m;
+      }).map(renderCard)}
+      {/* [사용자 요청 2026-12-31] 그만둔 학원(수업 종료일이 지난 학원) — 맨 아래에 접어 두고, 열면 참고용으로 보인다 */}
+      {endedAc.length > 0 && (<>
+        <button onClick={() => setEndedOpen(v => !v)} aria-expanded={endedOpen} className="jelly-tap"
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, margin: "4px 0 10px", padding: "10px 4px", border: "none", borderTop: `1px solid ${C.border}`,
+            background: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+          <span style={{ fontSize: FS.body, fontWeight: FW.semi, color: "#6B7280" }}>그만둔 학원</span>
+          <span style={{ fontSize: FS.sub, color: "#9AA0AA" }}>{endedAc.length}곳</span>
+          <span style={{ marginLeft: "auto", fontSize: FS.tag, color: "#9AA0AA" }}>{endedOpen ? "접기" : "펼쳐 보기"}</span>
+          <span aria-hidden="true" style={{ color: "#9AA0AA", transform: endedOpen ? "rotate(180deg)" : "none", transition: "transform .15s" }}>⌄</span>
+        </button>
+        {endedOpen && <div style={{ opacity: 0.72 }}>
+          {[...endedAc].sort((a, b) => String(b.endDate).localeCompare(String(a.endDate))).map(renderCard)}
+        </div>}
+      </>)}
     </div>
   );
 }

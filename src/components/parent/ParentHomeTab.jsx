@@ -27,7 +27,7 @@
      onHolidayRest(name)   : 공휴일에만 나오는 '공휴일엔 쉬어요' 시트 열기
    ════════════════════════════════════════════════════════════════════════ */
 
-import { hasFeeSetup } from "../../data/feeCalc.js";
+import { hasFeeSetup, feeActiveIn } from "../../data/feeCalc.js";
 import HitArea from "./HitArea.jsx";
 import SegmentTabs from "./SegmentTabs.jsx";
 import { openDatePicker, HIDDEN_DATE_INPUT, DATE_OVERLAY_INPUT, IS_IOS } from "../../utils/datePicker.js";
@@ -196,7 +196,7 @@ export default function ParentHomeTab({
      (달력의 납부일 ▲ 표시와 같은 기준: 학원비가 있고 납부일 = 이 날짜의 '일') */
   const feeMonth=hd.getMonth()+1;
   /* [사용자 요청 2026-12-30] 학원비 계산 방식 — 수업 횟수로·매달 달라요도 납부일에 챙긴다 (금액은 그달 계산값, 미정이면 0 → '이날 납부일') */
-  const feeDueAc=curAc.filter(a=>hasFeeSetup(a)&&feeDueDay(a,hd.getFullYear(),hd.getMonth())===hd.getDate()&&!isFeePaid(a.id,feeMonth,hd.getFullYear()))
+  const feeDueAc=curAc.filter(a=>hasFeeSetup(a)&&feeActiveIn(a,hd.getFullYear(),hd.getMonth()+1)&&feeDueDay(a,hd.getFullYear(),hd.getMonth())===hd.getDate()&&!isFeePaid(a.id,feeMonth,hd.getFullYear()))
     .map(a=>({...a,fee:feeOfMonth(a,hd.getFullYear(),feeMonth)}));
   /* [사용자 확정 2026-11-21] 내일 준비물 — 오늘을 보고 있고 저녁 6시가 넘었을 때만.
      전날 밤 가방을 미리 챙기라는 뜻. 세는 법은 위 '준비물'과 같다(가는 학원만, 학원마다 한 번) */

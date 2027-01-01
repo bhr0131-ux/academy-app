@@ -50,7 +50,7 @@ import ChildSwitchSheet from "./components/parent/ChildSwitchSheet.jsx";
 import MonthFeeSheet from "./components/parent/MonthFeeSheet.jsx";
 import VacOverlapSheet from "./components/parent/VacOverlapSheet.jsx";
 import { isLongVacKind, gaehakOf, daysBetween, GAEHAK_NOTICE_DAYS, VAC_OVERLAP_SEEN_KEY } from "./data/longVacation.js";
-import { FEE_TYPES, feeTypeOf, monthFeeOf, monthKey, countClassesInMonth, classDaysOf, hasFeeSetup, feeLabel } from "./data/feeCalc.js";
+import { FEE_TYPES, feeTypeOf, monthFeeOf, monthKey, countClassesInMonth, classDaysOf, hasFeeSetup, feeLabel, feeActiveIn } from "./data/feeCalc.js";
 import ResetAllConfirmModal from "./components/parent/ResetAllConfirmModal.jsx";
 import PhotoCropSheet from "./components/parent/PhotoCropSheet.jsx";
 import CareIcon from "./components/parent/CareIcons.jsx";
@@ -7508,7 +7508,7 @@ export default function App() {
   /* 학원비 칸 — 홈 '전체 학원'과 하단 [학원 관리] 탭이 같은 것을 쓴다 (2026-11-30) */
   const feePanelNode=(
               <FeeTab embedded nameOf={acKindLabel}
-                th={th} CT={CT} curAc={limAc(curAc.map(a=>withMonthFee(a,feeYear,feeMonth)))}
+                th={th} CT={CT} curAc={limAc(curAc.filter(a=>feeActiveIn(a,feeYear,feeMonth)).map(a=>withMonthFee(a,feeYear,feeMonth)))}
                 feeMonth={feeMonth} setFeeMonth={setFeeMonth} feeYear={feeYear} setFeeYear={setFeeYear}
                 isPaid={isPaid} payRec={payRec} payStatus={payStatus}
                 feeMenu={feeMenu} setFeeMenu={setFeeMenu}
