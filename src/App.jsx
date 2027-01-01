@@ -9247,6 +9247,18 @@ export default function App() {
               const k=getAcademyKind(newAc.kind);
               const lab=newAc.kindLabel||k?.label||"";
               const ic=newAc.kind===ACADEMY_KIND_CUSTOM?"✏️":(k?.icon||"🏫");
+              /* [사용자 요청 2027-01-01] 수정 창에서는 학원 종류를 못 바꾼다 — 나머지 정보는 그 학원 그대로라 종류만 바뀌면 헷갈린다.
+                 (예전 데이터처럼 저장된 종류가 없는 학원은 고를 수 있게 둔다) */
+              const orig=editTarget!==null?(curAc||[]).find(a=>a.id===editTarget):null;
+              if(orig&&orig.kind) return (<>
+                <div aria-label={`학원 종류 ${lab} (바꿀 수 없어요)`}
+                  style={{...acInp,marginBottom:6,display:"flex",alignItems:"center",gap:10,textAlign:"left",border:`1px solid ${AC_LINE}`,background:"#F4F5F7"}}>
+                  {newAc.kind!==ACADEMY_KIND_CUSTOM&&kindImgSrc(k)?<img src={kindImgSrc(k)} alt="" aria-hidden="true" style={{width:25,height:25,objectFit:"contain",flexShrink:0}}/>:<span style={{fontSize:21,flexShrink:0}}>{ic}</span>}
+                  <span style={{flex:1,minWidth:0,fontWeight:900,color:AC_VAL,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{lab}</span>
+                  <span aria-hidden="true" style={{flexShrink:0,fontSize:14,opacity:0.55}}>🔒</span>
+                </div>
+                <p style={{margin:"0 0 16px",fontSize:FS.tag,color:AC_HELP,lineHeight:1.5,wordBreak:"keep-all"}}>학원 종류는 바꿀 수 없어요. 다른 곳을 다니게 되면 새 학원으로 추가해 주세요.</p>
+              </>);
               return (
                 <button onClick={()=>setShowKindPicker(true)} className="jelly-tap"
                   style={{...acInp,marginBottom:16,display:"flex",alignItems:"center",gap:10,cursor:"pointer",textAlign:"left",
