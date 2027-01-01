@@ -6,11 +6,12 @@
      year, month : 넣을 달 (month 1~12)
      value    : 이미 넣은 금액 (없으면 0)
      onSave(n) / onClose()
+     onSaveAndPay(n) : [사용자 요청 2027-01-01] 저장하고 바로 납부 처리 창으로 (없거나 이미 낸 달이면 버튼 숨김)
    ════════════════════════════════════════════════════════════════════════ */
 import { useState } from "react";
 import { C, FS, FW, CLOSE_BTN } from "../../data/tokens.js";
 
-export default function MonthFeeSheet({ ac, year, month, value = 0, onSave, onClose, th }) {
+export default function MonthFeeSheet({ ac, year, month, value = 0, onSave, onSaveAndPay, onClose, th }) {
   const [v, setV] = useState(Number(value) > 0 ? String(value) : "");
   const n = Number(v || 0);
   const main = (th && th.main) || "#7A63CC";
@@ -34,9 +35,17 @@ export default function MonthFeeSheet({ ac, year, month, value = 0, onSave, onCl
               fontSize: 17, fontWeight: 600, color: C.text, outline: "none", fontFamily: "inherit", background: "#F7F8FA" }} />
           <span style={{ position: "absolute", right: 13, top: "50%", transform: "translateY(-50%)", fontSize: FS.sub, color: C.sub }}>원</span>
         </div>
-        <button disabled={!(n > 0)} onClick={() => onSave(n)} className="jelly-tap"
-          style={{ width: "100%", marginTop: 14, border: "none", borderRadius: 14, padding: "13px 0", fontSize: 15, fontWeight: FW.bold, fontFamily: "inherit",
-            background: n > 0 ? main : "#E3E5EA", color: "#fff", cursor: n > 0 ? "pointer" : "default" }}>저장</button>
+        {/* [사용자 요청 2027-01-01] 버튼 두 개 — 저장하고 나가기 / 납부 처리하기(저장 후 바로 납부 처리 창) */}
+        <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+          <button disabled={!(n > 0)} onClick={() => onSave(n)} className="jelly-tap"
+            style={{ flex: 1, borderRadius: 14, padding: "13px 0", fontSize: 15, fontWeight: FW.bold, fontFamily: "inherit",
+              border: onSaveAndPay ? `1.5px solid ${n > 0 ? main + "66" : C.border}` : "none",
+              background: onSaveAndPay ? "#fff" : (n > 0 ? main : "#E3E5EA"), color: onSaveAndPay ? (n > 0 ? main : "#B4B8C0") : "#fff", cursor: n > 0 ? "pointer" : "default" }}>
+            {onSaveAndPay ? "저장하고 나가기" : "저장"}</button>
+          {onSaveAndPay && <button disabled={!(n > 0)} onClick={() => onSaveAndPay(n)} className="jelly-tap"
+            style={{ flex: 1, border: "none", borderRadius: 14, padding: "13px 0", fontSize: 15, fontWeight: FW.bold, fontFamily: "inherit",
+              background: n > 0 ? main : "#E3E5EA", color: "#fff", cursor: n > 0 ? "pointer" : "default" }}>납부 처리하기</button>}
+        </div>
       </div>
     </div>
   );
